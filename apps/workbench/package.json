@@ -20,7 +20,7 @@
     "@tarness/host-client-api": "workspace:*",
     "@tarness/platform": "workspace:*",
     "@tarness/platform-darwin": "workspace:*",
-    "@tarness/platform-win32": "0.2.15",
+    "@tarness/platform-win32": "workspace:*",
     "@tarness/runtime-installer": "workspace:*",
     "@tarness/studio-host": "workspace:*",
     "@tarness/transport-desktop": "workspace:*",
