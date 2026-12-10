@@ -37,6 +37,11 @@ import {
 import { REMOTE_CHANNELS, type RemoteApi } from "./remote/shared.js";
 import { createOmpStudioChromeApi, subscribeChannel } from "./chrome-api.js";
 import { createPerfProfileApi } from "./perf-profile-shared.js";
+import {
+  CANVAS_IPC_CHANNELS,
+  type CanvasBridgeApi,
+  type CanvasWindowOpenMode,
+} from "./canvas-service-shared.js";
 
 /**
  * Electron `ipcRenderer.on` calls `(IpcRendererEvent, payload)`. The Host
@@ -166,6 +171,11 @@ const terminalApi: OmpStudioTerminalApi = {
 };
 
 contextBridge.exposeInMainWorld("ompStudioTerminal", Object.freeze(terminalApi));
+
+contextBridge.exposeInMainWorld("ompStudioCanvas", Object.freeze({
+  status: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.status),
+  open: (mode?: CanvasWindowOpenMode) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.open, mode ?? "new"),
+} satisfies CanvasBridgeApi));
 
 contextBridge.exposeInMainWorld("ompStudioWebAccess", Object.freeze({
   status: () => ipcRenderer.invoke("tarness:web-access", "status"),

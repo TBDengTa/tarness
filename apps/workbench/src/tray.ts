@@ -218,6 +218,7 @@ export function buildDynamicTrayMenuTemplate(options: {
   readonly open: () => void;
   readonly quit: () => void;
   readonly newChat?: () => void;
+  readonly openCanvas?: () => void;
   readonly openSession?: (session: DesktopAttentionSession) => void;
   readonly toggleDnd?: (enabled: boolean) => void;
 }): MenuItemTemplate[] {
@@ -255,6 +256,9 @@ export function buildDynamicTrayMenuTemplate(options: {
   items.push({ label: strings.open, click: options.open });
   if (options.newChat) {
     items.push({ label: zh ? "新建对话" : "New conversation", click: options.newChat });
+  }
+  if (options.openCanvas) {
+    items.push({ label: zh ? "无限画布" : "Infinite Canvas", click: options.openCanvas });
   }
   if (options.toggleDnd) {
     items.push({
@@ -319,6 +323,8 @@ export function createAppTray(options: {
   readonly onOpen: () => void;
   readonly onQuit: () => void;
   readonly onNewChat?: () => void;
+  /** 打开无限画布窗口（桌面端专属，画布服务由主进程托管）。 */
+  readonly onCanvas?: () => void;
   readonly onOpenSession?: (session: DesktopAttentionSession) => void;
   readonly onToggleDnd?: (enabled: boolean) => void;
   /** Optional modern OS notification handler replacing legacy `displayBalloon`. */
@@ -330,7 +336,7 @@ export function createAppTray(options: {
   const icon = options.electron.createImageFromPath(options.iconPath);
   if (icon.isEmpty()) return undefined;
   const platform = options.platform ?? process.platform;
-  const enhanced = Boolean(options.onNewChat || options.onOpenSession || options.onToggleDnd);
+  const enhanced = Boolean(options.onNewChat || options.onCanvas || options.onOpenSession || options.onToggleDnd);
 
   let activeLocale = options.locale;
   let activeAttention: DesktopAttentionSnapshot = EMPTY_ATTENTION_SNAPSHOT;
@@ -381,6 +387,7 @@ export function createAppTray(options: {
       open: options.onOpen,
       quit: options.onQuit,
       ...(options.onNewChat ? { newChat: options.onNewChat } : {}),
+      ...(options.onCanvas ? { openCanvas: options.onCanvas } : {}),
       ...(options.onOpenSession ? { openSession: options.onOpenSession } : {}),
       ...(options.onToggleDnd ? { toggleDnd: options.onToggleDnd } : {}),
     })));

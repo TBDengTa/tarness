@@ -13,6 +13,7 @@ export const APP_MENU_COMMANDS = Object.freeze([
   "view.toggleSidebar",
   "view.toggleBottomPanel",
   "view.toggleSkills",
+  "view.infiniteCanvas",
   "help.shortcuts",
   "help.tutorial",
 ] as const);

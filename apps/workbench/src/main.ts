@@ -21,6 +21,7 @@ import { DesktopBrowserObservation, registerBrowserObservationIpc } from "./brow
 import { DesktopManagedBrowser } from "./managed-browser.js";
 import { ManagedBrowserRelay } from "./managed-browser-relay.js";
 import { registerManagedBrowserIpc } from "./managed-browser-ipc.js";
+import { CanvasDesktopService, canvasDataDir, registerCanvasIpc } from "./canvas-service.js";
 import { registerComputerCaptureIpc } from "./computer-observation.js";
 import { ComputerFrameStore, registerComputerFrameIpc } from "./computer-frames.js";
 import { runtimeMediaFilesForLibrary } from "./runtime-media-files.js";
@@ -519,6 +520,13 @@ export async function main(): Promise<void> {
   const prediction = new DesktopPrediction({directory:activeMediaDirectory,socketDirectory:()=>runtimeSocketDirectory(activeProfileDirectory()),chooseHistory:async sender=>{const owner=BrowserWindow.fromWebContents(sender as WebContents);const options={title:desktopText("导入提示词历史", "Import prompt history"),filters:[{name:"JSONL history",extensions:["jsonl"]}],properties:["openFile"] as const};const result=owner?await dialog.showOpenDialog(owner,{...options,properties:[...options.properties]}):await dialog.showOpenDialog({...options,properties:[...options.properties]});return result.canceled?undefined:result.filePaths[0];}});
   const browserObservation = new DesktopBrowserObservation({ directory: activeMediaDirectory, socketDirectory: () => runtimeSocketDirectory(activeProfileDirectory()) });
   let managedBrowser: DesktopManagedBrowser | undefined;
+  // 无限画布：桌面端专属。服务常驻 127.0.0.1，只在应用自己的窗口里呈现，不构建 Web 版。
+  const canvasService = new CanvasDesktopService({
+    dataDir: canvasDataDir(app.getPath("userData")),
+    home: app.getPath("home"),
+    language: () => getDesktopLanguage(),
+    log: (line) => console.log(`[tarness] ${line}`),
+  });
   const terminalManager = new TerminalSessionManager({
     recording: terminalRecordings,
     spawner: createNodePtySpawner(),
@@ -1094,6 +1102,18 @@ export async function main(): Promise<void> {
     const disposePrediction = registerPredictionIpc({ipcMain,isTrustedSender: isTrustedLocalSender,manager:prediction,isVisible:sender=>{const owner=BrowserWindow.fromWebContents(sender as WebContents);return !!owner&&owner.isVisible()&&!owner.isMinimized();}});
     const disposeBrowserObservation = registerBrowserObservationIpc({ ipcMain, isTrustedSender: isTrustedLocalSender, manager: browserObservation, isVisible: sender => { const owner = BrowserWindow.fromWebContents(sender as WebContents); return !!owner && owner.isVisible() && !owner.isMinimized(); } });
     const disposeManagedBrowser = registerManagedBrowserIpc({ ipcMain, isTrustedSender, isLocal: () => true, manager: managedBrowser });
+    const disposeCanvas = registerCanvasIpc({
+      ipcMain: {
+        handle(channel, listener) {
+          ipcMain.handle(channel, (event, payload: unknown) => listener({ sender: event.sender }, payload));
+        },
+        removeHandler(channel) {
+          ipcMain.removeHandler(channel);
+        },
+      },
+      isTrustedSender,
+      service: canvasService,
+    });
     const disposeComputerCapture = registerComputerCaptureIpc({ ipcMain, isTrustedSender: isTrustedLocalSender, directory: activeMediaDirectory, isVisible: sender => { const owner = BrowserWindow.fromWebContents(sender as WebContents); return !!owner && owner.isVisible() && !owner.isMinimized(); } });
     const disposeComputerFrames = registerComputerFrameIpc({
       ipcMain,
@@ -1340,6 +1360,7 @@ export async function main(): Promise<void> {
         disposePrediction.dispose();
         disposeBrowserObservation.dispose();
         disposeManagedBrowser.dispose();
+        disposeCanvas.dispose();
         disposeComputerCapture.dispose();
         disposeComputerFrames.dispose();
         disposeServiceDefinitions.dispose();
@@ -1404,7 +1425,7 @@ export async function main(): Promise<void> {
       );
     },
     confirmBeforeQuit: () => fileViewerIpc?.requestClose() ?? Promise.resolve(true),
-    beforeShutdown: async () => { notificationService.dispose(); setActiveNotificationService(undefined); await mobileAccess?.stop(); await managedBrowser?.dispose(); remoteTerminals.disposeAll(); await tmux.disposeAll(); await remoteConnections.close(); remoteVault.close(); desktopSwap?.cleanExit(); stopAppNapGuard?.(); dictationAudio.dispose(); liveAudio.dispose(); browserObservation.dispose(); prediction.dispose(); mediaUploads.dispose(); await terminalRecordings.dispose(); },
+    beforeShutdown: async () => { notificationService.dispose(); setActiveNotificationService(undefined); await mobileAccess?.stop(); await managedBrowser?.dispose(); await canvasService.dispose(); remoteTerminals.disposeAll(); await tmux.disposeAll(); await remoteConnections.close(); remoteVault.close(); desktopSwap?.cleanExit(); stopAppNapGuard?.(); dictationAudio.dispose(); liveAudio.dispose(); browserObservation.dispose(); prediction.dispose(); mediaUploads.dispose(); await terminalRecordings.dispose(); },
     hostFactory,
     createWindow,
     platform: process.platform,
@@ -1469,6 +1490,9 @@ export async function main(): Promise<void> {
             openWindow();
             sendShellAction({ kind: "new-chat" });
           },
+          onCanvas: () => {
+            void canvasService.open("new");
+          },
           onOpenSession: (session) => {
             openWindow();
             sendShellAction({
@@ -1530,6 +1554,8 @@ export async function main(): Promise<void> {
   const applyAppMenu = (locale: string): void => {
     if (process.platform !== "darwin") return;
     const sendMenuCommand = (command: AppMenuCommand): void => {
+      // 无限画布是纯桌面能力：由主进程直接开窗，不经过渲染层。
+      if (command === "view.infiniteCanvas") { void canvasService.open("new"); return; }
       const target = rendererWindow;
       if (target === null || target.isDestroyed()) return;
       if (!target.isVisible()) target.show();
@@ -1556,6 +1582,8 @@ export async function main(): Promise<void> {
   });
 
   await Promise.all([application.start(), updatesInitialized]);
+  // 画布服务常驻后 Agent 侧 MCP 才有端点；TARNESS_CANVAS_AUTOSTART=0 可退出该行为。
+  if (process.env.TARNESS_CANVAS_AUTOSTART !== "0") void canvasService.warm();
   if (application.acquiredLock) updateCoordinator?.startBackground();
 }
 
