@@ -10,7 +10,7 @@ IM 集成需要解决三个相互独立的问题：平台投递了什么以及�
 
 ## Decision
 
-`@deepseek-ai/dsh-experimental-im` 是平台无关的宿主服务：负责接纳并存储平台消息、托管 agent 会话、执行聊天权限校验与发送回执记录，并跟踪轮次活动。会话路由、斜杠命令、后台任务与轮次输出渲染均由独立插件实现。
+`@tarness/dsh-experimental-im` 是平台无关的宿主服务：负责接纳并存储平台消息、托管 agent 会话、执行聊天权限校验与发送回执记录，并跟踪轮次活动。会话路由、斜杠命令、后台任务与轮次输出渲染均由独立插件实现。
 
 ### The host
 
@@ -46,7 +46,7 @@ IM 集成需要解决三个相互独立的问题：平台投递了什么以及�
 
 ## Consequences
 
-部署按需挂载 `@deepseek-ai/dsh-experimental-im`、路由插件与输出渲染器。若没有任何路由插件认领消息且其接纳规则未配置 `dispatch`，被接纳的消息仍会完成 ACK、入库并在 `ctx.im.status()` 中记录为 `ignored`。
+部署按需挂载 `@tarness/dsh-experimental-im`、路由插件与输出渲染器。若没有任何路由插件认领消息且其接纳规则未配置 `dispatch`，被接纳的消息仍会完成 ACK、入库并在 `ctx.im.status()` 中记录为 `ignored`。
 
 事件链监听器需自行保证幂等性：监听器抛错会让消息保持 `pending` 并在后续重试，因此插件必须提供确定性的投递 id 和 `operationId`，避免重试时重复写入收件箱或重复发送消息。
 

@@ -2,12 +2,12 @@
  * Output-registry harness: {@link ImOutputRegistry} over a recording fake sender and a fake `ImApi` slice, so
  * `im/activity` and `interaction/button` can be driven without a platform adapter, a session host or durable receipts.
  */
-import { Context } from '@deepseek-ai/cordis'
-import { h } from '@deepseek-ai/cordis-plugin-im-core'
+import { Context } from '@tarness/cordis'
+import { h } from '@tarness/cordis-plugin-im-core'
 import type {
   Bot, ChatRef, Fragment, MessageStream, Session, SessionEvent, StreamOptions,
-} from '@deepseek-ai/cordis-plugin-im-core'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+} from '@tarness/cordis-plugin-im-core'
+import type { SessionId } from '@tarness/dsh-session'
 import {
   ImChatKey, ImMessageKey, ImSourceId,
   type ImActivity, type ImButtonEvent, type ImChat, type ImCheckEvent, type ImMessage, type ImReactionEvent,

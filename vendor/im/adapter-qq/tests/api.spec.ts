@@ -3,7 +3,7 @@
  * leaves the process.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { PlatformError } from '@deepseek-ai/cordis-plugin-im-core'
+import { PlatformError } from '@tarness/cordis-plugin-im-core'
 import {
   chatId,
   chatPath,
@@ -14,7 +14,7 @@ import {
   QqApiError,
   type QqHttpInit,
   type QqMessageRequest,
-} from '@deepseek-ai/cordis-plugin-im-adapter-qq'
+} from '@tarness/cordis-plugin-im-adapter-qq'
 
 /** One answer of the stub transport. */
 interface Answer {

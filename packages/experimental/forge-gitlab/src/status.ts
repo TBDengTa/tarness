@@ -3,7 +3,7 @@
 import type {
   ChangeRequestAutoMerge, ChangeRequestCheck, ChangeRequestIssue, ChangeRequestRef, ChangeRequestReviewer, ChangeRequestSnapshot,
   ChecksRollup, CheckState, ForgeCheckId, ForgeFailure, MergeMethod, ReviewDecision, ReviewVerdict,
-} from '@deepseek-ai/dsh-experimental-forge'
+} from '@tarness/dsh-experimental-forge'
 import { z } from 'zod'
 import { avatarUrlOf, parseIssueUrl } from './urls.ts'
 

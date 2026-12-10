@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-web-search-deepseek",
+  "name": "@tarness/dsh-web-search-deepseek",
   "description": "DeepSeek-backed search provider (native web_search via the Anthropic-compatible API) for the DeepSeek Harness web capability seam (ctx.web)",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,33 +32,33 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-launch-environment": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-web": "workspace:*",
-    "@deepseek-ai/dsh-deepseek-auth": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-launch-environment": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-web": "workspace:*",
+    "@tarness/dsh-deepseek-auth": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@tarness/schemastery": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-credentials-local": "workspace:*",
-    "@deepseek-ai/dsh-deepseek-account": "workspace:*",
-    "@deepseek-ai/dsh-http-proxy": "workspace:*",
-    "@deepseek-ai/dsh-launch-environment": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-llm-deepseek-account": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-store": "workspace:*",
-    "@deepseek-ai/dsh-web": "workspace:*",
-    "@deepseek-ai/dsh-deepseek-auth": "workspace:*",
-    "@deepseek-ai/dsh-session-data-persisted": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-credentials-local": "workspace:*",
+    "@tarness/dsh-deepseek-account": "workspace:*",
+    "@tarness/dsh-http-proxy": "workspace:*",
+    "@tarness/dsh-launch-environment": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-llm-deepseek-account": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-store": "workspace:*",
+    "@tarness/dsh-web": "workspace:*",
+    "@tarness/dsh-deepseek-auth": "workspace:*",
+    "@tarness/dsh-session-data-persisted": "workspace:*",
+    "@tarness/dsh-agent-loop-testkit": "workspace:*"
   }
 }

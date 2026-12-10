@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-mcp-client",
+  "name": "@tarness/dsh-mcp-client",
   "description": "MCP client bridge: connects to MCP servers and registers their tools on ctx.tools",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -37,74 +37,74 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-attachment": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-mcp-resources": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-authorization": "workspace:*",
-    "@deepseek-ai/dsh-host-webserver": "workspace:*",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-output-retention": "workspace:*"
+    "@tarness/dsh-attachment": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-error": "workspace:*",
+    "@tarness/dsh-scope": "workspace:*",
+    "@tarness/dsh-subprocess": "workspace:*",
+    "@tarness/dsh-timeout": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-mcp-resources": "workspace:*",
+    "@tarness/dsh-system-prompt": "workspace:*",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-authorization": "workspace:*",
+    "@tarness/dsh-host-webserver": "workspace:*",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-output-retention": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/schemastery": "workspace:~",
     "@modelcontextprotocol/client": "2.2.0",
-    "@deepseek-ai/dsh-util-values": "workspace:*",
-    "@deepseek-ai/dsh-brand": "workspace:*",
+    "@tarness/dsh-util-values": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
     "@modelcontextprotocol/core": "2.2.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-attachment": "workspace:*",
-    "@deepseek-ai/dsh-attachment-local": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
-    "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
-    "@deepseek-ai/dsh-tool-testkit": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-attachment": "workspace:*",
+    "@tarness/dsh-attachment-local": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-error": "workspace:*",
+    "@tarness/dsh-scope": "workspace:*",
+    "@tarness/dsh-subprocess": "workspace:*",
+    "@tarness/dsh-timeout": "workspace:*",
+    "@tarness/dsh-tool-registry-native": "workspace:*",
+    "@tarness/dsh-tool-testkit": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
     "@modelcontextprotocol/server-everything": "^2026.8.31",
     "@modelcontextprotocol/server-filesystem": "^2026.8.31",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-http-proxy": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-http-proxy": "workspace:*",
     "@modelcontextprotocol/server": "2.2.0",
     "@modelcontextprotocol/node": "2.0.0",
-    "@deepseek-ai/dsh-mcp-resources": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-store": "workspace:*",
-    "@deepseek-ai/dsh-authorization": "workspace:*",
-    "@deepseek-ai/dsh-host-webserver": "workspace:*",
-    "@deepseek-ai/dsh-credentials-local": "workspace:*",
-    "@deepseek-ai/dsh-client-connection": "workspace:*",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-output-retention": "workspace:*",
-    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
+    "@tarness/dsh-mcp-resources": "workspace:*",
+    "@tarness/dsh-system-prompt": "workspace:*",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-session-projection": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-store": "workspace:*",
+    "@tarness/dsh-authorization": "workspace:*",
+    "@tarness/dsh-host-webserver": "workspace:*",
+    "@tarness/dsh-credentials-local": "workspace:*",
+    "@tarness/dsh-client-connection": "workspace:*",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-agent-loop-testkit": "workspace:*",
+    "@tarness/dsh-output-retention": "workspace:*",
+    "@tarness/dsh-session-data-persisted": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-mcp-resources": {
+    "@tarness/dsh-mcp-resources": {
       "optional": true
     },
-    "@deepseek-ai/dsh-system-prompt": {
+    "@tarness/dsh-system-prompt": {
       "optional": true
     },
-    "@deepseek-ai/dsh-authorization": {
+    "@tarness/dsh-authorization": {
       "optional": true
     },
-    "@deepseek-ai/dsh-host-webserver": {
+    "@tarness/dsh-host-webserver": {
       "optional": true
     }
   }

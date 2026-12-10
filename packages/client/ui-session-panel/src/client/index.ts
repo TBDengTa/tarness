@@ -6,14 +6,14 @@
  * Environment section with the working folder row. The plugin also provides
  * the `sessionActivities` service, whose ongoing work the toggle shows.
  */
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-client-connection/client'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type { Context as ClientContext } from '@tarness/cordis'
+import type { ObservableSnapshot } from '@tarness/dsh-client-store'
+import type {} from '@tarness/dsh-client-ui-conversation/client'
+import type {} from '@tarness/dsh-client-ui-chat/client'
+import type { RemoteHostFacts } from '@tarness/dsh-api-remotes/client'
+import type {} from '@tarness/dsh-client-connection/client'
+import type {} from '@tarness/dsh-client-locale/client'
+import type {} from '@tarness/dsh-client-ui-renderer/client'
 import { SessionActivityHub, type SessionActivities } from './activities.ts'
 import { EnvironmentSection } from './EnvironmentSection.tsx'
 import { PanelDetails } from './PanelDetails.tsx'
@@ -26,7 +26,7 @@ import type { ProjectRowInjected, SessionPanelInjected, SessionPanelToggleInject
 import { SessionPanelState } from './visibility.ts'
 import { de, en, es, fr, ja, NS, pt, ru, zh, type SessionPanelKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Session panel copy. */
     sessionPanel: SessionPanelKey
@@ -41,7 +41,7 @@ export type {
 } from './slots.ts'
 export type { SessionActivities, SessionActivity, SessionActivitySource, SessionActivityStatus } from './activities.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Where plugins report the work of Sessions; the Session island shows what is ongoing. */
     sessionActivities: SessionActivities

@@ -1,8 +1,8 @@
 /** Observe the model context a step declares without changing either shipped root tool registry. */
 import { realpathSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { projectToolSchema } from '@deepseek-ai/dsh-tools'
+import { createUserMessage } from '@tarness/dsh-llm'
+import { projectToolSchema } from '@tarness/dsh-tools'
 
 export const inject = ['tools', 'agents', 'loader']
 

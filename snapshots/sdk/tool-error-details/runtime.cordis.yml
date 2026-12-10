@@ -6,7 +6,7 @@
 
 - insert:
     - id: ptc-runtime
-      name: '@deepseek-ai/dsh-ptc-runtime-node'
+      name: '@tarness/dsh-ptc-runtime-node'
       # Recorded programs are async function bodies.
       config:
         executionMode: per-call

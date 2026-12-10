@@ -1,8 +1,8 @@
 /** Per-Session state of the New Session execution-environment option, read through the generated `environmentOption` Remote. */
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import type { Context as ClientContext } from '@tarness/cordis'
+import { createSnapshotStore, type SnapshotStore } from '@tarness/dsh-client-store'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { RemoteResult } from '@tarness/dsh-typert-protocol'
 import type { EnvironmentListing, EnvironmentSelection, EnvironmentState } from '../types.ts'
 
 /** What the option shows for one Session. */

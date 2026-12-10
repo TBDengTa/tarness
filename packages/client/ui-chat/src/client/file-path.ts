@@ -1,8 +1,8 @@
 /** Gesture-time path resolution for Chat-owned file references. */
-import type { Context } from '@deepseek-ai/cordis'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
-import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories'
+import type { Context } from '@tarness/cordis'
+import type { SessionId } from '@tarness/dsh-session/types'
+import { resolveWorkspacePath } from '@tarness/dsh-util-workspace-path'
+import { sessionDirectory } from '@tarness/dsh-api-session-controller/client/directories'
 
 /**
  * Bind path resolution to the originating Session without capturing its current directory.

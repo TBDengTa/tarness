@@ -7,7 +7,7 @@
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
   "license": "MIT",
-  "name": "@deepseek-ai/dsh-client-ui-plugin-recommendations",
+  "name": "@tarness/dsh-client-ui-plugin-recommendations",
   "description": "Official plugin card body with catalog text and enabling",
   "repository": {
     "type": "git",
@@ -31,33 +31,33 @@
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-api-remotes",
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-plugin-manager",
-        "@deepseek-ai/dsh-client-ui-action-cards"
+        "@tarness/dsh-api-remotes",
+        "@tarness/dsh-client-locale",
+        "@tarness/dsh-client-ui-plugin-manager",
+        "@tarness/dsh-client-ui-action-cards"
       ]
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-api-remotes": "workspace:*",
-    "@deepseek-ai/dsh-client-locale": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-api-remotes": "workspace:*",
+    "@tarness/dsh-client-locale": "workspace:*",
+    "@tarness/dsh-client-ui-slots": "workspace:*",
+    "@tarness/dsh-client-ui-primitives": "workspace:*",
     "react": "^19.3.1",
-    "@deepseek-ai/dsh-plugin-recommendations": "workspace:*",
-    "@deepseek-ai/dsh-client-store": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-plugin-manager": "workspace:*",
-    "@deepseek-ai/dsh-package-manifest": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-action-cards": "workspace:*",
-    "@deepseek-ai/dsh-action-cards": "workspace:*",
+    "@tarness/dsh-plugin-recommendations": "workspace:*",
+    "@tarness/dsh-client-store": "workspace:*",
+    "@tarness/dsh-client-ui-plugin-manager": "workspace:*",
+    "@tarness/dsh-package-manifest": "workspace:*",
+    "@tarness/dsh-client-ui-action-cards": "workspace:*",
+    "@tarness/dsh-action-cards": "workspace:*",
     "zod": "4.6.6",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:*"
+    "@tarness/dsh-client-test-runtime": "workspace:*"
   },
   "files": [
     "locale/*.json",

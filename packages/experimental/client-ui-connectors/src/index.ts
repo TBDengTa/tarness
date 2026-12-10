@@ -5,25 +5,25 @@
  */
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { FiberState, type Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type {} from '@deepseek-ai/dsh-app-boot'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type ConfigEditor from '@deepseek-ai/dsh-config-editor'
-import { credentialKey, type CredentialKey, type CredentialProvider, type CredentialRef } from '@deepseek-ai/dsh-credentials'
-import type {} from '@deepseek-ai/dsh-mcp-account'
-import type McpServerManager from '@deepseek-ai/dsh-mcp-manager'
-import { Config as ServerRowConfig } from '@deepseek-ai/dsh-mcp-manager/server'
-import type { ChangeResult, PluginEntryId, PluginManager } from '@deepseek-ai/dsh-plugin-manager'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import { assertNever, type JsonValue } from '@deepseek-ai/dsh-util-values'
+import { FiberState, type Context } from '@tarness/cordis'
+import z from '@tarness/schemastery'
+import type {} from '@tarness/dsh-app-boot'
+import { brandString } from '@tarness/dsh-brand'
+import type ConfigEditor from '@tarness/dsh-config-editor'
+import { credentialKey, type CredentialKey, type CredentialProvider, type CredentialRef } from '@tarness/dsh-credentials'
+import type {} from '@tarness/dsh-mcp-account'
+import type McpServerManager from '@tarness/dsh-mcp-manager'
+import { Config as ServerRowConfig } from '@tarness/dsh-mcp-manager/server'
+import type { ChangeResult, PluginEntryId, PluginManager } from '@tarness/dsh-plugin-manager'
+import { Remote, RemoteError, TypertRemoteService } from '@tarness/dsh-typert-protocol'
+import { assertNever, type JsonValue } from '@tarness/dsh-util-values'
 import { serverCopy } from './server-copy.ts'
 import { entryFromDraft, entryRefs, holdsExpression, ownedRefs, validateDraft } from './server-form.ts'
 import type { CustomServersList, CustomServerStatus, CustomServerView, ServerDraft } from './types.ts'
 
 export type * from './types.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** The Connectors tab's custom MCP servers; present while the Connectors bundle is enabled. */
     connectors: Connectors
@@ -31,7 +31,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 /** The module name of the MCP manager's server row plugin. */
-const SERVER_ROW = '@deepseek-ai/dsh-mcp-manager/server'
+const SERVER_ROW = '@tarness/dsh-mcp-manager/server'
 
 type Row = ReturnType<ConfigEditor['configuration']>[number]
 type RowConfig = Readonly<Record<string, JsonValue>>

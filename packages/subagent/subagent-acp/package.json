@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-subagent-acp",
+  "name": "@tarness/dsh-subagent-acp",
   "description": "Out-of-process ACP subagent backend: drives a child agent in a spawned subprocess over the Agent Client Protocol",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,36 +32,36 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-subagent": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-subagent": "workspace:*",
+    "@tarness/dsh-subprocess": "workspace:*",
+    "@tarness/dsh-timeout": "workspace:*"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "1.4.0",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/schemastery": "workspace:~",
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-loader-smoke": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-checkpoint-policy": "workspace:*",
-    "@deepseek-ai/dsh-session-persistence-jsonl": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-subagent": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/dsh-subprocess-local": "workspace:*",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
-    "@deepseek-ai/dsh-tool-subagent": "workspace:*",
-    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-app-boot": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-loader-smoke": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-checkpoint-policy": "workspace:*",
+    "@tarness/dsh-session-persistence-jsonl": "workspace:*",
+    "@tarness/dsh-session-projection": "workspace:*",
+    "@tarness/dsh-subagent": "workspace:*",
+    "@tarness/dsh-subprocess": "workspace:*",
+    "@tarness/dsh-subprocess-local": "workspace:*",
+    "@tarness/dsh-timeout": "workspace:*",
+    "@tarness/dsh-tool-subagent": "workspace:*",
+    "@tarness/dsh-session-data-persisted": "workspace:*"
   }
 }

@@ -6,7 +6,7 @@ English | [中文](2026-12-01-session-definitions-and-session-store.zh.md)
 
 ## Problem
 
-`@deepseek-ai/dsh-session` was at once the package almost every other package imports and the plugin that provides `ctx.sessions`. One root entry exported the event types, the brand constructors, the event type guards, and the validators together with the `Session` class, the `SessionStore` service, and the incremental fold behind `session.surface`.
+`@tarness/dsh-session` was at once the package almost every other package imports and the plugin that provides `ctx.sessions`. One root entry exported the event types, the brand constructors, the event type guards, and the validators together with the `Session` class, the `SessionStore` service, and the incremental fold behind `session.surface`.
 
 487 production source files imported the package when it was split. What they used:
 
@@ -26,14 +26,14 @@ Three costs followed from one package holding both.
 
 The package is two packages.
 
-- **[`@deepseek-ai/dsh-session`](../../../../packages/core/session/README.md)** keeps its name and its place at `packages/core/session`. It holds the definitions: every type, the three declaration merges, the constants, the error type, the type guards, the validators, and the pure functions that other packages call. It is a library and is not loaded as a plugin.
-- **[`@deepseek-ai/dsh-session-store`](../../../../packages/core/session-store/README.md)** lives at `packages/core/session-store`. It is the plugin that provides `ctx.sessions`. It holds `Session`, `SessionStore`, `SurfaceManager`, and the logic only those three use.
+- **[`@tarness/dsh-session`](../../../../packages/core/session/README.md)** keeps its name and its place at `packages/core/session`. It holds the definitions: every type, the three declaration merges, the constants, the error type, the type guards, the validators, and the pure functions that other packages call. It is a library and is not loaded as a plugin.
+- **[`@tarness/dsh-session-store`](../../../../packages/core/session-store/README.md)** lives at `packages/core/session-store`. It is the plugin that provides `ctx.sessions`. It holds `Session`, `SessionStore`, `SurfaceManager`, and the logic only those three use.
 
 The Session Store imports the definition package. The definition package never imports the Session Store, at run time or in a type position.
 
 `Session` and `SessionStore` each exist twice under one name. The definition package declares `interface Session` and `interface SessionStore`. The Session Store declares `class Session`, which implements the first, and `class SessionStore`, which implements the second. `Context.sessions`, every event payload, and every consumer signature name the interfaces.
 
-The composition row with id `session` names `@deepseek-ai/dsh-session-store`.
+The composition row with id `session` names `@tarness/dsh-session-store`.
 
 ## Placement rules
 
@@ -123,8 +123,8 @@ The definition package, `packages/core/session/src`:
 
 | Declaration | Kind | File | Used by | Placed with |
 |---|---|---|---|---|
-| `declare module '@deepseek-ai/cordis'` | declaration merge | `index.ts` | — | The root entry: it types `Context.sessions` and the `session/created`, `session/disposed`, `session/event`, and `session/flush` events for the Host |
-| `declare module '@deepseek-ai/dsh-typert-protocol'` | declaration merge | `index.ts` | — | The root entry: `TypertLookupMap.session` names `interface Session`, which `/types` does not export |
+| `declare module '@tarness/cordis'` | declaration merge | `index.ts` | — | The root entry: it types `Context.sessions` and the `session/created`, `session/disposed`, `session/event`, and `session/flush` events for the Host |
+| `declare module '@tarness/dsh-typert-protocol'` | declaration merge | `index.ts` | — | The root entry: `TypertLookupMap.session` names `interface Session`, which `/types` does not export |
 | `OpenTurnCloseCause` | type, file export | `repair.ts` | `openTurnClosers`, `ToolCallRecovery` | `buildForkSeed`, `ToolCallRecovery` (rule 4); `interruptedTurnClosers` (rule 6) |
 | `CLOSER_TEXT` | constant | `repair.ts` | `ToolCallRecovery` | `ToolCallRecovery` (rule 4) |
 | `openTurnClosers` | function, file export | `repair.ts` | `buildForkSeed`, `interruptedTurnClosers` | `buildForkSeed` (rule 4); `interruptedTurnClosers` (rule 6) |
@@ -136,7 +136,7 @@ The definition package, `packages/core/session/src`:
 | `isEventSeq` | function | `surface.ts` | `validateSessionEventData`, `assertSourceEventReferences`, `isReplaceOp` | `validateSessionEventData`, `assertSourceEventReferences`, `validateSurfaceMetadata` (rule 3) |
 | `isReplaceOp` | function | `surface.ts` | `surfaceOpOf` | `validateSurfaceMetadata` (rule 3) |
 | `surfaceOpOf` | function | `surface.ts` | `validateSurfaceMetadata` | `validateSurfaceMetadata` (rule 3) |
-| `declare module '@deepseek-ai/dsh-typert-protocol'` | declaration merge | `types.ts` | — | `/types`: `TypertResourceMap.session` and `RemoteErrorDetailsMap['session/not-found']` name only `SessionId`, and Client code compiles against them |
+| `declare module '@tarness/dsh-typert-protocol'` | declaration merge | `types.ts` | — | `/types`: `TypertResourceMap.session` and `RemoteErrorDetailsMap['session/not-found']` name only `SessionId`, and Client code compiles against them |
 | `validateSessionHeader` | function | `validation.ts` | `validateRestoredSessionHeader`, `snapshotSessionHeader` | `checkSessionLog` (rule 3) |
 | `validateRestoredSessionHeader` | function, file export | `validation.ts` | `checkSessionLog` | `checkSessionLog` (rule 3) |
 | `snapshotSessionHeader` | function, file export | `validation.ts` | `checkSessionLog` | `checkSessionLog` (rule 3) |
@@ -213,7 +213,7 @@ Vitest runs the 24 `.spec.ts` files. The two `.type-test.ts` files hold no run-t
 |---|---|---|
 | `append.type-test.ts` | definition package | Types of single and multiple `append` input on `interface Session` |
 | `gen-persistence-catalog.spec.ts` | definition package | Failure paths of [gen-persistence-catalog.ts](../../../../scripts/gen-persistence-catalog.ts), which writes `known-event-types.ts` |
-| `json.spec.ts` | definition package | `snapshotJsonValue` and `isJsonValue` from `@deepseek-ai/dsh-util-values` |
+| `json.spec.ts` | definition package | `snapshotJsonValue` and `isJsonValue` from `@tarness/dsh-util-values` |
 | `repair.spec.ts` | definition package | `ToolCallRecovery`, `openTurnClosers`, and `interruptedTurnClosers` |
 | `seq-ranges.spec.ts` | definition package | `encodeSeqRanges` and `decodeSeqRanges` |
 | `append.spec.ts` | Session Store | `Session.append` with several events |
@@ -246,10 +246,10 @@ The definition package has two entries.
 
 | Entry | Exports | Who imports it |
 |---|---|---|
-| `@deepseek-ai/dsh-session` | Everything `/types` exports; the two interfaces and the other type exports of `src/index.ts`; the declaration merges; and every other run-time export in the first table under [Where each export lives](#where-each-export-lives) | Host code |
-| `@deepseek-ai/dsh-session/types` | Everything `types.ts` declares, and everything `surface.ts` exports: the type guards, `validateSessionEventData`, `validateSurfaceMetadata`, `assertSourceEventReferences`, `deriveEventMessage`, and the public types of the message sequence | Client code, and any package that needs only these |
+| `@tarness/dsh-session` | Everything `/types` exports; the two interfaces and the other type exports of `src/index.ts`; the declaration merges; and every other run-time export in the first table under [Where each export lives](#where-each-export-lives) | Host code |
+| `@tarness/dsh-session/types` | Everything `types.ts` declares, and everything `surface.ts` exports: the type guards, `validateSessionEventData`, `validateSurfaceMetadata`, `assertSourceEventReferences`, `deriveEventMessage`, and the public types of the message sequence | Client code, and any package that needs only these |
 
-The root entry carries `declare module '@deepseek-ai/cordis'` with the Host type of `Context.sessions`. The Client declares `Context.sessions` with its own type in [session-controller](../../../../packages/api/session-controller/src/client/index.ts), and two declarations of one property with different types cannot enter one compilation. Client code therefore imports `/types` and never the root.
+The root entry carries `declare module '@tarness/cordis'` with the Host type of `Context.sessions`. The Client declares `Context.sessions` with its own type in [session-controller](../../../../packages/api/session-controller/src/client/index.ts), and two declarations of one property with different types cannot enter one compilation. Client code therefore imports `/types` and never the root.
 
 `/types` is the one entry that Client code can import. `packages/AGENTS.md` asks that `src/types.ts` hold only types. This file is an exception to that rule, as it already was for the brand constructors: it re-exports the functions in `surface.ts`.
 
@@ -259,7 +259,7 @@ The Session Store has one entry, its root. It default-exports `SessionStore`, as
 
 ## Importing from the two packages
 
-In the table, *root* is `@deepseek-ai/dsh-session`, `/types` is `@deepseek-ai/dsh-session/types`, and *store* is `@deepseek-ai/dsh-session-store`. Client code imports from `/types` only. A name that the root and `/types` both export is one declaration.
+In the table, *root* is `@tarness/dsh-session`, `/types` is `@tarness/dsh-session/types`, and *store* is `@tarness/dsh-session-store`. Client code imports from `/types` only. A name that the root and `/types` both export is one declaration.
 
 The root exports 72 names, 27 of them at run time. `/types` exports 45 of those names, 12 of them at run time. The Session Store exports 12 names, 11 of them at run time, and two of those, `default` and `SessionStore`, are one class.
 
@@ -314,24 +314,24 @@ The root exports 72 names, 27 of them at run time. `/types` exports 45 of those 
 | `SessionMessageProjection`, `SessionMessageProjectionContext` | message projection types | root, `/types` |
 | `Session`, `SessionStore` | the two interfaces | root |
 | `SessionForkErrorCode`, `SessionSeedMode`, `SurfaceTransitionValidator`, `CheckSessionLogResult` | error code and validator types | root |
-| `AssistantMessage`, `DeveloperMessage`, `SystemMessage`, `ToolResultMessage`, `UserMessage` | message types re-exported from `@deepseek-ai/dsh-llm` | root |
+| `AssistantMessage`, `DeveloperMessage`, `SystemMessage`, `ToolResultMessage`, `UserMessage` | message types re-exported from `@tarness/dsh-llm` | root |
 | `SessionPreparationOptions` | options of `SessionPreparation` | store |
 
 The `exports` field of each manifest maps the specifiers to files:
 
 | Specifier | Resolves to |
 |---|---|
-| `@deepseek-ai/dsh-session` | `lib/index.js`, the tsdown bundle of the compiled `src/index.ts`; types from `lib/types/index.d.ts` |
-| `@deepseek-ai/dsh-session/types` | `lib/types/types.js`, the unbundled compiler output of `src/types.ts`; types from `lib/types/types.d.ts` |
-| `@deepseek-ai/dsh-session-store` | `lib/index.js`, the tsdown bundle of the compiled `src/index.ts`; types from `lib/types/index.d.ts` |
-| `@deepseek-ai/dsh-session-store/locale/*.json` | The plugin metadata in `locale/` |
-| `@deepseek-ai/dsh-session/src/*`, `@deepseek-ai/dsh-session-store/src/*` | The source files. No production file imports through them; a test of `session-format-catalog` imports `MESSAGE_PROJECTION_EVENT_TYPES` from `@deepseek-ai/dsh-session/src/known-event-types.ts`. |
+| `@tarness/dsh-session` | `lib/index.js`, the tsdown bundle of the compiled `src/index.ts`; types from `lib/types/index.d.ts` |
+| `@tarness/dsh-session/types` | `lib/types/types.js`, the unbundled compiler output of `src/types.ts`; types from `lib/types/types.d.ts` |
+| `@tarness/dsh-session-store` | `lib/index.js`, the tsdown bundle of the compiled `src/index.ts`; types from `lib/types/index.d.ts` |
+| `@tarness/dsh-session-store/locale/*.json` | The plugin metadata in `locale/` |
+| `@tarness/dsh-session/src/*`, `@tarness/dsh-session-store/src/*` | The source files. No production file imports through them; a test of `session-format-catalog` imports `MESSAGE_PROJECTION_EVENT_TYPES` from `@tarness/dsh-session/src/known-event-types.ts`. |
 
 ## Interfaces and classes
 
 `interface Session` lists the public instance members of the class. `Session.fromData` is a static member of the class and is not part of the interface. `interface SessionStore` lists the public methods of the service, including the `prepare` data method contributed by augmentation. The documentation of each member is on the interface.
 
-The data-layer package `dsh-session-data` also contributes members to these two interfaces through module augmentation: `Session.readonlyView` and `SessionStore.prepare`. The augmentation targets this package's entry point `@deepseek-ai/dsh-session`; a program that calls these members must load `@deepseek-ai/dsh-session-data` and declare the dependency.
+The data-layer package `dsh-session-data` also contributes members to these two interfaces through module augmentation: `Session.readonlyView` and `SessionStore.prepare`. The augmentation targets this package's entry point `@tarness/dsh-session`; a program that calls these members must load `@tarness/dsh-session-data` and declare the dependency.
 
 The class type is nominal: `class Session` has private members, so a value typed as the interface is not assignable to a parameter typed as the class. Four conventions follow.
 
@@ -345,7 +345,7 @@ Two annotations follow the type that callers hold.
 - **`@typert object` is on the interface.** `TypertLookupMap.session` and every Remote signature name the interface, so the interface is the Typert object and the class carries no tag.
 - **The three deprecated readers are documented twice.** `eventAt`, `snapshotEvents`, and `ownEvents` carry `@deprecated` on the interface member and on the class member. The lint rule and editors read the tag from the declared type of the value, and a class member does not inherit it from the interface it implements.
 
-`SessionStore` registers the `session` Typert lookup when `ctx.typert` is loaded. The registration names `@deepseek-ai/dsh-session#Session`, the interface, as the Host type and `@deepseek-ai/dsh-session/types#SessionId` as the wire type, and resolves an id through `ctx.sessions.get`.
+`SessionStore` registers the `session` Typert lookup when `ctx.typert` is loaded. The registration names `@tarness/dsh-session#Session`, the interface, as the Host type and `@tarness/dsh-session/types#SessionId` as the wire type, and resolves an id through `ctx.sessions.get`.
 
 `ctx.sessions` is typed by an interface and not by an abstract Cordis `Service`. The [glossary](../../../../docs/glossary.md) requires a class for the Service Definition of a capability seam, which is a capability with interchangeable providers. `ctx.sessions` has one provider. A class in the definition package would make that package depend on Cordis at run time and carry the identity of a service that it does not provide.
 
@@ -363,24 +363,24 @@ The Session Store imports these run-time exports of the definition package, and 
 
 [verify-package-dependencies](../../../../scripts/verify-package-dependencies.ts) derives the dependency sections of both manifests from their imports and checks them, because `HOST_DEPENDENCY_PACKAGES` in [package-dependency-policy.ts](../../../../scripts/package-dependency-policy.ts) lists both packages, with `dsh-llm`, as Host-only packages. A type-only import and an import from tests need `devDependencies`, unless `REQUIRED_SERVICE_PEERS` lists the imported package for the importing package; then it needs `peerDependencies` and `devDependencies`. A run-time import in Host source needs `peerDependencies` and `devDependencies` when `PEER_REQUIRED_HOST_EXPORTS` lists the export, and `dependencies` when `SAFE_HOST_DEPENDENCY_EXPORTS` lists the export or `DUPLICATE_SAFE_PACKAGES` lists the package. The table lists every dependency of the two manifests.
 
-| Package | `@deepseek-ai/dsh-session` | `@deepseek-ai/dsh-session-store` | Reason |
+| Package | `@tarness/dsh-session` | `@tarness/dsh-session-store` | Reason |
 |---|---|---|---|
 | The other package | not declared | `peerDependencies`, `devDependencies` | The definition package never imports the Session Store. The Session Store imports the run-time exports listed under [What the Session Store imports](#what-the-session-store-imports), and `PEER_REQUIRED_HOST_EXPORTS` lists each of them because the Session Store checks, folds, and forks logs with the installed copy. |
-| `@deepseek-ai/cordis` | `peerDependencies`, `devDependencies` | `peerDependencies`, `devDependencies` | `verify-package-dependencies` requires Cordis in both sections of every package it checks. The definition package names Cordis only in a `declare module`; the Session Store extends `Service`. |
-| `@deepseek-ai/dsh-scope` | `devDependencies` | `peerDependencies`, `devDependencies` | The definition package imports the `Scoped` type. The Session Store calls `scopeOf` and `scopeTarget`, which `PEER_REQUIRED_HOST_EXPORTS` lists. |
-| `@deepseek-ai/dsh-llm` | `peerDependencies`, `devDependencies` | `dependencies` | The definition package imports and re-exports message types, and its tests create messages. Its published Session event types are built from those message types, so `REQUIRED_SERVICE_PEERS` lists `dsh-llm` for the definition package and the types resolve wherever the definition package is installed. The Session Store calls `callConfigEquals`, which `SAFE_HOST_DEPENDENCY_EXPORTS` lists because messages are plain data. |
-| `@deepseek-ai/dsh-brand` | `dependencies` | `dependencies` | Both call `brandString` at run time, and the definition package also calls `brandNumber`. `DUPLICATE_SAFE_PACKAGES` lists the package. |
-| `@deepseek-ai/dsh-util-values` | `dependencies` | `dependencies` | Both call `deepFreeze` and `snapshotJsonValue` at run time. `DUPLICATE_SAFE_PACKAGES` lists the package. |
-| `@deepseek-ai/dsh-typert-protocol` | `devDependencies` | not declared | The definition package names `TypertLookup` and `TypertResource` in its declaration merges. The Session Store does not import the package. |
-| `@deepseek-ai/dsh-typert-registry` | not declared | `devDependencies` | The Session Store's `tests/typert.spec.ts` loads `TypertRegistry`. |
+| `@tarness/cordis` | `peerDependencies`, `devDependencies` | `peerDependencies`, `devDependencies` | `verify-package-dependencies` requires Cordis in both sections of every package it checks. The definition package names Cordis only in a `declare module`; the Session Store extends `Service`. |
+| `@tarness/dsh-scope` | `devDependencies` | `peerDependencies`, `devDependencies` | The definition package imports the `Scoped` type. The Session Store calls `scopeOf` and `scopeTarget`, which `PEER_REQUIRED_HOST_EXPORTS` lists. |
+| `@tarness/dsh-llm` | `peerDependencies`, `devDependencies` | `dependencies` | The definition package imports and re-exports message types, and its tests create messages. Its published Session event types are built from those message types, so `REQUIRED_SERVICE_PEERS` lists `dsh-llm` for the definition package and the types resolve wherever the definition package is installed. The Session Store calls `callConfigEquals`, which `SAFE_HOST_DEPENDENCY_EXPORTS` lists because messages are plain data. |
+| `@tarness/dsh-brand` | `dependencies` | `dependencies` | Both call `brandString` at run time, and the definition package also calls `brandNumber`. `DUPLICATE_SAFE_PACKAGES` lists the package. |
+| `@tarness/dsh-util-values` | `dependencies` | `dependencies` | Both call `deepFreeze` and `snapshotJsonValue` at run time. `DUPLICATE_SAFE_PACKAGES` lists the package. |
+| `@tarness/dsh-typert-protocol` | `devDependencies` | not declared | The definition package names `TypertLookup` and `TypertResource` in its declaration merges. The Session Store does not import the package. |
+| `@tarness/dsh-typert-registry` | not declared | `devDependencies` | The Session Store's `tests/typert.spec.ts` loads `TypertRegistry`. |
 
 Both `tsconfig.json` files reference the projects of cosmokit, Cordis, brand, values, llm, scope, and the Typert protocol, and the Session Store's also references `../session`.
 
 ## Composition
 
-`@deepseek-ai/dsh-session` has no default export and no `apply` function. A composition names `@deepseek-ai/dsh-session-store` in the row with id `session`. The row keeps its id, so an overlay that addresses the row by id applies as before.
+`@tarness/dsh-session` has no default export and no `apply` function. A composition names `@tarness/dsh-session-store` in the row with id `session`. The row keeps its id, so an overlay that addresses the row by id applies as before.
 
-A row that still names `@deepseek-ai/dsh-session` fails when the Loader starts it: Cordis rejects a module with neither a default export nor `apply` as an invalid plugin, and the Loader logs that error for the row. An empty `apply` in the definition package would let such a row load and do nothing. The composition would then start without `ctx.sessions` and without an error, and every plugin that injects `sessions` would wait.
+A row that still names `@tarness/dsh-session` fails when the Loader starts it: Cordis rejects a module with neither a default export nor `apply` as an invalid plugin, and the Loader logs that error for the row. An empty `apply` in the definition package would let such a row load and do nothing. The composition would then start without `ctx.sessions` and without an error, and every plugin that injects `sessions` would wait.
 
 The plugin metadata under `locale/` belongs to the plugin and is in the Session Store package.
 
@@ -396,11 +396,11 @@ The other 449 production files import the definition package exactly as they did
 
 Two test-support source files changed the same way: `test-support/agent-loop-testkit/src/index.ts` imports the Session Store, and `test-support/session-snapshot/src/suite.ts` imports `/types` where it imported `/surface`.
 
-A package that imports the Session Store in production code declares it as a peer dependency, as packages declared `@deepseek-ai/dsh-session` before: `appendPluginRecord` writes through the private log of the installed `Session` class, and `validateSessionLog` must be the installed store's validation. A bundle or runtime manifest that lists composition rows declares the Session Store as a dependency, in place of the definition package where it had listed that package only for its row.
+A package that imports the Session Store in production code declares it as a peer dependency, as packages declared `@tarness/dsh-session` before: `appendPluginRecord` writes through the private log of the installed `Session` class, and `validateSessionLog` must be the installed store's validation. A bundle or runtime manifest that lists composition rows declares the Session Store as a dependency, in place of the definition package where it had listed that package only for its row.
 
 Workspace manifests declare the two packages in these sections:
 
-| Section | `@deepseek-ai/dsh-session` | `@deepseek-ai/dsh-session-store` |
+| Section | `@tarness/dsh-session` | `@tarness/dsh-session-store` |
 |---|---|---|
 | `peerDependencies` and `devDependencies` | 117 | 15 |
 | `dependencies` | 3 | 4 |

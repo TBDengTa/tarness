@@ -1,6 +1,6 @@
 /** Latest-only whole-window painting; geometry keeps moving independently of render success. */
-import type { FrameContentView, FrameContentWindow } from '@deepseek-ai/dsh-frame-forwarding/client'
-import type { FrameForwardingViewport } from '@deepseek-ai/dsh-frame-forwarding/types'
+import type { FrameContentView, FrameContentWindow } from '@tarness/dsh-frame-forwarding/client'
+import type { FrameForwardingViewport } from '@tarness/dsh-frame-forwarding/types'
 import type { OfficeOpenedDocument, OfficePaintRequest, Rect } from '../types.ts'
 import { MAX_OFFICE_PIXEL_DIMENSION } from '../render-limits.ts'
 

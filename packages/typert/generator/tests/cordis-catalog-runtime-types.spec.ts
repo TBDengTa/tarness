@@ -43,7 +43,7 @@ export interface Bot { readonly id: string }
 /** Delivery phase of an IM message. */
 export enum Phase { Queued, Sent }
 `,
-  'packages/core/alpha/src/index.ts': `import { Service } from '@deepseek-ai/cordis'
+  'packages/core/alpha/src/index.ts': `import { Service } from '@tarness/cordis'
 
 export interface Shared { readonly alpha: string }
 export interface Idle { readonly alpha: true }
@@ -68,7 +68,7 @@ export class AlphaService extends Service {
 ${['shared(): Shared', "idle(): 'Idle'", 'pair(): Pair', 'holder(): Holder', 'extended(): Extended', 'twice(): Twice',
   'session(): Session', 'error(): Error', 'settings(): Settings', 'phase(): Phase', 'same<T>(value: T): T'].map(method).join('\n')}}
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context { alpha: AlphaService }
 }
 `,
@@ -84,7 +84,7 @@ export interface Session { readonly beta: number }
 export interface Error { readonly beta: string }
 export interface Settings { readonly beta: boolean }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Events {
     /**
      * Beta paired a value.
@@ -95,7 +95,7 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 `,
-  'packages/core/gamma/src/index.ts': `import { Service } from '@deepseek-ai/cordis'
+  'packages/core/gamma/src/index.ts': `import { Service } from '@tarness/cordis'
 import type * as Beta from '@fixture/beta'
 import type { Bot, Phase, Session } from '@fixture/im-core'
 
@@ -110,7 +110,7 @@ ${['local(): Local', 'qualified(): Beta.Shared', "imported(): import('@fixture/a
   "module(): typeof import('@fixture/alpha')", 'settings(): typeof Settings', 'failure(): Error',
   'conversation(): Session', 'bot(): Bot', 'phase(): Phase'].map(method).join('\n')}}
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context { gamma: GammaService }
 }
 
@@ -138,7 +138,7 @@ function sameNameWorkspace(overrides: Readonly<Record<string, string>> = {}): st
   const root = emptyWorkspace('cordis-catalog-same-name-')
   write(root, 'package.json', JSON.stringify({ name: '@fixture/workspace', private: true, type: 'module' }))
   write(root, 'cordis.d.ts', [
-    "declare module '@deepseek-ai/cordis' {",
+    "declare module '@tarness/cordis' {",
     '  export class Service { protected readonly __service?: never }',
     '  export interface Context {}',
     '  export interface Events {}',
@@ -159,7 +159,7 @@ function sameNameWorkspace(overrides: Readonly<Record<string, string>> = {}): st
       ignoreDeprecations: '6.0',
       types: [],
       paths: {
-        '@deepseek-ai/cordis': ['./cordis.d.ts'],
+        '@tarness/cordis': ['./cordis.d.ts'],
         ...Object.fromEntries(PROJECTS.map(([path, name]) => [name, [`./${path}/src/index.ts`]])),
       },
       skipLibCheck: true,

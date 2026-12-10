@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-harness-dev-context",
+  "name": "@tarness/dsh-harness-dev-context",
   "description": "Model context naming the DeepSeek Harness checkout and Web GUI URL without letting either change the system prompt",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -35,21 +35,21 @@
     "zod": "4.6.6"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-projection": "workspace:*",
+    "@tarness/dsh-system-prompt": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-web-app": "workspace:*"
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-agent-loop-testkit": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-projection": "workspace:*",
+    "@tarness/dsh-system-prompt": "workspace:*",
+    "@tarness/dsh-web-app": "workspace:*"
   }
 }

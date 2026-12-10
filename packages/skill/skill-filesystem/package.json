@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-skill-filesystem",
+  "name": "@tarness/dsh-skill-filesystem",
   "description": "Local filesystem skill provider for the DeepSeek Harness",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,25 +32,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
-    "@deepseek-ai/dsh-skill": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-error": "workspace:*",
+    "@tarness/dsh-fs": "workspace:*",
+    "@tarness/dsh-home-paths": "workspace:*",
+    "@tarness/dsh-skill": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-fs-env": "workspace:*",
+    "@tarness/dsh-fs-env": "workspace:*",
     "chokidar": "5.0.0",
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/schemastery": "workspace:~",
     "yaml": "^2.4.2"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-environment": "workspace:*",
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
-    "@deepseek-ai/dsh-skill": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-error": "workspace:*",
+    "@tarness/dsh-environment": "workspace:*",
+    "@tarness/dsh-fs": "workspace:*",
+    "@tarness/dsh-home-paths": "workspace:*",
+    "@tarness/dsh-skill": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   }
 }

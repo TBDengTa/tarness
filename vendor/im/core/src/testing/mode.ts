@@ -3,7 +3,7 @@
  * hand-written mode to drive `bot.send`, a stream or conformance.
  */
 
-import { type Element, type Fragment, type Tag, toText, variantTable } from '@deepseek-ai/satori-element'
+import { type Element, type Fragment, type Tag, toText, variantTable } from '@tarness/satori-element'
 import { defineMode, type Mode } from '../mode.ts'
 import { ElementRegistry, type RenderContext } from '../registry.ts'
 

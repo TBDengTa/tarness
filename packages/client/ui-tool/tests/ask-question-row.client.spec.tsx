@@ -9,17 +9,17 @@
  * results.
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useDisclosure } from '@deepseek-ai/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'
+import { useDisclosure } from '@tarness/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ToolCallBlock, ToolResultNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
+import type { ToolCallBlock, ToolResultNode } from '@tarness/dsh-client-ui-chat/client'
+import { makeTranslate } from '@tarness/dsh-client-test-runtime'
+import { zh as commonZh } from '@tarness/dsh-client-locale/src/locales/zh.ts'
 // Export discipline: packages/client/AGENTS.md.
 import { AskQuestionRow, askQuestionToolview } from '../src/client/tool/toolviews/ask-question-row.tsx'
 import type { UserQuestionPanels } from '../src/client/contract/slots.ts'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
-import { PartialArguments } from '@deepseek-ai/dsh-util-values'
+import type { SessionId } from '@tarness/dsh-session/types'
+import { zh } from '@tarness/dsh-client-ui-conversation/src/client/locales.ts'
+import { PartialArguments } from '@tarness/dsh-util-values'
 
 afterEach(cleanup)
 

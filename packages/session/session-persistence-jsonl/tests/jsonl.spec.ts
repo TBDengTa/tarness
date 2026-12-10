@@ -1,16 +1,16 @@
-import { type MessageId, createMessage } from '@deepseek-ai/dsh-llm'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { type MessageId, createMessage } from '@tarness/dsh-llm'
+import { brandString } from '@tarness/dsh-brand'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { appendFile, mkdtemp, mkdir, open, rm, readFile, writeFile, readdir, stat, symlink, utimes } from 'node:fs/promises'
 import type { FileHandle } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { scheduler } from 'node:timers/promises'
-import { SESSION_FORMAT_VERSION, SessionLogOffset, SessionSeq, type SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
-import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
-import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
+import { SESSION_FORMAT_VERSION, SessionLogOffset, SessionSeq, type SessionId } from '@tarness/dsh-session'
+import type { SessionEvent, SessionHeader } from '@tarness/dsh-session'
+import type { SessionPersistence } from '@tarness/dsh-session-persistence'
+import * as JsonlSessionPersistence from '@tarness/dsh-session-persistence-jsonl'
 import {
   assertNoRetiredHeaderFields, encodeSegment, eventLines, generationLogFilename, generationLogPath,
   logPath, parseGenerationLogFilename, projectDir, projectKey, scanLog, sessionDir, SessionLogScanner,
@@ -22,8 +22,8 @@ import {
 import { runLiveWritePathContract } from '../../session-persistence/tests/live-write-contract.ts'
 import { LIVE_WRITE_BATCH_MAX_DELAY_MS, type JsonlSessionHandle, type JsonlHandleStorage } from '../src/storage.ts'
 import { JsonlGenerationSourceChangedError } from '../src/generation.ts'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import SessionStore from '@tarness/dsh-session-store'
+import { MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 
 const statRace = vi.hoisted(() => ({
   path: undefined as string | undefined,

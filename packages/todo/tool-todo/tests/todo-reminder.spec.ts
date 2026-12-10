@@ -1,15 +1,15 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry, { agentEvents } from '@deepseek-ai/dsh-agent'
-import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
+import { Context } from '@tarness/cordis'
+import AgentRegistry, { agentEvents } from '@tarness/dsh-agent'
+import type { Agent, PreStepDecision } from '@tarness/dsh-agent'
+import AgentLoop from '@tarness/dsh-agent-loop'
 import {
   createUnpublishedSession,
   MemorySessionDataService,
   mountAgentLoopTestDependencies,
   unsupportedInbox,
   unsupportedModel,
-} from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@tarness/dsh-agent-loop-testkit'
 
 /** A fresh Memory-backed provider owned by the calling test. */
 async function memoryFixtureContext(): Promise<Context> {
@@ -18,19 +18,19 @@ async function memoryFixtureContext(): Promise<Context> {
   await fixtureCtx.plugin(MemorySessionDataService)
   return fixtureCtx
 }
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions } from '@deepseek-ai/dsh-llm'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
-import type { Session } from '@deepseek-ai/dsh-session-store'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import * as ToolTodo from '@deepseek-ai/dsh-tool-todo'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import { createAssistantMessage, createUserMessage } from '@tarness/dsh-llm'
+import type { GenerateOptions } from '@tarness/dsh-llm'
+import { SessionId } from '@tarness/dsh-session'
+import type { Session as SessionInterface } from '@tarness/dsh-session'
+import type { Session } from '@tarness/dsh-session-store'
+import type { SessionEvent } from '@tarness/dsh-session'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
+import * as ToolTodo from '@tarness/dsh-tool-todo'
+import ToolRuntime from '@tarness/dsh-tools'
+import { defineContentToolFixture } from '@tarness/dsh-tool-testkit'
 import {
   MockAdapter,
   textResponse,

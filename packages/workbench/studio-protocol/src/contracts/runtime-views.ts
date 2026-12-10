@@ -1,0 +1,126 @@
+import type { ComposerMentionCategory, ComposerMentionResult } from "./composer-mentions.js";
+import { type ChromeRelayHostOperation, type ChromeRelayHostStatus } from "./managed-browser.js";
+import { ARCHIVE_QUERY_KINDS, type ArchiveQueryOperation, type ArchiveQueryResultMap } from "./archive.js";
+import type { WebMcpListOptions, StudioWebMcpCatalog } from "./webmcp.js";
+import { SELECTIVE_COMMIT_QUERY_KINDS, type SelectiveCommitOperation, type SelectiveCommitQueryInputMap, type SelectiveCommitQueryResultMap } from "./selective-commit.js";
+import { PROMPT_HISTORY_QUERY_KINDS, type PromptHistoryQueryOperation, type PromptHistoryQueryResultMap } from "./prompt-history.js";
+import type { LiveAudioState } from "./live-audio.js";
+import type { ShellVizPreferences, ShellVizPresentation } from "./shell-view.js";
+import type { RuntimeFeatureResultMap } from "./runtime-features.js";
+import type { InteractionForm } from "./forms.js";
+import type { AgentPeersResult } from "./agents-jobs.js";
+import { MODEL_SERVICES_QUERY_KINDS, type ModelServicesOperation, type ModelServicesQueryInputMap, type ModelServicesQueryResultMap } from "./model-services.js";
+
+export interface PromptCacheStatus {
+  state: "warm" | "cold";
+  reason?: { kind: "expired"; at: number } | { kind: "model" | "thinking"; from: string; to: string } | { kind: "refresh-missed" | "tools" | "system-prompt" | "retention" | "compaction" };
+  inferred: boolean;
+  tier: "short" | "long";
+  touchedAt: number;
+  ttlMs?: number;
+  cachedTokens: number;
+  nextTokens: number;
+  warming?: { state: "scheduled" | "refreshing" | "inactive"; nextWarmAt?: number; stopsAt?: number; reason?: string };
+}
+
+/** One agent-to-agent message, as the recipient's session recorded it. */
+export interface StudioAgentMessage {
+  peer?: boolean;
+  peerInstance?: string;
+  id: string;
+  from: string;
+  to: string;
+  body: string;
+  /** Epoch milliseconds. */
+  at: number;
+  /** Id of the message this one answers. */
+  replyTo?: string;
+  /** One leg of the main agent's message to everyone. */
+  broadcast?: boolean;
+  /** An interim note on something the recipient asked. */
+  progress?: boolean;
+  /** A woken agent's turn output, relayed back to the agent that woke it. */
+  relay?: boolean;
+}
+
+export interface StudioAgentMessages {
+  /** Oldest first; the newest 500. */
+  messages: StudioAgentMessage[];
+  truncated: boolean;
+}
+
+export interface SessionRewindFileChange {
+  /** Workspace-relative path; resolution and write safety belong to the Runtime. */
+  readonly path: string;
+  readonly action: "restore" | "delete" | "recreate";
+  readonly status: "clean" | "conflict" | "already_reverted" | "unrevertible";
+  readonly added: number;
+  readonly removed: number;
+  readonly reason?: string;
+  /** Legacy ChangeJournal records were matched by time instead of a turn id. */
+  readonly approximate?: boolean;
+}
+
+export interface SessionRewindPreview {
+  readonly targetId: string;
+  readonly previousLeafId: string | null;
+  readonly newLeafId: string | null;
+  readonly droppedTurns: number;
+  readonly droppedMessages: number;
+  readonly droppedTurnIds: readonly string[];
+  readonly files: readonly SessionRewindFileChange[];
+  readonly hasUntrackedShellCommands: boolean;
+  readonly approximate: boolean;
+  readonly previewToken: string;
+}
+
+/** Transient reads, reversible close checks and media negotiation: no payload is persisted in the command ledger. */
+export type RuntimeViewOperation =
+ | Extract<ChromeRelayHostOperation, { kind: "browser.relayHost.status" }>
+ | ArchiveQueryOperation
+  | Extract<SelectiveCommitOperation, { kind: keyof SelectiveCommitQueryInputMap }>
+  | PromptHistoryQueryOperation
+  | Extract<ModelServicesOperation, { kind: keyof ModelServicesQueryInputMap }>
+  | { kind: "composer.attachment.import"; sessionId: string; name: string; data: string; uploadId?: string; final?: boolean; abort?: boolean }
+  | { kind: "composer.mentions.read"; sessionId: string; query: string; scope?: ComposerMentionCategory }
+  | { kind: "runtime.close.confirm"; sessionId: string }
+  | { kind: "interaction.form.read"; sessionId: string; interactionId: string; leaseGeneration: number }
+  | { kind: "agent.spawn.options.read"; sessionId: string; definition: string }
+  | { kind: "agent.messages.list"; sessionId: string }
+  | { kind: "agent.peers.list"; sessionId: string }
+  | { kind: "session.lease.read"; sessionId: string; targetSessionIds: string[] }
+  | { kind: "extensions.links.list"; sessionId: string; sourceSessionId?: string; agentId?: string }
+  | { kind: "browser.webmcp.list"; sessionId: string; pageId: string; options?: WebMcpListOptions }
+  | { kind: "session.cache.get"; sessionId: string }
+  | { kind: "session.rewind.preview"; sessionId: string; targetId: string }
+  | { kind: "shell.view.read"; sessionId: string; sourceSessionId?: string; agentId?: string; toolCallId: string; preferences?: ShellVizPreferences }
+  | { kind: "shell.view.release"; sessionId: string; sourceSessionId?: string; agentId?: string; toolCallId: string }
+  | { kind: "live.webrtc.connect"; sessionId: string; audioId: string; sdpOffer: string; voice?: string }
+  | { kind: "live.webrtc.status"; sessionId: string; audioId?: string }
+  | { kind: "live.webrtc.mute"; sessionId: string; audioId: string; muted: boolean }
+  | { kind: "live.webrtc.release"; sessionId: string; audioId: string };
+export interface RuntimeViewResultMap extends ArchiveQueryResultMap, ModelServicesQueryResultMap, SelectiveCommitQueryResultMap, PromptHistoryQueryResultMap {
+ "browser.relayHost.status": ChromeRelayHostStatus;
+  "composer.attachment.import": { uri: string; path: string; pending?: boolean };
+  "composer.mentions.read": ComposerMentionResult;
+  "runtime.close.confirm": { allowed: boolean };
+  "interaction.form.read": { form: InteractionForm };
+  "agent.spawn.options.read": RuntimeFeatureResultMap["agent.spawn.options"];
+  "agent.messages.list": StudioAgentMessages;
+  "agent.peers.list": AgentPeersResult;
+  "session.lease.read": RuntimeFeatureResultMap["session.lease.inspect"];
+  "extensions.links.list": { schemes: string[] };
+  "browser.webmcp.list": StudioWebMcpCatalog;
+  "session.cache.get": { cache: PromptCacheStatus | null };
+  "session.rewind.preview": SessionRewindPreview;
+  "shell.view.read": { available: boolean; presentation?: ShellVizPresentation; reason?: string };
+  "shell.view.release": { released: true };
+  "live.webrtc.connect": { audioId: string; sdpAnswer: string; state: LiveAudioState };
+  "live.webrtc.status": LiveAudioState;
+  "live.webrtc.mute": LiveAudioState;
+  "live.webrtc.release": LiveAudioState;
+}
+export const RUNTIME_VIEW_KINDS = ["browser.relayHost.status",...ARCHIVE_QUERY_KINDS,...SELECTIVE_COMMIT_QUERY_KINDS, ...PROMPT_HISTORY_QUERY_KINDS, ...MODEL_SERVICES_QUERY_KINDS, "composer.attachment.import", "composer.mentions.read", "runtime.close.confirm", "interaction.form.read", "agent.spawn.options.read", "agent.messages.list", "agent.peers.list", "session.lease.read", "extensions.links.list", "browser.webmcp.list", "session.cache.get", "session.rewind.preview", "shell.view.read", "shell.view.release", "live.webrtc.connect", "live.webrtc.status", "live.webrtc.mute", "live.webrtc.release"] as const;
+export function isRuntimeViewKind(kind: string): kind is RuntimeViewOperation["kind"] {
+  return (RUNTIME_VIEW_KINDS as readonly string[]).includes(kind);
+}

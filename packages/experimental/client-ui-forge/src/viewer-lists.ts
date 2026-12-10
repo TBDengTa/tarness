@@ -9,7 +9,7 @@
 
 import type {
   ForgeFailure, ForgeViewerFilter, ForgeViewerList, ForgeViewerQuery, ForgeViewerSource,
-} from '@deepseek-ai/dsh-experimental-forge/types'
+} from '@tarness/dsh-experimental-forge/types'
 import type { ForgeReviewCountFrame, ForgeReviewFrame, ForgeReviewHost, ForgeReviewList, ForgeReviewRepository } from './types.ts'
 
 /** The lists in the order the page shows them. */

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-browser-use-chrome-devtools-mcp",
+  "name": "@tarness/dsh-experimental-browser-use-chrome-devtools-mcp",
   "description": "Experimental per-Session Chromium browser tools through chrome-devtools-mcp",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,29 +32,29 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/dsh-experimental-browser-use-runtime": "workspace:*",
+    "@tarness/dsh-experimental-browser-use-runtime": "workspace:*",
     "chrome-devtools-mcp": "1.9.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-browser-use": "workspace:*",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-working-directory": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-browser-use": "workspace:*",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/dsh-system-prompt": "workspace:*",
+    "@tarness/dsh-working-directory": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/dsh-browser-use": "workspace:*",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-working-directory": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/cordis-plugin-include": "workspace:~",
+    "@tarness/dsh-browser-use": "workspace:*",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-agent-loop": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/dsh-system-prompt": "workspace:*",
+    "@tarness/dsh-session-projection": "workspace:*",
+    "@tarness/dsh-working-directory": "workspace:*"
   }
 }

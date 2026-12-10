@@ -1,17 +1,17 @@
-import { Context, Service } from '@deepseek-ai/cordis'
-import { type Awaitable, defineProperty, type Dict } from '@deepseek-ai/cosmokit'
+import { Context, Service } from '@tarness/cordis'
+import { type Awaitable, defineProperty, type Dict } from '@tarness/cosmokit'
 import type { Bot, SendResult } from './bot.ts'
 import { ElementContributions } from './contributions.ts'
 import { type InternalRouteCallback, InternalRouter, JsonForm } from './internal.ts'
 import type { Meta } from './protocol.ts'
 import type { Session } from './session.ts'
-import type {} from '@deepseek-ai/cordis-plugin-http'
+import type {} from '@tarness/cordis-plugin-http'
 import { type ExtractParams } from 'path-to-regexp-typed'
 
-export * from '@deepseek-ai/cordis'
-export * from '@deepseek-ai/cosmokit'
+export * from '@tarness/cordis'
+export * from '@tarness/cosmokit'
 
-export * from '@deepseek-ai/satori-element'
+export * from '@tarness/satori-element'
 
 export * from './protocol.ts'
 export * from './mode.ts'
@@ -34,7 +34,7 @@ export * from './session.ts'
 // publishes the ordinary observer events below; `internal/session` fires for every envelope, including `internal`
 // ones, which `bot.dispatch` then re-emits as `ctx.emit(internal.type, internal.data, bot)`.
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   export interface Context {
     [Context.session]: Session
     satori: Satori

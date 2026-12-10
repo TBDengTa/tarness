@@ -1,17 +1,17 @@
 /** Shared live/prepared observations for Session page and lifecycle consumers. */
 
-import type { Context } from '@deepseek-ai/cordis'
-import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { Session, SessionEvent, SessionHeader, SessionId , SessionLogOffset as SessionLogOffsetType , SessionSeqCursor } from '@deepseek-ai/dsh-session'
-import { SESSION_DATA_CORRUPT } from '@deepseek-ai/dsh-session-data'
-import type { ReadonlySessionData } from '@deepseek-ai/dsh-session-data'
-import type SessionPersistence from '@deepseek-ai/dsh-session-persistence'
+import type { Context } from '@tarness/cordis'
+import { SessionLogOffset, SessionSeq } from '@tarness/dsh-session'
+import type { Session, SessionEvent, SessionHeader, SessionId , SessionLogOffset as SessionLogOffsetType , SessionSeqCursor } from '@tarness/dsh-session'
+import { SESSION_DATA_CORRUPT } from '@tarness/dsh-session-data'
+import type { ReadonlySessionData } from '@tarness/dsh-session-data'
+import type SessionPersistence from '@tarness/dsh-session-persistence'
 import type {
   SessionPersistenceRevision,
   SessionPersistenceSnapshot,
-} from '@deepseek-ai/dsh-session-persistence'
-import type { ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
-import type {} from '@deepseek-ai/dsh-session-projection-cache'
+} from '@tarness/dsh-session-persistence'
+import type { ProjectionSnapshot } from '@tarness/dsh-session-projection'
+import type {} from '@tarness/dsh-session-projection-cache'
 import { SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE, SessionQueryError } from './config.ts'
 
 /** One exact immutable Session cut retained for the caller's read lifetime. */

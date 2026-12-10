@@ -3,16 +3,16 @@
  * the environment's files through `ctx.environments` for a call that targets a non-local environment. A mutation in
  * an environment passes the call's sandbox policy, mapped onto that machine's own paths, so the daemon enforces
  * exactly what a local call under the same policy leaves to this host.
- * @module @deepseek-ai/dsh-tool-fs/environment
+ * @module @tarness/dsh-tool-fs/environment
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { EnvironmentRegistry } from '@deepseek-ai/dsh-environment'
-import type { FileSystem } from '@deepseek-ai/dsh-fs'
-import type { EscalationEnvironment, SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
-import { remoteSandboxPolicy } from '@deepseek-ai/dsh-sandbox'
-import { EnvironmentUnavailableError, type ToolEnvironmentTarget, type ToolExecution } from '@deepseek-ai/dsh-tools'
-import { EnvironmentFiles } from '@deepseek-ai/dsh-fs-env'
+import type { Context } from '@tarness/cordis'
+import type { EnvironmentRegistry } from '@tarness/dsh-environment'
+import type { FileSystem } from '@tarness/dsh-fs'
+import type { EscalationEnvironment, SandboxExecutionPolicy } from '@tarness/dsh-sandbox'
+import { remoteSandboxPolicy } from '@tarness/dsh-sandbox'
+import { EnvironmentUnavailableError, type ToolEnvironmentTarget, type ToolExecution } from '@tarness/dsh-tools'
+import { EnvironmentFiles } from '@tarness/dsh-fs-env'
 import { sessionResolveOptions } from './session-cwd.ts'
 
 /** The filesystem operations of the file tools. */

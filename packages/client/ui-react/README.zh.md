@@ -3,7 +3,7 @@ description: "通过组合中的一个 row 向 Web 客户端的浏览器模块�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-react
+# @tarness/dsh-client-ui-react
 
 [English](README.md) | 中文
 
@@ -35,7 +35,7 @@ Web 应用 bundle 挂载这个 row；它不接受配置。
 
 ```yaml
 - id: ui-react
-  name: '@deepseek-ai/dsh-client-ui-react'
+  name: '@tarness/dsh-client-ui-react'
 ```
 
 这个 row 声明 `immediately: true`，所以它的脚本在启动的第一阶段运行，早于任何插件被导入。它在组合中的位置不影响结果。
@@ -50,11 +50,11 @@ Web 应用 bundle 挂载这个 row；它不接受配置。
 
 插件代码按上表的 id 导入这些模块，其 bundle 把它们留给模块表，见[共享模块表](../web/README.zh.md#the-shared-module-table)。每个 id 应答的是该模块自己的导出，所以任何打包器构建的 bundle 都按其通常的 CommonJS interop 读取它们。同一页面的所有插件得到相同的实例，版本为本包 `package.json` 声明的版本；模块表不按插件协商版本。
 
-产品代码从不导入 `@deepseek-ai/dsh-client-ui-react` 或它的 `/client` 入口，该入口只导出一个空的 `apply`。需要测试进程自己那份 React 的进程内测试页面，会在本 row 的位置挂载客户端测试运行时的提供者 row（[`react-test-provider.ts`](../../test-support/client-runtime/src/assembly/react-test-provider.ts)）。
+产品代码从不导入 `@tarness/dsh-client-ui-react` 或它的 `/client` 入口，该入口只导出一个空的 `apply`。需要测试进程自己那份 React 的进程内测试页面，会在本 row 的位置挂载客户端测试运行时的提供者 row（[`react-test-provider.ts`](../../test-support/client-runtime/src/assembly/react-test-provider.ts)）。
 
 ### 插件包的依赖声明
 
-导入这些模块的插件包，在自己的 `devDependencies` 中声明对应的官方 npm 包（`react`、`react-dom` 或 `@tanstack/react-virtual`），并按包名导入；它不声明 `@deepseek-ai/dsh-client-ui-react`。这类依赖只用于开发：它服务于类型检查和单元测试，而插件包的 bundle 把导入留给模块表，所以在页面里插件拿到的是本 row 提供的实例。安装的那一份不会在页面里运行，因此它的版本范围应与本包 `package.json` 中的版本兼容。Client 包的 manifest 要求（包括 React 类型包在哪里声明）见[依赖规则](../AGENTS.md#dependency-declaration)。
+导入这些模块的插件包，在自己的 `devDependencies` 中声明对应的官方 npm 包（`react`、`react-dom` 或 `@tanstack/react-virtual`），并按包名导入；它不声明 `@tarness/dsh-client-ui-react`。这类依赖只用于开发：它服务于类型检查和单元测试，而插件包的 bundle 把导入留给模块表，所以在页面里插件拿到的是本 row 提供的实例。安装的那一份不会在页面里运行，因此它的版本范围应与本包 `package.json` 中的版本兼容。Client 包的 manifest 要求（包括 React 类型包在哪里声明）见[依赖规则](../AGENTS.md#dependency-declaration)。
 
 ### 只有这个 row 所在的层可以提供模块 id
 
@@ -71,11 +71,11 @@ Web 应用 bundle 挂载这个 row；它不接受配置。
 [`tsdown.config.ts`](tsdown.config.ts) 把每个 id 映射到重新导出该模块的源文件，因此这层依赖就是一个普通 import，TypeScript 和依赖检查工具都能看到。共享 Client 预设把每个文件构建成以文件命名的独立分片，`lib/client.js` 只保留包入口：
 
 ```js
-window.__ModuleLoader__.load({ id: '@deepseek-ai/dsh-client-ui-react', chunk: 'client.react.js', deps: ['./client.rolldown-runtime.js'], factory })
-window.__ModuleLoader__.load({ id: '@deepseek-ai/dsh-client-ui-react', chunk: 'client.react-dom.js', deps: ['./client.rolldown-runtime.js', './client.react.js'], factory })
+window.__ModuleLoader__.load({ id: '@tarness/dsh-client-ui-react', chunk: 'client.react.js', deps: ['./client.rolldown-runtime.js'], factory })
+window.__ModuleLoader__.load({ id: '@tarness/dsh-client-ui-react', chunk: 'client.react-dom.js', deps: ['./client.rolldown-runtime.js', './client.react.js'], factory })
 // client.react-jsx-runtime.js, client.react-dom-client.js, client.react-virtual.js
 window.__ModuleLoader__.load({
-  id: '@deepseek-ai/dsh-client-ui-react', deps, factory,
+  id: '@tarness/dsh-client-ui-react', deps, factory,
   provides: { 'react': require => require('./client.react.js'), /* … */ },
 })
 ```

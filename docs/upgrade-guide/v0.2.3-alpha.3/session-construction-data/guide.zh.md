@@ -32,4 +32,4 @@ Session 文件、头部、事件、fork 血缘字段与存储数据格式不变�
 3. 把 `ctx.sessions.fork(source, boundary, childId)` 替换为 `source.readonlyView().fork(childId, { at: boundary })`，再把子数据交给 `ctx.agents.createFromData`，或通过 `ctx.sessions.prepare`、`await child.flush()`、`enter` 与 `announce` 准备并发布。必须显式传 boundary；旧方法的隐式末事件与生成 id 默认值已移除。fork 默认继承源 `cwd`，由 `meta.cwd` 覆盖；其他 metadata 仍由调用方提供。
 4. 低层生命周期在同一个所有权 effect 中按顺序使用 `prepare(data, options)`、`await data.flush()`、`enter(session)` 与 `announce(session)`。数据所有权留在调用方，并在 teardown 后关闭。
 5. 删除对已移除选项与来源类型的使用。头部元数据使用 `SessionHeaderMeta`；构造 mode 使用 `SessionConstructionOptions`。
-6. 调用增强 Store 方法或 `Session.readonlyView` 的程序导入 `@deepseek-ai/dsh-session-data` 并声明依赖。用类型检查确认未引用已移除符号，然后在宿主中验证创建、关闭、恢复与 fork。
+6. 调用增强 Store 方法或 `Session.readonlyView` 的程序导入 `@tarness/dsh-session-data` 并声明依赖。用类型检查确认未引用已移除符号，然后在宿主中验证创建、关闭、恢复与 fork。

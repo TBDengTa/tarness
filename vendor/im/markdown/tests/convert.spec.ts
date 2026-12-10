@@ -3,8 +3,8 @@ import type { RootContent } from 'mdast'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { gfmFromMarkdown } from 'mdast-util-gfm'
 import { gfm } from 'micromark-extension-gfm'
-import { normalize, tags } from '@deepseek-ai/satori-element'
-import { fromMarkdown as convert, settledMarkdown } from '@deepseek-ai/cordis-plugin-im-markdown'
+import { normalize, tags } from '@tarness/satori-element'
+import { fromMarkdown as convert, settledMarkdown } from '@tarness/cordis-plugin-im-markdown'
 
 /** `<message>` of one markdown document, as the XML-ish form (`toString()` is the tree's canonical shape). */
 const xml = (source: string) => normalize(convert(source)).toString()

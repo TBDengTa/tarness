@@ -3,7 +3,7 @@ description: "Change one Session’s working directory while existing processes 
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-working-directory
+# @tarness/dsh-working-directory
 
 English | [中文](README.zh.md)
 
@@ -28,12 +28,12 @@ Change one Session’s working directory while existing processes retain theirs.
 Mount alongside `fs`, `sessionProjections`, and `systemPrompt`. `defaultDirectory` selects an absolute fallback for Sessions without an original directory; omission uses the launch directory. See the [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-working-directory).
 
 ```yaml
-- name: '@deepseek-ai/dsh-working-directory'
+- name: '@tarness/dsh-working-directory'
 ```
 
 -----
 
-Client programs that read the `workingDirectory` and `workingDirectoryEnvironment` projections import their type declarations from `@deepseek-ai/dsh-working-directory/types`, which loads no runtime code. `workingDirectoryEnvironment` is the tool environment the last `workspace-root/change` selected, as `{ id, cwd }`, or null while tool calls run on the host; an open Session's client view carries it, and a Session list summary does not.
+Client programs that read the `workingDirectory` and `workingDirectoryEnvironment` projections import their type declarations from `@tarness/dsh-working-directory/types`, which loads no runtime code. `workingDirectoryEnvironment` is the tool environment the last `workspace-root/change` selected, as `{ id, cwd }`, or null while tool calls run on the host; an open Session's client view carries it, and a Session list summary does not.
 
 `get(session)` reads the recorded directory; `environment(session)` reads the tool environment that the last `workspace-root/change` selected, or undefined while calls run on the host. Consumers that must read the same files as the Agent's tool calls, such as project instruction and skill discovery, resolve their checkout from `environment`.
 

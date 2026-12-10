@@ -37,7 +37,7 @@
 import {
   type ButtonCallback, type Element, type ElementKey, type Fragment, normalizeChildren, type SelectCallback, type Tag,
   toText, variantKey, variantsOf, type VariantOf,
-} from '@deepseek-ai/satori-element'
+} from '@tarness/satori-element'
 import type { Bot } from './bot.ts'
 import type { ElementContributions } from './contributions.ts'
 import { defaultFallback, type Fallback, preservingVariants, type RenderReport } from './fallback.ts'

@@ -8,11 +8,11 @@
 import { appendFile, mkdir } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { dirname, isAbsolute } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
-import type { EnvironmentChannel, EnvironmentConfirmation, EnvironmentOpenContext, EnvironmentTransport } from '@deepseek-ai/dsh-environment'
-import { dshPath, expandHomePath } from '@deepseek-ai/dsh-home-paths'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
-import schema from '@deepseek-ai/schemastery'
+import type { Context } from '@tarness/cordis'
+import type { EnvironmentChannel, EnvironmentConfirmation, EnvironmentOpenContext, EnvironmentTransport } from '@tarness/dsh-environment'
+import { dshPath, expandHomePath } from '@tarness/dsh-home-paths'
+import { HarnessError } from '@tarness/dsh-llm'
+import schema from '@tarness/schemastery'
 import { z } from 'zod'
 import {
   commandRunner, describeEnd, fetchHostKeys, isKnownHost, remoteCommand, resolveDestination, sshOptionQuote,
@@ -21,7 +21,7 @@ import {
 import { bootstrapDaemon, loadDaemon, type Installation } from './bootstrap.ts'
 import { SshEnvironmentError } from './errors.ts'
 import { RIPGREP_RELEASE } from './ripgrep.ts'
-import { ENVIRONMENT_DAEMON_UPGRADE_REQUIRED } from '@deepseek-ai/dsh-environment'
+import { ENVIRONMENT_DAEMON_UPGRADE_REQUIRED } from '@tarness/dsh-environment'
 
 export { SshEnvironmentError } from './bootstrap.ts'
 

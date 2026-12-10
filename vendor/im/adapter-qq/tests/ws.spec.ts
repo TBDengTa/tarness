@@ -5,9 +5,9 @@
  * Every test drives a fake socket through the `http/websocket` hook, so nothing leaves the process.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context, type Events } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
-import { Satori, Status } from '@deepseek-ai/cordis-plugin-im-core'
+import { Context, type Events } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
+import { Satori, Status } from '@tarness/cordis-plugin-im-core'
 import QQBot, {
   Config,
   DEFAULT_INTENTS,
@@ -17,7 +17,7 @@ import QQBot, {
   type GatewayDispatch,
   type GatewayPayload,
   type QQConfig,
-} from '@deepseek-ai/cordis-plugin-im-adapter-qq'
+} from '@tarness/cordis-plugin-im-adapter-qq'
 
 /** The `HELLO` every test opens with; a long interval keeps the automatic heartbeat out of the way. */
 const HELLO: GatewayPayload = { op: Opcode.HELLO, d: { heartbeat_interval: 60_000 } }

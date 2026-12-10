@@ -3,7 +3,7 @@ description: "Grant a Session that works in a linked Git worktree write access t
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-sandbox-policy-git
+# @tarness/dsh-sandbox-policy-git
 
 English | [中文](README.zh.md)
 
@@ -28,7 +28,7 @@ Let Git commands that write repository data, such as `git add` and `git commit`,
 A composition that mounts the worktree service already has this plugin. Another composition mounts it beside `fs`, `sandboxPolicy`, and `workingDirectory` providers; it has no configuration.
 
 ```yaml
-- name: '@deepseek-ai/dsh-sandbox-policy-git'
+- name: '@tarness/dsh-sandbox-policy-git'
 ```
 
 ### What a Session may write

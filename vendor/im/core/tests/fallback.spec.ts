@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { type Element, h, normalize, normalizeChildren, type Tag, tags, toText } from '@deepseek-ai/satori-element'
+import { type Element, h, normalize, normalizeChildren, type Tag, tags, toText } from '@tarness/satori-element'
 import {
   coreFallbacks, createRenderReport, defaultFallback, type Fallback, INTERACTION_DROPPED,
   mergeRenderReports, preservingVariants, type RenderReport,
-} from '@deepseek-ai/cordis-plugin-im-core'
+} from '@tarness/cordis-plugin-im-core'
 
 /** A `renders()` answering `true` for exactly the given element keys, as a mode registry would. */
 function rendersWith(...supported: string[]) {

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-terminal-bundle",
+  "name": "@tarness/dsh-experimental-terminal-bundle",
   "description": "Let the agent run long-lived commands in terminals you can watch in the sidebar.",
   "version": "0.2.3-alpha.4",
   "icon": "./icon.svg",
@@ -42,14 +42,14 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-tool-terminal": "workspace:*",
-    "@deepseek-ai/dsh-terminal": "workspace:*",
-    "@deepseek-ai/dsh-terminal-panel": "workspace:*"
+    "@tarness/dsh-tool-terminal": "workspace:*",
+    "@tarness/dsh-terminal": "workspace:*",
+    "@tarness/dsh-terminal-panel": "workspace:*"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   }
 }

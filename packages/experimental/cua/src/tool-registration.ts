@@ -1,15 +1,15 @@
 /** Agent-scoped raw CUA and persistent program tool registrations. */
 import { extname } from 'node:path'
-import type { Context, Fiber } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
-import NodePtcRuntime from '@deepseek-ai/dsh-ptc-runtime-node'
-import { PtcToolRegistry } from '@deepseek-ai/dsh-tool-registry-ptc'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import { longEdgeDimensions, type ImageAttachmentRef, type ImageRequestTarget } from '@deepseek-ai/dsh-attachment'
-import type { PromptSection } from '@deepseek-ai/dsh-system-prompt'
-import type {} from '@deepseek-ai/dsh-agent-preset-registry'
-import type {} from '@deepseek-ai/dsh-working-directory'
+import type { Context, Fiber } from '@tarness/cordis'
+import type { Agent } from '@tarness/dsh-agent'
+import { createScope, type Scope } from '@tarness/dsh-scope'
+import NodePtcRuntime from '@tarness/dsh-ptc-runtime-node'
+import { PtcToolRegistry } from '@tarness/dsh-tool-registry-ptc'
+import type { ToolDefinition } from '@tarness/dsh-tools'
+import { longEdgeDimensions, type ImageAttachmentRef, type ImageRequestTarget } from '@tarness/dsh-attachment'
+import type { PromptSection } from '@tarness/dsh-system-prompt'
+import type {} from '@tarness/dsh-agent-preset-registry'
+import type {} from '@tarness/dsh-working-directory'
 import type { CuaConfig } from './index.ts'
 import type { CuaScreenshotTargetConfig } from './config.ts'
 import { CUA_PROMPT_SECTION_NAME } from './guidance.ts'
@@ -50,7 +50,7 @@ export interface CuaPrograms {
   screenshotRequestTarget(image: ImageAttachmentRef): ImageRequestTarget | undefined
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Present while the CUA provider owns a dedicated program runtime. */
     cuaPrograms: CuaPrograms

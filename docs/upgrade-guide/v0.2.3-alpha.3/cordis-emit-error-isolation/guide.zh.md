@@ -17,7 +17,7 @@ description: "`ctx.emit()` 现在会运行全部监听器，把它们的同步�
 
 1. 原先按监听器错误类型捕获的地方，改为捕获 `AggregateError` 并读取 `error.errors`：
    ```ts
-   import type { Context } from '@deepseek-ai/cordis'
+   import type { Context } from '@tarness/cordis'
 
    declare const ctx: Context
 

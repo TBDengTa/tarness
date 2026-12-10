@@ -1,6 +1,6 @@
 # Pin paging and native-open controls for the preview, with Office unavailable.
 - id: workspace-files
-  name: '@deepseek-ai/dsh-api-workspace-files'
+  name: '@tarness/dsh-api-workspace-files'
   config:
     maxLines: 64
     nativeOpen: true

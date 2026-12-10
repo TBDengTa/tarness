@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-file-actions",
+  "name": "@tarness/dsh-client-ui-file-actions",
   "description": "Original-file saving and image clipboard actions for Web and Desktop",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,9 +32,9 @@
   "dsh": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-context-menu",
-        "@deepseek-ai/dsh-api-workspace-files"
+        "@tarness/dsh-client-locale",
+        "@tarness/dsh-client-ui-context-menu",
+        "@tarness/dsh-api-workspace-files"
       ],
       "platform": "web"
     }
@@ -45,23 +45,23 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
     "react": "^19.3.1",
-    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:*",
-    "@deepseek-ai/dsh-util-file-drag": "workspace:*",
-    "@deepseek-ai/dsh-client-locale": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-context-menu": "workspace:*",
-    "@deepseek-ai/dsh-api-workspace-files": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-util-workspace-path": "workspace:*",
+    "@tarness/dsh-client-ui-primitives": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-client-ui-slots": "workspace:*",
+    "@tarness/dsh-client-test-runtime": "workspace:*",
+    "@tarness/dsh-util-file-drag": "workspace:*",
+    "@tarness/dsh-client-locale": "workspace:*",
+    "@tarness/dsh-client-ui-context-menu": "workspace:*",
+    "@tarness/dsh-api-workspace-files": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-util-workspace-path": "workspace:*",
     "mime": "^4.1.0",
-    "@deepseek-ai/dsh-client-ui-renderer": "workspace:*"
+    "@tarness/dsh-client-ui-renderer": "workspace:*"
   },
   "files": [
     "locale/*.json",

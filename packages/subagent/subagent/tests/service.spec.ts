@@ -3,14 +3,14 @@
 import { bindSubagentActivation, dropActivation } from './manager-internals.ts'
 import { mountWorkingDirectoryFixture } from './working-directory-fixture.ts'
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry, { AgentModel, modelSelectionProjectionDefinition, type Agent } from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { MemorySessionDataService, createUnpublishedSession, mountAgentLoopTestDependencies, unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import AgentRegistry, { AgentModel, modelSelectionProjectionDefinition, type Agent } from '@tarness/dsh-agent'
+import AgentLoop from '@tarness/dsh-agent-loop'
+import { MemorySessionDataService, createUnpublishedSession, mountAgentLoopTestDependencies, unsupportedInbox } from '@tarness/dsh-agent-loop-testkit'
 
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { HarnessError, type ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import { carrierKeyOf } from '@deepseek-ai/dsh-scope'
+import { brandString } from '@tarness/dsh-brand'
+import { HarnessError, type ReasoningEffortId } from '@tarness/dsh-llm'
+import { carrierKeyOf } from '@tarness/dsh-scope'
 import SubagentRuntime, {
   foldSubagentDescriptor,
   snapshotSubagentDescriptor,
@@ -25,9 +25,9 @@ import SubagentRuntime, {
   type SubagentRun,
   type SubagentRunEndInfo,
   type SubagentStartRequest,
-} from '@deepseek-ai/dsh-subagent'
-import { type SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+} from '@tarness/dsh-subagent'
+import { type SessionId, type SessionEvent } from '@tarness/dsh-session'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
 
 function fakeParent(id = 'parent-1'): Agent {
   return { id: brandString<SessionId>(id) } as Agent

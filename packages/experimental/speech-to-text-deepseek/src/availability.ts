@@ -1,5 +1,5 @@
 /** Recording readiness derived from the configured DeepSeek credentials; nothing is downloaded or contacted. */
-import type { SpeechPreparation, SpeechPreparationState } from '@deepseek-ai/dsh-experimental-speech-to-text/types'
+import type { SpeechPreparation, SpeechPreparationState } from '@tarness/dsh-experimental-speech-to-text/types'
 
 /**
  * Inspect whether recordings can be sent now.

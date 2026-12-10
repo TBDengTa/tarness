@@ -3,7 +3,7 @@ description: "针对用户明确表达的需求推荐内置官方插件和官方
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-plugin-recommendations
+# @tarness/dsh-plugin-recommendations
 
 [English](README.md) | 中文
 

@@ -5,16 +5,16 @@
  * that are already showing, so a default set from one converges the other.
  */
 
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { describe, expect, it, vi } from 'vitest'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import { RemoteError, StaticUiResponsive, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import { apply as settingsApply, inject as settingsInject } from '@deepseek-ai/dsh-client-ui-settings/client'
-import { apply, inject } from '@deepseek-ai/dsh-client-ui-agent-preset/client'
+import { resolveSlotLabel } from '@tarness/dsh-client-ui-slots/client'
+import { SlotRegistry } from '@tarness/dsh-client-ui-renderer/client'
+import { LocaleRuntime } from '@tarness/dsh-client-locale/client'
+import { createSnapshotStore, type ObservableSnapshot } from '@tarness/dsh-client-store'
+import { RemoteError, StaticUiResponsive, TestRemote } from '@tarness/dsh-client-test-runtime'
+import type { SessionId } from '@tarness/dsh-session'
+import { apply as settingsApply, inject as settingsInject } from '@tarness/dsh-client-ui-settings/client'
+import { apply, inject } from '@tarness/dsh-client-ui-agent-preset/client'
 import { AgentPresetLabel } from '../src/client/AgentPresetLabel.tsx'
 import type { AgentPresetLabelInjected } from '../src/client/AgentPresetLabel.tsx'
 import { AgentPresetSection } from '../src/client/AgentPresetSection.tsx'
@@ -25,8 +25,8 @@ import { AgentPresetSeatController } from '../src/client/seat-store.ts'
 import { CreatePluginMenuItem, type CreatePluginMenuItemInjected } from '../src/client/CreatePluginMenuItem.tsx'
 import { AgentPresetSectionController } from '../src/client/section-store.ts'
 import { apply as hostApply } from '../src/index.ts'
-import type { AgentPresetRow } from '@deepseek-ai/dsh-agent-preset-registry/types'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import type { AgentPresetRow } from '@tarness/dsh-agent-preset-registry/types'
+import { brandString } from '@tarness/dsh-brand'
 
 // These specs assert the shipped Chinese copy. The lane has no jsdom `window`,
 // so browser-language detection never runs and a fresh LocaleRuntime opens on
@@ -1515,7 +1515,7 @@ describe('AgentPresetSeatController reconciliation', () => {
   })
 
   it('keeps the bare cause of a mount failure, not the frame that names the preset again', async () => {
-    const reason = 'failed to import loader entry ctx (@deepseek-ai/dsh-gone): Cannot find package'
+    const reason = 'failed to import loader entry ctx (@tarness/dsh-gone): Cannot find package'
     const controller = new AgentPresetSeatController({
       ...developerTools(),
       remote: {

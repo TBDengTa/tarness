@@ -4,19 +4,19 @@ import { existsSync, readFileSync } from 'node:fs'
 import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
-import { Context } from '@deepseek-ai/cordis'
-import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
-import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include'
-import z from '@deepseek-ai/schemastery'
+import { withFileLock, writeFileAtomic } from '@tarness/dsh-atomic-write'
+import { Context } from '@tarness/cordis'
+import type { EntryOptions } from '@tarness/cordis-plugin-loader'
+import type { PatchOptions } from '@tarness/cordis-plugin-include'
+import z from '@tarness/schemastery'
 import semver from 'semver'
-import { TypertRemoteService, Remote, RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
-import { detailImageResponse, NPM_FILE_SOURCES } from '@deepseek-ai/dsh-plugin-detail'
-import type { NpmFileSource } from '@deepseek-ai/dsh-plugin-detail/types'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import type {} from '@deepseek-ai/dsh-client-connection'
+import { TypertRemoteService, Remote, RemoteError, remoteErrorOf } from '@tarness/dsh-typert-protocol'
+import { detailImageResponse, NPM_FILE_SOURCES } from '@tarness/dsh-plugin-detail'
+import type { NpmFileSource } from '@tarness/dsh-plugin-detail/types'
+import { MAX_TIMER_DELAY_MS } from '@tarness/dsh-timeout'
+import type {} from '@tarness/dsh-client-connection'
 import { readBundleDocument, readBundleImage, type BundleDetailOptions } from './bundle-detail.ts'
-import { pluginEntryId, readPluginInventory } from '@deepseek-ai/dsh-host-plugin-inventory'
+import { pluginEntryId, readPluginInventory } from '@tarness/dsh-host-plugin-inventory'
 import {
   readPluginMeta, readProfileManifest, resolveBundleDir, loadOverlayPatches, composeEntries,
   readProfilePatches, bundlePatchPaths,
@@ -24,11 +24,11 @@ import {
   setProfileVersionExemption, validatePluginVersionExemption, PROFILE_COMPATIBILITY_FILENAME,
   getDshRuntimeVersion, ResolutionRestartRequired,
   assertBundlePlatform, UnsupportedBundlePlatformError,
-} from '@deepseek-ai/dsh-app-boot'
-import { OPTIONAL_BUNDLES, OFFICIAL_ON_DEMAND_CATALOG, PROTECTED_PLUGINS } from '@deepseek-ai/dsh-official-bundles'
-import type {} from '@deepseek-ai/dsh-hmr'
-import type { ProfileContext, ProfileManifest, RuntimeResolution } from '@deepseek-ai/dsh-app-boot'
-import type { PluginLocalizedMeta } from '@deepseek-ai/dsh-package-manifest'
+} from '@tarness/dsh-app-boot'
+import { OPTIONAL_BUNDLES, OFFICIAL_ON_DEMAND_CATALOG, PROTECTED_PLUGINS } from '@tarness/dsh-official-bundles'
+import type {} from '@tarness/dsh-hmr'
+import type { ProfileContext, ProfileManifest, RuntimeResolution } from '@tarness/dsh-app-boot'
+import type { PluginLocalizedMeta } from '@tarness/dsh-package-manifest'
 import { bundleManifest, readProfileRegistry, registryArguments, runProfilePnpm, saveManifest, viewProfilePackage } from './operations.ts'
 import { classifyInstallFailure } from './install-failure.ts'
 import { officialBundleInstallTarget } from './official-install-target.ts'
@@ -316,7 +316,7 @@ function diagnosticVersion(value: unknown): string | undefined {
   return typeof value === 'string' && value.length <= 128 ? value : undefined
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Persistent management of the current profile's composition and packages. */
     pluginManager: PluginManager

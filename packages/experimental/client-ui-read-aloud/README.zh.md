@@ -3,7 +3,7 @@ description: "在消息操作栏朗读助手回复，随播放进度请求合成
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-read-aloud
+# @tarness/dsh-client-ui-read-aloud
 
 [English](README.md) | 中文
 

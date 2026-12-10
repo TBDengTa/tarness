@@ -1,7 +1,7 @@
 /** Test transport: runs a command whose standard input and output carry the protocol, such as `daemon-entry.ts serve --stdio`. */
 
 import { EnvironmentHandle } from '../../src/handle.ts'
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@tarness/cordis'
 import type { EnvironmentOpenContext, EnvironmentTransport } from '../../src/index.ts'
 
 export const name = 'test-stdio-transport'

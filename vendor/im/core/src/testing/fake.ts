@@ -16,7 +16,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { Adapter, type MessageHandle, type SendContext, type SentPart } from '../bot.ts'
 import { PlatformError, StreamLimitError } from '../errors.ts'
 import { Satori } from '../index.ts'

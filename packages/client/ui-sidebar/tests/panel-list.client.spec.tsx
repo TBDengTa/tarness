@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore } from '@tarness/dsh-client-store'
 /** Global panel rows and DOM focus through the production slot renderer. */
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@tarness/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
-import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
-import { IconGlobeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ILayout, MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
-import type { PropsRenderSlots, PropsRuntime, SlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { TrackProductEvent } from '@deepseek-ai/dsh-client-product-analytics/client'
+import { SlotTestRuntime } from '@tarness/dsh-client-test-runtime'
+import { LocaleRuntime } from '@tarness/dsh-client-locale/client'
+import { en as commonEn } from '@tarness/dsh-client-locale/src/locales/en.ts'
+import { zh as commonZh } from '@tarness/dsh-client-locale/src/locales/zh.ts'
+import { IconGlobeOutlineRegular } from '@tarness/dsh-client-ui-primitives/client'
+import type { ILayout, MainPanelId } from '@tarness/dsh-client-ui-layout/client'
+import type { PropsRenderSlots, PropsRuntime, SlotLabel } from '@tarness/dsh-client-ui-slots/client'
+import type { TrackProductEvent } from '@tarness/dsh-client-product-analytics/client'
 import { apply, inject } from '../src/client/index.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'sidebar-panel-test': 'alpha'
   }

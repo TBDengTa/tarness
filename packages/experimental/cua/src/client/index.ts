@@ -1,6 +1,6 @@
 /** Bind the source-owned Computer Use browser UI to its generated Remote contribution. */
-import type { Context } from '@deepseek-ai/cordis'
-import cuaRemote from '@deepseek-ai/dsh-cua/remote'
+import type { Context } from '@tarness/cordis'
+import cuaRemote from '@tarness/dsh-cua/remote'
 import { registerCuaActionRows } from './actions/register.ts'
 import { mountCuaPermissions } from './mount.ts'
 

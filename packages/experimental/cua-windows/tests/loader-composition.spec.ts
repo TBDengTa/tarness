@@ -3,24 +3,24 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { Context } from '@deepseek-ai/cordis'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
-import type { CuaOperation } from '@deepseek-ai/dsh-cua/api'
-import UserQuestions from '@deepseek-ai/dsh-user-questions'
-import ComputerUseRegistry from '@deepseek-ai/dsh-computer-use'
-import type { NativeClient } from '@deepseek-ai/dsh-cua/native-client'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import SubprocessLocal from '@deepseek-ai/dsh-subprocess-local'
+import { Context } from '@tarness/cordis'
+import Include from '@tarness/cordis-plugin-include'
+import Loader from '@tarness/cordis-plugin-loader'
+import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@tarness/dsh-agent-loop-testkit'
+import type { CuaOperation } from '@tarness/dsh-cua/api'
+import UserQuestions from '@tarness/dsh-user-questions'
+import ComputerUseRegistry from '@tarness/dsh-computer-use'
+import type { NativeClient } from '@tarness/dsh-cua/native-client'
+import type { ToolCallId } from '@tarness/dsh-llm'
+import type { SessionId } from '@tarness/dsh-session'
+import SubprocessLocal from '@tarness/dsh-subprocess-local'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import * as WindowsProvider from '../src/index.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 
 const native = vi.hoisted(() => ({ request: vi.fn<NativeClient['request']>() }))
-vi.mock('@deepseek-ai/dsh-cua/native-client', async original => ({
-  ...await original<typeof import('@deepseek-ai/dsh-cua/native-client')>(),
+vi.mock('@tarness/dsh-cua/native-client', async original => ({
+  ...await original<typeof import('@tarness/dsh-cua/native-client')>(),
   NativeClient: class {
     disposed = false
     request = native.request

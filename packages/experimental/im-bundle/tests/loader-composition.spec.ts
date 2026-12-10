@@ -13,35 +13,35 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context, type Plugin } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
-import Include, { parseEntryYaml, type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { Satori, h } from '@deepseek-ai/cordis-plugin-im-core'
-import * as Markdown from '@deepseek-ai/cordis-plugin-im-markdown'
-import { FakeAdapter, createTextMode } from '@deepseek-ai/cordis-plugin-im-core/src/testing.ts'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import CommandRuntime from '@deepseek-ai/dsh-commands'
-import ImService, { type ImMessageEvent } from '@deepseek-ai/dsh-im'
-import { ImChatKey, ImMessageKey, ImSourceId, type ImChat } from '@deepseek-ai/dsh-im/src/api.ts'
-import { Config as ImConfig } from '@deepseek-ai/dsh-im/src/config.ts'
-import { sourceDispatcherKey } from '@deepseek-ai/dsh-im/src/dispatcher.ts'
-import { sessionIdOf } from '@deepseek-ai/dsh-im/src/hosting.ts'
-import { imSessionsDomain } from '@deepseek-ai/dsh-im/src/sessions.ts'
-import { ImStore } from '@deepseek-ai/dsh-im/src/store.ts'
-import { Config as CommandsConfig } from '@deepseek-ai/dsh-im-session-commands'
-import * as SessionCommands from '@deepseek-ai/dsh-im-session-commands'
-import LlmRuntime, { LlmAdapter, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import Storage from '@deepseek-ai/dsh-storage'
-import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
+import { Context, type Plugin } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
+import Include, { parseEntryYaml, type PatchOptions } from '@tarness/cordis-plugin-include'
+import Loader from '@tarness/cordis-plugin-loader'
+import { Satori, h } from '@tarness/cordis-plugin-im-core'
+import * as Markdown from '@tarness/cordis-plugin-im-markdown'
+import { FakeAdapter, createTextMode } from '@tarness/cordis-plugin-im-core/src/testing.ts'
+import AgentRegistry from '@tarness/dsh-agent'
+import AgentLoop from '@tarness/dsh-agent-loop'
+import CommandRuntime from '@tarness/dsh-commands'
+import ImService, { type ImMessageEvent } from '@tarness/dsh-im'
+import { ImChatKey, ImMessageKey, ImSourceId, type ImChat } from '@tarness/dsh-im/src/api.ts'
+import { Config as ImConfig } from '@tarness/dsh-im/src/config.ts'
+import { sourceDispatcherKey } from '@tarness/dsh-im/src/dispatcher.ts'
+import { sessionIdOf } from '@tarness/dsh-im/src/hosting.ts'
+import { imSessionsDomain } from '@tarness/dsh-im/src/sessions.ts'
+import { ImStore } from '@tarness/dsh-im/src/store.ts'
+import { Config as CommandsConfig } from '@tarness/dsh-im-session-commands'
+import * as SessionCommands from '@tarness/dsh-im-session-commands'
+import LlmRuntime, { LlmAdapter, type GenerateOptions, type StreamChunk } from '@tarness/dsh-llm'
+import SessionStore from '@tarness/dsh-session-store'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import * as JsonlSessionPersistence from '@tarness/dsh-session-persistence-jsonl'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import Storage from '@tarness/dsh-storage'
+import { DomainFacility } from '@tarness/dsh-storage-domain'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
+import ToolRuntime from '@tarness/dsh-tools'
 import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 
 /**
@@ -119,15 +119,15 @@ const SCHEMAS: Record<string, Schema> = {
 describe('IM bundle rows', () => {
   it('declares the IM plane: core, markdown, host, commands, the connector and its platforms', () => {
     expect(rows().map(row => [row.id, row.name])).toEqual([
-      ['im-http', '@deepseek-ai/cordis-plugin-http'],
-      ['im-core', '@deepseek-ai/cordis-plugin-im-core'],
-      ['im-markdown', '@deepseek-ai/cordis-plugin-im-markdown'],
-      ['im', '@deepseek-ai/dsh-im'],
-      ['im-session-commands', '@deepseek-ai/dsh-im-session-commands'],
-      ['im-connector', '@deepseek-ai/dsh-im-connector'],
-      ['im-connector-ui', '@deepseek-ai/dsh-client-ui-im-connector'],
-      ['im-connector-lark', '@deepseek-ai/dsh-im-connector-lark'],
-      ['im-connector-qq', '@deepseek-ai/dsh-im-connector-qq'],
+      ['im-http', '@tarness/cordis-plugin-http'],
+      ['im-core', '@tarness/cordis-plugin-im-core'],
+      ['im-markdown', '@tarness/cordis-plugin-im-markdown'],
+      ['im', '@tarness/dsh-im'],
+      ['im-session-commands', '@tarness/dsh-im-session-commands'],
+      ['im-connector', '@tarness/dsh-im-connector'],
+      ['im-connector-ui', '@tarness/dsh-client-ui-im-connector'],
+      ['im-connector-lark', '@tarness/dsh-im-connector-lark'],
+      ['im-connector-qq', '@tarness/dsh-im-connector-qq'],
     ])
   })
 
@@ -222,22 +222,22 @@ async function boot(): Promise<Booted> {
     apply: (ctx: Context) => { applied.push(name); apply(ctx) },
   })
   const modules = new Map<string, unknown>([
-    ['@deepseek-ai/cordis-plugin-http', {
+    ['@tarness/cordis-plugin-http', {
       name: 'im-http',
       apply: (child: Context, cfg: Record<string, unknown>) => {
         applied.push('im-http')
         child.plugin(Http, cfg)
       },
     }],
-    ['@deepseek-ai/cordis-plugin-im-core', Satori],
-    ['@deepseek-ai/cordis-plugin-im-markdown', Markdown],
-    ['@deepseek-ai/dsh-im', fake('im', [], (child) => { child.provide('im', im) })],
-    ['@deepseek-ai/dsh-im-session-commands', fake('im-session-commands', ['im'])],
-    ['@deepseek-ai/dsh-im-connector', fake('im-connector', ['im', 'satori'], (child) => {
+    ['@tarness/cordis-plugin-im-core', Satori],
+    ['@tarness/cordis-plugin-im-markdown', Markdown],
+    ['@tarness/dsh-im', fake('im', [], (child) => { child.provide('im', im) })],
+    ['@tarness/dsh-im-session-commands', fake('im-session-commands', ['im'])],
+    ['@tarness/dsh-im-connector', fake('im-connector', ['im', 'satori'], (child) => {
       child.provide('imConnector', connector)
     })],
-    ['@deepseek-ai/dsh-client-ui-im-connector', fake('im-connector-ui', ['imConnector', 'im'])],
-    ...['lark', 'qq'].map(id => [`@deepseek-ai/dsh-im-connector-${id}`, fake(`im-connector-${id}`, ['imConnector'], (child) => {
+    ['@tarness/dsh-client-ui-im-connector', fake('im-connector-ui', ['imConnector', 'im'])],
+    ...['lark', 'qq'].map(id => [`@tarness/dsh-im-connector-${id}`, fake(`im-connector-${id}`, ['imConnector'], (child) => {
       child.effect(() => connector.registerPlatform({ id }))
     })] as const),
   ])
@@ -399,9 +399,9 @@ describe('IM bundle Loader composition', () => {
 
     const connectorRows: string[] = []
     const modules = new Map<string, unknown>([
-      ['@deepseek-ai/cordis-plugin-http', Http],
-      ['@deepseek-ai/cordis-plugin-im-core', Satori],
-      ['@deepseek-ai/cordis-plugin-im-markdown', Markdown],
+      ['@tarness/cordis-plugin-http', Http],
+      ['@tarness/cordis-plugin-im-core', Satori],
+      ['@tarness/cordis-plugin-im-markdown', Markdown],
       ['fixture:fake-adapter', {
         name: 'im-feishu',
         inject: ['satori'],
@@ -428,11 +428,11 @@ describe('IM bundle Loader composition', () => {
           }))
         },
       }],
-      ['@deepseek-ai/dsh-im', ImService],
-      ['@deepseek-ai/dsh-im-session-commands', SessionCommands],
+      ['@tarness/dsh-im', ImService],
+      ['@tarness/dsh-im-session-commands', SessionCommands],
       // The connector rows run no bot here; the fixture row below stands in for a bot the connector would start.
       ...['im-connector', 'client-ui-im-connector', 'im-connector-lark', 'im-connector-qq'].map(id => [
-        `@deepseek-ai/dsh-${id}`, { name: id, apply: () => { connectorRows.push(id) } },
+        `@tarness/dsh-${id}`, { name: id, apply: () => { connectorRows.push(id) } },
       ] as const),
     ])
     Object.defineProperty(ctx.loader, 'internal', {

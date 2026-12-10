@@ -1,13 +1,13 @@
-import { prepareStoredSession, createLiveSession, provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { buildSessionHeader, SESSION_FORMAT_VERSION, SessionSeq, type SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
-import SubagentRuntime from '@deepseek-ai/dsh-subagent'
+import { prepareStoredSession, createLiveSession, provideWorkingDirectoryFixture } from '@tarness/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import AgentRegistry from '@tarness/dsh-agent'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import type { Agent } from '@tarness/dsh-agent'
+import { buildSessionHeader, SESSION_FORMAT_VERSION, SessionSeq, type SessionId } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import type { SessionEvent, SessionHeader } from '@tarness/dsh-session'
+import SubagentRuntime from '@tarness/dsh-subagent'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createSessionTestController,
@@ -15,7 +15,7 @@ import {
   mountTestPersistence,
   storeSession,
 } from './test-remote.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 
 const defaults = {
   defaultModelSelection: () => ({ provider: 'fixture', model: 'fixture-model' }),

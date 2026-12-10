@@ -13,11 +13,11 @@
  * at that moment: a change that arrived while `begin` resolved is not replayed, because a renderer renders the whole
  * activity anyway.
  */
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@tarness/cordis'
 import type {
   ButtonEvent, CheckEvent, Fragment, MessageStream, SelectEvent, Session, StreamOptions,
-} from '@deepseek-ai/cordis-plugin-im-core'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+} from '@tarness/cordis-plugin-im-core'
+import type { SessionId } from '@tarness/dsh-session'
 import {
   ImChatKey, ImMessageKey,
   type ImActivity, type ImActivityChange, type ImBinding, type ImButtonEvent, type ImChat, type ImCheckEvent,

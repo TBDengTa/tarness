@@ -5,11 +5,11 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import clsx from 'clsx'
-import { Button, Checkbox, StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { LocaleSnapshot } from '@deepseek-ai/dsh-client-locale/client'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { Button, Checkbox, StateDot, type StateDotState } from '@tarness/dsh-client-ui-primitives/client'
+import type { HostObservable, InjectFace, PropsLocale } from '@tarness/dsh-client-ui-slots/client'
+import type { LocaleSnapshot } from '@tarness/dsh-client-locale/client'
+import type { ObservableSnapshot } from '@tarness/dsh-client-store'
+import type { SessionId } from '@tarness/dsh-session/types'
 import type {
   SessionAutoResumeDecision, SessionAutoResumeItem, SessionAutoResumeReportItem, SessionAutoResumeStatus, SessionAutoResumeView,
 } from '../types.ts'

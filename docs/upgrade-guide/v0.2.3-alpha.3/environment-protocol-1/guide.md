@@ -9,13 +9,13 @@ English | [中文](guide.zh.md)
 
 ## Change
 
-In 0.2.3-alpha.3, `@deepseek-ai/dsh-environment` identified its wire protocol with the single integer `3`, which both ends had to match, and [`@deepseek-ai/dsh-environment-ssh`](../../../../packages/experimental/environment-ssh/README.md) installed its daemon at remote `~/.cache/dsh/environment/daemon.js`.
+In 0.2.3-alpha.3, `@tarness/dsh-environment` identified its wire protocol with the single integer `3`, which both ends had to match, and [`@tarness/dsh-environment-ssh`](../../../../packages/experimental/environment-ssh/README.md) installed its daemon at remote `~/.cache/dsh/environment/daemon.js`.
 
 After upgrading, the protocol is `{ major: 1, minor: 0 }` beside a capability list that protocol 1.0 leaves empty. The daemon artifact's first line carries both beside the package version and Node range, and the `auth` handshake exchanges them. The default remote path names the major, `~/.cache/dsh/environment/daemon-1.js`, so it never names the 0.2.3-alpha.3 file. An explicit `daemonPath` still overrides it.
 
 The SSH provider reuses an installed daemon of the same major, replaces a same-release file with different bytes, and never replaces or downgrades a daemon of another protocol. A protocol 3 daemon at a `daemonPath` that a 0.2.3-alpha.3 Harness also uses is refused: the provider reports `ENVIRONMENT_DAEMON_UPGRADE_REQUIRED` naming the file, its version and protocol 3, leaves the file unchanged, and stops connecting to that environment until it is reloaded. At such a shared path, the 0.2.3-alpha.3 provider refuses the new daemon in turn with `ENVIRONMENT_SSH_DAEMON_INCOMPATIBLE`.
 
-Affected: every `environment-ssh` registration, including the aliases `@deepseek-ai/dsh-environment-ssh-config` contributes. `@deepseek-ai/dsh-environment-local` starts the daemon of its own release and installs no file.
+Affected: every `environment-ssh` registration, including the aliases `@tarness/dsh-environment-ssh-config` contributes. `@tarness/dsh-environment-local` starts the daemon of its own release and installs no file.
 
 ## Migration
 

@@ -22,10 +22,10 @@
  * Every refusal is a plain error: what a chat allows is the platform's answer at the moment of the call, never a
  * prediction the adapter caches about the chat.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark/errors
+ * @module @tarness/cordis-plugin-im-adapter-lark/errors
  */
 
-import { PlatformError, type PlatformErrorKind } from '@deepseek-ai/cordis-plugin-im-core'
+import { PlatformError, type PlatformErrorKind } from '@tarness/cordis-plugin-im-core'
 
 const SECOND = 1000
 

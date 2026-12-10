@@ -10,14 +10,14 @@
  * A rich message is a single platform message: nothing is split, and `check` reports a draft over the bounds this
  * mode knows.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-telegram/modes/rich
+ * @module @tarness/cordis-plugin-im-adapter-telegram/modes/rich
  */
 
-import { type Element, isPhrasingContainer } from '@deepseek-ai/satori-element'
+import { type Element, isPhrasingContainer } from '@tarness/satori-element'
 import {
   defineMode, ElementRegistry, type Envelope, type LimitViolation, type Mode, type Prepared, type RenderContext,
   ResourceRef,
-} from '@deepseek-ai/cordis-plugin-im-core'
+} from '@tarness/cordis-plugin-im-core'
 import { Long, type tl } from '@mtcute/core'
 import {
   buttonOf, buttonStyle, DELETE_WINDOW_MS, mediaDraft, type RichBlockDraft, type RichBlockPayload, type RichDraft,

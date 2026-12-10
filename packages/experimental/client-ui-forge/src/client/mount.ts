@@ -1,23 +1,23 @@
 /** Remote contribution and slot registrations of the forge panel. */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-api-session-controller/client'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
-import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
-import type { QuoteSummary } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-session-panel/client'
-import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import type {} from '@deepseek-ai/dsh-experimental-client-ui-forge/remote'
-import type { ForgeReviewThread } from '@deepseek-ai/dsh-experimental-forge/types'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { RemoteResult, TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
+import type { Context } from '@tarness/cordis'
+import type { RemoteHostFacts } from '@tarness/dsh-api-remotes/client'
+import type {} from '@tarness/dsh-api-session-controller/client'
+import type {} from '@tarness/dsh-client-locale/client'
+import type {} from '@tarness/dsh-client-ui-conversation/client'
+import type {} from '@tarness/dsh-client-ui-layout/client'
+import type {} from '@tarness/dsh-client-ui-plugin-manager/client'
+import type { QuoteSummary } from '@tarness/dsh-client-ui-primitives/client'
+import type {} from '@tarness/dsh-client-ui-renderer/client'
+import type {} from '@tarness/dsh-client-ui-session-panel/client'
+import type {} from '@tarness/dsh-client-ui-settings/client'
+import type {} from '@tarness/dsh-client-ui-sidebar-right/client'
+import type { HostObservable } from '@tarness/dsh-client-ui-slots/client'
+import type {} from '@tarness/dsh-client-ui-workspace/client'
+import type {} from '@tarness/dsh-experimental-client-ui-forge/remote'
+import type { ForgeReviewThread } from '@tarness/dsh-experimental-forge/types'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { RemoteResult, TypertRemoteContribution } from '@tarness/dsh-typert-protocol'
 import type {
   ForgeChangeRequestListState, ForgeChangeRequestStatesFrame, ForgeExtensionState, ForgePanelState,
 } from '../types.ts'
@@ -69,7 +69,7 @@ export const inject = [
 ]
 
 /** The Forge bundle, whose page on the Plugins page lists the rows below. */
-export const FORGE_BUNDLE = '@deepseek-ai/dsh-experimental-forge-bundle'
+export const FORGE_BUNDLE = '@tarness/dsh-experimental-forge-bundle'
 
 /** The worktree row of the Forge bundle, whose Plugins page carries the archive cleanup switch. */
 export const WORKTREE_ROW_KEY = `${FORGE_BUNDLE}#worktree`

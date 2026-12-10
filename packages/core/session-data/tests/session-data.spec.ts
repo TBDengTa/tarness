@@ -1,16 +1,16 @@
 /** Array-backed Session data and its integration with Session construction. */
-import { prepareStoredSession, createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { prepareStoredSession, createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { buildSessionHeader, checkSessionLog, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { CheckSessionLogResult, Session as SessionInterface, SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, checkSessionLog, SessionLogOffset, SessionSeq } from '@tarness/dsh-session'
+import type { CheckSessionLogResult, Session as SessionInterface, SessionEvent, SessionHeader, SessionId } from '@tarness/dsh-session'
 import {
   appendInheritedSeedMarker, ArraySessionData, buildForkCreation, ReadonlyArraySessionData, SESSION_DATA_READONLY,
   SESSION_DATA_SERVICE_UNAVAILABLE, SessionDataService,
-} from '@deepseek-ai/dsh-session-data'
-import type { ReadonlySessionData, SessionData, SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
-import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
+} from '@tarness/dsh-session-data'
+import type { ReadonlySessionData, SessionData, SessionStateDefinition } from '@tarness/dsh-session-data'
+import SessionStore, { Session } from '@tarness/dsh-session-store'
 
 const id = (raw: string): SessionId => brandString<SessionId>(raw)
 

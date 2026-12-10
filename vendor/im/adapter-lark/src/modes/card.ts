@@ -48,12 +48,12 @@
 
 import {
   type Align, type ButtonSize, type ButtonVariant, type Element, isPhrasingContainer, type Theme,
-} from '@deepseek-ai/satori-element'
+} from '@tarness/satori-element'
 import {
   defineMode, ElementRegistry, type Envelope, INTERACTION_DROPPED, type LimitKey, type LimitViolation, type Mode,
   type ModeTypes, type Prepared, type RenderContext, type RenderReport, ResourceRef, type ResolvedResource,
   type SerializeContext,
-} from '@deepseek-ai/cordis-plugin-im-core'
+} from '@tarness/cordis-plugin-im-core'
 import {
   CARD_BREAK, cardCodeSpan, cardElementId, cardFence, cardFont, cardLink, cardMention, escapeCardText, escapeLinkHref,
   fencedLines, imagePlaceholder, normalizeCardMarkdown, prefixLines, resolveImagePlaceholders, textMarkdown, wrapInline,

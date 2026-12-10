@@ -1,18 +1,18 @@
 - id: llm-deepseek
-  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  name: '@tarness/dsh-llm-deepseek-api-key'
   disabled: true
 
 - id: plugin-package-inventory-deepseek
   disabled: true
 
 - id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
+  name: '@tarness/dsh-agent-default-model'
   config:
     provider: deepseek-official
     model: deepseek-v4-flash-vision-exp
 
 - id: session-persistence-jsonl
-  name: '@deepseek-ai/dsh-session-persistence-jsonl'
+  name: '@tarness/dsh-session-persistence-jsonl'
   config:
     root: !!js dshHomePath('sessions')
     compression: none
@@ -30,7 +30,7 @@
     maxOutputBytes: 4096
 
 - id: system-prompt
-  name: '@deepseek-ai/dsh-system-prompt'
+  name: '@tarness/dsh-system-prompt'
   config:
     personaPrefix: |
       You are a coding assistant powered by the {{model}} model.
@@ -39,7 +39,7 @@
 
 - insert:
     - id: llm-replay
-      name: '@deepseek-ai/dsh-llm-replay'
+      name: '@tarness/dsh-llm-replay'
       config:
         providers:
           - id: deepseek-official
@@ -49,20 +49,20 @@
                 inputModalities: [text, image]
 
 - id: attachment-local
-  name: '@deepseek-ai/dsh-attachment-local'
+  name: '@tarness/dsh-attachment-local'
 
 - insert:
     - id: computer-use
-      name: '@deepseek-ai/dsh-computer-use'
+      name: '@tarness/dsh-computer-use'
     - id: cua-native
-      name: '@deepseek-ai/dsh-cua-macos'
+      name: '@tarness/dsh-cua-macos'
       config:
         agentPreset: false
         blockSystemInput: false
         helperPath: !!js process.cwd() + '/native-helper.mjs'
 
 - id: user-questions
-  name: '@deepseek-ai/dsh-user-questions'
+  name: '@tarness/dsh-user-questions'
 
 - insert:
     - id: cua-consent-fixture

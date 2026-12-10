@@ -8,18 +8,18 @@
  * the project chain comes from that environment's checkout through the optional
  * `ctx.environments` service; user-global files stay on `ctx.fs`.
  *
- * @module @deepseek-ai/dsh-agent-instructions
+ * @module @tarness/dsh-agent-instructions
  */
 
-import type {} from '@deepseek-ai/dsh-working-directory'
-import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@tarness/dsh-working-directory'
+import type { Context } from '@tarness/cordis'
 import { isDeepStrictEqual } from 'node:util'
-import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
-import type { EnvironmentRegistry } from '@deepseek-ai/dsh-environment'
-import { EnvironmentFiles } from '@deepseek-ai/dsh-fs-env'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { Session, UserMessage } from '@deepseek-ai/dsh-session'
-import type { ToolEnvironmentTarget, ToolExecution, ToolExecutionResult, ToolExecutionToken } from '@deepseek-ai/dsh-tools'
+import type { Agent, PreStepDecision } from '@tarness/dsh-agent'
+import type { EnvironmentRegistry } from '@tarness/dsh-environment'
+import { EnvironmentFiles } from '@tarness/dsh-fs-env'
+import { createUserMessage } from '@tarness/dsh-llm'
+import type { Session, UserMessage } from '@tarness/dsh-session'
+import type { ToolEnvironmentTarget, ToolExecution, ToolExecutionResult, ToolExecutionToken } from '@tarness/dsh-tools'
 import { Config, resolveConfig, workspaceBaselineIdentity, type ResolvedConfig } from './config.ts'
 import { findProjectRoot, loadBaselineInstructionSet, type InstructionFileSystem } from './files.ts'
 import { trimmedInstructionDigest } from './digest.ts'

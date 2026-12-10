@@ -55,7 +55,7 @@ export interface EnvironmentState {
   readonly startDirectory: string
 }
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@tarness/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** The handle names no execution environment the Host has registered. */
     'environmentOption/unknown-host': { readonly handle: string }

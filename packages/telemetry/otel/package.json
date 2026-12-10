@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-otel",
+  "name": "@tarness/dsh-otel",
   "description": "Cordis service for independent ordinary-event and byte-bounded Session-log OTLP channels",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -42,12 +42,12 @@
     "got": "^14.6.6"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-session": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-session": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-session": "workspace:*"
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-session": "workspace:*"
   }
 }

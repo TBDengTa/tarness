@@ -1,18 +1,18 @@
 import { z } from 'zod'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { SessionLogOffset, SessionSeq, SESSION_FORMAT_VERSION, checkSessionLog, type SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader, SessionId as SessionIdType } from '@deepseek-ai/dsh-session'
-import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
-import type { ReadonlySessionData, SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
-import SessionStore from '@deepseek-ai/dsh-session-store'
+import { brandString } from '@tarness/dsh-brand'
+import { Context } from '@tarness/cordis'
+import { createUserMessage } from '@tarness/dsh-llm'
+import { SessionLogOffset, SessionSeq, SESSION_FORMAT_VERSION, checkSessionLog, type SessionId } from '@tarness/dsh-session'
+import type { SessionEvent, SessionHeader, SessionId as SessionIdType } from '@tarness/dsh-session'
+import { ArraySessionData } from '@tarness/dsh-session-data'
+import type { ReadonlySessionData, SessionStateDefinition } from '@tarness/dsh-session-data'
+import SessionStore from '@tarness/dsh-session-store'
 import SessionPersistence, {
   SessionPersistenceCorruptionError,
   SessionPersistenceNotFoundError,
   type SessionPersistenceRevision,
   SessionReadOnlyError,
-} from '@deepseek-ai/dsh-session-persistence'
+} from '@tarness/dsh-session-persistence'
 import type {
   SessionAccess,
   SessionHandle,
@@ -20,14 +20,14 @@ import type {
   SessionHandleReadResult,
   SessionPersistenceSnapshot,
   SessionPersistenceStatOptions,
-} from '@deepseek-ai/dsh-session-persistence'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@tarness/dsh-session-persistence'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import { createLiveSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { describe, expect, it, vi } from 'vitest'
 import { SessionObservationReader } from '../src/observation.ts'
 
-declare module '@deepseek-ai/dsh-session-projection/types' {
+declare module '@tarness/dsh-session-projection/types' {
   interface SessionProjectionMap {
     testColdEarlyMessages: number
     testColdLateMessages: number

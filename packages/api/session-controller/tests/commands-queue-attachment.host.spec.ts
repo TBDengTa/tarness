@@ -1,29 +1,29 @@
-import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent, Inbox } from '@deepseek-ai/dsh-agent'
-import { AttachmentError } from '@deepseek-ai/dsh-attachment'
-import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import { createUserMessage, type MessageId } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
+import TypertRegistry from '@tarness/dsh-typert-registry'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import { RemoteError } from '@tarness/dsh-typert-protocol'
+import { Context } from '@tarness/cordis'
+import AgentRegistry from '@tarness/dsh-agent'
+import type { Agent, Inbox } from '@tarness/dsh-agent'
+import { AttachmentError } from '@tarness/dsh-attachment'
+import type { AttachmentId } from '@tarness/dsh-attachment/types'
+import { brandString } from '@tarness/dsh-brand'
+import type { ImageAttachmentRef } from '@tarness/dsh-attachment'
+import { createUserMessage, type MessageId } from '@tarness/dsh-llm'
+import type { ContextFormed } from '@tarness/dsh-llm'
 import {
   type SessionId, SessionLogOffset,
-} from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import type { UserMessage } from '@deepseek-ai/dsh-session'
-import { snapshotSubagentDescriptor, SUBAGENT_DESCRIPTOR_VERSION } from '@deepseek-ai/dsh-subagent'
-import { subagentIdentityProjectionDefinition } from '@deepseek-ai/dsh-subagent/src/projection.ts'
+} from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import type { UserMessage } from '@tarness/dsh-session'
+import { snapshotSubagentDescriptor, SUBAGENT_DESCRIPTOR_VERSION } from '@tarness/dsh-subagent'
+import { subagentIdentityProjectionDefinition } from '@tarness/dsh-subagent/src/projection.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiSessionAgentController } from '../src/agent.ts'
 import { SessionCommandController } from '../src/commands.ts'
-import { MemorySessionDataService, unsupportedModel, createInboxStub, createLiveSession, createUnpublishedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { MemorySessionDataService, unsupportedModel, createInboxStub, createLiveSession, createUnpublishedSession } from '@tarness/dsh-agent-loop-testkit'
 import { installSessionReadTestServices } from './test-remote.ts'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

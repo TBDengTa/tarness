@@ -35,18 +35,18 @@
  * composes the wire.
  */
 
-import type { SyncedConfigValues } from '@deepseek-ai/dsh-client-config/types'
-import type {} from '@deepseek-ai/cordis'
+import type { SyncedConfigValues } from '@tarness/dsh-client-config/types'
+import type {} from '@tarness/cordis'
 import type {
   DshClientManifest, ClientModuleMetaFactory,
   DshClientModuleManifest,
-} from '@deepseek-ai/dsh-package-manifest'
-import type { ScriptRealm, ScriptRealmRegistryHost } from '@deepseek-ai/dsh-client-script-realm/client'
-export type { ClientAsyncRequireOptions, ClientBundleRequire } from '@deepseek-ai/dsh-package-manifest'
+} from '@tarness/dsh-package-manifest'
+import type { ScriptRealm, ScriptRealmRegistryHost } from '@tarness/dsh-client-script-realm/client'
+export type { ClientAsyncRequireOptions, ClientBundleRequire } from '@tarness/dsh-package-manifest'
 import type { ClientEntries } from './entries.ts'
 import type { ClientModuleSystem } from './system.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** The client module system the web shell builds at boot (provided by the `./client` wrapper plugin). */
     modules: ClientModuleLoader

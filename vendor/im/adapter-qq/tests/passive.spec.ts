@@ -9,7 +9,7 @@ import {
   referrerOf,
   WINDOW_MARGIN_MS,
   type QQReferrer,
-} from '@deepseek-ai/cordis-plugin-im-adapter-qq'
+} from '@tarness/cordis-plugin-im-adapter-qq'
 
 const GROUP = 'group:FBB1D91204242AAB8B61A0179A6245B0'
 const DIRECT = 'user:DD8246C68EC19CAF8D2AA76941180EA4'

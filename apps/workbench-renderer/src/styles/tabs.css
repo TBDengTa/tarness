@@ -1,0 +1,174 @@
+/* Actual content tabs, not navigation links or field-level .seg filters.
+ * Workbench and page tabs share selection styling; compact Ask chips keep
+ * their own height. No hidden selection windows or mirrored label layers. */
+:root {
+  --tab-radius: var(--r-6);
+  --tab-height: 32px;
+}
+
+:is(.tabs, .page-tabbar-tabs, .workspace-tabs, .sd-tabs, .skillshare-tabs)[role="tablist"],
+.page-tabs--horizontal > [role="tablist"] {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+:is(.tabs, .page-tabbar-tabs, .workspace-tabs, .sd-tabs, .skillshare-tabs)[role="tablist"]::-webkit-scrollbar,
+.page-tabs--horizontal > [role="tablist"]::-webkit-scrollbar { display: none; }
+
+:is(.tabs, .page-tabbar-tabs, .workspace-tabs, .sd-tabs, .cap-side, .skillshare-tabs, .dk-head-chips)[role="tablist"] > [role="tab"] {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: var(--tab-radius);
+  background: transparent;
+  color: var(--text-3);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+:is(.tabs, .page-tabbar-tabs, .workspace-tabs, .sd-tabs, .cap-side, .skillshare-tabs)[role="tablist"] > [role="tab"] {
+  height: var(--tab-height);
+}
+
+:is(.tabs, .page-tabbar-tabs, .workspace-tabs, .sd-tabs, .cap-side, .skillshare-tabs, .dk-head-chips)[role="tablist"] > [role="tab"]:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+:is(.tabs, .page-tabbar-tabs, .workspace-tabs, .sd-tabs, .cap-side, .skillshare-tabs, .dk-head-chips)[role="tablist"] > [role="tab"]:is(.active, [aria-selected="true"]) {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+:is(.tabs, .page-tabbar-tabs, .workspace-tabs, .sd-tabs, .cap-side, .skillshare-tabs, .dk-head-chips)[role="tablist"] > [role="tab"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Shared top-level secondary page tab bar (PageTabBar).
+ * Removing .page-body top padding lets the sticky bar sit flush under
+ * .page-head without exposing scrolled content above it; reserving the
+ * scrollbar gutter keeps centered .page-wide content from shifting horizontally
+ * when switching between short and tall tabs. */
+.page-body[data-page-tabbar],
+.page-body:has(> * > .page-tabbar),
+.page-body:has(> .page-tabbar) {
+  padding-top: 0;
+  /* The sticky bar expands by this same gutter, including narrow windows. */
+  padding-inline: var(--page-gutter, var(--sp-32));
+  scrollbar-gutter: stable;
+}
+
+.page-tabbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-base);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  margin: 0 calc(-1 * var(--page-gutter, var(--sp-32))) var(--sp-14);
+  padding: var(--sp-12) var(--page-gutter, var(--sp-32)) var(--sp-8);
+  min-height: 59px;
+  box-sizing: border-box;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.page-tabbar-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-8);
+  background: var(--surface-2);
+}
+
+.page-tabbar-tabs > [role="tab"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  padding: 0 var(--sp-14);
+  font: var(--fw-medium) var(--fs-12)/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.page-tabbar-tabs .chip { font-weight: var(--fw-regular); }
+
+.page-tabbar-actions {
+  margin-left: auto;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.page[data-page-size="narrow"] .page-tabbar { flex-wrap: wrap; gap: var(--sp-8); }
+.page[data-page-size="narrow"] .page-tabbar > .page-tabs { flex: 1 1 0%; }
+@media (max-width: 560px) {
+  .page-tabbar { flex-wrap: wrap; gap: var(--sp-8); }
+  .page-tabbar > .page-tabs { flex: 1 1 0%; }
+}
+
+/* The overflow picker stays outside the scrollport and the tablist semantics. */
+.page-tabs {
+  display: flex;
+  gap: var(--sp-4);
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+}
+.page-tabs--horizontal { align-items: center; }
+.page-tabs--horizontal > [role="tablist"] { flex: 0 1 auto; }
+.page-tabs--horizontal > [role="tablist"] > [role="tab"] { max-width: min(240px, 100%); }
+.page-tabs--vertical { width: 200px; flex: none; flex-direction: column; }
+.page-tabs--vertical > .cap-side { width: 100%; min-height: 0; flex: 1 1 auto; gap: 2px; }
+.page-tab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-tabs [role="tab"] > :is(.icon, .chip, .cnt) { flex-shrink: 0; }
+.page-tabs-all.app-select {
+  flex: none;
+  width: 32px;
+  min-width: 32px;
+  height: var(--tab-height);
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--tab-radius);
+}
+.page-tabs-all > .app-select-value { display: none; }
+.page-tabs-all > .app-select-chevron { margin: 0; }
+.page-tabs--vertical > .page-tabs-all { align-self: flex-end; }
+
+/* Sidebar tabs collapse as a unit: the picker stays beside one scrollable row.
+   The component changes orientation too, keeping ARIA, keys and overflow in sync. */
+.page-tabs--horizontal:has(> .cap-side) {
+  width: 100%;
+  height: 36px;
+  flex: none;
+}
+.page-tabs--horizontal > .cap-side {
+  width: auto;
+  flex: 1 1 auto;
+  flex-direction: row;
+  gap: var(--sp-4);
+  overflow-y: hidden;
+}
+.page-tabs--horizontal > .cap-side[role="tablist"] > [role="tab"] {
+  width: auto;
+  height: var(--tab-height);
+  padding-block: 0;
+  white-space: nowrap;
+}
+.settings-sidebar .page-tabs--horizontal .page-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

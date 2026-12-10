@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-config-editor",
+  "name": "@tarness/dsh-config-editor",
   "description": "Persist plugin configuration through profile patches and Loader reconciliation",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,25 +32,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-hmr": "workspace:*",
-    "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/dsh-app-boot": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-hmr": "workspace:*",
+    "@tarness/cordis-plugin-include": "workspace:~",
+    "@tarness/dsh-app-boot": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-atomic-write": "workspace:*",
+    "@tarness/dsh-atomic-write": "workspace:*",
     "yaml": "^2.8.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-hmr": "workspace:*",
-    "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/dsh-app-boot": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-hmr": "workspace:*",
+    "@tarness/cordis-plugin-include": "workspace:~",
+    "@tarness/dsh-app-boot": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-hmr": {
+    "@tarness/dsh-hmr": {
       "optional": true
     }
   }

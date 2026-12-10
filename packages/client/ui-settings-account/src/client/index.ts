@@ -1,16 +1,16 @@
 /** Account settings registration and reconnecting Remote subscription. */
-import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
-import type { TranscriptViewMode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
-import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
-import type {} from '@deepseek-ai/dsh-api-remote-access/client'
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type { AccountUpdate, AccountDetails } from '@deepseek-ai/dsh-deepseek-account/types'
+import type {} from '@tarness/dsh-client-product-analytics/client'
+import type { TranscriptViewMode } from '@tarness/dsh-client-ui-chat/client'
+import type { Context } from '@tarness/cordis'
+import type {} from '@tarness/dsh-client-locale/client'
+import type {} from '@tarness/dsh-client-ui-settings/client'
+import type {} from '@tarness/dsh-client-ui-renderer/client'
+import type {} from '@tarness/dsh-client-ui-theme/client'
+import type {} from '@tarness/dsh-client-ui-chat/client'
+import type {} from '@tarness/dsh-client-ui-layout/client'
+import type {} from '@tarness/dsh-api-remote-access/client'
+import type {} from '@tarness/dsh-api-remotes/client'
+import type { AccountUpdate, AccountDetails } from '@tarness/dsh-deepseek-account/types'
 import type { OnboardingChange } from './onboarding-contract.ts'
 import type { PlatformBridge } from './PlatformOverlay.tsx'
 import { ContactConfig, CONTACT_CONFIG_GLOBAL } from '../contact-config.ts'
@@ -38,11 +38,11 @@ export type { AccountSnapshot } from './AccountSection.tsx'
 export type { AccountKey } from './locales.ts'
 export type { AccountUi, AccountUiState, AccountNotificationsOwnerProps } from './account-ui.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap { 'settings.account': AccountKey }
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Cross-plugin entry to the account sign-in dialog; present while this Peer may watch the account. */
     accountSignIn: {

@@ -25,10 +25,10 @@
  * `RenderReport.folded` is deliberately not charged: a folded panel keeps its content one click away, and only card
  * mode folds at all, so counting it would penalise the mode for staying inside the platform's element budget.
  *
- * @module @deepseek-ai/cordis-plugin-im-core/degradation
+ * @module @tarness/cordis-plugin-im-core/degradation
  */
 
-import type { Tag } from '@deepseek-ai/satori-element'
+import type { Tag } from '@tarness/satori-element'
 import type { RenderReport } from './fallback.ts'
 
 /** Cost of losing an ordinary element (`<p>`, `<li>`, `<pre>`, …). The unit of the score. */

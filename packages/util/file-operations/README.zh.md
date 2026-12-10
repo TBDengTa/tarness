@@ -3,7 +3,7 @@ description: "文件系统提供方共享的 ctx.fs 文件规则：基于机器�
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-util-file-operations
+# @tarness/dsh-util-file-operations
 
 [English](README.md) | 中文
 
@@ -41,7 +41,7 @@ import * as path from 'node:path'
 import {
   fileOperation, fileOperationError, fileOperations,
   type FileOperationRequest, type FileOperationResults,
-} from '@deepseek-ai/dsh-util-file-operations'
+} from '@tarness/dsh-util-file-operations'
 
 async function run<R extends FileOperationRequest>(request: R, signal?: AbortSignal): Promise<FileOperationResults[R['op']]> {
   try {

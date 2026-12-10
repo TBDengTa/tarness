@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-shell-env",
+  "name": "@tarness/dsh-shell-env",
   "description": "Tool-independent managed DSH_* shell environment registry",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,25 +32,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
-    "@deepseek-ai/dsh-shell": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-app-boot": "workspace:*",
+    "@tarness/dsh-home-paths": "workspace:*",
+    "@tarness/dsh-shell": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/dsh-error": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@tarness/schemastery": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-shell": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-app-boot": "workspace:*",
+    "@tarness/dsh-home-paths": "workspace:*",
+    "@tarness/dsh-error": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-shell": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*"
   }
 }

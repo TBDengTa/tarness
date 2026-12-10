@@ -1,11 +1,11 @@
 /** Execute one controlled Source creation through real Loader-owned services and inspect durable state. */
 import assert from 'node:assert/strict'
 import { glob, writeFile } from 'node:fs/promises'
-import { Fiber } from '@deepseek-ai/cordis'
-import { boot, resolveConfigPath } from '@deepseek-ai/dsh-app-boot'
-import { LlmAdapter, type GenerateOptions, type LlmResolvedModelInfo, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import ScheduleService, { scheduleDomain, type AutomationCandidate } from '@deepseek-ai/dsh-schedule'
-import { SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { Fiber } from '@tarness/cordis'
+import { boot, resolveConfigPath } from '@tarness/dsh-app-boot'
+import { LlmAdapter, type GenerateOptions, type LlmResolvedModelInfo, type StreamChunk } from '@tarness/dsh-llm'
+import ScheduleService, { scheduleDomain, type AutomationCandidate } from '@tarness/dsh-schedule'
+import { SessionLogOffset } from '@tarness/dsh-session'
 import { installCreateGate } from './persistence.ts'
 
 const INITIAL_INPUT = 'Inspect the completed build.'
@@ -56,7 +56,7 @@ assert.ok(phase === 'before' || phase === 'after')
 assert.ok(disposition === 'keep' || disposition === 'dispose')
 assert.ok(mode === 'src' || mode === 'lib')
 assert.equal(process.execArgv.includes('--import'), mode === 'src')
-const scheduleModule = import.meta.resolve('@deepseek-ai/dsh-schedule')
+const scheduleModule = import.meta.resolve('@tarness/dsh-schedule')
 assert.ok(new URL(scheduleModule).pathname.includes(mode === 'lib' ? '/lib/' : '/src/'))
 const ctx = await boot('source-controller-lifecycle', resolveConfigPath(configPath, undefined))
 let work: Promise<object> | undefined

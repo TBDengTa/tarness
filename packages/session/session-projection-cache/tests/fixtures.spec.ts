@@ -18,34 +18,34 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { z } from 'zod'
-import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import type { SessionHeader } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
-import Storage from '@deepseek-ai/dsh-storage'
+import { SESSION_FORMAT_VERSION, type SessionId } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
+import type { SessionHeader } from '@tarness/dsh-session'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import type { ProjectionDefinition } from '@tarness/dsh-session-projection'
+import Storage from '@tarness/dsh-storage'
 import {
   apply as storageJsonApply, Config as storageJsonConfig, inject as storageJsonInject, name as storageJsonName,
-} from '@deepseek-ai/dsh-storage-json'
+} from '@tarness/dsh-storage-json'
 import {
   apply as storageDomainApply, Config as storageDomainConfig, inject as storageDomainInject, name as storageDomainName,
-} from '@deepseek-ai/dsh-storage-domain'
+} from '@tarness/dsh-storage-domain'
 import SessionProjectionCache from '../src/index.ts'
 import { checkpointRow, projectionCacheDomainSpec } from '../src/spec.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 
 // Declarations must match the shipped title unit's exactly (the repo-wide
 // compile face sees both).
-declare module '@deepseek-ai/dsh-session-projection/types' {
+declare module '@tarness/dsh-session-projection/types' {
   interface SessionProjectionMap {
     title: string | null
   }
 }
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@tarness/dsh-session/types' {
   interface SessionEventMap {
     'fixtures-test/set-title': { title: string }
   }

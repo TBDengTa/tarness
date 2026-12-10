@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-fs-ssh",
+  "name": "@tarness/dsh-fs-ssh",
   "description": "Filesystem provider over the shared POSIX SSH helper",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,22 +32,22 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-ssh": "workspace:*",
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-ssh": "workspace:*",
+    "@tarness/dsh-fs": "workspace:*",
+    "@tarness/dsh-sandbox": "workspace:*",
+    "@tarness/dsh-sandbox-policy": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/schemastery": "workspace:~",
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-ssh": "workspace:*",
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*"
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-ssh": "workspace:*",
+    "@tarness/dsh-fs": "workspace:*",
+    "@tarness/dsh-sandbox": "workspace:*",
+    "@tarness/dsh-sandbox-policy": "workspace:*"
   }
 }

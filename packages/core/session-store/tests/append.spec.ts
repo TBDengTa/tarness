@@ -1,14 +1,14 @@
 /* oxlint-disable typescript/no-unsafe-assignment -- Vitest asymmetric matchers are typed as any. */
 
 import { memoryContext } from './context.ts'
-import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { fixtureLive, fixturePrepared, fixtureSession } from './fixtures.ts'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { type SessionId, SessionSeq, type SessionEventInput } from '@deepseek-ai/dsh-session'
-import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { Context } from '@tarness/cordis'
+import { createUserMessage } from '@tarness/dsh-llm'
+import { type SessionId, SessionSeq, type SessionEventInput } from '@tarness/dsh-session'
+import SessionStore, { Session } from '@tarness/dsh-session-store'
+import { brandString } from '@tarness/dsh-brand'
 
 function message(text: string) {
   return createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } })

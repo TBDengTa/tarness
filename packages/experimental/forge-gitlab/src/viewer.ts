@@ -2,7 +2,7 @@
 
 import type {
   ChangeRequestSummary, ForgeFailure, ForgeViewerFilter, ForgeViewerList, ForgeViewerQuery,
-} from '@deepseek-ai/dsh-experimental-forge'
+} from '@tarness/dsh-experimental-forge'
 import { z } from 'zod'
 import type { GitLabApi } from './api.ts'
 import { AWAITED_REVIEW_STATES, GIVEN_REVIEW_STATES, PEOPLE_PAGE, reviewDecision, reviewOf, rollup } from './status.ts'

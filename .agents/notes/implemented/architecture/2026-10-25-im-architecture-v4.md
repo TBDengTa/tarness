@@ -10,7 +10,7 @@ An IM integration has to answer three independent questions: what the platform d
 
 ## Decision
 
-`@deepseek-ai/dsh-experimental-im` is a platform-neutral host: it admits and stores platform messages, hosts agent sessions, enforces chat bindings and publication receipts, and tracks turn activity. Routing, slash commands, background tasks, and turn output rendering are separate plugins.
+`@tarness/dsh-experimental-im` is a platform-neutral host: it admits and stores platform messages, hosts agent sessions, enforces chat bindings and publication receipts, and tracks turn activity. Routing, slash commands, background tasks, and turn output rendering are separate plugins.
 
 ### The host
 
@@ -46,7 +46,7 @@ Below `ctx.im` sit the vendored Satori packages: [`plugin-im-core`](../../../../
 
 ## Consequences
 
-A deployment mounts `@deepseek-ai/dsh-experimental-im` together with the routing plugins and output renderers it needs. If no routing plugin matches a message and its admission rule configures no `dispatch`, the message is acknowledged, stored, and recorded as `ignored` in `ctx.im.status()`.
+A deployment mounts `@tarness/dsh-experimental-im` together with the routing plugins and output renderers it needs. If no routing plugin matches a message and its admission rule configures no `dispatch`, the message is acknowledged, stored, and recorded as `ignored` in `ctx.im.status()`.
 
 Waterfall listeners are responsible for idempotency: because a throwing listener leaves the message `pending` for retry, plugins must supply deterministic delivery ids and `operationId` values so retries do not duplicate inbox insertions or outbound messages.
 

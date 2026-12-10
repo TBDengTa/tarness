@@ -13,12 +13,12 @@ import clsx from 'clsx'
 import {
   Button, IconCheckOutlineRegular, IconChevronLeftOutlineRegular, IconCopyOutlineRegular, IconEllipsisOutlineRegular,
   MarkdownText, Menu, Tooltip, type MenuEntry,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+} from '@tarness/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@tarness/dsh-client-ui-slots/client'
 import type {
   ChangeRequestActivity, ChangeRequestDescription, ChangeRequestSnapshot, ForgeDescription, ForgeFailure,
-} from '@deepseek-ai/dsh-experimental-forge/types'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+} from '@tarness/dsh-experimental-forge/types'
+import type { RemoteResult } from '@tarness/dsh-typert-protocol'
 import type { ForgeReviewChangeRequest } from '../../types.ts'
 import loading from '../ChangesLoading.module.css'
 import { ChangeRequestPrimary, type ChangeRequestActions } from '../ChangeRequestCard.tsx'

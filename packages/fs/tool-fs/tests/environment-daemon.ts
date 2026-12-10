@@ -1,12 +1,12 @@
 /** A real execution environment daemon served in this process over a pair of streams, for file-tool tests. */
 import { PassThrough } from 'node:stream'
-import type { Context, Fiber } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import EnvironmentRegistry from '@deepseek-ai/dsh-environment'
-import { serveConnection } from '@deepseek-ai/dsh-environment/src/daemon.ts'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { executeDefinitionFixture } from '@deepseek-ai/dsh-tool-testkit'
-import type { ToolEnvironmentId, ToolEnvironmentTarget, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
+import type { Context, Fiber } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import EnvironmentRegistry from '@tarness/dsh-environment'
+import { serveConnection } from '@tarness/dsh-environment/src/daemon.ts'
+import type { ToolCallId } from '@tarness/dsh-llm'
+import { executeDefinitionFixture } from '@tarness/dsh-tool-testkit'
+import type { ToolEnvironmentId, ToolEnvironmentTarget, ToolExecutionResult } from '@tarness/dsh-tools'
 
 /** The environment the helpers register. */
 export const buildHost = brandString<ToolEnvironmentId>('build-host')

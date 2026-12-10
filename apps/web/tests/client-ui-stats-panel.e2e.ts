@@ -7,13 +7,13 @@ import { readFileSync } from 'node:fs'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
-import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { AttachmentId, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
+import { parseEntryYaml } from '@tarness/cordis-plugin-include'
+import { brandString } from '@tarness/dsh-brand'
+import type { AttachmentId, ImageAttachmentRef } from '@tarness/dsh-attachment/types'
 import {
   createAssistantMessage, createMessage, createUserMessage, type ToolCallId,
   type AssistantStreamRecord, type TokenUsage,
-} from '@deepseek-ai/dsh-llm'
+} from '@tarness/dsh-llm'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
@@ -76,7 +76,7 @@ function stream(firstTokenAt: number): AssistantStreamRecord[] {
 describe('Statistics view overlay', () => {
   it('mounts the experimental client plugin over the shipped Web surface', () => {
     expect(profileEntries(OVERLAY)).toEqual([{
-      insert: [{ id: 'ui-client-ui-stats', name: '@deepseek-ai/dsh-experimental-client-ui-stats' }],
+      insert: [{ id: 'ui-client-ui-stats', name: '@tarness/dsh-experimental-client-ui-stats' }],
     }])
   })
 })

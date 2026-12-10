@@ -1,6 +1,6 @@
 /** Failures of execution environment runs. @module */
 
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@tarness/dsh-llm'
 import { ENVIRONMENT_DAEMON_UPGRADE_REQUIRED, ENVIRONMENT_PROTOCOL_UNSUPPORTED } from './protocol.ts'
 import { SANDBOX_DENIED, SANDBOX_UNAVAILABLE } from './sandbox.ts'
 import type { EnvironmentRemoteFailure } from './types.ts'

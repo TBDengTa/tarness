@@ -1,12 +1,12 @@
-import { createUnpublishedSession, MemorySessionDataService, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { createUnpublishedSession, MemorySessionDataService, unsupportedModel } from '@tarness/dsh-agent-loop-testkit'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest'
-import { Context, Service, symbols } from '@deepseek-ai/cordis'
-import { buildSessionHeader } from '@deepseek-ai/dsh-session'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionData } from '@deepseek-ai/dsh-session-data'
-import AgentRegistry, { agentEvents } from '@deepseek-ai/dsh-agent'
-import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
+import { Context, Service, symbols } from '@tarness/cordis'
+import { buildSessionHeader } from '@tarness/dsh-session'
+import type { SessionId } from '@tarness/dsh-session'
+import type { SessionData } from '@tarness/dsh-session-data'
+import AgentRegistry, { agentEvents } from '@tarness/dsh-agent'
+import TypertRegistry from '@tarness/dsh-typert-registry'
 
 import type {
   Agent,
@@ -16,8 +16,8 @@ import type {
   CreateAgentFromDataOptions,
   CreateAgentOptions,
   ResumeAgentOptions,
-} from '@deepseek-ai/dsh-agent'
-import { brandString } from '@deepseek-ai/dsh-brand'
+} from '@tarness/dsh-agent'
+import { brandString } from '@tarness/dsh-brand'
 
 /**
  * Create writable full-function Session data through the mounted `sessionData`
@@ -106,8 +106,8 @@ describe('AgentRegistry', () => {
       parameter: 'agent',
       wire: 'agentId',
       resource: 'session',
-      hostTypeSymbol: '@deepseek-ai/dsh-agent#Agent',
-      wireTypeSymbol: '@deepseek-ai/dsh-session/types#SessionId',
+      hostTypeSymbol: '@tarness/dsh-agent#Agent',
+      wireTypeSymbol: '@tarness/dsh-session/types#SessionId',
     })
     expect(lookup?.resolve(agent.id)).toBe(agent)
     const context = ctx.typert.contexts.getHost('agent')

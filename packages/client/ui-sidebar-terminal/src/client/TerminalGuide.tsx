@@ -1,11 +1,11 @@
 /** Shell launch menu owned by the terminal provider's guide entry. */
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { PluginArtworkTerminal, ShortcutKeys, Button, IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { TerminalLaunchShells } from '@deepseek-ai/dsh-api-terminal-controller/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import type { ShortcutCatalogEntry } from '@tarness/dsh-client-shortcuts/client'
+import type { HostObservable } from '@tarness/dsh-client-ui-slots/client'
+import { PluginArtworkTerminal, ShortcutKeys, Button, IconChevronDownOutlineRegular, Menu } from '@tarness/dsh-client-ui-primitives/client'
+import type { TerminalLaunchShells } from '@tarness/dsh-api-terminal-controller/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@tarness/dsh-client-ui-slots/client'
+import type {} from '@tarness/dsh-client-ui-sidebar-right/client'
 import type {} from './locales.ts'
 import css from './TerminalGuide.module.css'
 

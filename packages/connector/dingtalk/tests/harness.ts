@@ -7,21 +7,21 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
-import { Context } from '@deepseek-ai/cordis'
-import CliAccounts from '@deepseek-ai/dsh-cli-account'
-import type { ConnectorAccountRegistration } from '@deepseek-ai/dsh-client-ui-connector-account/types'
-import SkillRegistry from '@deepseek-ai/dsh-skill'
-import { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
+import { Context } from '@tarness/cordis'
+import CliAccounts from '@tarness/dsh-cli-account'
+import type { ConnectorAccountRegistration } from '@tarness/dsh-client-ui-connector-account/types'
+import SkillRegistry from '@tarness/dsh-skill'
+import { SubprocessRuntime } from '@tarness/dsh-subprocess'
 import type {
   SubprocessCollectedOutputs,
   SubprocessHandle,
   SubprocessOutcome,
   SubprocessSpawnSpec,
   SubprocessTerminalEnvironment,
-} from '@deepseek-ai/dsh-subprocess'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+} from '@tarness/dsh-subprocess'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import SystemPrompt from '@tarness/dsh-system-prompt'
 import { vi } from 'vitest'
 import { executableFileName } from '../src/release.ts'
 import type { DingtalkState } from '../src/types.ts'

@@ -5,10 +5,10 @@
  * (`account.type: 'user'`, an exported session string). Every request and update goes through that one connection,
  * so there is no Bot API HTTP server in between.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-telegram/config
+ * @module @tarness/cordis-plugin-im-adapter-telegram/config
  */
 
-import z from '@deepseek-ai/schemastery'
+import z from '@tarness/schemastery'
 
 /** A bot account, authorized with its BotFather token. */
 export interface BotAccount {

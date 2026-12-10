@@ -3,8 +3,8 @@
  * resilience rules. No network: the poster is a stub and the clock is injected.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { PlatformError } from '@deepseek-ai/cordis-plugin-im-core'
-import { AccessToken, DEFAULT_TOKEN_URL, type GetAppAccessTokenRequest, type GetAppAccessTokenResult } from '@deepseek-ai/cordis-plugin-im-adapter-qq'
+import { PlatformError } from '@tarness/cordis-plugin-im-core'
+import { AccessToken, DEFAULT_TOKEN_URL, type GetAppAccessTokenRequest, type GetAppAccessTokenResult } from '@tarness/cordis-plugin-im-adapter-qq'
 
 interface PostCall {
   url: string

@@ -2,8 +2,8 @@
 
 import type {
   ChangeRequestActivity, ChangeRequestActivityItem, ChangeRequestRef, ForgeCommentAuthor, ForgeFailure,
-} from '@deepseek-ai/dsh-experimental-forge'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
+} from '@tarness/dsh-experimental-forge'
+import { assertNever } from '@tarness/dsh-util-values'
 import { z } from 'zod'
 import type { GraphqlReader } from './commits.ts'
 import { VERDICTS } from './graphql.ts'

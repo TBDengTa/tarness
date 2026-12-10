@@ -5,26 +5,26 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { format } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import EnvironmentRegistry from '@deepseek-ai/dsh-environment'
-import LocalSubprocess from '@deepseek-ai/dsh-subprocess-local'
-import LocalSandbox from '@deepseek-ai/dsh-sandbox-local'
-import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
-import { resolveRgPath } from '@deepseek-ai/dsh-util-ripgrep'
+import { Context } from '@tarness/cordis'
+import Loader from '@tarness/cordis-plugin-loader'
+import Include from '@tarness/cordis-plugin-include'
+import EnvironmentRegistry from '@tarness/dsh-environment'
+import LocalSubprocess from '@tarness/dsh-subprocess-local'
+import LocalSandbox from '@tarness/dsh-sandbox-local'
+import SandboxPolicy from '@tarness/dsh-sandbox-policy'
+import { resolveRgPath } from '@tarness/dsh-util-ripgrep'
 import * as LocalEnvironment from '../src/index.ts'
 
 /** A failure this host's ripgrep resolution reports instead of its path, when a test sets one. */
 const ripgrep = vi.hoisted(() => ({ failure: undefined as Error | undefined }))
-vi.mock('@deepseek-ai/dsh-util-ripgrep', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@deepseek-ai/dsh-util-ripgrep')>()
+vi.mock('@tarness/dsh-util-ripgrep', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tarness/dsh-util-ripgrep')>()
   return { ...actual, resolveRgPath: () => ripgrep.failure === undefined ? actual.resolveRgPath() : Promise.reject(ripgrep.failure) }
 })
 
 let ctx: Context | undefined
 let directory: string | undefined
-const daemon = fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-environment/src/daemon-entry.ts'))
+const daemon = fileURLToPath(import.meta.resolve('@tarness/dsh-environment/src/daemon-entry.ts'))
 /** Run an empty function once in a registered environment. */
 const ping = (ctx: Context, handle: string): Promise<null> =>
   ctx.environments.define(() => null, { result: z.null() })(ctx.environments.handle(handle), null, { signal: new AbortController().signal })

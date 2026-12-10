@@ -9,19 +9,19 @@ export interface ProfileTemplate {
 /** The shipped profile templates auto-initialized on first use, by name. */
 export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
   acp: {
-    bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'],
+    bundles: ['@tarness/dsh-base', '@tarness/dsh-acp-app'],
   },
   web: {
-    bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'],
+    bundles: ['@tarness/dsh-base', '@tarness/dsh-web-app'],
   },
   headless: {
-    bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'],
+    bundles: ['@tarness/dsh-base', '@tarness/dsh-headless'],
   },
   sdk: {
-    bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-sdk-app'],
+    bundles: ['@tarness/dsh-base', '@tarness/dsh-sdk-app'],
   },
   'sdk-minimal': {
-    bundles: ['@deepseek-ai/dsh-sdk-minimal'],
+    bundles: ['@tarness/dsh-sdk-minimal'],
   },
 }
 
@@ -30,22 +30,22 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
  * match with the {@link PROFILE_TEMPLATES} entry of the same name and leaves every other list untouched.
  */
 export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly string[]>> = {
-  headless: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-headless'],
+  headless: ['@tarness/dsh-base', '@tarness/dsh-web-app', '@tarness/dsh-headless'],
 }
 
 /** Bundles an earlier release shipped and the installation no longer carries; app-boot removes them from profiles. */
 export const RETIRED_BUNDLES: ReadonlySet<string> = new Set([
   // The Web composition mounts Schedule itself
   // ([upgrade guide](../../../../docs/upgrade-guide/v0.2.0-rc.2/schedule-bundle-retired/guide.md)).
-  '@deepseek-ai/dsh-experimental-schedule-bundle',
-  '@deepseek-ai/dsh-experimental-agent-team-profile',
+  '@tarness/dsh-experimental-schedule-bundle',
+  '@tarness/dsh-experimental-agent-team-profile',
   // The Web composition mounts personalized recommendations itself
   // ([upgrade guide](../../../../docs/upgrade-guide/v0.2.2-rc.5/personalized-recommendations-bundle-retired/guide.md)).
-  '@deepseek-ai/dsh-personalized-recommendations',
+  '@tarness/dsh-personalized-recommendations',
 ])
 
 /** The bundle list a `dsh plugin` init uses for a name with no shipped template. */
-export const DEFAULT_PROFILE_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-base']
+export const DEFAULT_PROFILE_BUNDLES: readonly string[] = ['@tarness/dsh-base']
 
 /**
  * The bundles the dsh installation ships for a person to switch on: each a
@@ -56,34 +56,34 @@ export const DEFAULT_PROFILE_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-bas
  * [admission](../../../../.agents/notes/implemented/architecture/2026-09-21-experimental-capabilities-as-optional-bundles.md)).
  */
 export const OPTIONAL_BUNDLES: readonly string[] = [
-  '@deepseek-ai/dsh-cua-bundle',
-  '@deepseek-ai/dsh-cua-mcp',
-  '@deepseek-ai/dsh-timeline',
-  '@deepseek-ai/dsh-office-frame-forwarding-bundle',
-  '@deepseek-ai/dsh-experimental-session-search',
-  '@deepseek-ai/dsh-experimental-ralph-bundle',
-  '@deepseek-ai/dsh-experimental-terminal-bundle',
-  '@deepseek-ai/dsh-experimental-badge-skill-bundle',
-  '@deepseek-ai/dsh-experimental-session-titles-bundle',
-  '@deepseek-ai/dsh-experimental-voice-input-bundle',
-  '@deepseek-ai/dsh-read-aloud-bundle',
-  '@deepseek-ai/dsh-experimental-cot-translation-bundle',
-  '@deepseek-ai/dsh-experimental-auto-review',
-  '@deepseek-ai/dsh-experimental-inspector-profile',
-  '@deepseek-ai/dsh-experimental-liveshare',
-  '@deepseek-ai/dsh-experimental-plugin-market-bundle',
-  '@deepseek-ai/dsh-experimental-tool-worktree',
-  '@deepseek-ai/dsh-experimental-forge-bundle',
-  '@deepseek-ai/dsh-deepseek-chat-import',
-  '@deepseek-ai/dsh-session-auto-resume',
-  '@deepseek-ai/dsh-client-ui-connectors',
-  '@deepseek-ai/dsh-client-ui-environment',
+  '@tarness/dsh-cua-bundle',
+  '@tarness/dsh-cua-mcp',
+  '@tarness/dsh-timeline',
+  '@tarness/dsh-office-frame-forwarding-bundle',
+  '@tarness/dsh-experimental-session-search',
+  '@tarness/dsh-experimental-ralph-bundle',
+  '@tarness/dsh-experimental-terminal-bundle',
+  '@tarness/dsh-experimental-badge-skill-bundle',
+  '@tarness/dsh-experimental-session-titles-bundle',
+  '@tarness/dsh-experimental-voice-input-bundle',
+  '@tarness/dsh-read-aloud-bundle',
+  '@tarness/dsh-experimental-cot-translation-bundle',
+  '@tarness/dsh-experimental-auto-review',
+  '@tarness/dsh-experimental-inspector-profile',
+  '@tarness/dsh-experimental-liveshare',
+  '@tarness/dsh-experimental-plugin-market-bundle',
+  '@tarness/dsh-experimental-tool-worktree',
+  '@tarness/dsh-experimental-forge-bundle',
+  '@tarness/dsh-deepseek-chat-import',
+  '@tarness/dsh-session-auto-resume',
+  '@tarness/dsh-client-ui-connectors',
+  '@tarness/dsh-client-ui-environment',
 ]
 
 /** Public DSH release members available through the ordinary on-demand bundle installer. */
 export const ON_DEMAND_BUNDLES: readonly string[] = [
-  '@deepseek-ai/dsh-subagent-claude-code',
-  '@deepseek-ai/dsh-subagent-codex',
+  '@tarness/dsh-subagent-claude-code',
+  '@tarness/dsh-subagent-codex',
 ]
 
 /**
@@ -92,11 +92,11 @@ export const ON_DEMAND_BUNDLES: readonly string[] = [
  * `OFFICIAL_CONNECTOR_CATALOG` embeds their metadata in this order.
  */
 export const CONNECTOR_BUNDLES: readonly string[] = [
-  '@deepseek-ai/dsh-feishu',
-  '@deepseek-ai/dsh-wecom',
-  '@deepseek-ai/dsh-dingtalk',
-  '@deepseek-ai/dsh-tencent-meeting',
-  '@deepseek-ai/dsh-notion',
-  '@deepseek-ai/dsh-tencent-docs',
-  '@deepseek-ai/dsh-linear',
+  '@tarness/dsh-feishu',
+  '@tarness/dsh-wecom',
+  '@tarness/dsh-dingtalk',
+  '@tarness/dsh-tencent-meeting',
+  '@tarness/dsh-notion',
+  '@tarness/dsh-tencent-docs',
+  '@tarness/dsh-linear',
 ]

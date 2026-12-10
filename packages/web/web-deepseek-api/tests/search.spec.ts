@@ -1,20 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { Session } from '@deepseek-ai/dsh-session'
-import WebRuntime from '@deepseek-ai/dsh-web'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { Context } from '@tarness/cordis'
+import DeepSeekAuth from '@tarness/dsh-deepseek-auth'
+import AgentRegistry from '@tarness/dsh-agent'
+import type { Agent } from '@tarness/dsh-agent'
+import type { Session } from '@tarness/dsh-session'
+import WebRuntime from '@tarness/dsh-web'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
 import {
   DeepSeekSearchApiProvider,
   DEEPSEEK_WEB_API_BASE_URL,
   mapSearchResponse,
   type DeepSeekSearchApiOptions,
-} from '@deepseek-ai/dsh-web-deepseek-api'
-import * as webApiPlugin from '@deepseek-ai/dsh-web-deepseek-api'
-import { DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
+} from '@tarness/dsh-web-deepseek-api'
+import * as webApiPlugin from '@tarness/dsh-web-deepseek-api'
+import { DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot } from '@tarness/dsh-launch-environment'
 import { customGuidance } from './guidance.ts'
 import { keyCandidate } from './sources.ts'
 

@@ -1,7 +1,7 @@
 /** QQ `text` mode : conformance, goldens, media split, linkPolicy and the passive parts budget. */
 import { describe, expect, it } from 'vitest'
-import { h } from '@deepseek-ai/satori-element'
-import { expectGolden, renderCorpus, runConformance } from '@deepseek-ai/cordis-plugin-im-core/src/testing.ts'
+import { h } from '@tarness/satori-element'
+import { expectGolden, renderCorpus, runConformance } from '@tarness/cordis-plugin-im-core/src/testing.ts'
 import { direct, goldens, group, mountQQ } from './mount.ts'
 
 describe('QQ text mode', () => {

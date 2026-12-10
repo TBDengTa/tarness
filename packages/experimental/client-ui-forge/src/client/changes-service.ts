@@ -3,12 +3,12 @@
  * changes tab's addresses and kinds, opening a view, the titles of Host lenses, and line annotation sources.
  */
 
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { HostObservable } from '@tarness/dsh-client-ui-slots/client'
+import type { SessionId } from '@tarness/dsh-session/types'
 import type { ForgeExtensionState, ForgeLensId } from '../types.ts'
 import { changesAddress, parseChangesAddress, type ChangesParams, type ChangesTarget } from './changes-address.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** The changes view's face for other Client plugins. */
     forgeChanges: ForgeChangesService

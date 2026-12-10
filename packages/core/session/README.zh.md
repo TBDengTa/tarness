@@ -3,7 +3,7 @@ description: "面向读取、命名或校验 Session 数据的包的 Session 定
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-session
+# @tarness/dsh-session
 
 [English](README.md) | 中文
 
@@ -25,11 +25,11 @@ kind: "package-library"
 <a id="use-this-package"></a>
 ## 使用本包
 
-凡是读取、命名或校验 Session 数据的代码都导入本包。本包是库：组合中没有它的行，导入它也不会提供任何服务。`ctx.sessions` 由插件 [`@deepseek-ai/dsh-session-store`](../session-store/README.zh.md) 提供，会话的创建、追加、读取、fork 与刷新见该包的 README。
+凡是读取、命名或校验 Session 数据的代码都导入本包。本包是库：组合中没有它的行，导入它也不会提供任何服务。`ctx.sessions` 由插件 [`@tarness/dsh-session-store`](../session-store/README.zh.md) 提供，会话的创建、追加、读取、fork 与刷新见该包的 README。
 
 ### 何时使用
 
-代码只需要类型、类型守卫、校验函数或下文的纯函数时，只依赖本包即可。Client 代码以及使用 `ctx.sessions` 的 Host 插件都属于这种情况：包根入口声明该服务的类型，提供方由组合加载。代码需要构造 `Session` 或 `SessionPreparation`、调用 `validateSessionLog` 或 `foldSurface`、规范化、比较或重建请求头，或者写入或读取插件记录时，再把 [`@deepseek-ai/dsh-session-store`](../session-store/README.zh.md) 加为依赖。
+代码只需要类型、类型守卫、校验函数或下文的纯函数时，只依赖本包即可。Client 代码以及使用 `ctx.sessions` 的 Host 插件都属于这种情况：包根入口声明该服务的类型，提供方由组合加载。代码需要构造 `Session` 或 `SessionPreparation`、调用 `validateSessionLog` 或 `foldSurface`、规范化、比较或重建请求头，或者写入或读取插件记录时，再把 [`@tarness/dsh-session-store`](../session-store/README.zh.md) 加为依赖。
 
 <a id="entry-points"></a>
 
@@ -39,16 +39,16 @@ kind: "package-library"
 
 | 入口 | 导出 | 导入方 |
 |---|---|---|
-| `@deepseek-ai/dsh-session` | `/types` 导出的全部内容；`interface Session` 与 `interface SessionStore`；`Context.sessions`、四个 `session/*` 事件与 Typert `session` lookup 的声明；`adoptSessionEvent`、`snapshotSessionEvent`、`checkSessionLog`、`buildSessionHeader` 与 `needsInheritedSeedMarker`；`buildForkSeed` 与 `SessionForkError`；`interruptedTurnClosers`、`ToolCallRecovery`、`TOOL_NOT_STARTED` 与 `TOOL_OUTCOME_UNKNOWN`；`encodeSeqRanges` 与 `decodeSeqRanges`；`KNOWN_SESSION_EVENT_TYPES` 与 `MESSAGE_PROJECTION_EVENT_TYPES` | Host 代码 |
-| `@deepseek-ai/dsh-session/types` | 事件、头部与 surface 类型；`SESSION_FORMAT_VERSION`；构造函数 `SessionId`、`SessionSeq` 与 `SessionLogOffset`；四个类型守卫；`deriveEventMessage`；`validateSessionEventData`、`validateSurfaceMetadata` 与 `assertSourceEventReferences` | Client 代码；只需要这些导出的 Host 文件 |
+| `@tarness/dsh-session` | `/types` 导出的全部内容；`interface Session` 与 `interface SessionStore`；`Context.sessions`、四个 `session/*` 事件与 Typert `session` lookup 的声明；`adoptSessionEvent`、`snapshotSessionEvent`、`checkSessionLog`、`buildSessionHeader` 与 `needsInheritedSeedMarker`；`buildForkSeed` 与 `SessionForkError`；`interruptedTurnClosers`、`ToolCallRecovery`、`TOOL_NOT_STARTED` 与 `TOOL_OUTCOME_UNKNOWN`；`encodeSeqRanges` 与 `decodeSeqRanges`；`KNOWN_SESSION_EVENT_TYPES` 与 `MESSAGE_PROJECTION_EVENT_TYPES` | Host 代码 |
+| `@tarness/dsh-session/types` | 事件、头部与 surface 类型；`SESSION_FORMAT_VERSION`；构造函数 `SessionId`、`SessionSeq` 与 `SessionLogOffset`；四个类型守卫；`deriveEventMessage`；`validateSessionEventData`、`validateSurfaceMetadata` 与 `assertSourceEventReferences` | Client 代码；只需要这些导出的 Host 文件 |
 
 包根入口以 Host 类型声明 `Context.sessions`，Client 则在 [session-controller](../../api/session-controller/src/client/index.ts) 中以自己的类型声明同一个属性。TypeScript 不允许同一个程序中对同一属性有两个类型不同的声明，因此 Client 代码从不导入包根入口。此外 `/types` 不加载任何 `node:` 模块，而包根入口为校验头部导入了 `node:path`。
 
 使用该服务的 Host 插件只导入本包，并通过 `inject` 等待提供方：
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session'
+import type { Context } from '@tarness/cordis'
+import { isAppendSurfaceEvent } from '@tarness/dsh-session'
 
 export const name = 'transcript-log'
 export const inject = ['sessions']
@@ -63,8 +63,8 @@ export function apply(ctx: Context): void {
 Client 代码通过 `/types` 使用同一个守卫：
 
 ```ts client
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+import { isAppendSurfaceEvent } from '@tarness/dsh-session/types'
+import type { SessionEvent } from '@tarness/dsh-session/types'
 
 export function transcriptEvents(events: readonly SessionEvent[]): SessionEvent[] {
   return events.filter(isAppendSurfaceEvent)
@@ -75,7 +75,7 @@ export function transcriptEvents(events: readonly SessionEvent[]): SessionEvent[
 
 ### 事件类型与日志格式
 
-`SessionEventMap` 把每种事件类型映射到其载荷，`SessionEvent` 是一条已提交的日志条目：`type`、`seq`、`time`、`data`，产生消息的事件还带有 `surfaceOp`，并可带有 `sourceEventSeqs`。该映射可通过声明合并扩展：包在 `declare module '@deepseek-ai/dsh-session/types'` 中合并声明自己的事件。读取方必须认识每一种事件类型，除非条目带有 `ignorable: true`。生成的[持久化目录](../../../docs/persistence-catalog.zh.md)列出每个事件及其载荷，声明发生变化时遵循[类型确认流程](../../../docs/cookbook/reviewing-persistence-type-changes.zh.md)。
+`SessionEventMap` 把每种事件类型映射到其载荷，`SessionEvent` 是一条已提交的日志条目：`type`、`seq`、`time`、`data`，产生消息的事件还带有 `surfaceOp`，并可带有 `sourceEventSeqs`。该映射可通过声明合并扩展：包在 `declare module '@tarness/dsh-session/types'` 中合并声明自己的事件。读取方必须认识每一种事件类型，除非条目带有 `ignorable: true`。生成的[持久化目录](../../../docs/persistence-catalog.zh.md)列出每个事件及其载荷，声明发生变化时遵循[类型确认流程](../../../docs/cookbook/reviewing-persistence-type-changes.zh.md)。
 
 surface 事件（`system/message`、`developer/message`、`user/message`、`assistant/message`、`tool/result`）在类型化事件与追加输入中都必须带有 `surfaceOp`。替换操作仅接受 `{ op: 'replace', startSeq, endSeq }`，端点为包含边界的 `SessionSeq`，按当前 surface 顺序解释。assistant 消息会嵌入精确、紧凑的提供方流，并禁止 `sourceEventSeqs`。已知仅日志事件禁止这两个元数据字段，且从不产生消息。
 

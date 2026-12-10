@@ -3,7 +3,7 @@ description: "Native directory-picker surface: provider of the directory.browser
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-directory-picker-native
+# @tarness/dsh-client-ui-directory-picker-native
 
 English | [中文](README.zh.md)
 

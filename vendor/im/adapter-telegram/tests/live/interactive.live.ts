@@ -4,8 +4,8 @@ import { appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { type Element, h } from '@deepseek-ai/satori-element'
-import type { MessageHandle, Session } from '@deepseek-ai/cordis-plugin-im-core'
+import { type Element, h } from '@tarness/satori-element'
+import type { MessageHandle, Session } from '@tarness/cordis-plugin-im-core'
 import { direct, mountLive, token } from './harness.ts'
 
 const LOG = join(tmpdir(), 'dsh-telegram-interactive.log')

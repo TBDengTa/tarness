@@ -2,8 +2,8 @@
 import { constants } from 'node:fs'
 import { access, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { buildNativeExecutable as compileExecutable, sourceNativePackage } from '@deepseek-ai/dsh-cua/native-build'
-import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
+import { buildNativeExecutable as compileExecutable, sourceNativePackage } from '@tarness/dsh-cua/native-build'
+import type { SubprocessRuntime } from '@tarness/dsh-subprocess'
 import { z } from 'zod'
 
 const NativeApplication = z.object({ bundle: z.string().regex(/^[a-f0-9]{64}$/) }).strict()

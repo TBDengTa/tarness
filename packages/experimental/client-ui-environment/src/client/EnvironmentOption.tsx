@@ -6,12 +6,12 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import {
   IconChevronDownOutlineRegular, IconHubOutlineRegular, Menu, Tooltip, type MenuEntry,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
+} from '@tarness/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRenderFactories } from '@tarness/dsh-client-ui-slots/client'
 // Type-only: the generic dialog Factory's input props and listing contract.
-import type { DirectoryBrowserListing } from '@deepseek-ai/dsh-client-ui-directory-picker-browse/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { RemoteFailure, RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import type { DirectoryBrowserListing } from '@tarness/dsh-client-ui-directory-picker-browse/client'
+import type {} from '@tarness/dsh-client-ui-conversation/client'
+import type { RemoteFailure, RemoteResult } from '@tarness/dsh-typert-protocol'
 import type { EnvironmentHost, EnvironmentListing, EnvironmentState } from '../types.ts'
 import type { EnvironmentFace } from './controller.ts'
 import type { NS } from './locales.ts'

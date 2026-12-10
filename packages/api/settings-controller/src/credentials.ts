@@ -2,14 +2,14 @@
  * Host owner of the `credentials` Remote namespace: the reference half of
  * `ctx.credentials` as a browser configuration page reads and writes it.
  *
- * @module @deepseek-ai/dsh-api-settings-controller/src/credentials.ts
+ * @module @tarness/dsh-api-settings-controller/src/credentials.ts
  */
 
-import { Context } from '@deepseek-ai/cordis'
-import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import type { CredentialProvider } from '@deepseek-ai/dsh-credentials'
-import type { CredentialInfo } from '@deepseek-ai/dsh-credentials/types'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { Context } from '@tarness/cordis'
+import { credentialRef } from '@tarness/dsh-credentials'
+import type { CredentialProvider } from '@tarness/dsh-credentials'
+import type { CredentialInfo } from '@tarness/dsh-credentials/types'
+import { Remote, RemoteError, TypertRemoteService } from '@tarness/dsh-typert-protocol'
 import { z } from 'zod'
 
 /**
@@ -51,7 +51,7 @@ function projectCredentialInfo(info: CredentialInfo): CredentialInfo {
   }
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Host owner of the `credentials` Remote namespace. */
     credentialsController: CredentialsController
@@ -124,7 +124,7 @@ export class CredentialsController extends TypertRemoteService {
     if (credentials === undefined) {
       throw new RemoteError(
         'gateway/internal',
-        'credentials service is absent: this deployment does not mount a credential provider (e.g. @deepseek-ai/dsh-credentials-local) in its composition',
+        'credentials service is absent: this deployment does not mount a credential provider (e.g. @tarness/dsh-credentials-local) in its composition',
         {},
       )
     }

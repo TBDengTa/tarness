@@ -1,18 +1,18 @@
 /** Session panel slot declarations and composed component props. */
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import type { ObservableSnapshot } from '@tarness/dsh-client-store'
 import type {
   InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime,
-} from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+} from '@tarness/dsh-client-ui-slots/client'
+import type { RemoteHostFacts } from '@tarness/dsh-api-remotes/client'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { StateDotState } from '@tarness/dsh-client-ui-primitives/client'
+import type {} from '@tarness/dsh-client-ui-conversation/client'
+import type {} from '@tarness/dsh-client-ui-chat/client'
+import type {} from '@tarness/dsh-client-ui-context-menu/client'
+import type {} from '@tarness/dsh-client-ui-session/client'
 import type { NS } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface SlotMap {
     /**
      * Decorative 16px glyph for one `sessionActivities` source in the Session

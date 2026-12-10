@@ -1,19 +1,19 @@
 import { memoryContext } from './context.ts'
-import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { fixtureLive, fixturePrepared, fixtureSession } from './fixtures.ts'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { deepFreeze } from '@deepseek-ai/dsh-util-values'
+import { Context } from '@tarness/cordis'
+import { createUserMessage } from '@tarness/dsh-llm'
+import { deepFreeze } from '@tarness/dsh-util-values'
 import SessionStore, { foldSurface } from '../src/index.ts'
-import { type SessionId, SessionSeq, SessionLogOffset, deriveEventMessage } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionMessageProjection } from '@deepseek-ai/dsh-session'
-import { MESSAGE_PROJECTION_EVENT_TYPES } from '@deepseek-ai/dsh-session'
-import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
+import { type SessionId, SessionSeq, SessionLogOffset, deriveEventMessage } from '@tarness/dsh-session'
+import type { SessionEvent, SessionMessageProjection } from '@tarness/dsh-session'
+import { MESSAGE_PROJECTION_EVENT_TYPES } from '@tarness/dsh-session'
+import type { Session as SessionInterface } from '@tarness/dsh-session'
 import { SurfaceManager } from '../src/surface.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@tarness/dsh-session/types' {
   interface SessionEventMap {
     'test/project': { seq: SessionSeq; text: string }
   }

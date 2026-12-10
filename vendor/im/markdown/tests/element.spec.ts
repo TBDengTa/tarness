@@ -3,9 +3,9 @@
  * plugin is not loaded, and the settled-block rendering of an `append` stream's intermediate states.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { type ElementRegistry, h, type Target } from '@deepseek-ai/cordis-plugin-im-core'
-import { createTextMode, type FakeAdapterConfig, mountFakeAdapter, type TextTypes } from '@deepseek-ai/cordis-plugin-im-core/src/testing.ts'
-import * as Markdown from '@deepseek-ai/cordis-plugin-im-markdown'
+import { type ElementRegistry, h, type Target } from '@tarness/cordis-plugin-im-core'
+import { createTextMode, type FakeAdapterConfig, mountFakeAdapter, type TextTypes } from '@tarness/cordis-plugin-im-core/src/testing.ts'
+import * as Markdown from '@tarness/cordis-plugin-im-markdown'
 
 const target: Target = { chat: { id: 'c1', type: 'direct' } }
 /** Text of a payload of the test text mode (paragraphs are joined without a separator). */

@@ -2,10 +2,10 @@
  * Node-side builder support for synthetic Session histories consumed by Web
  * snapshot, e2e, and performance tests. Never imported by browser code.
  */
-import { Context } from '@deepseek-ai/cordis'
-import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import { Context } from '@tarness/cordis'
+import { createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
+import { brandString } from '@tarness/dsh-brand'
+import type { SessionId } from '@tarness/dsh-session'
 
 /** Session implementation returned by the unpublished Node-side fixture. */
 export type SyntheticHistorySession = Awaited<ReturnType<typeof createUnpublishedSession>>

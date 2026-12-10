@@ -19,20 +19,20 @@
  * reads session state once at each operation boundary; executors and providers
  * remain session-free.
  *
- * @module @deepseek-ai/dsh-sandbox-policy
+ * @module @tarness/dsh-sandbox-policy
  */
 
 import { isAbsolute } from 'node:path'
-import { Context, Service } from '@deepseek-ai/cordis'
+import { Context, Service } from '@tarness/cordis'
 import { z as zod } from 'zod'
-import z from '@deepseek-ai/schemastery'
-import type {} from '@deepseek-ai/dsh-agent'
-import { SandboxInvalidRootError } from '@deepseek-ai/dsh-sandbox'
-import type { SandboxExecutionPolicy, SandboxMode } from '@deepseek-ai/dsh-sandbox'
-import type { Session } from '@deepseek-ai/dsh-session'
-import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
-import type {} from '@deepseek-ai/dsh-system-prompt'
-import type {} from '@deepseek-ai/dsh-working-directory'
+import z from '@tarness/schemastery'
+import type {} from '@tarness/dsh-agent'
+import { SandboxInvalidRootError } from '@tarness/dsh-sandbox'
+import type { SandboxExecutionPolicy, SandboxMode } from '@tarness/dsh-sandbox'
+import type { Session } from '@tarness/dsh-session'
+import type { ProjectionHandle } from '@tarness/dsh-session-projection'
+import type {} from '@tarness/dsh-system-prompt'
+import type {} from '@tarness/dsh-working-directory'
 
 export { SANDBOX_MODES, setSandboxMode } from './session-mode.ts'
 
@@ -80,7 +80,7 @@ function renderPolicyContext(policy: SandboxExecutionPolicy): string {
   }
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     sandboxPolicy: SandboxPolicyService
   }

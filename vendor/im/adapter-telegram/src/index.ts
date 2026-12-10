@@ -2,7 +2,7 @@
  * Telegram adapter over MTProto (mtcute): a bot or a user account, text and rich messages, albums, inline keyboards,
  * draft and edit streaming, and file transfer across data centers.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-telegram
+ * @module @tarness/cordis-plugin-im-adapter-telegram
  */
 
 import { TelegramBot } from './bot.ts'

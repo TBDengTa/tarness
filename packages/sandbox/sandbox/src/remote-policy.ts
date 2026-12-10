@@ -2,7 +2,7 @@
  * The one derivation of the sandbox policy a run in an execution environment carries, from the policy this host
  * resolved for the same call.
  *
- * @module @deepseek-ai/dsh-sandbox/remote-policy
+ * @module @tarness/dsh-sandbox/remote-policy
  */
 
 import type { SandboxExecutionPolicy } from './index.ts'

@@ -2,9 +2,9 @@
 
 import { useCallback, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { ForgePendingReview, ForgeReviewEvent } from '@deepseek-ai/dsh-experimental-forge/types'
+import { Button, Modal } from '@tarness/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@tarness/dsh-client-ui-slots/client'
+import type { ForgePendingReview, ForgeReviewEvent } from '@tarness/dsh-experimental-forge/types'
 import type { ReviewQueue } from './review-queue.ts'
 import type { NS } from './locales.ts'
 import css from './SubmitReview.module.css'

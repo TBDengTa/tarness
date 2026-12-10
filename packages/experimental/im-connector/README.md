@@ -3,13 +3,13 @@ description: "Create IM bots at run time: platform plugins register how a bot ru
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-im-connector
+# @tarness/dsh-im-connector
 
 English | [中文](README.zh.md)
 
 ## Summary
 
-Run any number of IM bots, of one platform or several, without a profile row or an environment variable per bot. A platform plugin registers how a bot of its platform runs. The connector (`ctx.imConnector`) stores each bot with its secret in the credential store, runs every enabled bot as one adapter instance under the platform plugin, and provides the bot's admission rule to [`@deepseek-ai/dsh-im`](../im/README.md). A platform that no bot uses runs nothing.
+Run any number of IM bots, of one platform or several, without a profile row or an environment variable per bot. A platform plugin registers how a bot of its platform runs. The connector (`ctx.imConnector`) stores each bot with its secret in the credential store, runs every enabled bot as one adapter instance under the platform plugin, and provides the bot's admission rule to [`@tarness/dsh-im`](../im/README.md). A platform that no bot uses runs nothing.
 
 ## Table of Contents
 
@@ -25,11 +25,11 @@ Run any number of IM bots, of one platform or several, without a profile row or 
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount `@deepseek-ai/dsh-im-connector` after `@deepseek-ai/dsh-im`, together with a credential store and the plugins of the platforms to offer. The connector has no configuration.
+Mount `@tarness/dsh-im-connector` after `@tarness/dsh-im`, together with a credential store and the plugins of the platforms to offer. The connector has no configuration.
 
 ```yaml
 - id: im-connector
-  name: '@deepseek-ai/dsh-im-connector'
+  name: '@tarness/dsh-im-connector'
 ```
 
 ### Register a platform
@@ -37,8 +37,8 @@ Mount `@deepseek-ai/dsh-im-connector` after `@deepseek-ai/dsh-im`, together with
 A platform plugin injects `imConnector` and registers one `ImConnectorPlatform` as an effect, so withdrawing the plugin withdraws the platform and stops its bots. The registration names the Satori adapter one bot runs, the schema of a bot's platform options, the Satori bot id of an application, and the adapter configuration of one bot.
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import type { ImConnectorPlatform } from '@deepseek-ai/dsh-im-connector'
+import type { Context } from '@tarness/cordis'
+import type { ImConnectorPlatform } from '@tarness/dsh-im-connector'
 
 declare const platform: ImConnectorPlatform<{ domain: 'feishu' | 'lark' }>
 
@@ -52,7 +52,7 @@ export function apply(ctx: Context): void {
 
 Each enabled bot of the platform runs as `ctx.plugin(platform.adapter, platform.adapterConfig(bot, options, secret))` in the registering plugin's context. A platform id is unique among active registrations.
 
-Two hooks are optional. `provision(session)` creates a platform application through a conversation with the human and returns its credentials, the creator's user id and any options it learnt; `session` carries the resolved options, the bot's label, an abort signal and the `notify` / `prompt` callbacks of [authorization flows](../../credentials/authorization/README.md). `check(bot, options, secret, signal)` reports whether the application is set up to run its bot. [`@deepseek-ai/dsh-im-connector-lark`](../im-connector-lark/README.md) and [`@deepseek-ai/dsh-im-connector-qq`](../im-connector-qq/README.md) implement both. A third optional hook, `userAvatar(bot, userId)`, derives the image URL of a platform user as the application sees them without a request; the QQ platform implements it.
+Two hooks are optional. `provision(session)` creates a platform application through a conversation with the human and returns its credentials, the creator's user id and any options it learnt; `session` carries the resolved options, the bot's label, an abort signal and the `notify` / `prompt` callbacks of [authorization flows](../../credentials/authorization/README.md). `check(bot, options, secret, signal)` reports whether the application is set up to run its bot. [`@tarness/dsh-im-connector-lark`](../im-connector-lark/README.md) and [`@tarness/dsh-im-connector-qq`](../im-connector-qq/README.md) implement both. A third optional hook, `userAvatar(bot, userId)`, derives the image URL of a platform user as the application sees them without a request; the QQ platform implements it.
 
 ### Manage bots
 
@@ -128,7 +128,7 @@ The connector adds no text of its own; the IM host and the dispatcher session it
 
 <a id="known-limitations-and-deferred-work"></a>
 
-The following constraints apply to `@deepseek-ai/dsh-im-connector`:
+The following constraints apply to `@tarness/dsh-im-connector`:
 
 - **Single-process ownership** — two processes sharing one `$DSH_HOME` both run every enabled bot, and the platform splits events between their connections.
 - **Conflicts are checked at start** — a static adapter row that mounts the same Satori id after a connector bot started is not detected.

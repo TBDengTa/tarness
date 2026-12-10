@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-repeat-tool-reminder",
+  "name": "@tarness/dsh-repeat-tool-reminder",
   "description": "Repeat-tool-call guard plugin: advisory reminders when an agent loops on identical tool calls",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,23 +32,23 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@tarness/schemastery": "workspace:~"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-tool-testkit": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-session-projection": "workspace:*"
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-agent-loop": "workspace:*",
+    "@tarness/dsh-agent-loop-testkit": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-tool-testkit": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-session-projection": "workspace:*"
   }
 }

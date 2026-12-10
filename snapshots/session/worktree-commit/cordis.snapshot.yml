@@ -3,7 +3,7 @@
 
 # Replay does not depend on a kernel sandbox runner; the Session's policy and its model-visible context are under test.
 - id: sandbox
-  name: '@deepseek-ai/dsh-sandbox-local'
+  name: '@tarness/dsh-sandbox-local'
   config:
     runnerCommand:
       - bash
@@ -15,7 +15,7 @@
 
 - insert:
     - id: llm-replay
-      name: '@deepseek-ai/dsh-llm-replay'
+      name: '@tarness/dsh-llm-replay'
       config:
         providers:
           - id: deepseek-official
@@ -29,6 +29,6 @@
 
 - insert:
     - id: worktree
-      name: '@deepseek-ai/dsh-experimental-worktree'
+      name: '@tarness/dsh-experimental-worktree'
     - id: tool-worktree
-      name: '@deepseek-ai/dsh-experimental-tool-worktree'
+      name: '@tarness/dsh-experimental-tool-worktree'

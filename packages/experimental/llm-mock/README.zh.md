@@ -3,7 +3,7 @@ description: "无需密钥的模拟模型路由，用于在没有提供方密钥
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-llm-mock
+# @tarness/dsh-llm-mock
 
 [English](README.md) | 中文
 
@@ -29,11 +29,11 @@ kind: "package-reference"
 
 ```yaml
 - id: llm-mock
-  name: '@deepseek-ai/dsh-llm-mock'
+  name: '@tarness/dsh-llm-mock'
   config:
     reply: This is a mock model reply.
 - id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
+  name: '@tarness/dsh-agent-default-model'
   config:
     provider: mock
     model: mock

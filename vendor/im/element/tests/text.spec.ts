@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { h, normalize, parse, toText } from '@deepseek-ai/satori-element'
+import { h, normalize, parse, toText } from '@tarness/satori-element'
 
 describe('toText', () => {
   it('projects strings and inline formatting', () => {

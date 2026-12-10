@@ -14,19 +14,19 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import WebServer, { type WebRoute } from '@deepseek-ai/dsh-host-webserver'
-import type { NativeCommandRunner } from '@deepseek-ai/dsh-native-command'
+import { Context } from '@tarness/cordis'
+import Loader from '@tarness/cordis-plugin-loader'
+import Include from '@tarness/cordis-plugin-include'
+import WebServer, { type WebRoute } from '@tarness/dsh-host-webserver'
+import type { NativeCommandRunner } from '@tarness/dsh-native-command'
 import {
   createLaunchEnvironmentSnapshot, DSH_LAUNCH_ENVIRONMENT_KEY, type LaunchEnvironmentLayerInput,
-} from '@deepseek-ai/dsh-launch-environment'
+} from '@tarness/dsh-launch-environment'
 import * as OpenInApp from '../src/index.ts'
 import { internals } from '../src/internals.ts'
 import type { OpenInAppLauncher } from '../src/resolver.ts'
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@tarness/dsh-typert-protocol' {
   interface PrincipalMap {
     openInAppAuthorizationTest: { readonly kind: 'open-in-app-authorization-test' }
   }
@@ -58,11 +58,11 @@ async function boot(layers: readonly LaunchEnvironmentLayerInput[] = [], access:
   root = await mkdtemp(join(tmpdir(), 'dsh-open-in-app-loader-'))
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
-    "- name: '@deepseek-ai/dsh-host-webserver'",
+    "- name: '@tarness/dsh-host-webserver'",
     '  config:',
     "    host: '127.0.0.1'",
     '    port: 0',
-    "- name: '@deepseek-ai/dsh-host-open-in-app'",
+    "- name: '@tarness/dsh-host-open-in-app'",
     '  config:',
     '    probeTimeoutMs: 5000',
     '    iconTimeoutMs: 5000',
@@ -92,8 +92,8 @@ async function boot(layers: readonly LaunchEnvironmentLayerInput[] = [], access:
   await context.plugin(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
-    ['@deepseek-ai/dsh-host-webserver', WebServer],
-    ['@deepseek-ai/dsh-host-open-in-app', OpenInApp],
+    ['@tarness/dsh-host-webserver', WebServer],
+    ['@tarness/dsh-host-open-in-app', OpenInApp],
   ])
   context.loader.internal = {
     version: 'v2',
@@ -522,7 +522,7 @@ describe('open-in-app host routes (real Loader composition)', () => {
     const base = await boot()
     expect((await fetch(`${base}/open-in-app/apps`)).status).toBe(200)
     const entry = [...(context as Context).loader.entries()]
-      .find(candidate => candidate.options.name === '@deepseek-ai/dsh-host-open-in-app')
+      .find(candidate => candidate.options.name === '@tarness/dsh-host-open-in-app')
     await entry?.fiber?.dispose()
     // The webserver survives; the routes are gone (its 404 fallback answers).
     expect((await fetch(`${base}/open-in-app/apps`)).status).toBe(404)

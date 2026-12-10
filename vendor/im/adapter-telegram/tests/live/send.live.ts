@@ -1,9 +1,9 @@
 /** Live: one message of every kind into the private chat and the group. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { h } from '@deepseek-ai/satori-element'
-import { markdown } from '@deepseek-ai/cordis-plugin-im-markdown'
-import type { Context } from '@deepseek-ai/cordis'
-import type TelegramBot from '@deepseek-ai/cordis-plugin-im-adapter-telegram'
+import { h } from '@tarness/satori-element'
+import { markdown } from '@tarness/cordis-plugin-im-markdown'
+import type { Context } from '@tarness/cordis'
+import type TelegramBot from '@tarness/cordis-plugin-im-adapter-telegram'
 import { direct, group, mountLive, pngOf, token } from './harness.ts'
 
 const png = pngOf([220, 60, 60])

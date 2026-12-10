@@ -3,7 +3,7 @@ description: "The execution-environment filesystem for ctx.fs, for deployments a
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-fs-env
+# @tarness/dsh-fs-env
 
 English | [中文](README.zh.md)
 
@@ -28,7 +28,7 @@ Use `dsh-fs-env` to read, list, write, edit, patch, delete, and move files in a 
 Construct `EnvironmentFiles` over the environment registry, then ask it for the operations of one environment. The constructor defines each environment function once; it contacts no environment.
 
 ```ts ignore-check
-import { EnvironmentFiles } from '@deepseek-ai/dsh-fs-env'
+import { EnvironmentFiles } from '@tarness/dsh-fs-env'
 
 const files = new EnvironmentFiles(ctx.environments).files(handle)
 const target = await files.resolve('src/index.ts', { cwd: '/srv/app' })
@@ -45,7 +45,7 @@ Choose this package when a tool call names an execution environment that is not 
 
 ### Sandbox policy
 
-A mutation takes its sandbox policy per call, through the same `sandboxPolicy` argument every `FileSystem` mutation has, and each of its runs carries it to the environment, which enforces it against its own paths: the daemon's file guard refuses a denied write before it touches the file, and the denial arrives here as `FS_SANDBOX_DENIED`. The policy's paths are that machine's, so a caller maps its workspace root onto the environment first, as `remoteSandboxPolicy` from `@deepseek-ai/dsh-sandbox` does; an omitted policy runs the mutation unconfined. Reads carry no policy, because no mode restricts reading.
+A mutation takes its sandbox policy per call, through the same `sandboxPolicy` argument every `FileSystem` mutation has, and each of its runs carries it to the environment, which enforces it against its own paths: the daemon's file guard refuses a denied write before it touches the file, and the denial arrives here as `FS_SANDBOX_DENIED`. The policy's paths are that machine's, so a caller maps its workspace root onto the environment first, as `remoteSandboxPolicy` from `@tarness/dsh-sandbox` does; an omitted policy runs the mutation unconfined. Reads carry no policy, because no mode restricts reading.
 
 -----
 
@@ -57,7 +57,7 @@ A mutation takes its sandbox policy per call, through the same `sandboxPolicy` a
 
 ### Design concept
 
-The operations are the same function the local provider runs. This package hands `fileOperation` from `@deepseek-ai/dsh-util-file-operations` to `ctx.environments.define()`, so an environment's files and the local provider's cannot diverge: a rule fixed for one is fixed for both. What this package owns is the environment half — one runner per operation, the sandbox policy each mutation's runs carry, the result-size bound it passes as `maxTextUnits`, and turning a run's failure into an `FsError`.
+The operations are the same function the local provider runs. This package hands `fileOperation` from `@tarness/dsh-util-file-operations` to `ctx.environments.define()`, so an environment's files and the local provider's cannot diverge: a rule fixed for one is fixed for both. What this package owns is the environment half — one runner per operation, the sandbox policy each mutation's runs carry, the result-size bound it passes as `maxTextUnits`, and turning a run's failure into an `FsError`.
 
 ### Source map
 

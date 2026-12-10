@@ -1,11 +1,11 @@
 /** Answered-question Chat data from in-time tool results and late human replies. */
-import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ConversationLocation, ConversationNodeDefinition } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-user-questions/types'
-import type {} from '@deepseek-ai/dsh-tool-registry-ptc/types'
+import type {} from '@tarness/dsh-client-ui-chat/client'
+import type { ConversationLocation, ConversationNodeDefinition } from '@tarness/dsh-client-ui-conversation/client'
+import type { PropsLocale } from '@tarness/dsh-client-ui-slots/client'
+import { isAppendSurfaceEvent } from '@tarness/dsh-session/types'
+import type { SessionEvent } from '@tarness/dsh-session/types'
+import type {} from '@tarness/dsh-user-questions/types'
+import type {} from '@tarness/dsh-tool-registry-ptc/types'
 
 /** One asked question as echoed in the reply payload. */
 export interface QuestionReplyQuestion {
@@ -33,7 +33,7 @@ export interface QuestionReplyData {
   readonly time: number
 }
 
-declare module '@deepseek-ai/dsh-client-ui-chat/client' {
+declare module '@tarness/dsh-client-ui-chat/client' {
   interface ChatNodeDataMap {
     /** One answered question batch, regardless of foreground wait timing. */
     'question-reply': QuestionReplyData

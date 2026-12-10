@@ -1,8 +1,8 @@
 /** Renderer half of frame forwarding: receive channels over `ctx.sharedTexture` and the Host's `frameForwarding` Remote. */
-import type { Context } from '@deepseek-ai/cordis'
-import type { SharedTextureClientExport } from '@deepseek-ai/dsh-shared-texture/client'
-import type { TypertClientRemote } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-frame-forwarding/remote'
+import type { Context } from '@tarness/cordis'
+import type { SharedTextureClientExport } from '@tarness/dsh-shared-texture/client'
+import type { TypertClientRemote } from '@tarness/dsh-typert-protocol'
+import type {} from '@tarness/dsh-frame-forwarding/remote'
 import type { FrameForwardingEvent, FrameRxId } from '../types.ts'
 import { FrameDiscardedError } from './errors.ts'
 import { FrameRx } from './rx.ts'

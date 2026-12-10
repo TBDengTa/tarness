@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-telemetry",
+  "name": "@tarness/dsh-session-telemetry",
   "description": "SessionTelemetryBackend seam for the DeepSeek Harness: session-event capture, projection, redaction, and handoff to a reporting backend",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -30,17 +30,17 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-store": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-agent-preset-registry": "workspace:*"
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-store": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent-loop-testkit": "workspace:*",
+    "@tarness/dsh-agent-preset-registry": "workspace:*"
   }
 }

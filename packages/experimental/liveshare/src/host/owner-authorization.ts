@@ -11,7 +11,7 @@
  */
 
 import { createHash, randomBytes } from 'node:crypto'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
+import { assertNever } from '@tarness/dsh-util-values'
 import type { OwnerIdentityStatus } from '../owner-identity.ts'
 
 /** Why one owner-authorization attempt was refused. */

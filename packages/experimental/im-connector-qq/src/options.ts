@@ -1,7 +1,7 @@
 /**
  * Platform options of one QQ connector bot. The rest of the adapter configuration keeps its defaults.
  */
-import z from '@deepseek-ai/schemastery'
+import z from '@tarness/schemastery'
 
 /** Platform options of one QQ connector bot. */
 export interface QqBotOptions {

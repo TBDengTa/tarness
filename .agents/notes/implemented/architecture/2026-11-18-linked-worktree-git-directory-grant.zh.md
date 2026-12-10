@@ -12,7 +12,7 @@ Session 的 `workspace-write` 边界是它工作的目录，沙箱策略[不读�
 
 ## 决策
 
-插件 `@deepseek-ai/dsh-sandbox-policy-git` 通过 `ctx.sandboxPolicy.registerWritableRoot` 注册 Session 所在工作树的共享 Git 目录。工作树服务挂载它，因此每个能把 Session 移入工作树的组合都带有它。沙箱策略、工作目录服务和沙箱提供方都不变。
+插件 `@tarness/dsh-sandbox-policy-git` 通过 `ctx.sandboxPolicy.registerWritableRoot` 注册 Session 所在工作树的共享 Git 目录。工作树服务挂载它，因此每个能把 Session 移入工作树的组合都带有它。沙箱策略、工作目录服务和沙箱提供方都不变。
 
 只有某个 Git 目录把 Session 的目录指明为工作树时才授权：`.git` 文件指向 `<common>/worktrees/<name>`，其中的 `commondir` 解析为 `<common>`，`gitdir` 解析回该 `.git` 文件；`<common>` 既不包含 Session 的目录，也不位于其中；并且 `<common>` 含有 `HEAD`、`objects` 和 `refs`，即 Git 对 Git 目录要求的条目。指明工作树的指针文件位于 `<common>/worktrees/<name>`，而它可以在 `<common>` 不可写的情况下可写：部署方或其他插件可能只授权这一个目录。因此，如果管理目录位于 Session 解析出的策略已允许它写入的目录之内，本插件拒绝该布局，除非结果正是本插件已经授权的 Git 目录。没有这条规则时，一个可写的 `<X>/worktrees/<name>` 会换来对 `<X>` 的授权，只配置了某个管理目录的授权会被扩大到整个 Git 目录，而存放在名为 `worktrees` 的目录下的裸仓库会让 Session 借自己的授权取得该目录的上级目录。
 

@@ -7,12 +7,12 @@ import { crc32, deflateSync } from 'node:zlib'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
-import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createMessage, createUserMessage } from '@tarness/dsh-llm'
 import {
   SESSION_FORMAT_VERSION,
-} from '@deepseek-ai/dsh-session'
+} from '@tarness/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
-import type {} from '@deepseek-ai/dsh-session-title'
+import type {} from '@tarness/dsh-session-title'
 import {
   assertFixtureInventory,
   captureStableAria,

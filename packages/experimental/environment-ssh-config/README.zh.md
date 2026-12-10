@@ -3,7 +3,7 @@ description: "发现具体的 OpenSSH 别名，并贡献按需连接的 SSH 执�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-environment-ssh-config
+# @tarness/dsh-environment-ssh-config
 
 [English](README.md) | 中文
 
@@ -28,8 +28,8 @@ kind: "package-reference"
 挂载注册表和发现提供方。[环境 bundle](../client-ui-environment/README.zh.md) 会挂载这两者，并以默认设置读取 `~/.ssh/config`；profile patch 可在其 `environment-ssh-config` 行上修改这些设置。每个选中的目标都需要 SSH 服务端、POSIX shell 和 Node `^24.22.3 || >=26.13.1`。单 SSH 提供方默认在各远程用户的 `~/.cache/dsh/environment/daemon-<协议 major>.js` 安装缺失或较旧的守护进程，协议 1.0 对应 `daemon-1.js`。可通过 `ssh.daemonPath` 将其覆盖为共用绝对路径；校验和替换规则由单 SSH 提供方负责。
 
 ```yaml
-- name: '@deepseek-ai/dsh-environment'
-- name: '@deepseek-ai/dsh-environment-ssh-config'
+- name: '@tarness/dsh-environment'
+- name: '@tarness/dsh-environment-ssh-config'
   config:
     file: ~/.ssh/config
     handlePrefix: ssh-

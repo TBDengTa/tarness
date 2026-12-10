@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-file-drag",
+  "name": "@tarness/dsh-client-ui-file-drag",
   "description": "Application-owned file drag transfers and localized failure feedback",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -29,7 +29,7 @@
   "dsh": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-ui-layout"
+        "@tarness/dsh-client-ui-layout"
       ],
       "platform": "web"
     }
@@ -40,20 +40,20 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-client-store": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-renderer": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-layout": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-client-store": "workspace:*",
+    "@tarness/dsh-client-ui-slots": "workspace:*",
+    "@tarness/dsh-client-ui-primitives": "workspace:*",
+    "@tarness/dsh-client-ui-renderer": "workspace:*",
+    "@tarness/dsh-client-ui-layout": "workspace:*",
     "react": "^19.3.1",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:*",
-    "@deepseek-ai/dsh-util-file-drag": "workspace:*",
-    "@deepseek-ai/dsh-util-crypto": "workspace:*",
-    "@deepseek-ai/dsh-client-locale": "workspace:*"
+    "@tarness/dsh-client-test-runtime": "workspace:*",
+    "@tarness/dsh-util-file-drag": "workspace:*",
+    "@tarness/dsh-util-crypto": "workspace:*",
+    "@tarness/dsh-client-locale": "workspace:*"
   },
   "files": [
     "locale/*.json",

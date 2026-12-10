@@ -1,5 +1,5 @@
 /** Operator configuration of the session-commands plugin. */
-import z from '@deepseek-ai/schemastery'
+import z from '@tarness/schemastery'
 import type { SessionCommandsLocale } from './locale.ts'
 
 const DAY_MS = 86_400_000

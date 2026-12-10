@@ -1,9 +1,9 @@
 /** One Sidebar view's Session reference, retained bodies and committed mount lifetime. */
-import type { ISessions, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+import type { ISessions, SessionReference } from '@tarness/dsh-api-session-controller/client'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { TabId } from '@tarness/dsh-client-ui-dockkit/client'
 
-declare module '@deepseek-ai/dsh-api-session-controller/client' {
+declare module '@tarness/dsh-api-session-controller/client' {
   interface SessionReferenceSourceMap {
     sidebarView: unknown
   }

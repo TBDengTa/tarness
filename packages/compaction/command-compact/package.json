@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-command-compact",
+  "name": "@tarness/dsh-command-compact",
   "description": "Human-facing slash command for explicit session compaction",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,23 +32,23 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-commands": "workspace:*",
-    "@deepseek-ai/dsh-compaction": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-commands": "workspace:*",
+    "@tarness/dsh-compaction": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*"
+    "@tarness/dsh-brand": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-commands": "workspace:*",
-    "@deepseek-ai/dsh-compaction": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-store": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis-plugin-include": "workspace:~",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-agent-loop-testkit": "workspace:*",
+    "@tarness/dsh-commands": "workspace:*",
+    "@tarness/dsh-compaction": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-store": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-tool-jobs",
+  "name": "@tarness/dsh-tool-jobs",
   "description": "Model-facing background job control tools (job_output, job_list, job_kill) over the ctx.jobs registry",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,32 +32,32 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/schemastery": "workspace:~"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-output-retention": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-jobs": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-output-retention": "workspace:*",
+    "@tarness/dsh-system-prompt": "workspace:*",
+    "@tarness/dsh-jobs": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-output-retention": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-store": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-jobs": "workspace:*",
-    "@deepseek-ai/dsh-jobs-local": "workspace:*",
-    "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
-    "@deepseek-ai/dsh-tool-testkit": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-output-retention": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-store": "workspace:*",
+    "@tarness/dsh-system-prompt": "workspace:*",
+    "@tarness/dsh-jobs": "workspace:*",
+    "@tarness/dsh-jobs-local": "workspace:*",
+    "@tarness/dsh-tool-registry-native": "workspace:*",
+    "@tarness/dsh-tool-testkit": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent-loop-testkit": "workspace:*",
+    "@tarness/dsh-session-data-persisted": "workspace:*"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-forge-github",
+  "name": "@tarness/dsh-experimental-forge-github",
   "description": "GitHub provider for the experimental forge registry, read through the GitHub CLI on the host",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,37 +32,37 @@
     "directory": "packages/experimental/forge-github"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~",
-    "@deepseek-ai/dsh-timeout": "workspace:*",
-    "@deepseek-ai/dsh-util-values": "workspace:*",
+    "@tarness/schemastery": "workspace:~",
+    "@tarness/dsh-timeout": "workspace:*",
+    "@tarness/dsh-util-values": "workspace:*",
     "execa": "^10.0.1",
     "zod": "4.6.6"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-experimental-forge": "workspace:*",
-    "@deepseek-ai/dsh-experimental-forge-session": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-settings": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-experimental-forge": "workspace:*",
+    "@tarness/dsh-experimental-forge-session": "workspace:*",
+    "@tarness/dsh-subprocess": "workspace:*",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-settings": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-experimental-forge": "workspace:*",
-    "@deepseek-ai/dsh-experimental-forge-session": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-settings": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-experimental-forge": "workspace:*",
+    "@tarness/dsh-experimental-forge-session": "workspace:*",
+    "@tarness/dsh-subprocess": "workspace:*",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-settings": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-experimental-forge-session": {
+    "@tarness/dsh-experimental-forge-session": {
       "optional": true
     },
-    "@deepseek-ai/cordis-plugin-loader": {
+    "@tarness/cordis-plugin-loader": {
       "optional": true
     },
-    "@deepseek-ai/dsh-settings": {
+    "@tarness/dsh-settings": {
       "optional": true
     }
   }

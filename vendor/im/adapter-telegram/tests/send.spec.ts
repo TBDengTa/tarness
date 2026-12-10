@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { h } from '@deepseek-ai/satori-element'
-import { markdown } from '@deepseek-ai/cordis-plugin-im-markdown'
+import { h } from '@tarness/satori-element'
+import { markdown } from '@tarness/cordis-plugin-im-markdown'
 import { tl } from '@mtcute/core'
 import { direct, group, image, mountTelegram } from './fixtures/fake.ts'
 

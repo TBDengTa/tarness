@@ -32,7 +32,7 @@ kind: "package-library"
 ## API
 
 ```ts
-import { base64ToBytes, bytesToBase64, randomUUID, type Uuid } from '@deepseek-ai/dsh-util-crypto'
+import { base64ToBytes, bytesToBase64, randomUUID, type Uuid } from '@tarness/dsh-util-crypto'
 ```
 
 | 导出 | 角色 |

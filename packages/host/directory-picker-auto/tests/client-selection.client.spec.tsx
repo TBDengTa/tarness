@@ -6,16 +6,16 @@
  * holes, and the actual dialog or chooser driver runs through the owner
  * conversation the hole passes in.
  */
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { screen } from '@testing-library/react'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { SlotTestRuntime, StaticRemoteAccess, usePinnedBrowserLanguages } from '@deepseek-ai/dsh-client-test-runtime'
-import type { DirectoryListing } from '@deepseek-ai/dsh-api-remotes/client'
-import type { DirectoryFlowOwnerProps } from '@deepseek-ai/dsh-client-ui-workspace/client'
-import { apply as applyBrowse, inject as injectBrowse } from '@deepseek-ai/dsh-client-ui-directory-picker-browse/client'
-import { apply as applyNative, inject as injectNative } from '@deepseek-ai/dsh-client-ui-directory-picker-native/client'
+import { SlotRegistry } from '@tarness/dsh-client-ui-renderer/client'
+import { LocaleRuntime } from '@tarness/dsh-client-locale/client'
+import { SlotTestRuntime, StaticRemoteAccess, usePinnedBrowserLanguages } from '@tarness/dsh-client-test-runtime'
+import type { DirectoryListing } from '@tarness/dsh-api-remotes/client'
+import type { DirectoryFlowOwnerProps } from '@tarness/dsh-client-ui-workspace/client'
+import { apply as applyBrowse, inject as injectBrowse } from '@tarness/dsh-client-ui-directory-picker-browse/client'
+import { apply as applyNative, inject as injectNative } from '@tarness/dsh-client-ui-directory-picker-native/client'
 import { DIRECTORY_PICKER_BACKEND_KEY } from '../src/advertisement.ts'
 import { apply, inject } from '../src/client/index.ts'
 

@@ -1,18 +1,18 @@
 /** Tool UI slot declarations and their composed component props. */
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, SessionIdOf,
-} from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
+} from '@tarness/dsh-client-ui-slots/client'
+import type { RemoteHostFacts } from '@tarness/dsh-api-remotes/client'
 import type {
   OpenFileOptions, PreparingToolCall, StartedToolCall,
   ToolResultNode, UseDisclosure,
-} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { MessageImageLoader, MessageImageSource } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { AskUserQuestionAnswerItem, AskUserQuestionItem } from '@deepseek-ai/dsh-user-questions/types'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
+} from '@tarness/dsh-client-ui-chat/client'
+import type { MessageImageLoader, MessageImageSource } from '@tarness/dsh-client-ui-conversation/client'
+import type { AskUserQuestionAnswerItem, AskUserQuestionItem } from '@tarness/dsh-user-questions/types'
+import type {} from '@tarness/dsh-client-locale/client'
 import type { ToolFileInjected } from '../tool/file-menu.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface SlotMap {
     /**
      * Key by wire name, including custom tools; a typo never renders. Unclaimed keys use the generic row.
@@ -125,7 +125,7 @@ export interface UserQuestionPanels {
   review(sessionId: SessionIdOf, callId: string, record: UserQuestionRecord): boolean
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Optional user-question answer-panel provider. */
     userQuestionPanels: UserQuestionPanels

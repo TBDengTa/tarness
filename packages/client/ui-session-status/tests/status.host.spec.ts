@@ -1,19 +1,19 @@
-import { Context } from '@deepseek-ai/cordis'
-import { SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
-import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import Projections from '@deepseek-ai/dsh-session-projection'
-import RemoteAccess from '@deepseek-ai/dsh-api-remote-access'
-import Typert from '@deepseek-ai/dsh-typert-registry'
-import { Peer } from '@deepseek-ai/dsh-client-connection'
+import { Context } from '@tarness/cordis'
+import { SessionId, type SessionEvent } from '@tarness/dsh-session'
+import type { Session as SessionInterface } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import Projections from '@tarness/dsh-session-projection'
+import RemoteAccess from '@tarness/dsh-api-remote-access'
+import Typert from '@tarness/dsh-typert-registry'
+import { Peer } from '@tarness/dsh-client-connection'
 import { afterEach, expect, it, vi } from 'vitest'
-import { remoteMethods, type RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
-import { createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { remoteMethods, type RemoteInvocation } from '@tarness/dsh-typert-protocol'
+import { createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import SessionStatusService from '../src/index.ts'
 import { SessionReadFollower } from '../src/feed.ts'
 import type { SessionReadState, SessionReadFrame } from '../src/types.ts'
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@tarness/dsh-typert-protocol' {
   interface PrincipalMap {
     'reading-test': { readonly kind: 'reading-test' }
   }

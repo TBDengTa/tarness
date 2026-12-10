@@ -8,11 +8,11 @@ import {
   IconClockOutlineRegular,
   IconRightUpOutlineRegular,
   Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
-import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
+} from '@tarness/dsh-client-ui-primitives/client'
+import type { ToolCallViewProps } from '@tarness/dsh-client-ui-tool/client'
+import type { InjectFace, PropsLocale } from '@tarness/dsh-client-ui-slots/client'
+import type { ObservableSnapshot } from '@tarness/dsh-client-store'
+import type { ConfigFormSnapshot } from '@tarness/dsh-client-ui-settings/client'
 import { z } from 'zod'
 import type { Config } from '../config.ts'
 import { taskReceiptSchema } from '../records.ts'

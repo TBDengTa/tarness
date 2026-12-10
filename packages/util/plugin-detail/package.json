@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-plugin-detail",
+  "name": "@tarness/dsh-plugin-detail",
   "description": "Plugin detail documents: meta.detail or README selection, image paths, and local and npm CDN file sources",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -35,9 +35,9 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   }
 }

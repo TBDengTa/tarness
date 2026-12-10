@@ -16,9 +16,9 @@
 ### 反例
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import type {} from '@deepseek-ai/dsh-system-prompt'
+import type { Context } from '@tarness/cordis'
+import type { ToolDefinition } from '@tarness/dsh-tools'
+import type {} from '@tarness/dsh-system-prompt'
 
 declare const lspTool: Omit<ToolDefinition, 'description'>
 
@@ -37,8 +37,8 @@ export function apply(ctx: Context): void {
 ### 示例
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@tarness/cordis'
+import type { ToolDefinition } from '@tarness/dsh-tools'
 
 declare const lspTool: Omit<ToolDefinition, 'description'>
 

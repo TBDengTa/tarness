@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Open progress, refresh and release remain owned by their tab lifetime. */
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
+import { RemoteError } from '@tarness/dsh-typert-protocol'
 import type { OfficeRetentionFrame } from '../src/types.ts'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

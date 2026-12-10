@@ -3,8 +3,8 @@ import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type 
 import {
   Button, IconWarningOutlineRegular, MenuSurface, Tag,
   isBehindModal, observeComposition, useDismissOnOutsidePointer, usePointerGrace,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
+} from '@tarness/dsh-client-ui-primitives/client'
+import type { GlobalStandardProps } from '@tarness/dsh-client-ui-slots/client'
 import type { ApprovalCardInput } from './contract/slots.ts'
 import css from './ApprovalPanel.module.css'
 

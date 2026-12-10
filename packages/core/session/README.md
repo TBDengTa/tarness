@@ -3,7 +3,7 @@ description: "Session definitions for packages that read, name, or check Session
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-session
+# @tarness/dsh-session
 
 English | [中文](README.zh.md)
 
@@ -25,11 +25,11 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-Import this package wherever code reads, names, or checks Session data. It is a library: a composition has no row for it, and importing it provides no service. The plugin [`@deepseek-ai/dsh-session-store`](../session-store/README.md) provides `ctx.sessions`, and its README covers creating, appending to, reading, forking, and flushing sessions.
+Import this package wherever code reads, names, or checks Session data. It is a library: a composition has no row for it, and importing it provides no service. The plugin [`@tarness/dsh-session-store`](../session-store/README.md) provides `ctx.sessions`, and its README covers creating, appending to, reading, forking, and flushing sessions.
 
 ### When to use it
 
-Depend on this package alone when the code needs only types, type guards, validators, or the pure functions below. That covers Client code and a Host plugin that uses `ctx.sessions`: the root entry declares the type of the service, and the composition loads its provider. Add [`@deepseek-ai/dsh-session-store`](../session-store/README.md) as a dependency when the code constructs a `Session` or a `SessionPreparation`, calls `validateSessionLog` or `foldSurface`, normalizes, compares, or reconstructs request headers, or writes or reads plugin records.
+Depend on this package alone when the code needs only types, type guards, validators, or the pure functions below. That covers Client code and a Host plugin that uses `ctx.sessions`: the root entry declares the type of the service, and the composition loads its provider. Add [`@tarness/dsh-session-store`](../session-store/README.md) as a dependency when the code constructs a `Session` or a `SessionPreparation`, calls `validateSessionLog` or `foldSurface`, normalizes, compares, or reconstructs request headers, or writes or reads plugin records.
 
 <a id="entry-points"></a>
 
@@ -39,16 +39,16 @@ The package has two entries. Host code imports the root. Client code imports `/t
 
 | Entry | Exports | Importers |
 |---|---|---|
-| `@deepseek-ai/dsh-session` | Everything `/types` exports; `interface Session` and `interface SessionStore`; the declarations of `Context.sessions`, the four `session/*` events, and the Typert `session` lookup; `adoptSessionEvent`, `snapshotSessionEvent`, `checkSessionLog`, `buildSessionHeader`, and `needsInheritedSeedMarker`; `buildForkSeed` and `SessionForkError`; `interruptedTurnClosers`, `ToolCallRecovery`, `TOOL_NOT_STARTED`, and `TOOL_OUTCOME_UNKNOWN`; `encodeSeqRanges` and `decodeSeqRanges`; `KNOWN_SESSION_EVENT_TYPES` and `MESSAGE_PROJECTION_EVENT_TYPES` | Host code |
-| `@deepseek-ai/dsh-session/types` | The event, header, and surface types; `SESSION_FORMAT_VERSION`; the constructors `SessionId`, `SessionSeq`, and `SessionLogOffset`; the four type guards; `deriveEventMessage`; `validateSessionEventData`, `validateSurfaceMetadata`, and `assertSourceEventReferences` | Client code; Host files that need only these exports |
+| `@tarness/dsh-session` | Everything `/types` exports; `interface Session` and `interface SessionStore`; the declarations of `Context.sessions`, the four `session/*` events, and the Typert `session` lookup; `adoptSessionEvent`, `snapshotSessionEvent`, `checkSessionLog`, `buildSessionHeader`, and `needsInheritedSeedMarker`; `buildForkSeed` and `SessionForkError`; `interruptedTurnClosers`, `ToolCallRecovery`, `TOOL_NOT_STARTED`, and `TOOL_OUTCOME_UNKNOWN`; `encodeSeqRanges` and `decodeSeqRanges`; `KNOWN_SESSION_EVENT_TYPES` and `MESSAGE_PROJECTION_EVENT_TYPES` | Host code |
+| `@tarness/dsh-session/types` | The event, header, and surface types; `SESSION_FORMAT_VERSION`; the constructors `SessionId`, `SessionSeq`, and `SessionLogOffset`; the four type guards; `deriveEventMessage`; `validateSessionEventData`, `validateSurfaceMetadata`, and `assertSourceEventReferences` | Client code; Host files that need only these exports |
 
 The root entry declares `Context.sessions` with the Host type, and the Client declares the same property with its own type in [session-controller](../../api/session-controller/src/client/index.ts). TypeScript rejects two declarations of one property with different types in one program, so Client code never imports the root. `/types` also loads no `node:` module, while the root imports `node:path` for header validation.
 
 A Host plugin that uses the service imports only this package and waits for the provider through `inject`:
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session'
+import type { Context } from '@tarness/cordis'
+import { isAppendSurfaceEvent } from '@tarness/dsh-session'
 
 export const name = 'transcript-log'
 export const inject = ['sessions']
@@ -63,8 +63,8 @@ export function apply(ctx: Context): void {
 Client code reaches the same guard through `/types`:
 
 ```ts client
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+import { isAppendSurfaceEvent } from '@tarness/dsh-session/types'
+import type { SessionEvent } from '@tarness/dsh-session/types'
 
 export function transcriptEvents(events: readonly SessionEvent[]): SessionEvent[] {
   return events.filter(isAppendSurfaceEvent)
@@ -75,7 +75,7 @@ export function transcriptEvents(events: readonly SessionEvent[]): SessionEvent[
 
 ### Event types and the log format
 
-`SessionEventMap` maps each event type to its payload, and `SessionEvent` is one committed log entry: `type`, `seq`, `time`, `data`, and, on message-producing events, `surfaceOp` with optional `sourceEventSeqs`. The map is merge-extensible: a package declares its own events by merging into it through `declare module '@deepseek-ai/dsh-session/types'`. A reader must recognize every event type unless the entry carries `ignorable: true`. The generated [persistence catalog](../../../docs/persistence-catalog.md) lists every event with its payload, and a changed declaration follows the [type acknowledgement procedure](../../../docs/cookbook/reviewing-persistence-type-changes.md).
+`SessionEventMap` maps each event type to its payload, and `SessionEvent` is one committed log entry: `type`, `seq`, `time`, `data`, and, on message-producing events, `surfaceOp` with optional `sourceEventSeqs`. The map is merge-extensible: a package declares its own events by merging into it through `declare module '@tarness/dsh-session/types'`. A reader must recognize every event type unless the entry carries `ignorable: true`. The generated [persistence catalog](../../../docs/persistence-catalog.md) lists every event with its payload, and a changed declaration follows the [type acknowledgement procedure](../../../docs/cookbook/reviewing-persistence-type-changes.md).
 
 Surface events (`system/message`, `developer/message`, `user/message`, `assistant/message`, `tool/result`) require `surfaceOp` in both typed events and append input. A replacement uses exactly `{ op: 'replace', startSeq, endSeq }`, with inclusive `SessionSeq` endpoints in current surface order. An Assistant message embeds its exact compact provider stream and forbids `sourceEventSeqs`. Known log-only events forbid both metadata fields and never produce a message.
 

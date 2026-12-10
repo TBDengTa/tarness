@@ -1,15 +1,15 @@
 /**
  * Browser-safe failure vocabulary and model catalog values of the configuration
  * surfaces this package serves. The redacted views live with their seam in
- * `@deepseek-ai/dsh-settings/types`, whose Cordis event declarations already
+ * `@tarness/dsh-settings/types`, whose Cordis event declarations already
  * register that file for the Client compilation face.
  *
- * @module @deepseek-ai/dsh-api-settings-controller/types
+ * @module @tarness/dsh-api-settings-controller/types
  */
 
-import type { LlmModelBadge } from '@deepseek-ai/dsh-llm/types'
+import type { LlmModelBadge } from '@tarness/dsh-llm/types'
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@tarness/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /**
      * Every seam refusal that is not a stale write: an unregistered or malformed

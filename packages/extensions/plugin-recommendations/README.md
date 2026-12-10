@@ -3,7 +3,7 @@ description: "Recommend built-in official plugins and official connectors for ex
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-plugin-recommendations
+# @tarness/dsh-plugin-recommendations
 
 English | [中文](README.zh.md)
 

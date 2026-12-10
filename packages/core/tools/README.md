@@ -3,7 +3,7 @@ description: "The tool registry and execution pipeline for tool authors and main
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tools
+# @tarness/dsh-tools
 
 English | [中文](README.zh.md)
 
@@ -37,8 +37,8 @@ Canonical values belong to execution; the Session records rendered content and o
 
 ```ts
 import { readFile } from 'node:fs/promises'
-import type { Context } from '@deepseek-ai/cordis'
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@tarness/cordis'
+import { defineTool } from '@tarness/dsh-tools'
 
 declare const ctx: Context
 
@@ -73,8 +73,8 @@ The unified schema DSL supports `string`, `number`, `integer`, `boolean`, `null`
 `ctx.tools.setRoot(registry)` installs the calling scope's root and hands it the registrations its scopes see; an unscoped call installs the deployment default. Agents use the nearest root, and each scope allows one. A root must not include or read `ctx.tools`; such a read fails with `INVALID_TOOL_COMPOSITION`, in `setRoot()`, which then keeps the scope's earlier selection, or in the later lookup or call that reaches it. Register tools through `ctx.tools`: a tool registered directly in a root skips the scope's conflict check, so another definition registered under its name through `ctx.tools` is accepted and the next `ctx.tools.getAll()` throws. A root selected again after it unloads keeps its single inclusion of the registrations. Selecting or unloading a root emits `tools/change`; every observer runs, and an observer that throws fails the selection, which restores the earlier selection and emits `tools/change` again. An unloaded root stays selected as unavailable, so lookups, new batches, and prompt assemblies fail with `TOOL_REGISTRY_UNAVAILABLE` until a replacement is installed; an accepted batch settles through its root. Mount one root plugin:
 
 ```yaml
-- name: '@deepseek-ai/dsh-tools'
-- name: '@deepseek-ai/dsh-tool-registry-native'
+- name: '@tarness/dsh-tools'
+- name: '@tarness/dsh-tool-registry-native'
 ```
 
 The [native](../tool-registry-native/README.md) root offers every visible tool directly; the [PTC](../tool-registry-ptc/README.md) root offers `run_code` and declares the tools as a generated SDK. Agent-step concurrency uses the [agent-loop configuration](../agent-loop/README.md). A PTC root's prompt sections follow ordinary [section lifecycle rules](../system-prompt/README.md): unloading the root retires them at the next assembly.
@@ -84,7 +84,7 @@ The [native](../tool-registry-native/README.md) root offers every visible tool d
 
 Before each model step, AgentLoop captures `ctx.tools.getAll(agent)` as a `ToolStep`. The step's prompt declares those entries, and its batch and program calls execute only those exact definitions; a tool registered or replaced while the model responds takes effect in the next step, while calls to a declared tool that its provider removes or withdraws for the Agent fail as `UNKNOWN_TOOL`. A model-direct call to a tool the root binds only in programs fails as `UNKNOWN_TOOL` before `tools/pre-execute`, approval, guards, and execution wrappers, with a message naming the entries the step can call. A call to a name nothing registers, or to a tool a restriction or its provider withholds from the Agent, runs policy and then fails at dispatch. Dispatch runs exactly the definition captured when the call was prepared. Request retries keep the step's tools.
 
-A provider whose tool depends on Agent state includes an `AgentToolRegistry` (exported with `ToolStep` and `NativeToolRegistry` from `@deepseek-ai/dsh-tools/pipeline`), registers the tool there, and calls `set(agent, names)` when the state changes: when the Agent is created or resumed, when the plugin loads for existing Agents, when the state itself changes, and when a blank Session's preset change (`agent-preset/selected`) moves a live Agent into the provider's preset. A step uses the tools set before it starts. The unscoped view lists every registered tool, so restrictions and `toolOrder` can name it before an Agent sees it; a call without an Agent reaches the tool's body, which checks `exec.agent` when it needs one. Web tools call `set()` when the Agent's model route, a credential, or the Web providers change; Plan, Office, and Team call it from their own state changes. A per-Agent provider decides its guidance for each Agent from its own registry, such as `registry.get(name, agent)`.
+A provider whose tool depends on Agent state includes an `AgentToolRegistry` (exported with `ToolStep` and `NativeToolRegistry` from `@tarness/dsh-tools/pipeline`), registers the tool there, and calls `set(agent, names)` when the state changes: when the Agent is created or resumed, when the plugin loads for existing Agents, when the state itself changes, and when a blank Session's preset change (`agent-preset/selected`) moves a live Agent into the provider's preset. A step uses the tools set before it starts. The unscoped view lists every registered tool, so restrictions and `toolOrder` can name it before an Agent sees it; a call without an Agent reaches the tool's body, which checks `exec.agent` when it needs one. Web tools call `set()` when the Agent's model route, a credential, or the Web providers change; Plan, Office, and Team call it from their own state changes. A per-Agent provider decides its guidance for each Agent from its own registry, such as `registry.get(name, agent)`.
 
 ### Restrict tools per agent
 
@@ -98,7 +98,7 @@ A tool’s `projectContent` installs execution-prepared content before post-exec
 
 ### Run tools in execution environments
 
-`ctx.tools.setEnvironments(registry)` selects an environment registry for the calling scope and the scopes below it without their own. `ctx.tools` includes the root each viewing scope selects in it, resolved at every query, so it stays above any root the scope selects, including one that loads later or reloads, and lookups, declarations, and calls go through it; it must not read `ctx.tools`. An entry it derives names its source in `origin` and has `resolveEnvironment(args, exec)`, which preparation calls once, after the arguments are snapshotted and before `tools/pre-execute`, to select a `ToolEnvironmentTarget`: the environment `id` and the working directory `cwd` there; a throw refuses the call. A program call does not bind; it inherits the target of the call whose token is its `parent`. `exec.environment` carries the target to policy, approval, the tool body, and result observers. A tool declares `environment: 'bound'` to run in the selected target, `'explicit'` when it takes environments in its own arguments, or `'independent'` when a call takes no target machine, because its effect does not depend on one or the tool finds the machine it reads on its own; `'explicit'` and `'independent'` calls never target an environment. A call that targets an environment fails as `ENVIRONMENT_UNSUPPORTED` before policy unless its tool declares `'bound'`; it never falls back to the local environment. [`@deepseek-ai/dsh-tool-environment`](../../experimental/tool-environment/README.md) provides an environment registry for the environments of `ctx.environments`.
+`ctx.tools.setEnvironments(registry)` selects an environment registry for the calling scope and the scopes below it without their own. `ctx.tools` includes the root each viewing scope selects in it, resolved at every query, so it stays above any root the scope selects, including one that loads later or reloads, and lookups, declarations, and calls go through it; it must not read `ctx.tools`. An entry it derives names its source in `origin` and has `resolveEnvironment(args, exec)`, which preparation calls once, after the arguments are snapshotted and before `tools/pre-execute`, to select a `ToolEnvironmentTarget`: the environment `id` and the working directory `cwd` there; a throw refuses the call. A program call does not bind; it inherits the target of the call whose token is its `parent`. `exec.environment` carries the target to policy, approval, the tool body, and result observers. A tool declares `environment: 'bound'` to run in the selected target, `'explicit'` when it takes environments in its own arguments, or `'independent'` when a call takes no target machine, because its effect does not depend on one or the tool finds the machine it reads on its own; `'explicit'` and `'independent'` calls never target an environment. A call that targets an environment fails as `ENVIRONMENT_UNSUPPORTED` before policy unless its tool declares `'bound'`; it never falls back to the local environment. [`@tarness/dsh-tool-environment`](../../experimental/tool-environment/README.md) provides an environment registry for the environments of `ctx.environments`.
 
 ### Host presentation descriptors
 
@@ -207,7 +207,7 @@ These limits define when the registry needs special care. They are current packa
 - **Concurrency policy is not an event gate** — `executionMode()` reads the resolved tool definition directly; plugins can only declare a classifier on definitions they own.
 - **`tools/pre-execute` deliberately cannot rewrite `exec.arguments`** — logged and rendered args would desync from what ran; the rewrite design is [a proposed Agent Note](../../../.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.md).
 - **Caller-defined subagent and workflow structured outputs remain object-rooted** — this is a consumer-level guard; the shared schema vocabulary and tool outputs support every JSON root.
-- **`timeoutMs` on a definition is declarative only** — the registry never enforces deadlines; enforcement requires the `@deepseek-ai/dsh-tool-call-timeout-policy` wrapper.
+- **`timeoutMs` on a definition is declarative only** — the registry never enforces deadlines; enforcement requires the `@tarness/dsh-tool-call-timeout-policy` wrapper.
 - **Some tool prompt text stays when its tool is restricted** — only a definition's `guidance` follows the tool's availability. Sections registered apart from their tool with `systemPrompt.section()`, such as bash's, stay while their plugin is loaded. So do the sections of per-Agent providers (Web, Plan, Office, Team) and CUA, the delegation depth context, the `send_message` and `list_agents` lines of the subagent identity context, and the skill catalog message.
 
 `defineTool()`, registry schema projection, and system-prompt assembly preserve `deferLoading: true`. The marker requests deferred definition loading and does not imply a `tool-addition` record; the [LLM package](../../../packages/llm/llm/README.md#known-limitations-and-deferred-work) documents provider enforcement limits.

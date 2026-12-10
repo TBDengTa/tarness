@@ -13,7 +13,7 @@ export type Align = 'left' | 'center' | 'right'
  * Payload of a `button[type=action]` interaction.
  *
  * Forward declaration: the vocabulary only knows the platform-neutral fields. `plugin-im-core` augments this
- * interface (module augmentation of `@deepseek-ai/satori-element`) with `bot`, `user`, `chat` and `message`, which
+ * interface (module augmentation of `@tarness/satori-element`) with `bot`, `user`, `chat` and `message`, which
  * are protocol types this package cannot depend on.
  */
 export interface ButtonEvent {

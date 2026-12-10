@@ -6,20 +6,20 @@
  * transport state of its own.
  */
 import { createElement, type ReactNode } from 'react'
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { JobId } from '@deepseek-ai/dsh-jobs/types'
-import { IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { SessionActivity, SessionActivityStatus } from '@deepseek-ai/dsh-client-ui-session-panel/client'
+import type { Context as ClientContext } from '@tarness/cordis'
+import type { JobId } from '@tarness/dsh-jobs/types'
+import { IconLayersOutlineRegular } from '@tarness/dsh-client-ui-primitives/client'
+import type { SessionActivity, SessionActivityStatus } from '@tarness/dsh-client-ui-session-panel/client'
 import { JobsSection } from './JobsSection.tsx'
 import type { JobsSectionInjected } from './JobsSection.tsx'
 import { createJobsSectionStore } from './jobs-store.ts'
-import type { JobView } from '@deepseek-ai/dsh-api-job-controller/client'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+import type { JobView } from '@tarness/dsh-api-job-controller/client'
+import type {} from '@tarness/dsh-client-locale/client'
+import type {} from '@tarness/dsh-client-ui-renderer/client'
+import type {} from '@tarness/dsh-client-ui-session/client'
 import { en, ja, es, fr, de, ru, pt, NS, zh, type JobKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Background-job list copy. */
     'job': JobKey

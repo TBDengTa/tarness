@@ -1,6 +1,6 @@
 /** Prefix style: each environment receives a copy of every bound entry under a prefixed name. @module */
-import type { ScopeKey } from '@deepseek-ai/dsh-scope'
-import { RUN_CODE_NAME, ToolCompositionError, type ToolDefinition, type ToolEnvironmentId } from '@deepseek-ai/dsh-tools'
+import type { ScopeKey } from '@tarness/dsh-scope'
+import { RUN_CODE_NAME, ToolCompositionError, type ToolDefinition, type ToolEnvironmentId } from '@tarness/dsh-tools'
 import type { EnvironmentAliases } from './aliases.ts'
 import { copyDefinition, type EnvironmentStyle, type TargetIn, type ToolView } from './style.ts'
 

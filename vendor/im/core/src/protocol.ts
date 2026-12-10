@@ -3,7 +3,7 @@
  * ButtonEvent, and WebSocket.
  */
 
-import type { Element } from '@deepseek-ai/satori-element'
+import type { Element } from '@tarness/satori-element'
 import type { Bot } from './bot.ts'
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -107,7 +107,7 @@ export interface InboundMessage {
   raw?: unknown
 }
 
-declare module '@deepseek-ai/satori-element' {
+declare module '@tarness/satori-element' {
   /** Platform context of a `button[type=action]` interaction; augments the vocabulary's forward declaration. */
   interface ButtonEvent {
     bot: Bot

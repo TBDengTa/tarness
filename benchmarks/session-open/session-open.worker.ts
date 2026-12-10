@@ -1,23 +1,23 @@
 /** Isolated worker for cold Session phase, first-history, and Agent-resume benchmarks. */
 
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 import { performance } from 'node:perf_hooks'
 import { scheduler } from 'node:timers/promises'
-import { Context } from '@deepseek-ai/cordis'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { agentPresetProjectionDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
+import { Context } from '@tarness/cordis'
+import AgentLoop from '@tarness/dsh-agent-loop'
+import { mountAgentLoopTestDependencies } from '@tarness/dsh-agent-loop-testkit'
+import { agentPresetProjectionDefinition } from '@tarness/dsh-agent-preset-registry'
 import {
   type SessionId,
   SessionLogOffset,
-} from '@deepseek-ai/dsh-session'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionStore, { Session, SessionPreparation } from '@deepseek-ai/dsh-session-store'
-import AgentRegistry, { type AgentHandle } from '@deepseek-ai/dsh-agent'
-import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
-import type { SessionData } from '@deepseek-ai/dsh-session-data'
+} from '@tarness/dsh-session'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionStore, { Session, SessionPreparation } from '@tarness/dsh-session-store'
+import AgentRegistry, { type AgentHandle } from '@tarness/dsh-agent'
+import * as JsonlSessionPersistence from '@tarness/dsh-session-persistence-jsonl'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import SessionQueryEngine from '@tarness/dsh-session-query'
+import type { SessionData } from '@tarness/dsh-session-data'
 import type {
   SessionEventSearchPage,
   SessionEventSearchRequest,
@@ -25,11 +25,11 @@ import type {
   SessionSearchHit,
   SessionSearchPage,
   SessionSearchRequest,
-} from '@deepseek-ai/dsh-session-query'
-import * as SessionStatsPlugin from '@deepseek-ai/dsh-session-stats'
-import SessionTitleService from '@deepseek-ai/dsh-session-title'
-import * as SessionTurnOutlinePlugin from '@deepseek-ai/dsh-session-turn-outline'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
+} from '@tarness/dsh-session-query'
+import * as SessionStatsPlugin from '@tarness/dsh-session-stats'
+import SessionTitleService from '@tarness/dsh-session-title'
+import * as SessionTurnOutlinePlugin from '@tarness/dsh-session-turn-outline'
+import TokenMeter from '@tarness/dsh-token-meter'
 // These Host-only adapters have no public Node export and are compiled into the benchmark worker.
 import { HistoryController } from '../../packages/api/session-controller/src/history/controller.ts'
 import { WebController } from '../../packages/api/session-controller/src/web/controller.ts'
@@ -285,7 +285,7 @@ class SessionBenchmarkHost {
 }
 
 assertBuiltBenchmarkRuntime(import.meta.url, {
-  '@deepseek-ai/dsh-session-persistence-jsonl': import.meta.resolve('@deepseek-ai/dsh-session-persistence-jsonl'),
+  '@tarness/dsh-session-persistence-jsonl': import.meta.resolve('@tarness/dsh-session-persistence-jsonl'),
 })
 
 const [root, scenarioValue] = process.argv.slice(2)

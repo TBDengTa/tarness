@@ -5,10 +5,10 @@
  * Browser-safe: `types.ts` re-exports this module and web clients import that
  * entry, so it must stay free of `node:` imports (they break the vite bundle).
  *
- * @module @deepseek-ai/dsh-session/surface
+ * @module @tarness/dsh-session/surface
  */
 
-import type { Message } from '@deepseek-ai/dsh-llm'
+import type { Message } from '@tarness/dsh-llm'
 import { KNOWN_SESSION_EVENT_TYPES } from './known-event-types.ts'
 import type {
   SessionEvent,

@@ -38,11 +38,11 @@
  * `referrer.event_id`. Button sessions use the interaction id, which is unique per click and is also the id the
  * acknowledgement route takes.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/decode
+ * @module @tarness/cordis-plugin-im-adapter-qq/decode
  */
 
-import { h, normalize, type ButtonEvent, type Element } from '@deepseek-ai/satori-element'
-import type { ChatRef, InboundMessage, Session, UserRef } from '@deepseek-ai/cordis-plugin-im-core'
+import { h, normalize, type ButtonEvent, type Element } from '@tarness/satori-element'
+import type { ChatRef, InboundMessage, Session, UserRef } from '@tarness/cordis-plugin-im-core'
 import { chatId, type ChatKind } from './api.ts'
 import type { GatewayDispatch, QQBot } from './bot.ts'
 import { buildForwardChildren, buildForwardElement, parseForwardDump, splitForwardContent, type ParsedForward } from './forward.ts'

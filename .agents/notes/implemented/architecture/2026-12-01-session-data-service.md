@@ -6,7 +6,7 @@ English | [中文](2026-12-01-session-data-service.zh.md)
 
 ## Problem
 
-The [Session Store split](2026-12-01-session-definitions-and-session-store.md) left `@deepseek-ai/dsh-session` as definitions only and moved `Session` and `SessionStore` into `@deepseek-ai/dsh-session-store`, which provides `ctx.sessions`. The class still held three responsibilities at once: it owned one Session's durable log and write handle, it folded the message surface, and it kept hand-written incremental caches for request state (`headerFold` and `contextFold`).
+The [Session Store split](2026-12-01-session-definitions-and-session-store.md) left `@tarness/dsh-session` as definitions only and moved `Session` and `SessionStore` into `@tarness/dsh-session-store`, which provides `ctx.sessions`. The class still held three responsibilities at once: it owned one Session's durable log and write handle, it folded the message surface, and it kept hand-written incremental caches for request state (`headerFold` and `contextFold`).
 
 - **Data had no independent existence.** Creating a Session validated the seed, opened storage, and constructed the object in one step. Resume read the stored log, repaired an interrupted final turn, and wrote the closers inside that same path. A fork built the child seed from the parent's private log. Nothing could hand writable data to the agent factory, and no test could exercise data behaviour without the store.
 - **Storage was not swappable.** The only implementation was embedded in the class.
@@ -17,9 +17,9 @@ The [Session Store split](2026-12-01-session-definitions-and-session-store.md) l
 
 A Session's data is a first-class service seam, and the Session Store is its first consumer.
 
-- **`@deepseek-ai/dsh-session-data`** (new, `packages/core/session-data`) is a library at the bottom of the implementation stack. It owns the data types, the abstract `SessionDataService` (`ctx.sessionData`), the in-memory array implementation, fork construction, and the error codes. It knows nothing about projections, zod, or storage backends, and it does not depend on `dsh-llm`.
-- **`@deepseek-ai/dsh-session-data-persisted`** (new plugin, `packages/session/session-data-persisted`) is the provider that stores events through the mounted `ctx.sessionPersistence`. It is thin by construction: it has no `inject`, no startup work, and no dependency on zod or the projection packages.
-- **`@deepseek-ai/dsh-session-store`** keeps `Session`, `SessionStore`, and the surface fold, and builds all of them on the data service. It declares the new dependency; `dsh-session` and every domain plugin are unchanged.
+- **`@tarness/dsh-session-data`** (new, `packages/core/session-data`) is a library at the bottom of the implementation stack. It owns the data types, the abstract `SessionDataService` (`ctx.sessionData`), the in-memory array implementation, fork construction, and the error codes. It knows nothing about projections, zod, or storage backends, and it does not depend on `dsh-llm`.
+- **`@tarness/dsh-session-data-persisted`** (new plugin, `packages/session/session-data-persisted`) is the provider that stores events through the mounted `ctx.sessionPersistence`. It is thin by construction: it has no `inject`, no startup work, and no dependency on zod or the projection packages.
+- **`@tarness/dsh-session-store`** keeps `Session`, `SessionStore`, and the surface fold, and builds all of them on the data service. It declares the new dependency; `dsh-session` and every domain plugin are unchanged.
 - **Dependencies run one way:** store → data → definitions. `agent` and `agent-loop` also name data types through type-only imports and sit on the consumer side of the chain Agent → AgentLoop → user application. The projection registry and cache depend on definitions and on data, importing only the `ReadonlySessionData` type from the latter. The persisted provider depends at run time on data, definitions, and `dsh-session-persistence`, and it also depends on the store: it validates a complete fork child log and a cold read with the Store's `validateSessionLog`, which replays the surface with the message interpreters from `ctx.get('sessions')?.messageProjections`. This is the single in-library exception accepted for now, and the dependencies still form no cycle.
 
 ### Session data objects
@@ -46,7 +46,7 @@ Surface replay moved out of log validation: `checkSessionLog` in the definition 
 
 ### Members contributed by module augmentation
 
-The data package augments `@deepseek-ai/dsh-session` with `Session.readonlyView(): ReadonlySessionData` and `SessionStore.prepare(data, options): Session`. Classes in the Session Store implement both interfaces, and `Session.fromData(data, options)` is the class-level constructor over the same data and mode; `SessionConstructionOptions` carries the shared `{ mode: 'create' | 'restore' }`. The [construction decision](2026-12-04-session-construction-over-data.md) owns ownership, failure, fork, and mode boundaries.
+The data package augments `@tarness/dsh-session` with `Session.readonlyView(): ReadonlySessionData` and `SessionStore.prepare(data, options): Session`. Classes in the Session Store implement both interfaces, and `Session.fromData(data, options)` is the class-level constructor over the same data and mode; `SessionConstructionOptions` carries the shared `{ mode: 'create' | 'restore' }`. The [construction decision](2026-12-04-session-construction-over-data.md) owns ownership, failure, fork, and mode boundaries.
 
 ### Request state as definitions
 

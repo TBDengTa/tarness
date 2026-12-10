@@ -4,7 +4,7 @@
  * These replace `@mtcute/node`, whose root entry imports `better-sqlite3` statically and installs process exit hooks;
  * here the storage is {@link TelegramStorage}, logs go to the Cordis logger and the client's lifetime is the bot's.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-telegram/runtime
+ * @module @tarness/cordis-plugin-im-adapter-telegram/runtime
  */
 
 import { createCipheriv, createHash, createHmac, pbkdf2, randomFillSync } from 'node:crypto'

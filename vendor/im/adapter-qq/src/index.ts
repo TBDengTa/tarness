@@ -2,7 +2,7 @@
  * QQ official-bot adapter: group (群聊) and C2C (单聊) only, `msg_type` text/markdown messages, passive replies and
  * the v2 gateway.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq
+ * @module @tarness/cordis-plugin-im-adapter-qq
  */
 
 import { QQBot } from './bot.ts'

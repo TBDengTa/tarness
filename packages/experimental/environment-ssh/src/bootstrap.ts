@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { posix } from 'node:path'
-import { ENVIRONMENT_DAEMON_UPGRADE_REQUIRED } from '@deepseek-ai/dsh-environment'
+import { ENVIRONMENT_DAEMON_UPGRADE_REQUIRED } from '@tarness/dsh-environment'
 import { gt, satisfies, valid } from 'semver'
 import { z } from 'zod'
 import { SshEnvironmentError } from './errors.ts'
@@ -51,7 +51,7 @@ const metadataSchema = z.object({
  */
 export async function loadDaemon(): Promise<DaemonBundle> {
   try {
-    const source = await readFile(new URL(import.meta.resolve('@deepseek-ai/dsh-environment/daemon.js')), 'utf8')
+    const source = await readFile(new URL(import.meta.resolve('@tarness/dsh-environment/daemon.js')), 'utf8')
     const newline = source.indexOf('\n')
     const line = source.slice(0, newline)
     if (newline < 0 || !line.startsWith(metadataPrefix) || Buffer.byteLength(line) > 4096) throw new Error('missing or oversized daemon metadata banner')

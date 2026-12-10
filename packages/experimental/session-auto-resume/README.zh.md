@@ -3,7 +3,7 @@ description: "继续被 Host 重启中断的会话：正常重启后继续，反
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-session-auto-resume
+# @tarness/dsh-session-auto-resume
 
 [English](README.md) | 中文
 
@@ -29,7 +29,7 @@ kind: "package-bundle"
 
 ```yaml
 - id: session-auto-resume
-  name: '@deepseek-ai/dsh-session-auto-resume'
+  name: '@tarness/dsh-session-auto-resume'
 ```
 
 Host 半包注入 `agents`、`sessions`、`storageDomain`、`sessionController`、`sessionProjections` 和 `typert`。浏览器半包注入 `remote`、`remoteAccess`、`slots`、`locale` 和 `uiWorkspace`，只在 Peer 可以调用 `sessionAutoResume/watch` 时把卡片注册到整个窗口的 `shell.overlay` 列表插槽；除非 Remote 访问策略授权，只有 owner 可以调用。

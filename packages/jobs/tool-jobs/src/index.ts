@@ -7,24 +7,24 @@
  * unless `maxConsecutiveWakes` caps it per owner. A notice carries the job's
  * output and result when it fits `inlineOutputBytes`, and `job_output`
  * withdraws a notice still pending.
- * @module @deepseek-ai/dsh-tool-jobs
+ * @module @tarness/dsh-tool-jobs
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { boundContextSummary, createUserMessage, type ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed, MessageId } from '@deepseek-ai/dsh-llm'
-import { TextRetainer } from '@deepseek-ai/dsh-output-retention'
-import { defineTool, ToolArgsError } from '@deepseek-ai/dsh-tools'
-import type { GenericCallView, ToolDefinition, ToolExecution } from '@deepseek-ai/dsh-tools'
-import type { JobId } from '@deepseek-ai/dsh-jobs'
-import type { JobEvent, JobView, JobRead } from '@deepseek-ai/dsh-jobs'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-agent'
+import type { Context } from '@tarness/cordis'
+import z from '@tarness/schemastery'
+import { boundContextSummary, createUserMessage, type ContentBlock } from '@tarness/dsh-llm'
+import type { ContextFormed, MessageId } from '@tarness/dsh-llm'
+import { TextRetainer } from '@tarness/dsh-output-retention'
+import { defineTool, ToolArgsError } from '@tarness/dsh-tools'
+import type { GenericCallView, ToolDefinition, ToolExecution } from '@tarness/dsh-tools'
+import type { JobId } from '@tarness/dsh-jobs'
+import type { JobEvent, JobView, JobRead } from '@tarness/dsh-jobs'
+import type { Agent } from '@tarness/dsh-agent'
+import type {} from '@tarness/dsh-agent'
 import { publicJob, renderModelDelta, statusLine } from './render.ts'
 import type { PublicJobSnapshot } from './render.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
-declare module '@deepseek-ai/dsh-llm' {
+import { brandString } from '@tarness/dsh-brand'
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     'tool-jobs': { kind: 'tool-jobs' } & ContextFormed
   }

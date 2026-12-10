@@ -1,0 +1,122 @@
+import { useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import type { OperatorInvokeOutcome, SessionHistoryEntry, SessionHistoryReadModel, SessionId, ThreadId, WorkspaceId } from "@tarness/client-contract";
+import type { OperatorStateSnapshot } from "@tarness/studio-protocol";
+import { type IconName } from "../icons";
+import { useI18n } from "../i18n";
+import { hostErrorMessage, waitReceipt } from "../hostError";
+import type { SessionHistoryMetadataPatch } from "../workbench/historyMetadataSync";
+import { renameNeedsSessionResume } from "../sidebar/sessionTitle";
+import { type ClientStateSource } from "../workbench/types";
+
+interface useSessionRenameInput {
+  renameTargetSessionId: SessionId | undefined;
+  selected: SessionHistoryEntry | undefined;
+  renameTargetWorkspaceId: WorkspaceId | undefined;
+  threadTitle: string;
+  workspaceActionQueue: { enqueue<T>(task: () => Promise<T>): Promise<T>; };
+  snapshot: OperatorStateSnapshot | undefined;
+  can: (id: string) => boolean;
+  client: ClientStateSource;
+  refreshHistoryAfterTitle: (workspaceId?: WorkspaceId) => Promise<SessionHistoryReadModel | undefined>;
+  patchSessionHistoryMetadata: (sessionId: SessionId, patch: SessionHistoryMetadataPatch) => void;
+  setShellNotice: Dispatch<SetStateAction<{ text: string; icon: IconName; } | null>>;
+  ensureWorkspaceActive: (workspaceId?: WorkspaceId) => Promise<void>;
+}
+
+export function useSessionRename({ renameTargetSessionId, selected, renameTargetWorkspaceId, threadTitle, workspaceActionQueue, snapshot, can, client, refreshHistoryAfterTitle, patchSessionHistoryMetadata, setShellNotice, ensureWorkspaceActive }: useSessionRenameInput) {
+  const { resolvedLanguage } = useI18n();
+  const zhRef = useRef(resolvedLanguage === "zh");
+  zhRef.current = resolvedLanguage === "zh";
+  /** 顶栏「重命名对话」模态：builtin.rename 持久化到会话标题槽。 */
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [renameError, setRenameError] = useState<string | undefined>(undefined);
+  const renameContextRef = useRef<{ sessionId?: SessionId; threadId?: ThreadId; workspaceId?: WorkspaceId } | undefined>(undefined);
+  /** initialTitle：行级菜单显式传入所在行标题；顶栏缺省用当前查看会话标题。 */
+  const openRenameDialog = (initialTitle?: string, context?: { sessionId?: SessionId; threadId?: ThreadId; workspaceId?: WorkspaceId }) => {
+    renameContextRef.current = context ?? {
+      ...(renameTargetSessionId === undefined ? {} : { sessionId: renameTargetSessionId }),
+      ...(selected?.threadId === undefined ? {} : { threadId: selected.threadId }),
+      ...(renameTargetWorkspaceId === undefined ? {} : { workspaceId: renameTargetWorkspaceId }),
+    };
+    setRenameValue(initialTitle ?? threadTitle);
+    setRenameError(undefined);
+    setRenameOpen(true);
+  };
+  const submitRename = (generate = false) => {
+    const next = generate ? "" : renameValue.trim();
+    if ((!generate && !next) || renameBusy) return;
+    setRenameError(undefined);
+    setRenameBusy(true);
+    void workspaceActionQueue.enqueue(async () => {
+      const zh = zhRef.current;
+      try {
+        const context = renameContextRef.current;
+        const targetSessionId = context?.sessionId ?? renameTargetSessionId;
+        const targetThreadId = context?.threadId ?? selected?.threadId;
+        const targetWorkspaceId = context?.workspaceId ?? renameTargetWorkspaceId;
+        if (!generate && targetSessionId && snapshot?.sessionId && can("session.history.rename")) {
+          const handle = await client.command("session.history.rename", { sessionId: snapshot.sessionId, targetSessionId, title: next });
+          const outcome = await waitReceipt<{ result: { targetSessionId: string; title: string } }>(client, handle.requestId);
+          patchSessionHistoryMetadata(targetSessionId, { title: outcome.result.title });
+          await refreshHistoryAfterTitle(targetWorkspaceId);
+          setShellNotice({
+            text: zh ? `已重命名为「${outcome.result.title}」` : `Renamed to "${outcome.result.title}"`,
+            icon: "check",
+          });
+          setRenameOpen(false);
+          return;
+        }
+        let renamedSessionId = targetSessionId;
+        if (renameNeedsSessionResume({
+          hasViewedHistory: context !== undefined || selected !== undefined,
+          ...(targetSessionId === undefined ? {} : { viewedSessionId: targetSessionId }),
+          ...(snapshot?.sessionId === undefined ? {} : { liveSessionId: snapshot.sessionId }),
+        })) {
+          if (targetThreadId === undefined) {
+            throw new Error(zh ? "当前查看会话缺少 threadId，无法重命名" : "Current session is missing threadId and cannot be renamed");
+          }
+          await ensureWorkspaceActive(targetWorkspaceId);
+          const resume = await client.command("session.resume", { threadId: targetThreadId });
+          const resumed = await waitReceipt<OperatorStateSnapshot>(client, resume.requestId);
+          if (selected?.sessionId !== undefined && resumed.sessionId !== selected.sessionId) {
+            throw new Error(zh ? "恢复的会话与当前查看会话不一致" : "Resumed session does not match the currently viewed session");
+          }
+          renamedSessionId = resumed.sessionId;
+        }
+        const handle = await client.command("operator.invoke", { commandId: "builtin.rename", arguments: next });
+        const outcome = await waitReceipt<OperatorInvokeOutcome>(client, handle.requestId);
+        if (renamedSessionId !== undefined && outcome.snapshot.sessionId !== renamedSessionId) {
+          throw new Error(zh ? "重命名回执与目标会话不一致" : "Rename receipt does not match the target session");
+        }
+        renamedSessionId ??= outcome.snapshot.sessionId;
+        const receiptTitle = outcome.snapshot.sessionTitle?.trim();
+        const refreshed = await refreshHistoryAfterTitle(targetWorkspaceId);
+        const historyTitle = refreshed?.entries.find((entry) => entry.sessionId === renamedSessionId)?.title?.trim();
+        const confirmedTitle = generate
+          ? receiptTitle
+          : receiptTitle === next
+          ? receiptTitle
+          : historyTitle === next
+            ? historyTitle
+            : undefined;
+        if (confirmedTitle === undefined) {
+          throw new Error(zh ? "重命名回执或历史记录未确认目标标题" : "Rename receipt or history did not confirm the target title");
+        }
+        if (renamedSessionId !== undefined) patchSessionHistoryMetadata(renamedSessionId, { title: confirmedTitle });
+        setShellNotice({
+          text: zh ? `已重命名为「${confirmedTitle}」` : `Renamed to "${confirmedTitle}"`,
+          icon: "check",
+        });
+        setRenameOpen(false);
+      } catch (error) {
+        setRenameError(hostErrorMessage(error, zh ? "重命名失败" : "Rename failed"));
+      } finally {
+        setRenameBusy(false);
+      }
+    });
+  };
+  return { openRenameDialog, renameOpen, renameBusy, setRenameOpen, renameValue, setRenameValue, submitRename, renameError };
+}

@@ -4,24 +4,24 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import { type SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
-import MessageFeedback from '@deepseek-ai/dsh-message-feedback'
-import { recordFeedback } from '@deepseek-ai/dsh-command-feedback'
-import LlmRuntime, { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek-api-key'
-import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
-import DeepSeekLlmApiExtensions from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
-import { startMockLlmServer, type MockLlmServer, type MockLlmServerOptions } from '@deepseek-ai/dsh-llm-mock-server'
+import { Context } from '@tarness/cordis'
+import Loader from '@tarness/cordis-plugin-loader'
+import Include from '@tarness/cordis-plugin-include'
+import { type SessionId } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import { createLiveSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
+import * as JsonlSessionPersistence from '@tarness/dsh-session-persistence-jsonl'
+import MessageFeedback from '@tarness/dsh-message-feedback'
+import { recordFeedback } from '@tarness/dsh-command-feedback'
+import LlmRuntime, { createAssistantMessage, createUserMessage } from '@tarness/dsh-llm'
+import * as LlmDeepSeek from '@tarness/dsh-llm-deepseek-api-key'
+import DeepSeekAuth from '@tarness/dsh-deepseek-auth'
+import DeepSeekLlmApiExtensions from '@tarness/dsh-deepseek-llm-api-extensions'
+import { startMockLlmServer, type MockLlmServer, type MockLlmServerOptions } from '@tarness/dsh-llm-mock-server'
 import * as SessionLogDeepSeek from '../src/index.ts'
 import type { DeepSeekSessionLogExtension } from '../src/types.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 
 let root: string | undefined
 let ctx: Context | undefined
@@ -47,22 +47,22 @@ async function boot(
   server = await startMockLlmServer(mock)
   const baseURL = mockDeepSeekDomain(server.baseURL)
   const modules = new Map<string, unknown>([
-    ['@deepseek-ai/dsh-session-store', SessionStore],
-    ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
-    ['@deepseek-ai/dsh-session-persistence-jsonl', JsonlSessionPersistence],
-    ['@deepseek-ai/dsh-message-feedback', MessageFeedback],
-    ['@deepseek-ai/dsh-llm', LlmRuntime],
-    ['@deepseek-ai/dsh-deepseek-auth', DeepSeekAuth],
-    ['@deepseek-ai/dsh-llm-deepseek-api-key', LlmDeepSeek],
-    ['@deepseek-ai/dsh-deepseek-llm-api-extensions', DeepSeekLlmApiExtensions],
-    ['@deepseek-ai/dsh-session-log-deepseek', SessionLogDeepSeek],
+    ['@tarness/dsh-session-store', SessionStore],
+    ['@tarness/dsh-session-projection', SessionProjectionRegistry],
+    ['@tarness/dsh-session-persistence-jsonl', JsonlSessionPersistence],
+    ['@tarness/dsh-message-feedback', MessageFeedback],
+    ['@tarness/dsh-llm', LlmRuntime],
+    ['@tarness/dsh-deepseek-auth', DeepSeekAuth],
+    ['@tarness/dsh-llm-deepseek-api-key', LlmDeepSeek],
+    ['@tarness/dsh-deepseek-llm-api-extensions', DeepSeekLlmApiExtensions],
+    ['@tarness/dsh-session-log-deepseek', SessionLogDeepSeek],
   ])
   const config = join(root, 'cordis.yml')
   const configs = new Map<string, unknown>([
-    ['@deepseek-ai/dsh-session-persistence-jsonl', { root: join(root, 'sessions'), compression: 'none' }],
-    ['@deepseek-ai/dsh-message-feedback', { maxNoteBytes: 1024 }],
-    ['@deepseek-ai/dsh-llm-deepseek-api-key', { baseURL }],
-    ['@deepseek-ai/dsh-session-log-deepseek', sessionLog],
+    ['@tarness/dsh-session-persistence-jsonl', { root: join(root, 'sessions'), compression: 'none' }],
+    ['@tarness/dsh-message-feedback', { maxNoteBytes: 1024 }],
+    ['@tarness/dsh-llm-deepseek-api-key', { baseURL }],
+    ['@tarness/dsh-session-log-deepseek', sessionLog],
   ])
   await writeFile(config, JSON.stringify([...modules.keys()].map((name) => {
     const entry = configs.get(name)
@@ -195,7 +195,7 @@ it('changes API log upload on the next request without replacing the plugin fibe
   const { ctx, server } = await boot({ enabled: true }, { sequence: ['success'], repeatLast: true })
   const session = await createLiveSession(ctx, { id: brandString<SessionId>('live-upload-setting') })
   session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Hello' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
-  const entry = [...ctx.loader.entries()].find(entry => entry.options.name === '@deepseek-ai/dsh-session-log-deepseek')!
+  const entry = [...ctx.loader.entries()].find(entry => entry.options.name === '@tarness/dsh-session-log-deepseek')!
   const fiber = entry.fiber
   const request = async () => {
     const chunks = []

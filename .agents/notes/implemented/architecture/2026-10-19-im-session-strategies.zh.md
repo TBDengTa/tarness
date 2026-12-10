@@ -16,7 +16,7 @@ Status: implemented
 
 ## Alternatives considered
 
-**在 `@deepseek-ai/dsh-experimental-im` 中写死按聊天路由。** 将 `conversation:<chatKey>` 路由硬编码进宿主会导致单次命令插件、自定义路由插件或全局共享分派会话无法复用同一套接收与会话存储。
+**在 `@tarness/dsh-experimental-im` 中写死按聊天路由。** 将 `conversation:<chatKey>` 路由硬编码进宿主会导致单次命令插件、自定义路由插件或全局共享分派会话无法复用同一套接收与会话存储。
 
 **仅靠静态系统提示词标识来源聊天。** 分派会话绑定的聊天随新消息到达而增加；在每条投递的消息前加上 `<im-chat key="…" />` 头部，可以直接告知模型当前消息所属的聊天，而无需重写之前的轮次记录。
 

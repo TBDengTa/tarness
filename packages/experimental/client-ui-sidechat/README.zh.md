@@ -3,7 +3,7 @@ description: "/side 命令在对话最新事件处分支出侧栏对话并在右
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-client-ui-sidechat
+# @tarness/dsh-client-ui-sidechat
 
 [English](README.md) | 中文
 
@@ -28,10 +28,10 @@ kind: "package-bundle"
 将插件加入已初始化的 Web profile：
 
 ```sh
-dsh plugin --profile web add @deepseek-ai/dsh-client-ui-sidechat
+dsh plugin --profile web add @tarness/dsh-client-ui-sidechat
 ```
 
-[补丁](cordis.patch.yml)在 Web 各层之后加入 `ui-sidechat` 行；没有配置项。用 `dsh plugin --profile web remove @deepseek-ai/dsh-client-ui-sidechat` 移除；已创建的 Session 仍可通过普通历史访问。
+[补丁](cordis.patch.yml)在 Web 各层之后加入 `ui-sidechat` 行；没有配置项。用 `dsh plugin --profile web remove @tarness/dsh-client-ui-sidechat` 移除；已创建的 Session 仍可通过普通历史访问。
 
 **/side** 出现在输入框的命令菜单中，并且始终作为命令被消费，因此输入的 `/side` 不会作为消息发给模型。它通过插件的 `sidechat.fork` Remote 分支，该 Remote 在 Host 观察到的最后一个事件处切分：正在运行的回合以其已完成的步骤被继承，并在子对话中由 fork 的合成结果收口，来源中排队的输入在子对话中被取消。Host 拒绝没有已开始回合的对话（例如空会话），插件提示当前会话还没有开始的轮次。子智能体会话会提示不能创建侧栏对话：它的子对话会继承委派的审批策略和 preset，却没有委派关系本身。侧栏对话也会提示同样的拒绝：侧栏对话不嵌套，侧栏对话的来源就是列出它的主对话，Host 同样拒绝这两种来源。每次 `/side` 都创建各自的侧栏对话。侧栏对话作为 tab 在屏幕上对话的右侧栏中打开。**分支到新对话**保持原有行为，并把主区域导航到子对话。
 

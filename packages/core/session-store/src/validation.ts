@@ -1,10 +1,10 @@
 /**
  * Complete session log validation without constructing a Session.
- * @module @deepseek-ai/dsh-session-store/validation
+ * @module @tarness/dsh-session-store/validation
  */
 
-import { checkSessionLog, SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader, SessionMessageProjection, SessionSeedEventState, SurfaceTransitionValidator } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, SessionLogOffset } from '@tarness/dsh-session'
+import type { SessionEvent, SessionHeader, SessionMessageProjection, SessionSeedEventState, SurfaceTransitionValidator } from '@tarness/dsh-session'
 import { SurfaceManager } from './surface.ts'
 
 /**

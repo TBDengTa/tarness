@@ -5,27 +5,27 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { GoalId } from '@deepseek-ai/dsh-goal/types'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed, MessageSource } from '@deepseek-ai/dsh-llm'
+import { Context } from '@tarness/cordis'
+import AgentRegistry from '@tarness/dsh-agent'
+import { createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
+import { brandString } from '@tarness/dsh-brand'
+import type { GoalId } from '@tarness/dsh-goal/types'
+import { createUserMessage } from '@tarness/dsh-llm'
+import type { ContextFormed, MessageSource } from '@tarness/dsh-llm'
 import {
   SESSION_FORMAT_VERSION,
   type SessionEvent,
   type SessionId,
   SessionLogOffset,
   SessionSeq,
-} from '@deepseek-ai/dsh-session'
-import SessionStore, { type Session } from '@deepseek-ai/dsh-session-store'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { ProjectionCheckpoint, ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
-import { goalToolTurnProjectionDefinition } from '@deepseek-ai/dsh-tool-goal/src/projection.ts'
-import type { GoalToolTurnState } from '@deepseek-ai/dsh-tool-goal/src/projection.ts'
+} from '@tarness/dsh-session'
+import SessionStore, { type Session } from '@tarness/dsh-session-store'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import type { ProjectionCheckpoint, ProjectionHandle } from '@tarness/dsh-session-projection'
+import { goalToolTurnProjectionDefinition } from '@tarness/dsh-tool-goal/src/projection.ts'
+import type { GoalToolTurnState } from '@tarness/dsh-tool-goal/src/projection.ts'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

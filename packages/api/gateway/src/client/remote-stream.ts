@@ -1,7 +1,7 @@
 /** Reconnecting lifecycle for one single-consumer Remote stream. */
 
-import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
-import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
+import { RemoteError, remoteErrorOf } from '@tarness/dsh-typert-protocol'
+import type { ConnectionHandle } from '@tarness/dsh-client-connection/client'
 import {
   isRemoteStreamCarrierFailure,
   RemoteStreamSocketLostError,

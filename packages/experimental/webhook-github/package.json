@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-webhook-github",
+  "name": "@tarness/dsh-webhook-github",
   "description": "Signed GitHub HTTP webhook adapter for the DeepSeek Harness webhook runtime",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -40,25 +40,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-host-webserver": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-webhook": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-host-webserver": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-webhook": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-util-values": "workspace:*",
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-util-values": "workspace:*",
+    "@tarness/schemastery": "workspace:~",
     "@octokit/webhooks": "^14.2.0"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-host-webserver": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-webhook": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-include": "workspace:~",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-host-webserver": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-webhook": "workspace:*"
   }
 }

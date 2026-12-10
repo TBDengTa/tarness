@@ -9,11 +9,11 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest'
-import * as Markdown from '@deepseek-ai/cordis-plugin-im-markdown'
-import { type Fragment, h } from '@deepseek-ai/satori-element'
+import * as Markdown from '@tarness/cordis-plugin-im-markdown'
+import { type Fragment, h } from '@tarness/satori-element'
 import {
   expectGolden, mountFakeAdapter, payloadText, renderContent, renderCorpus, runConformance,
-} from '@deepseek-ai/cordis-plugin-im-core/src/testing.ts'
+} from '@tarness/cordis-plugin-im-core/src/testing.ts'
 import {
   CARD_ELEMENT_LIMIT, cardRequestBody, countCardElements, createCardMode, type CardDraft, type CardJson,
   type CardModeConfig, type CardPayload,

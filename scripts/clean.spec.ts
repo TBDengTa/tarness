@@ -73,7 +73,7 @@ describe('RepositoryCleaner', () => {
     expect(existsSync(join(root, 'products/shell/lib'))).toBe(true)
   })
 
-  it('removes the documentation tree a complete build stages into the @deepseek-ai/dsh package', async () => {
+  it('removes the documentation tree a complete build stages into the @tarness/dsh package', async () => {
     const root = fixture()
     addProject(root, 'apps/cli')
     write(join(root, 'apps/cli/docs/upgrade-guide/README.md'), '# Upgrade guides\n')
@@ -104,19 +104,19 @@ describe('RepositoryCleaner', () => {
     write(join(root, 'packages/core/live/package.json'), '{}')
     write(join(root, 'packages/hooks/stale/lib/index.js'))
     const hoisted = join(root, 'node_modules/.pnpm/node_modules')
-    link(join(root, 'packages/core/live'), join(hoisted, '@deepseek-ai/dsh-live'))
-    link(join(root, 'packages/hooks/gone'), join(hoisted, '@deepseek-ai/dsh-gone'))
-    link(join(root, 'packages/hooks/stale'), join(hoisted, '@deepseek-ai/dsh-stale'))
+    link(join(root, 'packages/core/live'), join(hoisted, '@tarness/dsh-live'))
+    link(join(root, 'packages/hooks/gone'), join(hoisted, '@tarness/dsh-gone'))
+    link(join(root, 'packages/hooks/stale'), join(hoisted, '@tarness/dsh-stale'))
     link(join(root, 'packages/hooks/plain'), join(hoisted, 'plain'))
     link(join(hoisted, 'loop'), join(hoisted, 'loop'))
-    link(join(root, 'packages/hooks/top'), join(root, 'node_modules/@deepseek-ai/dsh-top'))
+    link(join(root, 'packages/hooks/top'), join(root, 'node_modules/@tarness/dsh-top'))
 
     await new RepositoryCleaner(root).clean()
 
     expect(readdirSync(join(hoisted, '@deepseek-ai'))).toEqual(['dsh-live'])
     expect(readdirSync(hoisted)).toEqual(['@deepseek-ai'])
     expect(readdirSync(join(root, 'node_modules/@deepseek-ai'))).toEqual([])
-    expect(existsSync(join(hoisted, '@deepseek-ai/dsh-live/package.json'))).toBe(true)
+    expect(existsSync(join(hoisted, '@tarness/dsh-live/package.json'))).toBe(true)
   })
 
   it('does not scan node_modules outside the repository', async () => {

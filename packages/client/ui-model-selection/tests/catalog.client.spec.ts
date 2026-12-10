@@ -1,5 +1,5 @@
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
-import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
+import type { ModelCatalog } from '@tarness/dsh-api-settings-controller/types'
+import { RemoteError } from '@tarness/dsh-client-test-runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { ModelCatalogDirectory } from '../src/client/catalog.ts'
 

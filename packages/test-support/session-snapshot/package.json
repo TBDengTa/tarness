@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-snapshot",
+  "name": "@tarness/dsh-session-snapshot",
   "description": "Session-log snapshot core with an ACP protocol adapter, expected-output normalization, and fixture invariants",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -31,37 +31,37 @@
   "license": "MIT",
   "dependencies": {
     "@agentclientprotocol/sdk": "1.4.0",
-    "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/dsh-llm-replay": "workspace:*",
-    "@deepseek-ai/dsh-loader-smoke": "workspace:*",
-    "@deepseek-ai/dsh-session-format": "workspace:*",
+    "@tarness/cordis-plugin-include": "workspace:~",
+    "@tarness/dsh-llm-replay": "workspace:*",
+    "@tarness/dsh-loader-smoke": "workspace:*",
+    "@tarness/dsh-session-format": "workspace:*",
     "js-yaml": "^4.3.2",
     "vitest": "^4.1.11",
     "zod": "4.6.6"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-http-proxy": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-http-proxy": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop": "workspace:*",
-    "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
-    "@deepseek-ai/dsh-compaction": "workspace:*",
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-persona": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-subagent": "workspace:*",
-    "@deepseek-ai/dsh-tool-testkit": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-user-questions": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-agent-loop": "workspace:*",
+    "@tarness/dsh-agent-preset-registry": "workspace:*",
+    "@tarness/dsh-compaction": "workspace:*",
+    "@tarness/dsh-fs": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-persona": "workspace:*",
+    "@tarness/dsh-sandbox": "workspace:*",
+    "@tarness/dsh-sandbox-policy": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-subagent": "workspace:*",
+    "@tarness/dsh-tool-testkit": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/dsh-user-questions": "workspace:*",
     "@types/js-yaml": "^4.0.9",
-    "@deepseek-ai/dsh-http-proxy": "workspace:*"
+    "@tarness/dsh-http-proxy": "workspace:*"
   }
 }

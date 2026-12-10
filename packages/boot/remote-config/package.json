@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-remote-config",
+  "name": "@tarness/dsh-remote-config",
   "description": "Periodic remote configuration retrieval with persistent validated snapshots",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,25 +32,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-storage-domain": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-storage-domain": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-storage-domain": "workspace:*",
-    "@deepseek-ai/dsh-storage": "workspace:*",
-    "@deepseek-ai/dsh-storage-json": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-storage-domain": "workspace:*",
+    "@tarness/dsh-storage": "workspace:*",
+    "@tarness/dsh-storage-json": "workspace:*",
     "@types/js-yaml": "^4.0.9",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/dsh-deepseek-account": "workspace:*",
-    "@deepseek-ai/dsh-http-proxy": "workspace:*"
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/cordis-plugin-include": "workspace:~",
+    "@tarness/dsh-deepseek-account": "workspace:*",
+    "@tarness/dsh-http-proxy": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-timeout": "workspace:*",
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/dsh-timeout": "workspace:*",
+    "@tarness/schemastery": "workspace:~",
     "js-yaml": "^4.3.2",
     "zod": "4.6.6",
-    "@deepseek-ai/dsh-anonymous-user-id": "workspace:*"
+    "@tarness/dsh-anonymous-user-id": "workspace:*"
   }
 }

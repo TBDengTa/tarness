@@ -1,16 +1,16 @@
 /** Browser half: `/side` forks the conversation at its latest event into the right Sidebar through the `sidechat` Remote. */
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-api-session-controller/client'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-resources/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { IconCompareSplitOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type {} from '@deepseek-ai/dsh-client-ui-commands/client'
-import type {} from '@deepseek-ai/dsh-client-ui-session-panel/client'
-import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
+import type { Context } from '@tarness/cordis'
+import type {} from '@tarness/dsh-api-remotes/client'
+import type {} from '@tarness/dsh-api-session-controller/client'
+import type {} from '@tarness/dsh-client-locale/client'
+import type {} from '@tarness/dsh-client-resources/client'
+import type {} from '@tarness/dsh-client-ui-renderer/client'
+import type {} from '@tarness/dsh-client-ui-sidebar-right/client'
+import type {} from '@tarness/dsh-client-ui-conversation/client'
+import { IconCompareSplitOutlineRegular } from '@tarness/dsh-client-ui-primitives/client'
+import type {} from '@tarness/dsh-client-ui-commands/client'
+import type {} from '@tarness/dsh-client-ui-session-panel/client'
+import type { TypertRemoteContribution } from '@tarness/dsh-typert-protocol'
 import { SidechatControl } from './control.ts'
 import { de, en, es, fr, ja, NS, pt, ru, zh } from './locales.ts'
 import { parseSidechatAddress, SIDECHAT_ADDRESS, sidechatAddress, sidechatResourceProvider } from './resource.ts'
@@ -35,7 +35,7 @@ export async function mountSidechat(ctx: Context, contribution: TypertRemoteCont
 }
 
 function registerUi(ctx: Context): void {
-  const id = '@deepseek-ai/dsh-client-ui-sidechat'
+  const id = '@tarness/dsh-client-ui-sidechat'
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'sidechat: dictionaries')
   const control = new SidechatControl(ctx)
   ctx.effect(() => () => { control.dispose() }, 'sidechat: in-flight forks')

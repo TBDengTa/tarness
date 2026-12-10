@@ -5,12 +5,12 @@
  * summary, and deliveries from `present`; never from presentation data or
  * the closing prose.
  */
-import { isAbsoluteWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
-import type { TurnTailOwnerProps } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ConversationNodeDefinition } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { MarkdownFileMentions } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { PresentedFile } from '@deepseek-ai/dsh-tool-present/types'
+import { isAbsoluteWorkspacePath } from '@tarness/dsh-util-workspace-path'
+import { isAppendSurfaceEvent } from '@tarness/dsh-session/types'
+import type { TurnTailOwnerProps } from '@tarness/dsh-client-ui-chat/client'
+import type { ConversationNodeDefinition } from '@tarness/dsh-client-ui-conversation/client'
+import type { MarkdownFileMentions } from '@tarness/dsh-client-ui-primitives/client'
+import type { PresentedFile } from '@tarness/dsh-tool-present/types'
 import { isChangesEvent } from '../changes.ts'
 import { basename, isPresentedData, isPresentedFile } from '../presented.ts'
 
@@ -37,7 +37,7 @@ export interface DeliverablesTurnData {
   readonly changes?: ChangesTurnData
 }
 
-declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+declare module '@tarness/dsh-client-ui-conversation/client' {
   interface ConversationTurnDataMap {
     /** Successful mutation paths, recorded changed files, and deliveries accumulated in this Turn. */
     deliverables: DeliverablesTurnData

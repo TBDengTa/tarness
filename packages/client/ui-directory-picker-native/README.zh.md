@@ -3,7 +3,7 @@ description: "原生目录选择表面：directory.browser.native Component Fact
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-directory-picker-native
+# @tarness/dsh-client-ui-directory-picker-native
 
 [English](README.md) | 中文
 

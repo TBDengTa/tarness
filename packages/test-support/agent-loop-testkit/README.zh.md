@@ -3,7 +3,7 @@ description: "为测试提供先决依赖挂载、生产 AgentLoop 驱动、职�
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-agent-loop-testkit
+# @tarness/dsh-agent-loop-testkit
 
 [English](README.md) | 中文
 
@@ -34,13 +34,13 @@ kind: "package-library"
 当测试覆盖持久 Inbox 事件、投影恢复或校验、实时 Inbox 通知，或 loop 驱动的认领策略时，使用 `mountAgentLoopTestHarness()`。应在挂载先决依赖后、创建 Agent 前挂载所有对加载顺序敏感的消费方。上下文拥有 loop 以及该 harness 返回的每个 Agent。
 
 ```ts
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { SessionId, UserMessage } from '@deepseek-ai/dsh-session'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import type { SessionId, UserMessage } from '@tarness/dsh-session'
 import {
   mountAgentLoopTestDependencies,
   mountAgentLoopTestHarness,
-} from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@tarness/dsh-agent-loop-testkit'
 
 const ctx = new Context()
 
@@ -59,8 +59,8 @@ const admitted = harness.claim(agent, 'next-turn', 1)
 依赖辅助函数会挂载持久化 SessionData 服务，因此 Agent 通过测试挂载的持久化后端存储事件，没有后端时则留在内存中。自行组合拓扑且不需要存储的测试可以挂载 `MemorySessionDataService` 来提供 `ctx.sessionData`。它创建数组支撑的数据，把全部事件保留在内存中，并以 `SessionPersistenceNotFoundError` 拒绝每次打开，因为不存在已存储的 Session。`replayDecodedLog({ header, events, inheritedEventCount, eventState })` 是它对应的同步恢复能力：按给定别名状态校验已解码的存储日志，不执行 I/O，返回独立可写的内存数据；调用方随后使用 `Session.fromData(data, { mode: 'restore' })`。状态用 `evaluateState(definition)` 读取：首次调用从 `init` 起步，之后只应用新追加的事件。`snapshotEvents()` 正常返回冻结快照，`readEvents()` 可用。数组实现不支持 `fork`，以 `SESSION_DATA_SERVICE_UNAVAILABLE` 拒绝；没有写句柄时 `flush()` 与 `close()` 是空操作。
 
 ```ts
-import { Context } from '@deepseek-ai/cordis'
-import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 
 const ctx = new Context()
 await ctx.plugin(MemorySessionDataService)
@@ -79,10 +79,10 @@ await ctx.plugin(MemorySessionDataService)
 `prepareStoredSession(ctx, data, { mode })` 通过公开的 `prepare` 操作，把可写 Session 数据转发给挂载为 `ctx.sessions` 的 Store，并返回尚在 enter 与 announce 之前的 Store 所拥有 Session。它不 flush 数据、不发布 Session，也不接管数据所有权；这些生命周期步骤与失败清理仍由调用方负责。测试直接验证 Store 准备行为时使用它：`createLiveSession` 用它完成准备步骤，操作已打开或已创建数据的测试则在自己的发布或释放流程之前调用它。
 
 ```ts
-import { Context } from '@deepseek-ai/cordis'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import { createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { SessionId } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import { createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 
 const ctx = new Context()
 await ctx.plugin(MemorySessionDataService)
@@ -100,7 +100,7 @@ live.append('turn/start', { turn: 1 })
 当测试对象需要可变的待处理列表，但不测试持久性、投影校验、实时 Inbox 通知或驱动的认领策略时，使用 `createInboxStub()`。该桩通过两个进程内数组实现公开队列操作，且绝不会写入 Session。当测试对象不应访问待处理输入时，使用 `unsupportedInbox()`；每次变更都会在首个意外依赖处抛错。当测试不读取或更改模型选择时，使用 `unsupportedModel()`；它的所有操作都会抛错。
 
 ```ts
-import { createInboxStub, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createInboxStub, unsupportedModel } from '@tarness/dsh-agent-loop-testkit'
 
 const agent = {
   // ...

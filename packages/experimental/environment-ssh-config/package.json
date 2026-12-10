@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-environment-ssh-config",
+  "name": "@tarness/dsh-environment-ssh-config",
   "description": "Execution environments contributed from OpenSSH configuration aliases",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,28 +32,28 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-environment": "workspace:*",
-    "@deepseek-ai/dsh-environment-ssh": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-environment": "workspace:*",
+    "@tarness/dsh-environment-ssh": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/schemastery": "workspace:~",
     "zod": "4.6.6",
     "ssh-config": "5.3.0",
-    "@deepseek-ai/dsh-home-paths": "workspace:*"
+    "@tarness/dsh-home-paths": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-environment": "workspace:*",
-    "@deepseek-ai/dsh-environment-local": "workspace:*",
-    "@deepseek-ai/dsh-environment-ssh": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-local": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
-    "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@deepseek-ai/dsh-subprocess-local": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-include": "workspace:~",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-environment": "workspace:*",
+    "@tarness/dsh-environment-local": "workspace:*",
+    "@tarness/dsh-environment-ssh": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-sandbox": "workspace:*",
+    "@tarness/dsh-sandbox-local": "workspace:*",
+    "@tarness/dsh-sandbox-policy": "workspace:*",
+    "@tarness/dsh-subprocess": "workspace:*",
+    "@tarness/dsh-subprocess-local": "workspace:*"
   }
 }

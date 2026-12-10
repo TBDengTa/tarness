@@ -7,8 +7,8 @@
  * has to send exactly once. Every request is answered by a scripted transport; no test leaves the process.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
 import {
   createRenderReport,
   PlatformError,
@@ -18,17 +18,17 @@ import {
   type SendOptions,
   type StreamTickContext,
   type Target,
-} from '@deepseek-ai/cordis-plugin-im-core'
-import { h, normalize } from '@deepseek-ai/satori-element'
+} from '@tarness/cordis-plugin-im-core'
+import { h, normalize } from '@tarness/satori-element'
 import QQBot, {
   Config,
   type QqMessageRequest,
   type QQConfig,
-} from '@deepseek-ai/cordis-plugin-im-adapter-qq'
+} from '@tarness/cordis-plugin-im-adapter-qq'
 import type { QQReferrer } from '../src/decode.ts'
 import type { QqDraft } from '../src/modes/shared.ts'
 import { createStreamDriver, INPUT_STATE_CLOSE, INPUT_STATE_OPEN, type QqStreamState } from '../src/stream.ts'
-import * as Markdown from '@deepseek-ai/cordis-plugin-im-markdown'
+import * as Markdown from '@tarness/cordis-plugin-im-markdown'
 
 const GROUP = 'group:FBB1D91204242AAB8B61A0179A6245B0'
 const DIRECT = 'user:DD8246C68EC19CAF8D2AA76941180EA4'

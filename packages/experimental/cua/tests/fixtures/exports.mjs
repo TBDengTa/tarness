@@ -10,14 +10,14 @@ const guard = registerHooks({
     return result
   },
 })
-const { Context } = await import('@deepseek-ai/cordis')
-const host = await import('@deepseek-ai/dsh-cua')
-const { createCuaApi } = await import('@deepseek-ai/dsh-cua/api')
-const { CuaConfigFields } = await import('@deepseek-ai/dsh-cua/config')
+const { Context } = await import('@tarness/cordis')
+const host = await import('@tarness/dsh-cua')
+const { createCuaApi } = await import('@tarness/dsh-cua/api')
+const { CuaConfigFields } = await import('@tarness/dsh-cua/config')
 assert.equal(typeof CuaConfigFields.connectTimeoutMs.default, 'function')
-const { connectCua } = await import('@deepseek-ai/dsh-cua/bridge')
-const { NativeClient } = await import('@deepseek-ai/dsh-cua/native-client')
-const { Request } = await import('@deepseek-ai/dsh-cua/protocol')
+const { connectCua } = await import('@tarness/dsh-cua/bridge')
+const { NativeClient } = await import('@tarness/dsh-cua/native-client')
+const { Request } = await import('@tarness/dsh-cua/protocol')
 for (const callable of [host.apply, host.installCua, host.CuaAccess, createCuaApi, connectCua, NativeClient]) assert.equal(typeof callable, 'function')
 assert.equal(Request.parse({ method: 'getCapabilities', params: {} }).method, 'getCapabilities')
 const schema = { type: 'object', properties: { argument: { type: 'null', description: 'Omit argument or pass null.' } }, required: [], additionalProperties: false }
@@ -41,8 +41,8 @@ const ctx = new Context()
 try { await ctx.plugin(host); assert.equal(ctx.get('cuaAccess'), undefined) }
 finally { await ctx.fiber.dispose() }
 guard.deregister()
-const remote = await import('@deepseek-ai/dsh-cua/remote')
-assert.equal(remote.default.package, '@deepseek-ai/dsh-cua')
+const remote = await import('@tarness/dsh-cua/remote')
+assert.equal(remote.default.package, '@tarness/dsh-cua')
 assert.deepEqual(remote.default.descriptors.map(descriptor => descriptor.method).sort(), [
   'applicationIcons', 'applications', 'enablePersistentPtc', 'openSettings', 'ptcConfiguration',
   'requestPermission', 'retryApproval', 'revoke', 'setSystemInputBlocked', 'systemInputConfiguration', 'systemStatus',

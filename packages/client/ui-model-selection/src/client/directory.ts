@@ -4,17 +4,17 @@
  * Session's durable selection projection, then submit through the same
  * selectModel call. A switch made in either entry updates this shared state.
  */
-import type { ModelSelectionProjection } from '@deepseek-ai/dsh-agent/types'
-import type { TrackProductEvent } from '@deepseek-ai/dsh-client-product-analytics/client'
+import type { ModelSelectionProjection } from '@tarness/dsh-agent/types'
+import type { TrackProductEvent } from '@tarness/dsh-client-product-analytics/client'
 import type {
   ModelSelection, SessionSelectModelValue,
-} from '@deepseek-ai/dsh-api-remotes/client'
-import type { ModelCatalogFailure, ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
-import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
-import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
-import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+} from '@tarness/dsh-api-remotes/client'
+import type { ModelCatalogFailure, ModelProviderGroup } from '@tarness/dsh-api-settings-controller/types'
+import type { SubagentAddress } from '@tarness/dsh-subagent/client'
+import type { SessionId } from '@tarness/dsh-api-remotes/client'
+import type { RemoteResult } from '@tarness/dsh-typert-protocol'
+import type { ObservableSnapshot, SnapshotStore } from '@tarness/dsh-client-store'
+import { createSnapshotStore } from '@tarness/dsh-client-store'
 import type { ModelCatalogDirectory } from './catalog.ts'
 
 /** Directory snapshot both entries render from. */

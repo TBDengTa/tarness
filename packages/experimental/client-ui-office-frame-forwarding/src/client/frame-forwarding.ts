@@ -1,7 +1,7 @@
 /** Office ownership of a document and slideshow video mounts. */
-import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
-import type { FrameContentView, FrameRx } from '@deepseek-ai/dsh-frame-forwarding/client'
-import type { FrameForwardingViewport } from '@deepseek-ai/dsh-frame-forwarding/types'
+import { randomUUID } from '@tarness/dsh-util-crypto'
+import type { FrameContentView, FrameRx } from '@tarness/dsh-frame-forwarding/client'
+import type { FrameForwardingViewport } from '@tarness/dsh-frame-forwarding/types'
 import type { OfficeDocumentStatus, OfficePresentationControl } from '../types.ts'
 
 /** A mounted operation did not complete within the document's frame deadline. */

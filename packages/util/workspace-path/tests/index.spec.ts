@@ -3,7 +3,7 @@ import {
   abbreviateHomePath, fileAddressFor, isAbsoluteWorkspacePath, parseFileAddress, pathPartsOf, relativeDirectoryUnder,
   relativePathUnder,
   relativizeToCwd, resolveWorkspacePath, workspaceTitleOf,
-} from '@deepseek-ai/dsh-util-workspace-path'
+} from '@tarness/dsh-util-workspace-path'
 
 describe('Workspace path helpers', () => {
   it('addresses a file by its absolute path when the path or the Session directory supplies one', () => {

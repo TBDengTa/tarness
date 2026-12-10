@@ -6,8 +6,8 @@ import {
   IconClockOutlineRegular, IconCordisPluginOutlineRegular, IconCursorOutlineRegular, IconDeliverDocRegular, IconEditOutlineRegular,
   IconGlobeOutlineRegular, IconHubOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSkillOutlineRegular,
   IconSparkleRegular, IconUsersOutlineRegular, TextShimmer,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ToolCallBlock } from '@deepseek-ai/dsh-client-ui-chat/client'
+} from '@tarness/dsh-client-ui-primitives/client'
+import type { ToolCallBlock } from '@tarness/dsh-client-ui-chat/client'
 import { localizeAutoReviewDenial } from '../models/auto-review-denial.ts'
 import { sharedSubCallActivity, type SubCallActivity } from '../models/sub-call-activity.ts'
 import { toolRowModel } from '../models/tool-call-model.ts'

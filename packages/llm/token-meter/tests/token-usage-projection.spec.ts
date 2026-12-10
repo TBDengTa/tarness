@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { TokenUsage } from '@deepseek-ai/dsh-llm'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import type { Session, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
-import type { ContextPressureProjection, TokenUsageProjection } from '@deepseek-ai/dsh-token-meter/client'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { RetryId } from '@deepseek-ai/dsh-llm-retry/types'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import type { CompactionId } from '@deepseek-ai/dsh-compaction/types'
-import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { createMessage, createUserMessage } from '@tarness/dsh-llm'
+import type { TokenUsage } from '@tarness/dsh-llm'
+import SessionStore from '@tarness/dsh-session-store'
+import type { Session, SessionId, SessionSeq } from '@tarness/dsh-session'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import TokenMeter from '@tarness/dsh-token-meter'
+import type { ContextPressureProjection, TokenUsageProjection } from '@tarness/dsh-token-meter/client'
+import { brandString } from '@tarness/dsh-brand'
+import type { RetryId } from '@tarness/dsh-llm-retry/types'
+import type { ContextFormed } from '@tarness/dsh-llm'
+import type { CompactionId } from '@tarness/dsh-compaction/types'
+import { createLiveSession } from '@tarness/dsh-agent-loop-testkit'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

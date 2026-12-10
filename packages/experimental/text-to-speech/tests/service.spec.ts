@@ -1,5 +1,5 @@
 /** Registration lifetime, availability observation, explicit routing, the voice preference, and stream ownership of the registry. */
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import TextToSpeech, { SpeechSynthesisError } from '../src/index.ts'
 import type { SynthesisAvailability, SynthesisProvider, SynthesisProviderId, SynthesisSnapshot } from '../src/types.ts'

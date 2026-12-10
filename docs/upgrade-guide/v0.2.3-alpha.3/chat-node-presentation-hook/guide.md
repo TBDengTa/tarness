@@ -9,7 +9,7 @@ English | [中文](guide.zh.md)
 
 ## Change
 
-Every `conversation.chat.node` renderer now receives the work-details policy hook `usePresentation` from the node slot itself. The following types exported from `@deepseek-ai/dsh-client-ui-chat/client` change:
+Every `conversation.chat.node` renderer now receives the work-details policy hook `usePresentation` from the node slot itself. The following types exported from `@tarness/dsh-client-ui-chat/client` change:
 
 - `PresentationInjected` is removed. A registration no longer needs its own `hooks: { presentation }` injection to read the policy.
 - `ChatNodeHookContext` gains the required member `usePresentation`, and `ChatNodeInjected.hooks` gains the hook factory `presentation`.

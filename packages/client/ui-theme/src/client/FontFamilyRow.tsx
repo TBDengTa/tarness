@@ -7,10 +7,10 @@
  */
 import { useCallback, type FocusEvent, type KeyboardEvent } from 'react'
 import clsx from 'clsx'
-import { Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Input } from '@tarness/dsh-client-ui-primitives/client'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@tarness/dsh-client-ui-slots/client'
 import { normalizeFontFamily, type FontRole } from '../theme-settings.ts'
-import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@tarness/dsh-client-ui-settings/client'
 import type { createFontRowStore } from './settings-store.ts'
 import rowCss from './FontSizeRow.module.css'
 import css from './FontFamilyRow.module.css'

@@ -6,10 +6,10 @@
  * concurrent callers share one request, so a burst of sends cannot rotate the token several times (a second client
  * never invalidates a token; it may only obtain a new one inside the last 60 s, during which both stay valid).
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/token
+ * @module @tarness/cordis-plugin-im-adapter-qq/token
  */
 
-import { PlatformError } from '@deepseek-ai/cordis-plugin-im-core'
+import { PlatformError } from '@tarness/cordis-plugin-im-core'
 import { classify } from './errors.ts'
 import { DEFAULT_TOKEN_URL } from './config.ts'
 

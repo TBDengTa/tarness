@@ -19,10 +19,10 @@
  * The `prepare` stage has no `RenderReport` of its own — `ResolvedResource.extra` is the only
  * channel it has to hand facts to `serialize`.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/prepare
+ * @module @tarness/cordis-plugin-im-adapter-qq/prepare
  */
 
-import { PlatformError, type PrepareContext, type ResolvedResource, type ResourceKind, type ResourceRef } from '@deepseek-ai/cordis-plugin-im-core'
+import { PlatformError, type PrepareContext, type ResolvedResource, type ResourceKind, type ResourceRef } from '@tarness/cordis-plugin-im-core'
 import { type QqAddress, type QqFileRequest, parseChatId } from './api.ts'
 import type { QQBot } from './bot.ts'
 

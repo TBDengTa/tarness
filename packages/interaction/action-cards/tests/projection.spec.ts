@@ -1,12 +1,12 @@
 import { expect, it, onTestFinished } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { createAssistantMessage, createUserMessage, type ContentBlock } from '@deepseek-ai/dsh-llm'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import { createAssistantMessage, createUserMessage, type ContentBlock } from '@tarness/dsh-llm'
 import {
   SESSION_FORMAT_VERSION, type SessionId, SessionLogOffset, SessionSeq, type SessionEvent, type SessionHeader,
-} from '@deepseek-ai/dsh-session'
-import { appendPluginRecord } from '@deepseek-ai/dsh-session-store'
-import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@tarness/dsh-session'
+import { appendPluginRecord } from '@tarness/dsh-session-store'
+import { createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { actionCardProjection, type ActionCardState } from '../src/projection.ts'
 import type { ActionCardDecision, ActionCardId } from '../src/types.ts'
 import { ACTION, fixture, proposal } from './fixture.ts'
@@ -19,7 +19,7 @@ async function memoryFixtureContext(): Promise<Context> {
   return fixtureCtx
 }
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@tarness/dsh-session/types' {
   interface PluginRecordMap {
     /** The record that held decisions before the `action-cards/decision` event. */
     'plugin:action-cards/decision': ActionCardDecision

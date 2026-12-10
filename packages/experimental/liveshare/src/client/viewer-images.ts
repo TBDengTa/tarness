@@ -10,11 +10,11 @@
  *
  * The client face mounts this plugin only on a viewer page; the owner's own page keeps its file route.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/viewer-images
+ * @module @tarness/dsh-experimental-liveshare/src/client/viewer-images
  */
 
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
+import type { Context as ClientContext } from '@tarness/cordis'
+import type { ConnectionHandle } from '@tarness/dsh-client-connection/client'
 import { VIEWER_IMAGE_ENDPOINT, type ViewerAssetBody, type ViewerImageRequest } from '../viewer-channel.ts'
 
 export const name = 'liveshare-viewer-images'

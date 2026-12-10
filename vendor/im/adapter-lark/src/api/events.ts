@@ -13,7 +13,7 @@
  * was interacted with, the thread the message belongs to, and when this process saw the event.
  * {@link readLarkReferrer} is the narrowing guard for a `Target.referrer: unknown`.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark/api/events
+ * @module @tarness/cordis-plugin-im-adapter-lark/api/events
  */
 
 /** A decoded JSON object of a wire body. */

@@ -1,28 +1,28 @@
-import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import { executeToolFixture } from '@tarness/dsh-tool-testkit'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import AgentRegistry, { type Agent } from '@tarness/dsh-agent'
+import { brandString } from '@tarness/dsh-brand'
+import { createUserMessage, type ToolCallId } from '@tarness/dsh-llm'
 import {
   SESSION_FORMAT_VERSION,
   type SessionId,
   SessionSeq,
   type Session,
-} from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
-import SqliteSessionQueryEngine from '@deepseek-ai/dsh-session-query-sqlite'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as ToolSessionQuery from '@deepseek-ai/dsh-tool-session-query'
-import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import * as JsonlSessionPersistence from '@tarness/dsh-session-persistence-jsonl'
+import SqliteSessionQueryEngine from '@tarness/dsh-session-query-sqlite'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import ToolRuntime from '@tarness/dsh-tools'
+import * as ToolSessionQuery from '@tarness/dsh-tool-session-query'
+import { createLiveSession } from '@tarness/dsh-agent-loop-testkit'
 
 const temporaryDirectories: string[] = []
 const contexts: Context[] = []

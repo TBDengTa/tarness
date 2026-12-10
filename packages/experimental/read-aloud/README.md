@@ -3,7 +3,7 @@ description: "Plan and synthesize assistant replies one segment at a time for pa
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-read-aloud
+# @tarness/dsh-read-aloud
 
 English | [中文](README.zh.md)
 

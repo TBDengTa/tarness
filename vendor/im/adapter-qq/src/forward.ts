@@ -6,10 +6,10 @@
  * `<forward>` element lets downstream consumers preview the bundle, read the structured transcript, and address every
  * embedded image, video, audio or file through the standard media vocabulary.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/forward
+ * @module @tarness/cordis-plugin-im-adapter-qq/forward
  */
 
-import { h, type Element } from '@deepseek-ai/satori-element'
+import { h, type Element } from '@tarness/satori-element'
 
 /** Deepest indentation a nested forward adds, matching `adapter-lark`'s `FORWARD_INDENT_LIMIT`. */
 export const FORWARD_INDENT_LIMIT = 3

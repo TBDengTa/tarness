@@ -5,10 +5,10 @@
  * with its argument parsed). A waiting error (`FLOOD_WAIT`, `SLOWMODE_WAIT`) is a `rate-limit` carrying the wait;
  * Telegram answered, so it published nothing. Every classified error keeps the platform's error name as its `code`.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-telegram/errors
+ * @module @tarness/cordis-plugin-im-adapter-telegram/errors
  */
 
-import { PlatformError, type PlatformErrorKind } from '@deepseek-ai/cordis-plugin-im-core'
+import { PlatformError, type PlatformErrorKind } from '@tarness/cordis-plugin-im-core'
 import { MtTimeoutError, tl } from '@mtcute/core'
 
 /** Errors that say the content is too large or too long for one message. */

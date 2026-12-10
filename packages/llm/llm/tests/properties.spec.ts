@@ -9,10 +9,10 @@
 
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { BlockAssembler } from '@deepseek-ai/dsh-llm'
-import type { StreamChunk } from '@deepseek-ai/dsh-llm'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
+import { BlockAssembler } from '@tarness/dsh-llm'
+import type { StreamChunk } from '@tarness/dsh-llm'
+import { brandString } from '@tarness/dsh-brand'
+import type { ToolCallId } from '@tarness/dsh-llm/types'
 
 // A small pool of indices so collisions (duplicate-index bugs) are common.
 const indexArb = fc.integer({ min: 0, max: 4 })

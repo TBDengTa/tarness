@@ -3,7 +3,7 @@ description: "Synthesize speech with the DeepSeek speech synthesis API, authenti
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-text-to-speech-deepseek
+# @tarness/dsh-text-to-speech-deepseek
 
 English | [中文](README.zh.md)
 

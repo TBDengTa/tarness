@@ -1,6 +1,6 @@
 import type {
   AutoMergeRequest, ChangeRequestCheck, ChangeRequestSnapshot, ForgeCheckId, ForgeFailure,
-} from '@deepseek-ai/dsh-experimental-forge'
+} from '@tarness/dsh-experimental-forge'
 import { describe, expect, it } from 'vitest'
 import { GitLabApi } from '../src/api.ts'
 import type { GlabOutput } from '../src/glab.ts'

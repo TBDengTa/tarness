@@ -1,0 +1,319 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { HostRuntimeHelloView } from "@tarness/host-client-api";
+import { InMemorySessionLeaseStore } from "@tarness/studio-host";
+import type {
+  CommandLedgerEntry,
+  OperatorStateSnapshot,
+  RuntimeEpoch,
+  SessionId,
+  StateVersion,
+  StudioOperation,
+  StudioReceipt,
+} from "@tarness/studio-protocol";
+
+import type {
+  DesktopResidentsChange,
+  DesktopRuntimeSession,
+  DesktopRuntimeSessionPort,
+} from "../src/host-composition.js";
+import { createDesktopRuntimeSessionPort, type DesktopRuntimeSessionPortOptions } from "../src/runtime-session.js";
+
+const WORKSPACE_A = { workspaceId: "workspace-a", cwd: "C:/workspace" };
+const WORKSPACE_B = { workspaceId: "workspace-b", cwd: "C:/other" };
+
+function baseSnapshot(sessionId: string, epoch: number): OperatorStateSnapshot {
+  return {
+    runtimeId: `runtime-${sessionId}` as never,
+    runtimeEpoch: epoch as RuntimeEpoch,
+    stateVersion: 1 as StateVersion,
+    sessionId: sessionId as SessionId,
+    isStreaming: false,
+    isCompacting: false,
+    activeMode: "normal",
+    approvalMode: "yolo",
+    plan: { status: "off" },
+    pendingMessages: 0,
+    activeCommandIds: [],
+    agentsRevision: 0,
+    jobsRevision: 0,
+    agents: [],
+    jobs: [],
+  };
+}
+
+type FakePublication = {
+  commitSeq: number;
+  publishedAt: string;
+  snapshot: OperatorStateSnapshot;
+  terminalOutcomes: readonly CommandLedgerEntry[];
+};
+
+function createHarness(options: {
+  onPtyInputWait?: DesktopRuntimeSessionPortOptions["onPtyInputWait"];
+  maxResidentSessions?: number;
+  idleWorkerTtlMs?: number;
+  requiresModelFor?: string;
+  unavailableWorkspace?: string;
+  continuation?: { requested: string; actual: string; confirmed: boolean };
+} = {}) {
+  let nextFresh = 0;
+  let commitSeq = 0;
+  const stopped: string[] = [];
+  const starts: Array<{ sessionId: string; model?: string }> = [];
+  const launches: Array<{ sessionId: string; cwd?: string; allowRelocation?: boolean }> = [];
+  const leases = new InMemorySessionLeaseStore();
+  const snapshots = new Map<string, OperatorStateSnapshot>();
+  const listeners = new Map<string, Set<(publication: FakePublication) => void>>();
+  const makePublication = (sessionId: string, terminalOutcomes: readonly CommandLedgerEntry[] = []) => ({
+    commitSeq: ++commitSeq,
+    publishedAt: new Date().toISOString(),
+    snapshot: snapshots.get(sessionId)!,
+    terminalOutcomes,
+  });
+  const workerPortFactory = ({ resumeSessionId, model, allowRelocation, nextRuntimeEpoch }: Parameters<NonNullable<DesktopRuntimeSessionPortOptions["workerPortFactory"]>>[0]): DesktopRuntimeSessionPort => {
+    const continuation = options.continuation?.requested === resumeSessionId ? options.continuation : undefined;
+    const sessionId = continuation?.actual ?? resumeSessionId ?? `fresh-${++nextFresh}`;
+    const epoch = nextRuntimeEpoch();
+    snapshots.set(sessionId, { ...baseSnapshot(sessionId, epoch), ...(continuation?.confirmed ? { resumedFromSessionId: resumeSessionId! } : {}) });
+    const sessionListeners = new Set<(value: FakePublication) => void>();
+    listeners.set(sessionId, sessionListeners);
+    let alive = true;
+    const currentPublication = () => ({
+      commitSeq,
+      publishedAt: "2026-08-23T00:00:00.000Z",
+      snapshot: snapshots.get(sessionId)!,
+      terminalOutcomes: [],
+    });
+    const session = {
+      controller: {
+        publication: currentPublication,
+        invoke: async (request: { requestId: string; operation: StudioOperation }): Promise<StudioReceipt> => ({
+          type: "studio.receipt",
+          requestId: request.requestId,
+          runtimeEpoch: epoch,
+          stateVersion: 1,
+          status: "completed",
+          result: {},
+        } as StudioReceipt),
+      },
+      hello: () => alive ? ({ runtimeId: `runtime-${sessionId}`, runtimeEpoch: epoch, classification: "managed" } satisfies HostRuntimeHelloView) : undefined,
+      capabilityManifest: () => undefined,
+      commandManifest: () => undefined,
+      onPublication: (listener: (value: FakePublication) => void) => {
+        sessionListeners.add(listener);
+        return () => sessionListeners.delete(listener);
+      },
+    } as unknown as DesktopRuntimeSession;
+    return {
+      start: async launchContext => {
+        starts.push({ sessionId, ...(model === undefined ? {} : { model }) });
+        launches.push({ sessionId, ...(launchContext.workspace ? { cwd: launchContext.workspace.cwd } : {}), ...(allowRelocation === undefined ? {} : { allowRelocation }) });
+        if (options.unavailableWorkspace && launchContext.workspace?.cwd === options.unavailableWorkspace) return undefined;
+        if (sessionId === options.requiresModelFor && !model) throw new Error("Could not restore saved model");
+        return session;
+      },
+      stop: async () => {
+        if (!alive) return;
+        alive = false;
+        stopped.push(sessionId);
+        listeners.delete(sessionId);
+      },
+    } satisfies DesktopRuntimeSessionPort;
+  };
+  const port = createDesktopRuntimeSessionPort({
+    ownerId: "resident-test",
+    sessionLeaseStore: leases,
+    ...(options.maxResidentSessions === undefined ? {} : { maxResidentSessions: options.maxResidentSessions }),
+    ...(options.idleWorkerTtlMs === undefined ? {} : { idleWorkerTtlMs: options.idleWorkerTtlMs }),
+    workerPortFactory,
+    ...(options.onPtyInputWait ? { onPtyInputWait: options.onPtyInputWait } : {}),
+  });
+  const publish = (
+    sessionId: string,
+    next: Partial<OperatorStateSnapshot>,
+    terminalOutcomes: readonly CommandLedgerEntry[] = [],
+  ) => {
+    snapshots.set(sessionId, { ...snapshots.get(sessionId)!, ...next });
+    const current = makePublication(sessionId, terminalOutcomes);
+    for (const listener of listeners.get(sessionId) ?? []) listener(current);
+  };
+  return { port, snapshots, publish, stopped, starts, launches, leases };
+}
+
+const context = {
+  resolution: { classification: "managed" } as never,
+  endpoint: { kind: "private", authority: "resident-test" } as never,
+  profileDirectory: "C:/profile",
+  runtimeInstallDirectory: "C:/runtime",
+  workspace: WORKSPACE_A,
+};
+
+test("prepared resume only adopts its selected workspace after successful restore", async () => {
+  const harness = createHarness({ unavailableWorkspace: "C:/removed", requiresModelFor: "saved" });
+  const { port } = harness;
+  const adopted: string[] = [];
+  const off = port.attachWorkspaceSink!(workspace => { adopted.push(workspace.cwd); });
+  try {
+    const previous = await port.start(context);
+    adopted.length = 0;
+    const unavailable = await port.switchSession!({ kind: "resume", sessionId: "saved", resumeWorkspace: { workspaceId: "gone", cwd: "C:/removed" }, allowRelocation: true });
+    assert.equal(unavailable, undefined);
+    assert.equal(port.sessionFor!("fresh-1"), previous);
+    assert.equal(port.listResidents!().activeSessionId, "fresh-1");
+    assert.deepEqual(adopted, []);
+    await assert.rejects(() => port.switchSession!({ kind: "resume", sessionId: "saved", resumeWorkspace: WORKSPACE_B, allowRelocation: true }), /Could not restore/);
+    assert.equal(harness.stopped.includes("fresh-1"), false);
+    assert.deepEqual(adopted, []);
+    await port.switchSession!({ kind: "resume", sessionId: "saved", resumeWorkspace: WORKSPACE_B, allowRelocation: true, model: "provider/replacement" });
+    assert.deepEqual(adopted, [WORKSPACE_B.cwd]);
+    assert.equal(port.listResidents!().activeSessionId, "saved");
+    assert.deepEqual(harness.launches.at(-1), { sessionId: "saved", cwd: WORKSPACE_B.cwd, allowRelocation: true });
+  } finally { off(); await port.stop(); }
+});
+
+test("a failed prepared replacement of a dead resident keeps the foreground Worker and uses the chosen workspace", async () => {
+  const harness = createHarness({ requiresModelFor: "saved" });
+  const { port } = harness;
+  const chosen = { workspaceId: "workspace-c", cwd: "C:/chosen" };
+  const adopted: string[] = [];
+  const off = port.attachWorkspaceSink!(workspace => { adopted.push(workspace.cwd); });
+  try {
+    const foreground = await port.start(context);
+    const dead = await port.openContextSession!(WORKSPACE_B, { kind: "resume", sessionId: "saved", model: "provider/old" });
+    dead!.hello = () => undefined;
+    adopted.length = 0;
+    await assert.rejects(() => port.switchSession!({ kind: "resume", sessionId: "saved", resumeWorkspace: chosen, allowRelocation: true }), /Could not restore/);
+    assert.deepEqual(harness.launches.at(-1), { sessionId: "saved", cwd: chosen.cwd, allowRelocation: true });
+    assert.deepEqual(adopted, []);
+    assert.equal(port.sessionFor!("fresh-1"), foreground);
+    assert.equal(port.listResidents!().activeSessionId, "fresh-1");
+    assert.equal(harness.stopped.includes("fresh-1"), false);
+  } finally { off(); await port.stop(); }
+});
+
+test("native fork rebinds one resident Worker and transfers its writer lease to the new session", async () => {
+  const harness = createHarness();
+  const { port } = harness;
+  try {
+    const previous = await port.start(context);
+    harness.publish("fresh-1", { sessionId: "forked" as SessionId });
+    await port.synchronizeSessionIdentity!(previous!);
+    assert.equal(port.sessionFor!("forked"), previous);
+    assert.equal(port.isResident!("fresh-1"), false);
+    assert.equal(port.isResident!("forked"), true);
+    assert.equal(port.listResidents!().activeSessionId, "forked");
+    assert.equal(harness.starts.length, 1);
+    assert.deepEqual(harness.stopped, []);
+    const old = await harness.leases.acquire({ sessionId: "fresh-1", ownerId: "another-owner" });
+    await old.release();
+    assert.throws(() => harness.leases.acquire({ sessionId: "forked", ownerId: "another-owner" }));
+  } finally { await port.stop(); }
+});
+
+test("resident projection prioritizes GUI interaction and plan review as waiting", async () => {
+  const harness = createHarness();
+  const port = harness.port;
+  await port.start(context);
+  harness.publish("fresh-1", {
+    pendingMessages: 3,
+    plan: { status: "review" },
+    pendingInteraction: { owner: "gui", request: { kind: "approval" } } as never,
+  });
+  let model = port.listResidents!();
+  assert.equal(model.residents[0]?.phase, "waiting");
+  assert.equal(model.residents[0]?.waitKind, "approval");
+  assert.equal(model.residents[0]?.pendingMessages, 3);
+  harness.publish("fresh-1", { pendingInteraction: undefined });
+  model = port.listResidents!();
+  assert.equal(model.residents[0]?.phase, "waiting");
+  assert.equal(model.residents[0]?.waitKind, "plan");
+  await port.stop();
+});
+
+test("resident changes expose terminal outcomes without copying background publications", async () => {
+  const harness = createHarness();
+  const port = harness.port;
+  await port.start(context);
+  const changes: DesktopResidentsChange[] = [];
+  const detach = port.attachResidentsSink!((change) => changes.push(change));
+  const outcome = {
+    commandId: "command-background",
+    requestId: "request-background",
+    runtimeId: "runtime-fresh-1",
+    runtimeEpoch: 1,
+    operationKind: "core.prompt",
+    status: "completed",
+    terminalAt: "2026-08-23T00:00:00.000Z",
+  } as CommandLedgerEntry;
+  harness.publish("fresh-1", {}, [outcome]);
+  assert.deepEqual(changes.at(-1)?.terminalOutcomes, [outcome]);
+  assert.equal("publications" in (changes.at(-1) ?? {}), false);
+  detach();
+  await port.stop();
+});
+
+test("pending interaction resident is neither idle nor eligible for capacity/TTL eviction", async () => {
+  const harness = createHarness({ maxResidentSessions: 2, idleWorkerTtlMs: 20 });
+  const port = harness.port;
+  await port.start(context);
+  harness.publish("fresh-1", { pendingInteraction: { owner: "gui", request: { kind: "ask" } } as never });
+  await port.rebind!(WORKSPACE_B);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.deepEqual(harness.stopped, []);
+  await assert.rejects(() => port.switchSession!({ kind: "fresh" }), /capacity is exhausted/);
+  await port.stop();
+});
+
+
+test("continuation resume adopts the native actual identity but refuses unrelated worker identities", async () => {
+  for (const confirmed of [true, false]) {
+    const { port } = createHarness({ continuation: { requested: "saved", actual: "continuing", confirmed } });
+    try {
+      await port.start(context);
+      if (confirmed) {
+        const resumed = await port.switchSession!({ kind: "resume", sessionId: "saved" });
+        assert.equal(resumed?.controller.publication()?.snapshot.sessionId, "continuing");
+        assert.equal(port.listResidents!().activeSessionId, "continuing");
+        assert.equal(port.listResidents!().residents.some(row => row.sessionId === "saved"), false);
+      } else {
+        await assert.rejects(() => port.switchSession!({ kind: "resume", sessionId: "saved" }), /different Session identity/);
+        assert.equal(port.listResidents!().activeSessionId, "fresh-1");
+      }
+    } finally { await port.stop(); }
+  }
+});
+
+test("missing-model recovery preserves the current worker and forwards only the explicitly selected model", async () => {
+ const harness = createHarness({ requiresModelFor: "saved" }); const { port } = harness;
+ try {
+  await port.start(context); harness.publish("fresh-1", { isStreaming: true });
+  await assert.rejects(() => port.switchSession!({ kind: "resume", sessionId: "saved" }), /Could not restore saved model/);
+  assert.equal(port.listResidents!().activeSessionId, "fresh-1"); assert.equal(harness.stopped.includes("fresh-1"), false);
+  const restored = await port.switchSession!({ kind: "resume", sessionId: "saved", model: "provider/replacement" });
+  assert.equal(restored?.controller.publication()?.snapshot.sessionId, "saved");
+  assert.deepEqual(harness.starts.at(-1), { sessionId: "saved", model: "provider/replacement" });
+  assert.equal(harness.stopped.includes("fresh-1"), false);
+  await assert.rejects(() => port.switchSession!({ kind: "resume", sessionId: "saved", model: "provider/another" }), /already active/);
+ } finally { await port.stop(); }
+});
+
+
+test("native PTY demand notifies once per wait and respects the runtime notification setting", async () => {
+  const notifications: string[] = [];
+  const harness = createHarness({ onPtyInputWait: wait => notifications.push(wait.toolCallId) });
+  const wait = { sessionId: "fresh-1", toolCallId: "console-input", command: "python -i", waiting: true, notify: true };
+  try {
+    await harness.port.start(context);
+    harness.publish("fresh-1", { ptyInputWaits: [wait] });
+    harness.publish("fresh-1", { ptyInputWaits: [wait], isStreaming: true });
+    assert.deepEqual(notifications, ["console-input"]);
+    harness.publish("fresh-1", { ptyInputWaits: [] });
+    harness.publish("fresh-1", { ptyInputWaits: [{ ...wait, notify: false }] });
+    assert.deepEqual(notifications, ["console-input"]);
+    harness.publish("fresh-1", { ptyInputWaits: [] });
+    harness.publish("fresh-1", { ptyInputWaits: [wait] });
+    assert.deepEqual(notifications, ["console-input", "console-input"]);
+  } finally { await harness.port.stop(); }
+});

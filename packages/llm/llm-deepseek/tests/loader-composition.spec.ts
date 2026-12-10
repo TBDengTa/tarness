@@ -6,31 +6,31 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import { type SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import LocalCredentialProvider from '@deepseek-ai/dsh-credentials-local'
+import { Context } from '@tarness/cordis'
+import Loader from '@tarness/cordis-plugin-loader'
+import Include from '@tarness/cordis-plugin-include'
+import LlmRuntime from '@tarness/dsh-llm'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import AgentRegistry from '@tarness/dsh-agent'
+import { type SessionId } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import { credentialRef } from '@tarness/dsh-credentials'
+import LocalCredentialProvider from '@tarness/dsh-credentials-local'
 import { profileComposition } from '../../../settings/settings/tests/profile-composition.ts'
-import { getOrCreateAnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
-import DeepSeekLlmApiExtensionRegistry from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
-import * as SessionLogDeepSeek from '@deepseek-ai/dsh-session-log-deepseek'
-import * as DeepSeekPluginPackageInventory from '@deepseek-ai/dsh-plugin-package-inventory-deepseek'
-import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek-api-key'
-import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
+import { getOrCreateAnonymousUserId } from '@tarness/dsh-anonymous-user-id'
+import DeepSeekLlmApiExtensionRegistry from '@tarness/dsh-deepseek-llm-api-extensions'
+import * as SessionLogDeepSeek from '@tarness/dsh-session-log-deepseek'
+import * as DeepSeekPluginPackageInventory from '@tarness/dsh-plugin-package-inventory-deepseek'
+import * as LlmDeepSeek from '@tarness/dsh-llm-deepseek-api-key'
+import DeepSeekAuth from '@tarness/dsh-deepseek-auth'
 import { assemble } from './assemble.ts'
 import { closeMockServers, mockServer, textEvents } from './mock-server.ts'
 import { sourceModuleLoader } from './helpers.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { brandString } from '@tarness/dsh-brand'
+import { createLiveSession } from '@tarness/dsh-agent-loop-testkit'
 
-declare module '@deepseek-ai/dsh-llm/types' {
+declare module '@tarness/dsh-llm/types' {
   interface LlmRequestPurposeMap {
     'test-upload-exclusion': true
   }
@@ -77,39 +77,39 @@ async function loadComposition(
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
     '- id: llm',
-    "  name: '@deepseek-ai/dsh-llm'",
+    "  name: '@tarness/dsh-llm'",
     '- id: session',
-    "  name: '@deepseek-ai/dsh-session-store'",
+    "  name: '@tarness/dsh-session-store'",
     '- id: session-data-persisted',
-    "  name: '@deepseek-ai/dsh-session-data-persisted'",
+    "  name: '@tarness/dsh-session-data-persisted'",
     '- id: session-projection',
-    "  name: '@deepseek-ai/dsh-session-projection'",
+    "  name: '@tarness/dsh-session-projection'",
     '- id: agents',
-    "  name: '@deepseek-ai/dsh-agent'",
-    "- name: '@deepseek-ai/dsh-session-projection'",
+    "  name: '@tarness/dsh-agent'",
+    "- name: '@tarness/dsh-session-projection'",
     '- id: deepseek-llm-api-extensions',
-    "  name: '@deepseek-ai/dsh-deepseek-llm-api-extensions'",
+    "  name: '@tarness/dsh-deepseek-llm-api-extensions'",
     ...options.exclusionFirst === true ? ["- name: '@test/upload-exclusion'"] : [],
     '- id: session-log-deepseek',
-    "  name: '@deepseek-ai/dsh-session-log-deepseek'",
+    "  name: '@tarness/dsh-session-log-deepseek'",
     ...options.enableSessionLog !== undefined
       ? ['  config:', `    enabled: ${String(options.enableSessionLog)}`]
       : [],
     ...options.exclusionFirst === false ? ["- name: '@test/upload-exclusion'"] : [],
     '- id: plugin-package-inventory-deepseek',
-    "  name: '@deepseek-ai/dsh-plugin-package-inventory-deepseek'",
+    "  name: '@tarness/dsh-plugin-package-inventory-deepseek'",
     ...options.withDynamic
       ? [
         '- id: credentials',
-        "  name: '@deepseek-ai/dsh-credentials-local'",
+        "  name: '@tarness/dsh-credentials-local'",
         '  config:',
         `    path: ${JSON.stringify(credentialsPath)}`,
         '    debounceMs: 10',
       ]
       : [],
-    "- name: '@deepseek-ai/dsh-deepseek-auth'",
+    "- name: '@tarness/dsh-deepseek-auth'",
     '- id: llm-deepseek',
-    "  name: '@deepseek-ai/dsh-llm-deepseek-api-key'",
+    "  name: '@tarness/dsh-llm-deepseek-api-key'",
     '  config:',
     `    baseURL: ${JSON.stringify(options.baseURL)}`,
     '',
@@ -122,18 +122,18 @@ async function loadComposition(
   ctx.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@test/upload-exclusion', uploadExclusion],
-    ['@deepseek-ai/dsh-llm', LlmRuntime],
-    ['@deepseek-ai/dsh-session-store', SessionStore],
-    ['@deepseek-ai/dsh-session-data-persisted', PersistedSessionDataService],
-    ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
-    ['@deepseek-ai/dsh-agent', AgentRegistry],
-    ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
-    ['@deepseek-ai/dsh-deepseek-llm-api-extensions', DeepSeekLlmApiExtensionRegistry],
-    ['@deepseek-ai/dsh-session-log-deepseek', SessionLogDeepSeek],
-    ['@deepseek-ai/dsh-plugin-package-inventory-deepseek', DeepSeekPluginPackageInventory],
-    ['@deepseek-ai/dsh-credentials-local', LocalCredentialProvider],
-    ['@deepseek-ai/dsh-deepseek-auth', DeepSeekAuth],
-    ['@deepseek-ai/dsh-llm-deepseek-api-key', LlmDeepSeek],
+    ['@tarness/dsh-llm', LlmRuntime],
+    ['@tarness/dsh-session-store', SessionStore],
+    ['@tarness/dsh-session-data-persisted', PersistedSessionDataService],
+    ['@tarness/dsh-session-projection', SessionProjectionRegistry],
+    ['@tarness/dsh-agent', AgentRegistry],
+    ['@tarness/dsh-session-projection', SessionProjectionRegistry],
+    ['@tarness/dsh-deepseek-llm-api-extensions', DeepSeekLlmApiExtensionRegistry],
+    ['@tarness/dsh-session-log-deepseek', SessionLogDeepSeek],
+    ['@tarness/dsh-plugin-package-inventory-deepseek', DeepSeekPluginPackageInventory],
+    ['@tarness/dsh-credentials-local', LocalCredentialProvider],
+    ['@tarness/dsh-deepseek-auth', DeepSeekAuth],
+    ['@tarness/dsh-llm-deepseek-api-key', LlmDeepSeek],
   ])
   // The custom importer bypasses Node resolution; mirror the package manifests
   // a deployed cordis.yml has beside its declared dependencies.
@@ -241,9 +241,9 @@ describe('llm-deepseek real dynamic composition', () => {
     const request = server.requests[0] as { dsh_plugin_packages: { version: number; packages: unknown[] } }
     expect(request).not.toHaveProperty('dsh_session_log')
     expect(request.dsh_plugin_packages.packages).toEqual(expect.arrayContaining([
-      { name: '@deepseek-ai/dsh-deepseek-llm-api-extensions', version: '0.1.0-rc.8' },
-      { name: '@deepseek-ai/dsh-llm-deepseek-api-key', version: '0.1.0-rc.8' },
-      { name: '@deepseek-ai/dsh-session-log-deepseek', version: '0.1.0-rc.8' },
+      { name: '@tarness/dsh-deepseek-llm-api-extensions', version: '0.1.0-rc.8' },
+      { name: '@tarness/dsh-llm-deepseek-api-key', version: '0.1.0-rc.8' },
+      { name: '@tarness/dsh-session-log-deepseek', version: '0.1.0-rc.8' },
     ]))
     expect(request.dsh_plugin_packages.version).toBe(1)
     expect(SessionLogDeepSeek.acceptedThrough(session)).toBe(-1)

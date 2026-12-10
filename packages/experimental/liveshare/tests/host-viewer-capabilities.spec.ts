@@ -3,7 +3,7 @@
  * platform catalog), the write that validates against it, and the same stored selection reaching the
  * `share-viewer` policy that decides each viewer call.
  */
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -13,12 +13,12 @@ import RemoteAccessService, {
   type RemoteAccessAction,
   type RemoteAccessFrame,
   type RemoteAccessGrant,
-} from '@deepseek-ai/dsh-api-remote-access'
-import { Peer } from '@deepseek-ai/dsh-client-connection'
-import type { RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
-import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import type { TunnelRegistrationToken, TunnelWorkerEvent } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
-import { identityKeyOf } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
+} from '@tarness/dsh-api-remote-access'
+import { Peer } from '@tarness/dsh-client-connection'
+import type { RemoteInvocation } from '@tarness/dsh-typert-protocol'
+import TypertRegistry from '@tarness/dsh-typert-registry'
+import type { TunnelRegistrationToken, TunnelWorkerEvent } from '@tarness/dsh-experimental-liveshare-protocol'
+import { identityKeyOf } from '@tarness/dsh-experimental-liveshare-protocol'
 import type { BundleTitleBundle, BundleTitleSource } from '../src/host/bundle-titles.ts'
 import * as ShareHost from '../src/host/share-host.ts'
 import { apply, type Config } from '../src/host/share-host.ts'
@@ -55,7 +55,7 @@ const CATALOG = {
 const GLOBAL = { kind: 'global' } as const
 const READ_ONLY = { kind: 'deny', reason: 'liveshare/read-only' }
 /** A core profile bundle, so the components its rows mount are never offered. */
-const CORE_BUNDLE = '@deepseek-ai/dsh-base'
+const CORE_BUNDLE = '@tarness/dsh-base'
 /** A plugin manager that reports no bundle: every component groups by its namespace. */
 const NO_BUNDLES: BundleTitleSource = { listBundles: async () => [] }
 /** Longest wait for an access frame the case expects; a frame that never comes fails the case. */

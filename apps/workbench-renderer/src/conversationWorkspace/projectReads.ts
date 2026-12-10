@@ -1,0 +1,373 @@
+import type { ClientEvent, ConversationTranscriptReadPage, QueryInput, QueryName, QueryResult, SessionId, StudioClient, TokenUsageReadModel, WorkspaceId } from "@tarness/client-contract";
+import type { Locale } from "../i18n/types";
+import { sessionSwitchPerformance } from "../sessionSwitchPerformance";
+
+type ReadClient = Pick<StudioClient, "query" | "subscribe">;
+type Entry<T> = { value: T; bytes: number; used: number; expires: number };
+const MiB = 1024 * 1024;
+export const TRANSCRIPT_PAGE_CACHE_MAX_ENTRIES = 12;
+export const TRANSCRIPT_PAGE_CACHE_MAX_BYTES = 16 * MiB;
+export const TRANSCRIPT_PAGE_CACHE_MAX_ENTRY_BYTES = 2 * MiB;
+export const TRANSCRIPT_PAGE_TTL_MS = 300_000;
+export const WARM_HISTORY_SCAN_LIMIT = 8;
+export const WARM_SESSION_BUDGET = 5;
+const USAGE_TTL_MS = 30_000;
+
+function estimateValueBytes(value: unknown, depth = 0): number {
+  if (typeof value === "string") return (value.length + 2) * 2;
+  if (value === null || value === undefined || typeof value === "number" || typeof value === "boolean") return 8;
+  if (depth > 8) return JSON.stringify(value).length * 2;
+  if (Array.isArray(value)) {
+    let total = 4;
+    for (let index = 0; index < value.length; index++) total += estimateValueBytes(value[index], depth + 1) + 2;
+    return total;
+  }
+  if (typeof value === "object") {
+    let total = 4;
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      if (entry === undefined) continue;
+      total += (key.length + 3) * 2 + estimateValueBytes(entry, depth + 1);
+    }
+    return total;
+  }
+  return 8;
+}
+
+function deepValueEqual(first: unknown, second: unknown): boolean {
+  if (Object.is(first, second)) return true;
+  if (typeof first !== typeof second || first === null || second === null || typeof first !== "object") return false;
+  if (Array.isArray(first)) {
+    if (!Array.isArray(second) || first.length !== second.length) return false;
+    for (let index = 0; index < first.length; index++) if (!deepValueEqual(first[index], second[index])) return false;
+    return true;
+  }
+  if (Array.isArray(second)) return false;
+  const a = first as Record<string, unknown>, b = second as Record<string, unknown>;
+  const keysA = Object.keys(a), keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (let index = 0; index < keysA.length; index++) {
+    const key = keysA[index]!;
+    if (!(key in b) || !deepValueEqual(a[key], b[key])) return false;
+  }
+  return true;
+}
+
+/** Display data only. An entry owns no engine, DOM, Runtime state or subscription. */
+export class DisplayCache<T> {
+  readonly entries = new Map<string, Entry<T>>();
+  bytes = 0;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  constructor(readonly maxEntries: number, readonly maxBytes: number, readonly maxEntryBytes = maxBytes) {}
+  get(key: string, ttl?: number): T | undefined {
+    const entry = this.entries.get(key);
+    if (!entry) return undefined;
+    if (entry.expires <= Date.now()) { this.delete(key); return undefined; }
+    this.entries.delete(key); this.entries.set(key, entry); entry.used = Date.now();
+    if (ttl) { entry.expires = entry.used + ttl; this.#schedule(); }
+    return entry.value;
+  }
+  set(key: string, value: T, ttl: number): void {
+    const bytes = estimateValueBytes(value);
+    this.delete(key);
+    if (bytes > this.maxEntryBytes) return;
+    this.entries.set(key, { value, bytes, used: Date.now(), expires: Date.now() + ttl }); this.bytes += bytes;
+    this.prune();
+  }
+  delete(key: string): void { this.bytes -= this.entries.get(key)?.bytes ?? 0; this.entries.delete(key); }
+  clear(): void { this.entries.clear(); this.bytes = 0; clearTimeout(this.#timer); }
+  #schedule(): void {
+    clearTimeout(this.#timer);
+    if (this.entries.size) this.#timer = setTimeout(() => this.prune(), Math.max(1, Math.min(...[...this.entries.values()].map(entry => entry.expires)) - Date.now() + 1));
+  }
+  prune(): void {
+    for (const [key, entry] of this.entries) if (entry.expires <= Date.now()) this.delete(key);
+    while (this.entries.size > this.maxEntries || this.bytes > this.maxBytes) this.delete(this.entries.keys().next().value!);
+    this.#schedule();
+  }
+}
+
+const targets = new WeakMap<StudioClient, ConnectionReads>();
+const bindings = new WeakMap<ReadClient, ProjectReads>();
+const bodySignals = new WeakMap<ReadClient, () => void>();
+export function bindProjectReads(client: ReadClient, reads: ProjectReads): void { bindings.set(client, reads); }
+export function projectReadsFor(client: ReadClient): ProjectReads | undefined { return bindings.get(client); }
+export function cachedProjectReads(target: StudioClient, workspaceId: WorkspaceId): ProjectReads | undefined { return targets.get(target)?.projects.get(workspaceId); }
+function connectionReads(target: StudioClient): ConnectionReads {
+  let owner = targets.get(target);
+  if (!owner) { owner = new ConnectionReads(target); targets.set(target, owner); }
+  return owner;
+}
+/** Connection reads also belong to drafts with no selected project or open context. */
+export function bindConnectionReads(client: StudioClient, target: StudioClient): void {
+  targets.set(client, connectionReads(target));
+}
+export function getCachedUsage(client: StudioClient, locale: Locale): TokenUsageReadModel | undefined {
+  return (bindings.get(client)?.owner ?? targets.get(client))?.usage.get(locale)?.model;
+}
+/** Keep showing cached usage while one connection-wide refresh completes. */
+export function readCachedUsage(client: StudioClient, locale: Locale): Promise<TokenUsageReadModel> {
+  return (bindings.get(client)?.owner ?? connectionReads(client)).readUsage(locale);
+}
+export function invalidateProjectHistoryReads(client: ReadClient, workspaceId?: WorkspaceId): void {
+  const bound = bindings.get(client);
+  if (bound) {
+    if (workspaceId === undefined || bound.workspaceId === workspaceId) bound.invalidate("history.list");
+    else bound.owner.projects.get(workspaceId)?.invalidate("history.list");
+    return;
+  }
+  const root = targets.get(client as StudioClient);
+  if (!root) return;
+  if (workspaceId !== undefined) {
+    root.projects.get(workspaceId)?.invalidate("history.list");
+    return;
+  }
+  for (const project of root.projects.values()) project.invalidate("history.list");
+}
+export function bindBodyReady(client: ReadClient, ready: () => void): void { bodySignals.set(client, ready); }
+export function conversationBodyReady(client: ReadClient): void { bodySignals.get(client)?.(); }
+
+const metadataTtl: Partial<Record<QueryName, number>> = {
+  // Authorized model availability belongs to the conversation's Runtime.
+  "skills.get": 30_000, "projects.list": 5_000,
+  "history.list": 3_000, "workspace.fileTree": 3_000, "git.repository.get": 3_000, "git.repository.summary": 3_000,
+};
+export function isProjectRead(name: QueryName): boolean { return name in metadataTtl; }
+export function isAuxiliaryRead(name: QueryName): boolean {
+  return isProjectRead(name) || name === "models.get" || name === "session.telemetry.read" || name === "session.agents.list" || name.startsWith("evaluations.");
+}
+
+class ConnectionReads {
+  readonly projects = new Map<WorkspaceId, ProjectReads>();
+  readonly metadata = new DisplayCache<unknown>(128, 16 * MiB);
+  readonly pages = new DisplayCache<ConversationTranscriptReadPage>(TRANSCRIPT_PAGE_CACHE_MAX_ENTRIES, TRANSCRIPT_PAGE_CACHE_MAX_BYTES, TRANSCRIPT_PAGE_CACHE_MAX_ENTRY_BYTES);
+  readonly pending = new Map<string, Promise<unknown>>();
+  readonly usage = new Map<Locale, { model: TokenUsageReadModel; expires: number }>();
+  readonly usagePending = new Map<Locale, Promise<TokenUsageReadModel>>();
+  #usageEpoch = 0;
+  foreground = 0;
+  background: Promise<unknown> = Promise.resolve();
+  prefetchSupported = true;
+  epoch = 0;
+  authorityEpoch: string | undefined;
+  readonly sessionTitles = new Map<string, string | undefined>();
+  #offRoot: (() => void) | undefined;
+  #rootTimer: ReturnType<typeof setTimeout> | undefined;
+  #unregister: (() => void) | undefined;
+  constructor(readonly target: StudioClient) {}
+  retainRoot() {
+    clearTimeout(this.#rootTimer);
+    this.#offRoot ??= this.target.subscribe({ scope: "all" }, event => {
+      if (!this.projects.size) this.observeAuthority(event);
+      for (const project of this.projects.values()) project.observe(event);
+    });
+    this.#unregister ??= sessionSwitchPerformance.register(() => ({
+      projectReadConsumers: [...this.projects.values()].reduce((sum, project) => sum + project.users, 0),
+      projectMetadataBytes: this.metadata.bytes, transcriptCacheBytes: this.pages.bytes,
+      transcriptCacheEntries: this.pages.entries.size, projectReadFlights: this.pending.size,
+    }));
+  }
+  releaseRoot() {
+    if (this.usagePending.size || [...this.projects.values()].some(project => project.users > 0)) return;
+    clearTimeout(this.#rootTimer);
+    this.#rootTimer = setTimeout(() => {
+      this.#offRoot?.(); this.#offRoot = undefined;
+      this.#unregister?.(); this.#unregister = undefined;
+    }, 30_000);
+  }
+  invalidateMetadata() { this.epoch++; this.metadata.clear(); this.pending.clear(); this.sessionTitles.clear(); }
+  invalidate() {
+    this.invalidateMetadata(); this.pages.clear();
+    this.#usageEpoch++; this.usage.clear(); this.usagePending.clear();
+  }
+  observeAuthority(event: ClientEvent) {
+    const authority = String(event.authorityEpoch);
+    if (this.authorityEpoch !== undefined && this.authorityEpoch !== authority) this.invalidate();
+    this.authorityEpoch = authority;
+    if (event.kind === "resync.required") this.invalidate();
+  }
+  readUsage(locale: Locale): Promise<TokenUsageReadModel> {
+    const cached = this.usage.get(locale);
+    if (cached && cached.expires > Date.now()) return Promise.resolve(cached.model);
+    const pending = this.usagePending.get(locale);
+    if (pending) return pending;
+    const epoch = this.#usageEpoch;
+    this.retainRoot();
+    const task = this.target.query("usage.get", {}).then(model => {
+      if (epoch === this.#usageEpoch) this.usage.set(locale, { model, expires: Date.now() + USAGE_TTL_MS });
+      return model;
+    }).finally(() => {
+      if (this.usagePending.get(locale) === task) this.usagePending.delete(locale);
+      this.releaseRoot();
+    });
+    this.usagePending.set(locale, task);
+    return task;
+  }
+  trim() {
+    this.metadata.prune(); this.pages.prune();
+    const inactive = [...this.projects.values()].filter(project => project.users === 0).sort((a, b) => a.used - b.used);
+    for (const project of inactive) if (inactive.indexOf(project) < inactive.length - 4 || Date.now() - project.used > 300_000) {
+      project.dispose(); this.projects.delete(project.workspaceId);
+    }
+  }
+}
+
+export function acquireProjectReads(target: StudioClient, workspaceId: WorkspaceId): { reads: ProjectReads; release: () => void } {
+  const owner = connectionReads(target);
+  let reads = owner.projects.get(workspaceId);
+  if (!reads) { reads = new ProjectReads(owner, workspaceId); owner.projects.set(workspaceId, reads); }
+  reads.retain(); owner.trim();
+  return { reads, release: () => reads!.release() };
+}
+
+export class ProjectReads {
+  users = 0;
+  used = Date.now();
+  #client: Promise<StudioClient> | undefined;
+  #off: (() => void) | undefined;
+  #closeTimer: ReturnType<typeof setTimeout> | undefined;
+  #expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  #warm: AbortController | undefined;
+  constructor(readonly owner: ConnectionReads, readonly workspaceId: WorkspaceId) {}
+  retain(): void {
+    this.users++; this.used = Date.now(); clearTimeout(this.#closeTimer); clearTimeout(this.#expiryTimer);
+    this.owner.retainRoot();
+  }
+  release(): void {
+    this.users--; this.used = Date.now();
+    if (this.users) return;
+    this.#warm?.abort(); this.#warm = undefined;
+    this.owner.releaseRoot();
+    this.#closeTimer = setTimeout(() => this.#close(), 30_000);
+    this.#expiryTimer = setTimeout(() => this.owner.trim(), 300_001);
+    this.owner.trim();
+  }
+  #close(): void {
+    this.#off?.(); this.#off = undefined;
+    const client = this.#client; this.#client = undefined;
+    if (client) void client.then(value => value.close()).catch(() => {});
+  }
+  dispose(): void {
+    clearTimeout(this.#closeTimer); clearTimeout(this.#expiryTimer); this.#warm?.abort(); this.#close();
+    this.owner.epoch++;
+    for (const key of this.owner.metadata.entries.keys()) if (key.startsWith(`${this.workspaceId}\0`)) this.owner.metadata.delete(key);
+    for (const key of this.owner.pages.entries.keys()) if (key.startsWith(`${this.workspaceId}\0`)) this.owner.pages.delete(key);
+  }
+  async client(): Promise<StudioClient> {
+    if (this.#client) return this.#client;
+    const opening = this.owner.target.openContext!({ workspaceId: this.workspaceId }).then(async client => {
+      if (this.#client !== opening) {
+        await client.close();
+        throw new Error("Project context was closed while opening");
+      }
+      this.#off = client.subscribe({ scope: "all" }, event => this.observe(event));
+      return client;
+    }).catch(error => { if (this.#client === opening) this.#client = undefined; throw error; });
+    this.#client = opening;
+    return opening;
+  }
+  observe(event: ClientEvent): void {
+    this.owner.observeAuthority(event);
+    if (event.kind === "git.repository.changed") this.invalidate("git.");
+    if (event.kind === "snapshot") {
+      const sessionId = String(event.snapshot.sessionId);
+      const nextTitle = event.snapshot.sessionTitle?.trim() || undefined;
+      const hadSession = this.owner.sessionTitles.has(sessionId);
+      const previousTitle = this.owner.sessionTitles.get(sessionId);
+      this.owner.sessionTitles.set(sessionId, nextTitle);
+      if (nextTitle !== previousTitle || (!hadSession && event.snapshot.isStreaming)) {
+        this.invalidate("history.list");
+      }
+    }
+    if (
+      event.kind === "conversation.changed"
+      && event.update.kind === "conversation.message.started"
+      && event.update.role === "user"
+    ) {
+      this.invalidate("history.list");
+    }
+    if (event.kind === "command.receipt" && event.receipt.status === "completed") {
+      const name = event.receipt.commandName;
+      if (/^(models\.|skills\.|plugins\.|config\.|runtime\.install)/.test(name)) this.owner.invalidateMetadata();
+      if (name !== "session.titles.inspect" && /^(session\.|timeTravel\.|core\.prompt)/.test(name)) { this.invalidate("history.list"); this.owner.pages.clear(); }
+      if (/^(git\.|github\.|workspace\.)/.test(name)) { this.invalidate("git."); this.invalidate("workspace.fileTree"); this.invalidate("projects.list"); }
+    }
+  }
+  invalidate(prefix: string): void {
+    this.owner.epoch++;
+    for (const key of this.owner.metadata.entries.keys()) if (key.startsWith(`${this.workspaceId}\0${prefix}`)) this.owner.metadata.delete(key);
+    for (const key of this.owner.pending.keys()) if (key.startsWith(`${this.workspaceId}\0${prefix}`)) this.owner.pending.delete(key);
+  }
+  async read<K extends QueryName>(name: K, input: QueryInput<K>, background = false): Promise<QueryResult<K>> {
+    const key = `${this.workspaceId}\0${name}\0${JSON.stringify(input)}`, epoch = this.owner.epoch;
+    const cached = this.owner.metadata.get(key);
+    if (cached !== undefined) { sessionSwitchPerformance.mark("project.cache.hit"); return cached as QueryResult<K>; }
+    const pending = this.owner.pending.get(key);
+    if (pending) return pending as Promise<QueryResult<K>>;
+    if (!background) this.owner.foreground++;
+    const task = this.client().then(client => client.query(name, input)).then(result => {
+      if (epoch === this.owner.epoch) this.owner.metadata.set(key, result, metadataTtl[name] ?? 3_000);
+      return result;
+    }).finally(() => {
+      if (!background) this.owner.foreground--;
+      if (this.owner.pending.get(key) === task) this.owner.pending.delete(key);
+    });
+    this.owner.pending.set(key, task); return task;
+  }
+  page(sessionId: SessionId, revision?: string): ConversationTranscriptReadPage | undefined {
+    const page = this.owner.pages.get(`${this.workspaceId}\0${sessionId}`, TRANSCRIPT_PAGE_TTL_MS);
+    return page && (!revision || page.transcriptRevision === revision) ? page : undefined;
+  }
+  savePage(page: ConversationTranscriptReadPage): ConversationTranscriptReadPage {
+    const key = `${this.workspaceId}\0${page.sessionId}`, previous = this.owner.pages.get(key, TRANSCRIPT_PAGE_TTL_MS);
+    if (previous && previous.transcriptRevision !== undefined && previous.transcriptRevision === page.transcriptRevision && previous.headCursor === page.headCursor && previous.olderCursor === page.olderCursor && previous.items.length === page.items.length) {
+      return previous;
+    }
+    // Full-page reconciliation only; streaming deltas never compare full pages.
+    const byId = new Map(previous?.items.map(item => [item.itemId, item]));
+    const shared = { ...page, items: page.items.map(item => {
+      const old = byId.get(item.itemId); return old && deepValueEqual(old, item) ? old : item;
+    }) };
+    this.owner.pages.set(key, shared, TRANSCRIPT_PAGE_TTL_MS); return shared;
+  }
+  warm(current?: SessionId): void {
+    this.#warm?.abort();
+    const controller = new AbortController(); this.#warm = controller;
+    const signal = controller.signal;
+    let lastInput = performance.now();
+    const input = () => { lastInput = performance.now(); };
+    for (const name of ["pointerdown", "keydown", "wheel"]) window.addEventListener(name, input, { passive: true, signal });
+    const wait = (ms: number) => new Promise<void>(resolve => {
+      const done = () => { clearTimeout(timer); signal.removeEventListener("abort", done); resolve(); };
+      const timer = setTimeout(done, ms); signal.addEventListener("abort", done, { once: true });
+    });
+    const idle = async () => {
+      while (!signal.aborted && (this.owner.foreground > 0 || performance.now() - lastInput < 500 || document.visibilityState === "hidden")) await wait(250);
+      return !signal.aborted && this.users > 0;
+    };
+    this.owner.background = this.owner.background.catch(() => {}).then(async () => {
+      if (signal.aborted) return;
+      await wait(2000);
+      if (!await idle()) return;
+      await this.read("skills.get", {}, true).catch(() => {});
+      if (!await idle()) return;
+      const history = await this.read("history.list", { workspaceId: this.workspaceId, limit: WARM_HISTORY_SCAN_LIMIT, status: "active" }, true);
+      if (!await idle()) return;
+      await this.read("git.repository.summary", { workspaceId: this.workspaceId }, true).catch(() => {});
+      if (!this.owner.prefetchSupported) return;
+      let warmed = 0;
+      for (const row of history.entries.slice(0, WARM_HISTORY_SCAN_LIMIT)) {
+        if (!row.sessionId || row.sessionId === current || warmed === WARM_SESSION_BUDGET) continue;
+        if (this.page(row.sessionId)) { warmed++; continue; }
+        if (!await idle()) return;
+        try {
+          const epoch = this.owner.epoch;
+          const result = await (await this.client()).query("session.transcript.prefetch", { sessionId: row.sessionId });
+          if (signal.aborted || epoch !== this.owner.epoch) return;
+          if (result.status === "ready") { this.savePage(result.page); warmed++; }
+        } catch (error) {
+          if (["INVALID_ARGUMENT", "CAPABILITY_UNAVAILABLE"].includes((error as { code?: string }).code ?? "")) { this.owner.prefetchSupported = false; return; }
+        }
+      }
+    }).catch(() => {}).finally(() => controller.abort());
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-shortcuts",
+  "name": "@tarness/dsh-client-shortcuts",
   "description": "Application keyboard command registry and physical-key routing",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -33,7 +33,7 @@
   "dsh": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-locale"
+        "@tarness/dsh-client-locale"
       ],
       "platform": "web"
     }
@@ -44,16 +44,16 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-client-locale": "workspace:*",
-    "@deepseek-ai/dsh-client-store": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:*",
-    "@deepseek-ai/dsh-client-config": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-client-locale": "workspace:*",
+    "@tarness/dsh-client-store": "workspace:*",
+    "@tarness/dsh-client-ui-primitives": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-client-test-runtime": "workspace:*",
+    "@tarness/dsh-client-config": "workspace:*"
   },
   "files": [
     "locale/*.json",
@@ -66,8 +66,8 @@
     "src"
   ],
   "dependencies": {
-    "@deepseek-ai/dsh-util-crypto": "workspace:*",
-    "@deepseek-ai/dsh-util-values": "workspace:*",
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@tarness/dsh-util-crypto": "workspace:*",
+    "@tarness/dsh-util-values": "workspace:*",
+    "@tarness/schemastery": "workspace:~"
   }
 }

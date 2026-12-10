@@ -3,7 +3,7 @@ description: "Open local DOCX, XLSX, and PPTX files in Desktop with native read-
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-office-frame-forwarding
+# @tarness/dsh-client-ui-office-frame-forwarding
 
 English | [中文](README.zh.md)
 

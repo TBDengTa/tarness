@@ -3,9 +3,9 @@ import { useCallback, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   IconChevronDownOutlineRegular, IconFolderOpenOutlineRegular, IconRightUpOutlineRegular, Menu, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+} from '@tarness/dsh-client-ui-primitives/client'
+import type { ShortcutCatalogEntry } from '@tarness/dsh-client-shortcuts/client'
+import type { TranslateNS } from '@tarness/dsh-client-ui-slots/client'
 import type { OpenInAppOutcome } from './outcome.ts'
 import type { NS } from './locales.ts'
 import css from './OpenTargetButton.module.css'

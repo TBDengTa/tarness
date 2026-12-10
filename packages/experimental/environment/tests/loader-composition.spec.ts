@@ -5,22 +5,22 @@ import { basename, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { Context } from '@deepseek-ai/cordis'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { HarnessError, ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
-import LocalSandbox from '@deepseek-ai/dsh-sandbox-local'
-import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
-import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import ToolRuntime, { defineTool } from '@deepseek-ai/dsh-tools'
+import { Context } from '@tarness/cordis'
+import Include from '@tarness/cordis-plugin-include'
+import Loader from '@tarness/cordis-plugin-loader'
+import { HarnessError, ToolCallId } from '@tarness/dsh-llm'
+import type { SandboxExecutionPolicy } from '@tarness/dsh-sandbox'
+import LocalSandbox from '@tarness/dsh-sandbox-local'
+import SandboxPolicyService from '@tarness/dsh-sandbox-policy'
+import LocalSubprocessRuntime from '@tarness/dsh-subprocess-local'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
+import { executeToolFixture } from '@tarness/dsh-tool-testkit'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import ToolRuntime, { defineTool } from '@tarness/dsh-tools'
 import { EnvironmentHandle } from '../src/handle.ts'
-import { daemonLaunchArgv } from '@deepseek-ai/dsh-environment-local/src/launch.ts'
+import { daemonLaunchArgv } from '@tarness/dsh-environment-local/src/launch.ts'
 import EnvironmentRegistry, {
   type Config, type EnvironmentConfirmation, type EnvironmentDefineOptions, type EnvironmentErrorCode, type EnvironmentFunction,
   type EnvironmentHandlers, type EnvironmentOpenContext, type EnvironmentRunner, type EnvironmentValue,
@@ -109,22 +109,22 @@ async function boot(command: readonly string[], config: Partial<Config> & { envi
   root = await realpath(await mkdtemp(join(tmpdir(), 'dsh-environment-')))
   const { environment = 'local', ...limits } = config
   const modules = new Map<string, unknown>([
-    ['@deepseek-ai/dsh-session-data-persisted', PersistedSessionDataService],
-    ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
-    ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
-    ['@deepseek-ai/dsh-tools', ToolRuntime],
-    ['@deepseek-ai/dsh-tool-registry-native', NativeToolRegistry],
-    ['@deepseek-ai/dsh-subprocess-local', LocalSubprocessRuntime],
-    ['@deepseek-ai/dsh-sandbox-local', LocalSandbox],
-    ['@deepseek-ai/dsh-sandbox-policy', SandboxPolicyService],
-    ['@deepseek-ai/dsh-environment', EnvironmentRegistry],
+    ['@tarness/dsh-session-data-persisted', PersistedSessionDataService],
+    ['@tarness/dsh-session-projection', SessionProjectionRegistry],
+    ['@tarness/dsh-system-prompt', SystemPrompt],
+    ['@tarness/dsh-tools', ToolRuntime],
+    ['@tarness/dsh-tool-registry-native', NativeToolRegistry],
+    ['@tarness/dsh-subprocess-local', LocalSubprocessRuntime],
+    ['@tarness/dsh-sandbox-local', LocalSandbox],
+    ['@tarness/dsh-sandbox-policy', SandboxPolicyService],
+    ['@tarness/dsh-environment', EnvironmentRegistry],
     ['test-read-tracked', readTracked],
     ['test-stdio-transport', StdioTransport],
   ])
   const lines = [...modules.keys()].flatMap(name => [
     `- name: 'cordis:${name}'`,
-    ...name === '@deepseek-ai/dsh-sandbox-policy' ? ['  config:', '    mode: danger-full-access'] : [],
-    ...name === '@deepseek-ai/dsh-environment' ? ['  config:', `    ${JSON.stringify(limits)}`] : [],
+    ...name === '@tarness/dsh-sandbox-policy' ? ['  config:', '    mode: danger-full-access'] : [],
+    ...name === '@tarness/dsh-environment' ? ['  config:', `    ${JSON.stringify(limits)}`] : [],
     ...name === 'test-stdio-transport' ? ['  config:', `    ${JSON.stringify({ environment: 'local', command, cwd: cwd ?? root })}`] : [],
   ])
   const configPath = join(root, 'cordis.yml')

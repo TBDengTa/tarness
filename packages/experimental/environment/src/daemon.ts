@@ -20,7 +20,7 @@ import {
 import {
   confinedExec, daemonCapability, execFacts, runSandbox, runnerFailure, spawnFailure, type RunSandbox,
 } from './sandbox.ts'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
+import type { SandboxExecutionPolicy } from '@tarness/dsh-sandbox'
 import type { EnvironmentAuthMechanism, EnvironmentExecResult, EnvironmentSandboxCapability } from './types.ts'
 import { runWorker, type FromWorker, type ToWorker, type WorkerError } from './worker-loop.ts'
 

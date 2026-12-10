@@ -8,17 +8,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import { type SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
-import * as WorkspaceChangesPlugin from '@deepseek-ai/dsh-workspace-changes'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import Loader from '@tarness/cordis-plugin-loader'
+import Include from '@tarness/cordis-plugin-include'
+import { type SessionId } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import LocalSubprocessRuntime from '@tarness/dsh-subprocess-local'
+import LocalFileSystem from '@tarness/dsh-fs-local'
+import * as WorkspaceChangesPlugin from '@tarness/dsh-workspace-changes'
+import { createLiveSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { changes, endTurn, git, startTurn, toolCall } from './support.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 
 let root: string | undefined
 let context: Context | undefined
@@ -35,10 +35,10 @@ describe('real Loader composition', () => {
     root = await mkdtemp(join(tmpdir(), 'dsh-workspace-changes-loader-'))
     const cwd = join(root, 'ws')
     await writeFile(join(root, 'cordis.yml'), [
-      "- name: '@deepseek-ai/dsh-session-store'",
-      "- name: '@deepseek-ai/dsh-subprocess-local'",
-      "- name: '@deepseek-ai/dsh-fs-local'",
-      "- name: '@deepseek-ai/dsh-workspace-changes'",
+      "- name: '@tarness/dsh-session-store'",
+      "- name: '@tarness/dsh-subprocess-local'",
+      "- name: '@tarness/dsh-fs-local'",
+      "- name: '@tarness/dsh-workspace-changes'",
       '',
     ].join('\n'))
     context = new Context()
@@ -46,10 +46,10 @@ describe('real Loader composition', () => {
     await context.plugin(Loader)
     context.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
-      ['@deepseek-ai/dsh-session-store', SessionStore],
-      ['@deepseek-ai/dsh-subprocess-local', LocalSubprocessRuntime],
-      ['@deepseek-ai/dsh-fs-local', LocalFileSystem],
-      ['@deepseek-ai/dsh-workspace-changes', WorkspaceChangesPlugin],
+      ['@tarness/dsh-session-store', SessionStore],
+      ['@tarness/dsh-subprocess-local', LocalSubprocessRuntime],
+      ['@tarness/dsh-fs-local', LocalFileSystem],
+      ['@tarness/dsh-workspace-changes', WorkspaceChangesPlugin],
     ])
     context.loader.internal = {
       version: 'v2',

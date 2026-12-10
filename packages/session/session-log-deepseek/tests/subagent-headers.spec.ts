@@ -1,10 +1,10 @@
 import { afterEach, expect, it } from 'vitest'
-import { Context, LoggerLevel } from '@deepseek-ai/cordis'
-import { type SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import DeepSeekLlmApiExtensionRegistry from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { Context, LoggerLevel } from '@tarness/cordis'
+import { type SessionId } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
+import DeepSeekLlmApiExtensionRegistry from '@tarness/dsh-deepseek-llm-api-extensions'
+import { brandString } from '@tarness/dsh-brand'
 import * as SessionLogDeepSeek from '../src/index.ts'
 
 const contexts: Context[] = []

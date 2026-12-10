@@ -32,7 +32,7 @@ It is a **library, not a service or plugin**: no `ctx`, registers nothing, holds
 ## API
 
 ```ts
-import { base64ToBytes, bytesToBase64, randomUUID, type Uuid } from '@deepseek-ai/dsh-util-crypto'
+import { base64ToBytes, bytesToBase64, randomUUID, type Uuid } from '@tarness/dsh-util-crypto'
 ```
 
 | Export | Role |

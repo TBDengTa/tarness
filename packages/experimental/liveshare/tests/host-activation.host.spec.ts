@@ -6,7 +6,7 @@
  * declared, which is how a released composition ended up with no owner surface at all.
  */
 
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

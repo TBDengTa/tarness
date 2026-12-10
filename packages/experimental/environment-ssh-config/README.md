@@ -3,7 +3,7 @@ description: "Discover concrete OpenSSH aliases and contribute lazy SSH executio
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-environment-ssh-config
+# @tarness/dsh-environment-ssh-config
 
 English | [中文](README.zh.md)
 
@@ -28,8 +28,8 @@ Make concrete aliases from a local OpenSSH configuration available as execution 
 Mount the registry and discovery provider. The [Environment bundle](../client-ui-environment/README.md) mounts both, reading `~/.ssh/config` with default settings; a profile patch on its `environment-ssh-config` row changes them. Each selected destination needs an SSH server, a POSIX shell and Node `^24.22.3 || >=26.13.1`. The single-SSH provider installs missing or older daemons in each remote user's `~/.cache/dsh/environment/daemon-<protocol major>.js` by default, which is `daemon-1.js` for protocol 1.0. Set `ssh.daemonPath` to override this with a common absolute path; the single-SSH provider owns verification and replacement rules.
 
 ```yaml
-- name: '@deepseek-ai/dsh-environment'
-- name: '@deepseek-ai/dsh-environment-ssh-config'
+- name: '@tarness/dsh-environment'
+- name: '@tarness/dsh-environment-ssh-config'
   config:
     file: ~/.ssh/config
     handlePrefix: ssh-

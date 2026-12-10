@@ -1,0 +1,633 @@
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { test } from "node:test";
+
+import type { HostCatalogEntry, HostSessionCatalogProvider } from "@tarness/host-client-api";
+import type { CommandRequestId } from "@tarness/client-contract";
+import { threadIdFor } from "@tarness/host-client-api";
+import { ArtifactLibrary, CommandLedger, StudioRuntimeSessionController, SessionDeleteServiceError, type StudioBridgeClient, type StudioSessionArchiveService, type StudioSessionDeleteService } from "@tarness/studio-host";
+import type { DesktopRuntimeSession, DesktopSessionSwitchIntent } from "../src/host-composition.js";
+import type { ThreadId, StudioOperation, StudioRequest, StudioReceipt, StudioEventEnvelope, ConversationRuntimeEvent, SessionForkResult, OperatorStateSnapshot } from "@tarness/studio-protocol";
+
+import type { DesktopInteractionHost } from "../src/interaction-host.js";
+import { createDesktopSemanticCommands, createWorkspaceSessionCatalog } from "../src/session-commands.js";
+import { RuntimeMediaFiles } from "../src/runtime-media-files.js";
+
+const T0 = "2026-08-31T03:00:00.000Z";
+
+interface ArchiveCall {
+  readonly sessionId: string;
+  readonly skipWriteGrace: boolean | undefined;
+}
+
+function archiveStub(calls: ArchiveCall[]): () => StudioSessionArchiveService {
+  return () =>
+    ({
+      archive: async (sessionId: string, options?: { readonly skipWriteGrace?: boolean }) => {
+        calls.push({ sessionId, skipWriteGrace: options?.skipWriteGrace });
+        return { sessionId, archived: true };
+      },
+      unarchive: async (sessionId: string) => ({ sessionId, archived: false }),
+    }) as unknown as StudioSessionArchiveService;
+}
+
+const catalog: HostSessionCatalogProvider = {
+  async list(): Promise<HostCatalogEntry[]> {
+    return [
+      {
+        sessionId: "session-a",
+        modifiedAt: T0,
+        messageCount: 2,
+        status: "active",
+      },
+    ];
+  },
+};
+
+const baseOptions = {
+  sessionRef: { current: undefined },
+  catalog,
+  bindSession: () => {},
+  interaction: {} as DesktopInteractionHost,
+};
+
+const editorRestore = {
+  editorText: "Review @file and the diagram",
+  editorRichText: ["Review ", { type: "mention", url: "file://src/main.ts", category: "file", label: "main.ts" }, { type: "secret", id: "named-secret" }, { type: "image", n: 1 }],
+  editorImages: [{ type: "image", mimeType: "image/svg+xml", data: "PHN2Zy8+" }],
+} as const;
+
+for (const operation of [
+  { kind: "session.fork", mode: "head" },
+  { kind: "session.fork", mode: "before-user", targetId: "user" },
+  { kind: "session.fork", mode: "after-entry", targetId: "assistant" },
+  { kind: "session.tree.branch", targetId: "user" },
+] as const satisfies readonly StudioOperation[]) {
+  test(`${operation.kind} ${"mode" in operation ? operation.mode : "compat"} preserves the source stream and complete clone receipt`, async () => {
+    let snapshot = { sessionId: "source", runtimeEpoch: 1, stateVersion: 7, isStreaming: true };
+    const result: SessionForkResult = { forked: true, sourceSessionId: "source", newSessionId: "clone", mode: "mode" in operation ? operation.mode : "before-user", hasMessages: false,
+      title: "Clone", keptItemIds: [], ...editorRestore };
+    const requests: StudioRequest[] = [];
+    let rebound = 0, bound = 0, reset = 0;
+    const session = { hello: () => ({}), controller: {
+      publication: () => ({ snapshot }),
+      resetConversationReplay: () => { reset++; },
+      invoke: async (request: StudioRequest) => {
+        requests.push(request);
+        // A source message completes after the Host snapshot is read. A stale
+        // fence must not reject a side clone or force an abort/retry.
+        snapshot = { ...snapshot, stateVersion: snapshot.stateVersion + 1 };
+        if (request.expectedStateVersion !== undefined && request.expectedStateVersion !== snapshot.stateVersion) {
+          return { status: "rejected", error: { code: "STATE_VERSION_CONFLICT", message: "stream advanced" } };
+        }
+        return { status: "completed", result };
+      },
+    } } as unknown as DesktopRuntimeSession;
+    const sessionRef = { current: session };
+    const commands = createDesktopSemanticCommands({ ...baseOptions, sessionRef,
+      synchronizeSessionIdentity: async () => { rebound++; }, bindSession: () => { bound++; } });
+    const receipt = await commands.invoke!(operation, "clone-request" as CommandRequestId);
+    assert.deepEqual(receipt, { ...result, snapshot });
+    assert.equal(requests.length, 1);
+    assert.deepEqual(requests[0]?.operation, operation);
+    assert.equal(requests[0]?.expectedStateVersion, undefined);
+    assert.equal(requests[0]?.runtimeEpoch, 1);
+    assert.equal(rebound, 0); assert.equal(bound, 0); assert.equal(reset, 0);
+    assert.equal(sessionRef.current, session);
+    assert.equal(snapshot.sessionId, "source"); assert.equal(snapshot.isStreaming, true);
+    snapshot = { ...snapshot, stateVersion: 9 }; // source keeps receiving updates
+    assert.equal(session.controller.publication()?.snapshot.stateVersion, 9);
+  });
+}
+
+for (const kind of ["session.fork", "session.tree.branch"] as const) {
+  test(`${kind} still adopts an identity-changing legacy Runtime and preserves its real fields`, async () => {
+    let snapshot = { sessionId: "source", runtimeEpoch: 1, stateVersion: 1 };
+    const result = kind === "session.fork" ? { forked: true, sessionId: "legacy-clone" }
+      : { cancelled: false, sessionId: "legacy-clone", ...editorRestore };
+    let rebound = 0;
+    const session = { hello: () => ({}), controller: {
+      publication: () => ({ snapshot }),
+      invoke: async () => { snapshot = { ...snapshot, sessionId: "legacy-clone", stateVersion: 2 }; return { status: "completed", result }; },
+    } } as unknown as DesktopRuntimeSession;
+    const commands = createDesktopSemanticCommands({ ...baseOptions, sessionRef: { current: session },
+      synchronizeSessionIdentity: async current => { assert.equal(current, session); rebound++; } });
+    const operation = kind === "session.fork" ? { kind } : { kind, targetId: "user" };
+    assert.deepEqual(await commands.invoke!(operation, "legacy-clone" as CommandRequestId), { ...result, snapshot });
+    assert.equal(rebound, 1);
+  });
+}
+
+for (const operation of [
+  { kind: "session.tree.navigate", targetId: "user" },
+  { kind: "session.rewind.execute", targetId: "user", restoreFiles: true, selectedPaths: ["src/main.ts"] },
+  { kind: "session.rewind.undo", rewindId: "rewind-1" },
+] as const satisfies readonly StudioOperation[]) {
+  test(`${operation.kind} clears source replay before receipt delivery and preserves rich editor/file outcomes`, async () => {
+    const snapshot = { sessionId: "source", runtimeEpoch: 1, stateVersion: 3 };
+    const result = { ...editorRestore, rewindId: "rewind-1", previousLeafId: "old", newLeafId: null,
+      leafId: null, cancelled: false, aborted: false, fileRevert: { restoredPaths: ["src/main.ts"], skippedPaths: [] } };
+    const order: string[] = [];
+    const session = { hello: () => ({}), controller: {
+      publication: () => ({ snapshot }),
+      invoke: async () => { order.push("completed"); return { status: "completed", result }; },
+      resetConversationReplay: (id: string) => { assert.equal(id, "source"); order.push("reset"); },
+    } } as unknown as DesktopRuntimeSession;
+    const commands = createDesktopSemanticCommands({ ...baseOptions, sessionRef: { current: session } });
+    const receipt = await commands.invoke!(operation, "rewind" as CommandRequestId);
+    order.push("receipt/reopen");
+    assert.deepEqual(receipt, { ...result, snapshot });
+    assert.deepEqual(order, ["completed", "reset", "receipt/reopen"]);
+  });
+}
+
+for (const scenario of ["receipt-before-resume", "legacy-resume-before-receipt", "legacy-same-turn-tail", "ordinary-navigation"] as const) {
+  test(`branch replay fence preserves only a distinct Ask resumed turn: ${scenario}`, async () => {
+  const snapshot = { sessionId: "source", runtimeId: "runtime", runtimeEpoch: 1, stateVersion: 1, isStreaming: false } as unknown as OperatorStateSnapshot;
+  let receive!: (event: StudioEventEnvelope) => void;
+  let eventSeq = 0;
+  const emit = (event: ConversationRuntimeEvent) => receive({ type: "studio.event", runtimeEpoch: snapshot.runtimeEpoch,
+    stateVersion: snapshot.stateVersion, eventSeq: ++eventSeq as never, occurredAt: T0, event });
+  const result = { cancelled: false, aborted: false, askReanswerCommitted: scenario !== "ordinary-navigation", leafId: "new-answer" };
+  const bridge = {
+    onProjectionChanged: () => () => {}, onResyncRequired: () => () => {},
+    onEvent: (listener: typeof receive) => { receive = listener; return () => {}; },
+    projectionSnapshot: () => snapshot,
+    requestSnapshot: async () => ({ snapshot, terminalReceipts: [] }),
+    readTranscript: async () => ({ runtimeEpoch: snapshot.runtimeEpoch, sessionId: snapshot.sessionId, branchLeafId: "new-answer", items: [], headCursor: "head", hasMoreBefore: false }),
+    invoke: async (request: StudioRequest, onReceipt: (receipt: StudioReceipt) => void) => {
+      const receipt: StudioReceipt = { type: "studio.receipt", requestId: request.requestId, runtimeEpoch: snapshot.runtimeEpoch, stateVersion: snapshot.stateVersion, status: "completed", result };
+      // Model synchronous socket frames before invoke resolves to Desktop.
+      // Legacy Runtime resumes before its receipt; the new one resumes after.
+      const resumed = () => {
+        const turnId = scenario === "legacy-same-turn-tail" ? "old" : "resumed";
+        emit({ kind: "conversation.message.started", sessionId: snapshot.sessionId, turnId, messageId: "new-message", role: "assistant", createdAt: T0 });
+        emit({ kind: "conversation.message.delta", sessionId: snapshot.sessionId, turnId, messageId: "new-message", blockId: "text", blockType: "text", delta: "resumed answer" });
+      };
+      if (scenario === "legacy-resume-before-receipt" || scenario === "legacy-same-turn-tail") resumed();
+      onReceipt(receipt);
+      if (scenario === "receipt-before-resume") resumed();
+      return receipt;
+    },
+  } as unknown as StudioBridgeClient;
+  const controller = new StudioRuntimeSessionController(bridge, new CommandLedger(), undefined, { backgroundCoalescing: true });
+  controller.setConversationVisibleSessions(new Set());
+  const session = { hello: () => ({}), controller } as unknown as DesktopRuntimeSession;
+  try {
+    await controller.refresh();
+    emit({ kind: "conversation.message.completed", sessionId: snapshot.sessionId, turnId: "old", messageId: "old-message",
+      item: { kind: "message", itemId: "old-message", parentId: null, createdAt: T0, role: "assistant", content: [{ type: "text", text: "old branch" }] } });
+    const commands = createDesktopSemanticCommands({ ...baseOptions, sessionRef: { current: session } });
+    assert.deepEqual(await commands.invoke!({ kind: "session.tree.navigate", targetId: "old-ask" }, "ask-reanswer" as CommandRequestId), { ...result, snapshot });
+    const reopened = await controller.openConversation({ target: { kind: "session", sessionId: snapshot.sessionId } });
+    const keepsTurn = scenario === "receipt-before-resume" || scenario === "legacy-resume-before-receipt";
+    assert.deepEqual(reopened.live.events.map(event => event.update.kind), keepsTurn ? ["conversation.message.started", "conversation.message.delta"] : []);
+    assert.ok(reopened.live.events.every(event => "turnId" in event.update && event.update.turnId === "resumed"));
+    const before = reopened.live.watermark;
+    // A retried completion fence for the same command remains harmless.
+    controller.resetConversationReplay(snapshot.sessionId, "ask-reanswer");
+    const second = await controller.openConversation({ target: { kind: "session", sessionId: snapshot.sessionId } });
+    assert.deepEqual(second.live, reopened.live);
+    assert.equal(second.live.watermark, before);
+  } finally { controller.dispose(); }
+  });
+}
+
+test("cancelled, aborted and failed branch changes preserve replay and binding", async () => {
+  const snapshot = { sessionId: "source", runtimeEpoch: 1, stateVersion: 1 };
+  let terminal: { status: string; result?: object; error?: { code: string; message: string } } = { status: "completed" };
+  let resets = 0, rebound = 0;
+  const session = { hello: () => ({}), controller: {
+    publication: () => ({ snapshot }), invoke: async () => terminal,
+    resetConversationReplay: () => { resets++; },
+  } } as unknown as DesktopRuntimeSession;
+  const commands = createDesktopSemanticCommands({ ...baseOptions, sessionRef: { current: session }, synchronizeSessionIdentity: async () => { rebound++; } });
+  for (const result of [{ cancelled: true }, { cancelled: false, aborted: true }]) {
+    terminal = { status: "completed", result };
+    assert.deepEqual(await commands.invoke!({ kind: "session.tree.navigate", targetId: "user" }, "cancelled" as CommandRequestId), { ...result, snapshot });
+  }
+  for (const code of ["BUSY_STREAMING", "BUSY_COMPACTING", "REWIND_CONFLICT", "STATE_VERSION_CONFLICT", "OUTCOME_UNKNOWN"]) {
+    terminal = { status: code === "OUTCOME_UNKNOWN" ? "outcome_unknown" : "failed", error: { code, message: "original Runtime reason" } };
+    await assert.rejects(async () => commands.invoke!({ kind: "session.rewind.execute", targetId: "user", restoreFiles: true }, code as CommandRequestId), { code, message: "original Runtime reason" });
+    await assert.rejects(async () => commands.invoke!({ kind: "session.rewind.undo", rewindId: "rewind-1" }, code as CommandRequestId), { code });
+  }
+  assert.equal(resets, 0); assert.equal(rebound, 0);
+});
+
+test("a zero-message clone hidden from history stays addressable for explicit resume", async () => {
+  const root = await mkdtemp(join(tmpdir(), "omp-empty-clone-"));
+  const agentDir = join(root, "agent"), sessions = join(agentDir, "sessions"), cwd = join(root, "workspace");
+  const previous = process.env.OMP_AGENT_DIR;
+  try {
+    await mkdir(sessions, { recursive: true }); await mkdir(cwd);
+    await writeFile(join(sessions, "clone.jsonl"), JSON.stringify({ type: "session", id: "clone", version: 3, cwd, timestamp: T0, studioOrigin: "studio-host" }) + "\n"
+      + JSON.stringify({ type: "model_change", id: "model", parentId: null, provider: "provider", modelId: "model", timestamp: T0 }) + "\n");
+    process.env.OMP_AGENT_DIR = agentDir;
+    const catalog = createWorkspaceSessionCatalog(() => cwd, () => cwd,
+      () => [{ workspaceId: "workspace", canonicalPath: cwd, name: "Project", lastOpenedAt: T0 }]);
+    assert.deepEqual(await catalog.list(), []);
+    assert.deepEqual((await catalog.locate!("clone")).map(row => [row.workspaceId, row.entry.sessionId]), [["workspace", "clone"]]);
+    assert.equal(await catalog.resolveThreadId!(threadIdFor("clone")), "clone");
+    const sourceSnapshot = { sessionId: "source", runtimeEpoch: 1, stateVersion: 1, isStreaming: true };
+    const source = { hello: () => ({}), controller: { publication: () => ({ snapshot: sourceSnapshot }) } } as unknown as DesktopRuntimeSession;
+    const clone = { hello: () => ({}), controller: { publication: () => ({ snapshot: { ...sourceSnapshot, sessionId: "clone", isStreaming: false } }) } } as unknown as DesktopRuntimeSession;
+    const sessionRef = { current: source as DesktopRuntimeSession | undefined };
+    const commands = createDesktopSemanticCommands({ ...baseOptions, catalog, sessionRef, supportsConcurrentSessions: true,
+      bindSession: next => { sessionRef.current = next; }, switchSession: async intent => { assert.deepEqual(intent, { kind: "resume", sessionId: "clone" }); return clone; } });
+    assert.equal((await commands.resume({ threadId: threadIdFor("clone") as ThreadId })).sessionId, "clone");
+    assert.equal(sessionRef.current, clone);
+    assert.equal(source.controller.publication()?.snapshot.isStreaming, true);
+  } finally {
+    if (previous === undefined) delete process.env.OMP_AGENT_DIR; else process.env.OMP_AGENT_DIR = previous;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("startup and recovery reject invalid model selectors before switching Runtime sessions", async () => {
+  let switches = 0;
+  const commands = createDesktopSemanticCommands({
+    ...baseOptions,
+    switchSession: async () => { switches++; return undefined; },
+  });
+  for (const model of ["-provider/model", "provider", "provider/model\u0000", "provider/" + "m".repeat(512)]) {
+    await assert.rejects(async () => commands.create!({ model }), { code: "INVALID_ARGUMENT" });
+    await assert.rejects(async () => commands.resume({ threadId: threadIdFor("session-a") as ThreadId, model }), { code: "INVALID_ARGUMENT" });
+  }
+  assert.equal(switches, 0);
+});
+
+test("diagnostic capture promotes the connected Runtime's private output into Artifact library", async () => {
+  const profile = await mkdtemp(join(tmpdir(), "omp-debug-artifact-"));
+  try {
+    const library = new ArtifactLibrary({ profileDirectory: profile });
+    const sessionId = "active-session";
+    const root = join(profile, "media");
+    const output = join(root, "outputs", createHash("sha256").update(sessionId).digest("hex"));
+    await mkdir(output, { recursive: true });
+    const id = randomUUID();
+    const body = JSON.stringify({ memory: { rss: 2048 } });
+    await writeFile(join(output, id + ".bin"), body);
+    const asset = { artifactId: id, name: "memory.json", kind: "export", mimeType: "application/json",
+      bytes: Buffer.byteLength(body), sha256: createHash("sha256").update(body).digest("hex") };
+    const snapshot = { sessionId, runtimeEpoch: 1, stateVersion: 1 };
+    const session = {
+      hello: () => ({}), mediaDirectory: () => root,
+      controller: {
+        publication: () => ({ snapshot }),
+        invoke: async ({ operation }: { operation: { kind: string } }) => ({
+          status: "completed",
+          result: operation.kind === "diagnostics.debug.capture" ? { id, asset, kind: "memory", capturedAt: 1 }
+            : { platform: process.platform, captures: ["memory"] },
+        }),
+      },
+    } as unknown as DesktopRuntimeSession;
+    const invoke = createDesktopSemanticCommands({ ...baseOptions,
+      sessionRef: { current: session }, mediaFiles: new RuntimeMediaFiles(library),
+    }).invoke!;
+    const result = await invoke({ kind: "diagnostics.debug.capture", sessionId, capture: { kind: "memory" } }, "capture" as CommandRequestId);
+    const promoted = (result as { result: { asset: { artifactId: string } } }).result.asset;
+    assert.notEqual(promoted.artifactId, id);
+    const stored = await library.resolve(promoted.artifactId);
+    assert.equal(stored.record.sessionId, sessionId);
+    assert.equal(stored.record.sha256, asset.sha256);
+    const disconnected = createDesktopSemanticCommands({ ...baseOptions, sessionRef: { current: session } }).invoke!;
+    const status = await disconnected({ kind: "diagnostics.debug.status", sessionId }, "status" as CommandRequestId);
+    assert.deepEqual((status as { result: unknown }).result, { platform: process.platform, captures: [], unavailableReason: "artifact-channel" });
+    await assert.rejects(async () => disconnected({ kind: "diagnostics.debug.capture", sessionId, capture: { kind: "memory" } }, "blocked" as CommandRequestId));
+  } finally {
+    await rm(profile, { recursive: true, force: true });
+  }
+});
+
+for (const outcome of [
+  { started: true, mode: "continue" },
+  { started: true, mode: "restored" },
+  { started: false, mode: "none" },
+] as const) {
+  test(`core.continue preserves the ${outcome.mode} outcome for the Continue button`, async () => {
+    const snapshot = { sessionId: "session-a", runtimeEpoch: 1, stateVersion: 1, isStreaming: false };
+    const session = {
+      hello: () => ({}),
+      controller: {
+        publication: () => ({ snapshot }),
+        invoke: async (request: { operation: { kind: string }; requestId: string }) => {
+          assert.equal(request.operation.kind, "core.continue");
+          assert.equal(request.requestId, "continue-turn");
+          snapshot.isStreaming = outcome.started;
+          return { status: "completed", result: outcome };
+        },
+      },
+    } as unknown as DesktopRuntimeSession;
+    const commands = createDesktopSemanticCommands({ ...baseOptions, sessionRef: { current: session } });
+
+    const result = await commands.invoke!({ kind: "core.continue" }, "continue-turn" as never);
+
+    assert.deepEqual(result, outcome);
+  });
+}
+
+test("canvas deletion retries retaining paid media before removing the session catalog entry", async () => {
+  const profile = await mkdtemp(join(tmpdir(), "omp-canvas-retain-"));
+  const agentDir = join(profile, "agent"), sessions = join(agentDir, "sessions"), cwd = join(profile, "project");
+  const transcript = join(sessions, "paid.jsonl");
+  const previous = process.env.OMP_AGENT_DIR;
+  let attempts = 0, retained = false;
+  try {
+    await mkdir(sessions, { recursive: true }); await mkdir(cwd);
+    await writeFile(transcript, JSON.stringify({ type: "session", id: "paid", timestamp: T0, studioOrigin: "studio-host", cwd }) + "\n");
+    process.env.OMP_AGENT_DIR = agentDir;
+    const commands = createDesktopSemanticCommands({ ...baseOptions,
+      evacuateResident: async () => ({ found: false }),
+      makeDeleteService: () => ({ delete: async () => {
+        assert.equal(retained, true);
+        await rm(transcript);
+        return { sessionId: "paid", deleted: true, nativeCleanup: { status: "complete" } };
+      } }) as unknown as StudioSessionDeleteService,
+      finishManagedArtifacts: async (_id, cascade, workspace) => {
+        assert.equal(cascade, false); assert.equal(workspace, "canvas-workspace");
+        if (++attempts === 1) throw Error("Artifact catalog unavailable");
+        retained = true;
+      },
+    });
+    assert.equal((await commands.deleteWorkspaceSessions!(cwd, "canvas-workspace")).warnings, 1);
+    assert.ok(await readFile(transcript));
+    assert.deepEqual(await commands.deleteWorkspaceSessions!(cwd, "canvas-workspace"), { deleted: 1, warnings: 0 });
+    assert.equal(attempts, 2);
+    await assert.rejects(readFile(transcript), { code: "ENOENT" });
+  } finally {
+    if (previous === undefined) delete process.env.OMP_AGENT_DIR; else process.env.OMP_AGENT_DIR = previous;
+    await rm(profile, { recursive: true, force: true });
+  }
+});
+
+test("session.archive keeps the crash-tail grace armed for a dormant session", async () => {
+  const calls: ArchiveCall[] = [];
+  const commands = createDesktopSemanticCommands({ ...baseOptions, archive: archiveStub(calls) });
+  await commands.archive!({ threadId: threadIdFor("session-a") as ThreadId });
+  assert.deepEqual(calls, [{ sessionId: "session-a", skipWriteGrace: false }]);
+});
+
+test("session.archive skips the crash-tail grace when the Host just evacuated the writer", async () => {
+  const calls: ArchiveCall[] = [];
+  const commands = createDesktopSemanticCommands({
+    ...baseOptions,
+    archive: archiveStub(calls),
+    evacuateResident: async () => ({ found: true }),
+  });
+  await commands.archive!({ threadId: threadIdFor("session-a") as ThreadId });
+  assert.deepEqual(calls, [{ sessionId: "session-a", skipWriteGrace: true }]);
+});
+
+test("session.archive keeps the grace armed when evacuation finds no resident writer", async () => {
+  const calls: ArchiveCall[] = [];
+  const commands = createDesktopSemanticCommands({
+    ...baseOptions,
+    archive: archiveStub(calls),
+    evacuateResident: async () => ({ found: false }),
+  });
+  await commands.archive!({ threadId: threadIdFor("session-a") as ThreadId });
+  assert.deepEqual(calls, [{ sessionId: "session-a", skipWriteGrace: false }]);
+});
+
+test("session.archive skips the grace for a dormant Studio-origin session", async () => {
+  const calls: ArchiveCall[] = [];
+  const studioCatalog: HostSessionCatalogProvider = {
+    async list() {
+      return [{ ...(await catalog.list())[0]!, origin: "studio" }];
+    },
+  };
+  const commands = createDesktopSemanticCommands({
+    ...baseOptions,
+    catalog: studioCatalog,
+    archive: archiveStub(calls),
+    evacuateResident: async () => ({ found: false }),
+  });
+  await commands.archive!({ threadId: threadIdFor("session-a") as ThreadId });
+  assert.deepEqual(calls, [{ sessionId: "session-a", skipWriteGrace: true }]);
+});
+
+
+test("resume preparation registers execution cwd only, and failed restore retains the original Worker binding", async () => {
+  const snapshot = { sessionId: "active", runtimeEpoch: 1, stateVersion: 1, isStreaming: false };
+  const prepared = { targetSessionId: "saved", requestedSessionId: "source", recordedCwd: "C:/removed", cwd: "C:/removed", executionCwd: "C:/chosen", requiresWorkspaceSelection: false };
+  const previous = { hello: () => ({}), controller: { publication: () => ({ snapshot }), invoke: async () => ({ status: "completed", result: prepared }) } } as unknown as DesktopRuntimeSession;
+  const restored = { hello: () => ({}), controller: { publication: () => ({ snapshot: { ...snapshot, sessionId: "saved" } }) } } as unknown as DesktopRuntimeSession;
+  const sessionRef = { current: previous as DesktopRuntimeSession | undefined };
+  const registrations: string[] = [];
+  const switches: DesktopSessionSwitchIntent[] = [];
+  let fail = true;
+  const commands = createDesktopSemanticCommands({
+    ...baseOptions, sessionRef,
+    registerImportedWorkspace: async cwd => { registrations.push(cwd); return "chosen"; },
+    bindSession: session => { sessionRef.current = session; },
+    switchSession: async intent => { switches.push(intent); if (fail) throw new Error("Native restore failed"); return restored; },
+  });
+  const result = await commands.invoke!({ kind: "worktrees.session.resume.prepare", sessionId: "active", targetSessionId: "source", scope: "repo" }, "prepare" as never);
+  assert.deepEqual(registrations, ["C:/chosen"]);
+  const preparedResult = (result as { result: { workspaceId: string; threadId: string } }).result;
+  assert.equal(preparedResult.workspaceId, "chosen");
+  assert.equal(preparedResult.threadId, threadIdFor("saved"));
+  await assert.rejects(async () => commands.resume!({ threadId: preparedResult.threadId as ThreadId }), /Native restore failed/);
+  assert.equal(sessionRef.current, previous);
+  fail = false;
+  await commands.resume!({ threadId: threadIdFor("source") as ThreadId });
+  assert.equal(sessionRef.current, restored);
+  assert.deepEqual(switches[0], { kind: "resume", sessionId: "saved", resumeWorkspace: { workspaceId: "chosen", cwd: "C:/chosen" }, allowRelocation: true });
+});
+
+test("missing execution cwd is an explicit selection requirement, never registered or used as a launch path", async () => {
+  let registrations = 0;
+  let switched = 0;
+  const prepared = { targetSessionId: "missing", requestedSessionId: "missing", recordedCwd: "C:/removed", cwd: "C:/removed", requiresWorkspaceSelection: true };
+  const session = { hello: () => ({}), controller: { publication: () => ({ snapshot: { sessionId: "active", runtimeEpoch: 1, stateVersion: 1 } }), invoke: async () => ({ status: "completed", result: prepared }) } } as unknown as DesktopRuntimeSession;
+  const commands = createDesktopSemanticCommands({ ...baseOptions, sessionRef: { current: session },
+    registerImportedWorkspace: async () => { registrations++; return "wrong"; }, switchSession: async () => { switched++; return undefined; } });
+  const result = await commands.invoke!({ kind: "worktrees.session.resume.prepare", sessionId: "active", targetSessionId: "missing", scope: "repo" }, "prepare" as never);
+  assert.equal((result as { result: { requiresWorkspaceSelection: boolean } }).result.requiresWorkspaceSelection, true);
+  await assert.rejects(async () => commands.resume!({ threadId: threadIdFor("missing") as ThreadId }), { code: "INVALID_ARGUMENT" });
+  assert.equal(registrations, 0);
+  assert.equal(switched, 0);
+});
+
+test("a new resume preparation that needs a workspace invalidates both aliases of the previous selection", async () => {
+  const ready = { targetSessionId: "saved", requestedSessionId: "source", recordedCwd: "C:/removed", cwd: "C:/removed", executionCwd: "C:/chosen", requiresWorkspaceSelection: false };
+  let prepared: Omit<typeof ready, "executionCwd"> & { executionCwd?: string } = ready;
+  const session = { hello: () => ({}), controller: { publication: () => ({ snapshot: { sessionId: "active", runtimeEpoch: 1, stateVersion: 1 } }), invoke: async () => ({ status: "completed", result: prepared }) } } as unknown as DesktopRuntimeSession;
+  let switches = 0;
+  const commands = createDesktopSemanticCommands({ ...baseOptions, sessionRef: { current: session },
+    catalog: { list: async () => [{ sessionId: "saved", modifiedAt: T0, messageCount: 2, status: "active" }] },
+    registerImportedWorkspace: async () => "chosen", switchSession: async () => { switches++; return undefined; } });
+  const operation = { kind: "worktrees.session.resume.prepare" as const, sessionId: "active", targetSessionId: "source", scope: "repo" as const };
+  await commands.invoke!(operation, "prepare-ready" as never);
+  const { executionCwd: _gone, ...missing } = ready;
+  prepared = { ...missing, requiresWorkspaceSelection: true };
+  await commands.invoke!(operation, "prepare-missing" as never);
+  for (const id of ["source", "saved"]) {
+    await assert.rejects(async () => commands.resume!({ threadId: threadIdFor(id) as ThreadId }), { code: "INVALID_ARGUMENT" });
+  }
+  assert.equal(switches, 0);
+});
+
+test("delete reports native partial cleanup while still removing telemetry, bindings and leases", async () => {
+  const cleaned: string[] = [];
+  const commands = createDesktopSemanticCommands({ ...baseOptions,
+    deleteService: () => ({ delete: async () => ({ sessionId: "session-a", deleted: true, nativeCleanup: { status: "partial", reason: "native-purge-partial" } }) }) as unknown as StudioSessionDeleteService,
+    finishManagedArtifacts: async () => { cleaned.push("artifacts"); throw new Error("Artifact library unavailable"); },
+    telemetryStore: () => ({ remove: () => { cleaned.push("telemetry"); } }),
+    bindings: { unbind: () => { cleaned.push("binding"); } },
+    leaseStore: { removeForSession: () => { cleaned.push("lease"); } },
+  });
+  const result = await commands.delete!({ threadId: threadIdFor("session-a") as ThreadId });
+  assert.equal(result.applied, true);
+  assert.match(result.message ?? "", /partial.*native-purge-partial/);
+  assert.match(result.message ?? "", /Managed artifact cleanup failed/);
+  assert.deepEqual(cleaned, ["artifacts", "telemetry", "binding", "lease"]);
+});
+
+test("direct deletion evacuates the target writer before touching its transcript", async () => {
+  const calls: string[] = [];
+  const commands = createDesktopSemanticCommands({
+    ...baseOptions,
+    evacuateResident: async id => { calls.push(`stop:${id}`); return { found: true }; },
+    deleteService: () => ({
+      delete: async (id: string) => {
+        calls.push(`delete:${id}`);
+        return { nativeCleanup: { status: "complete" } };
+      },
+    }) as unknown as StudioSessionDeleteService,
+  });
+  await commands.delete!({ threadId: threadIdFor("session-a") });
+  assert.deepEqual(calls, ["stop:session-a", "delete:session-a"]);
+});
+
+test("an archive-only delete waits for a restore in another context and skips the restored session", async () => {
+  const sessionFileOperations = new Map<ThreadId, Promise<unknown>>();
+  const threadId = threadIdFor("session-a") as ThreadId;
+  let markRestoreStarted!: () => void;
+  const restoreStarted = new Promise<void>(resolve => { markRestoreStarted = resolve; });
+  let finishRestore!: () => void;
+  const pendingRestore = new Promise<void>(resolve => { finishRestore = resolve; });
+  let restored = false;
+  let deleted = false;
+  const first = createDesktopSemanticCommands({ ...baseOptions, sessionFileOperations,
+    archive: () => ({
+      unarchive: async () => {
+        markRestoreStarted();
+        await pendingRestore;
+        restored = true;
+      },
+    }) as unknown as StudioSessionArchiveService,
+  });
+  const second = createDesktopSemanticCommands({ ...baseOptions, sessionFileOperations,
+    deleteService: () => ({
+      delete: async (_id: string, { archivedOnly }: { archivedOnly: boolean }) => {
+        if (restored && archivedOnly) throw new SessionDeleteServiceError("SESSION_NOT_ARCHIVED", "unarchived");
+        deleted = true;
+        return { nativeCleanup: { status: "complete" } };
+      },
+    }) as unknown as StudioSessionDeleteService,
+    evacuateResident: async () => { throw new Error("Archive-only deletion cannot stop a resident"); },
+  });
+  const restore = first.unarchive!({ threadId });
+  await restoreStarted;
+  const deletion = assert.rejects(async () => second.deleteArchived!({ threadId }), { code: "INVALID_ARGUMENT", message: /unarchived/ });
+  finishRestore();
+  await restore;
+  await deletion;
+  assert.equal(deleted, false);
+});
+
+test("queue takeback retries a failed attachment promotion before acknowledging recovery", async () => {
+  const asset = {artifactId:"11111111-1111-1111-1111-111111111111",kind:"image",name:"a.png",mimeType:"image/png",bytes:1,sha256:"a".repeat(64)};
+  const id="22222222-2222-2222-2222-222222222222";
+  const snapshot={sessionId:"session-a",runtimeEpoch:"epoch",stateVersion:1};
+  const kinds:string[]=[];let promotions=0;
+  const session={hello:()=>({}),mediaDirectory:()=>"private",controller:{publication:()=>({snapshot}),invoke:async(request:{operation:{kind:string}})=>{kinds.push(request.operation.kind);return {status:"completed",result:{removed:true,recoveryId:id,text:"restore me",images:[asset]}};}}};
+  const options={...baseOptions,sessionRef:{current:session},mediaFiles:{promote:async()=>{if(++promotions===1)throw Error("Disk full");return {...asset,artifactId:"33333333-3333-3333-3333-333333333333"};}}};
+  const commands=createDesktopSemanticCommands(options as unknown as Parameters<typeof createDesktopSemanticCommands>[0]);
+  const operation={kind:"session.queue.takeback" as const,sessionId:"session-a",id};
+  await assert.rejects(async()=>commands.invoke!(operation,"first" as never),/Disk full/);
+  const restored=await commands.invoke!(operation,"retry" as never) as {result:{recoveryId:string;text:string;images:Array<{artifactId:string}>}};
+  assert.equal(restored.result.text,"restore me");assert.equal(restored.result.recoveryId,id);
+  assert.equal(restored.result.images[0]?.artifactId,"33333333-3333-3333-3333-333333333333");
+  assert.deepEqual(kinds,["session.queue.takeback","session.queue.takeback"]);
+  // Only the renderer acknowledges after actually loading the recovered draft.
+});
+
+test("deleteWorkspaceSessions sweeps active and archived sessions under a cwd, cleans residue, and counts per-session failures", async () => {
+  const profile = await mkdtemp(join(tmpdir(), "omp-sweep-"));
+  const agentDir = join(profile, "agent");
+  const sessionsRoot = join(agentDir, "sessions");
+  const archiveRoot = join(agentDir, "archive", "sessions");
+  const projectCwd = join(profile, "project");
+  const previousAgentDir = process.env.OMP_AGENT_DIR;
+  const attempted: string[] = [];
+  const evacuated: string[] = [];
+  const artifacts: string[] = [];
+  const telemetry: string[] = [];
+  const unbound: ThreadId[] = [];
+  const leased: string[] = [];
+  try {
+    await Promise.all([sessionsRoot, archiveRoot, projectCwd].map(dir => mkdir(dir, { recursive: true })));
+    const sessionLine = (id: string) => JSON.stringify({ type: "session", id, timestamp: T0, studioOrigin: "studio-host", cwd: projectCwd });
+    // One active session (plain .jsonl) and one cold-archived session (.jsonl.gz).
+    await writeFile(join(sessionsRoot, "session-a.jsonl"), sessionLine("session-a") + "\n" + JSON.stringify({ type: "message" }) + "\n");
+    await writeFile(join(archiveRoot, "session-b.jsonl.gz"), gzipSync(Buffer.from(sessionLine("session-b") + "\n" + JSON.stringify({ type: "message" }) + "\n")));
+    process.env.OMP_AGENT_DIR = agentDir;
+
+    const commands = createDesktopSemanticCommands({
+      ...baseOptions,
+      sessionRef: { current: undefined },
+      evacuateResident: async (sessionId, evacuation) => {
+        assert.equal(evacuation?.replaceActive, false);
+        evacuated.push(sessionId);
+        return { found: true };
+      },
+      makeDeleteService: (cwd) => {
+        assert.equal(cwd, projectCwd);
+        return {
+          delete: async (sessionId: string) => {
+            attempted.push(sessionId);
+            // session-b vanishes between scan and delete: a per-session failure
+            // that must not fail the sweep.
+            if (sessionId === "session-b") throw new SessionDeleteServiceError("SESSION_NOT_FOUND", "gone");
+            return { sessionId, deleted: true, nativeCleanup: { status: "complete" } };
+          },
+        } as unknown as StudioSessionDeleteService;
+      },
+      finishManagedArtifacts: async (sessionId) => { artifacts.push(sessionId); },
+      telemetryStore: () => ({ remove: async (sessionId) => { telemetry.push(sessionId); } }),
+      bindings: { unbind: (threadId) => { unbound.push(threadId); } },
+      leaseStore: { removeForSession: (sessionId) => { leased.push(sessionId); } },
+      agentDir: () => agentDir,
+    });
+
+    const result = await commands.deleteWorkspaceSessions!(projectCwd);
+    // Both sessions were enumerated (active + archived) and attempted.
+    assert.deepEqual([...attempted].sort(), ["session-a", "session-b"]);
+    assert.deepEqual(evacuated, ["session-a"]);
+    assert.equal(result.deleted, 1);
+    assert.equal(result.warnings, 1);
+    // Residue cleanup ran only for the session that actually deleted.
+    assert.deepEqual(artifacts, ["session-a"]);
+    assert.deepEqual(telemetry, ["session-a"]);
+    assert.deepEqual(unbound, [threadIdFor("session-a")]);
+    assert.deepEqual(leased, ["session-a"]);
+  } finally {
+    if (previousAgentDir === undefined) delete process.env.OMP_AGENT_DIR;
+    else process.env.OMP_AGENT_DIR = previousAgentDir;
+    await rm(profile, { recursive: true, force: true });
+  }
+});
+
+test("deleteWorkspaceSessions reports CAPABILITY_UNAVAILABLE when no delete factory is wired", async () => {
+  const commands = createDesktopSemanticCommands({ ...baseOptions, sessionRef: { current: undefined } });
+  await assert.rejects(
+    () => commands.deleteWorkspaceSessions!("/tmp/never"),
+    { code: "CAPABILITY_UNAVAILABLE" },
+  );
+});

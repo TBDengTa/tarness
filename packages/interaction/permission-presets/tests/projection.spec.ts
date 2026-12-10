@@ -9,18 +9,18 @@
  * registry, and removes the projection key on unload (HMR safety).
  */
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { Context } from '@deepseek-ai/cordis'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { Session } from '@deepseek-ai/dsh-session'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createScope } from '@deepseek-ai/dsh-scope'
-import CommandRuntime from '@deepseek-ai/dsh-commands'
-import PermissionPresetService from '@deepseek-ai/dsh-permission-presets'
-import { AUTO_PRESET } from '@deepseek-ai/dsh-permission-presets'
-import ApprovalService from '@deepseek-ai/dsh-user-approval'
+import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@tarness/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import type { SessionId } from '@tarness/dsh-session'
+import type { Session } from '@tarness/dsh-session'
+import type { Agent } from '@tarness/dsh-agent'
+import { createScope } from '@tarness/dsh-scope'
+import CommandRuntime from '@tarness/dsh-commands'
+import PermissionPresetService from '@tarness/dsh-permission-presets'
+import { AUTO_PRESET } from '@tarness/dsh-permission-presets'
+import ApprovalService from '@tarness/dsh-user-approval'
 import { omitsGeneratedPage } from '../../../settings/settings/tests/live-config.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 
 async function harness(options: {
   withPermission?: boolean

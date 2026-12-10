@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-read-aloud-bundle",
+  "name": "@tarness/dsh-read-aloud-bundle",
   "description": "Experimental read-aloud of assistant replies with DeepSeek cloud speech synthesis",
   "version": "0.2.3-alpha.4",
   "icon": "./icon.svg",
@@ -37,17 +37,17 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/dsh-text-to-speech": "workspace:*",
-    "@deepseek-ai/dsh-text-to-speech-deepseek": "workspace:*",
-    "@deepseek-ai/dsh-read-aloud": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-read-aloud": "workspace:*"
+    "@tarness/dsh-text-to-speech": "workspace:*",
+    "@tarness/dsh-text-to-speech-deepseek": "workspace:*",
+    "@tarness/dsh-read-aloud": "workspace:*",
+    "@tarness/dsh-client-ui-read-aloud": "workspace:*"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-include": "workspace:~",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-include": "workspace:~",
     "js-yaml": "^4.3.2"
   },
   "dsh": {

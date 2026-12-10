@@ -1,6 +1,6 @@
-import { executeToolFixture, stepToolNames } from '@deepseek-ai/dsh-tool-testkit'
-import { agentPresetProjectionDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
-import type {} from '@deepseek-ai/dsh-tool-subagent/model-selection-settings'
+import { executeToolFixture, stepToolNames } from '@tarness/dsh-tool-testkit'
+import { agentPresetProjectionDefinition } from '@tarness/dsh-agent-preset-registry'
+import type {} from '@tarness/dsh-tool-subagent/model-selection-settings'
 import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import {
   initProfile,
   createRuntimeResolution,
@@ -16,33 +16,33 @@ import {
   loadProfile,
   PluginPackages,
   type Profile,
-} from '@deepseek-ai/dsh-app-boot'
-import { provideCmdline } from '@deepseek-ai/dsh-cmdline'
-import { type SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include'
+} from '@tarness/dsh-app-boot'
+import { provideCmdline } from '@tarness/dsh-cmdline'
+import { type SessionId, SessionLogOffset } from '@tarness/dsh-session'
+import type { Agent } from '@tarness/dsh-agent'
+import type { PatchOptions } from '@tarness/cordis-plugin-include'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { bundlePatchPaths, composeEntries } from '@deepseek-ai/dsh-app-boot'
+import { bundlePatchPaths, composeEntries } from '@tarness/dsh-app-boot'
 import { createPluginProfile } from '../../desktop/src/project-manager.ts'
 /** Profile entry ids whose volatile fields these scenarios edit through Settings. */
 const SETTINGS_NAMESPACE = 'agent-preset-registry'
 const SUBAGENT_MODEL_SELECTION_SETTINGS_NAMESPACE = 'subagent-model-selection-settings'
-import { applyChildComposition, childSessionMeta } from '@deepseek-ai/dsh-subagent'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { type ToolCallId, LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-compaction-basic'
-import { codePointLength } from '@deepseek-ai/dsh-compaction-tool-result-pruner'
-import type {} from '@deepseek-ai/dsh-skill'
-import { projectToolSchema } from '@deepseek-ai/dsh-tools'
-import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
+import { applyChildComposition, childSessionMeta } from '@tarness/dsh-subagent'
+import { brandString } from '@tarness/dsh-brand'
+import { type ToolCallId, LlmAdapter, createUserMessage } from '@tarness/dsh-llm'
+import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@tarness/dsh-llm'
+import type {} from '@tarness/dsh-compaction-basic'
+import { codePointLength } from '@tarness/dsh-compaction-tool-result-pruner'
+import type {} from '@tarness/dsh-skill'
+import { projectToolSchema } from '@tarness/dsh-tools'
+import { ToolStep } from '@tarness/dsh-tools/pipeline'
 // Type-only: resolves `ctx.get('sessionProjections')` and `ctx.get('tokenMeter')`.
-import type {} from '@deepseek-ai/dsh-session-projection'
-import type {} from '@deepseek-ai/dsh-token-meter'
-import type {} from '@deepseek-ai/dsh-plan-mode'
+import type {} from '@tarness/dsh-session-projection'
+import type {} from '@tarness/dsh-token-meter'
+import type {} from '@tarness/dsh-plan-mode'
 
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
-const { boot } = createRequire(import.meta.url)(join(REPO_ROOT, 'packages/boot/app-boot/lib/index.js')) as typeof import('@deepseek-ai/dsh-app-boot')
+const { boot } = createRequire(import.meta.url)(join(REPO_ROOT, 'packages/boot/app-boot/lib/index.js')) as typeof import('@tarness/dsh-app-boot')
 /** The shipped Web surface: the dsh-base and dsh-web-app bundle patches over an empty profile. */
 const BASE_PATCH = join(REPO_ROOT, 'packages/bundle/base/cordis.patch.yml')
 const WEB_BUNDLE = join(REPO_ROOT, 'packages/bundle/web-app')
@@ -146,7 +146,7 @@ async function bootWeb(
     // A deployment-level skill on the host registry's GLOBAL layer — the same
     // registration shape a repository plugin's skill root uses. The layered
     // skills test below proves it reaches preset-composed agents.
-    { insert: [{ id: 'skill-badge', name: import.meta.resolve('@deepseek-ai/dsh-skill-badge') }] },
+    { insert: [{ id: 'skill-badge', name: import.meta.resolve('@tarness/dsh-skill-badge') }] },
     { id: 'modules', disabled: true },
     // The physical Connection row owns the disabled HTTP server. bootWeb
     // supplies only its in-process registries so Host services still prove
@@ -165,7 +165,7 @@ async function bootWeb(
     // browse backend supplies `directoryPicker` without one. This Host-only
     // composition has no browser roster, so it composes no surface row.
     { id: 'directory-picker', disabled: true },
-    { insert: [{ id: 'directory-picker-browse', name: '@deepseek-ai/dsh-host-directory-picker-browse' }] },
+    { insert: [{ id: 'directory-picker-browse', name: '@tarness/dsh-host-directory-picker-browse' }] },
     { id: 'agent-preset-registry', config: { default: 'standard' } },
     ...extra,
   ]
@@ -173,7 +173,7 @@ async function bootWeb(
   const profileDir = join(home, 'profiles', surface)
   await mkdir(profileDir, { recursive: true })
   if (surface === 'desktop') createPluginProfile(profileDir)
-  else if (profileBundles === undefined) initProfile(profileDir, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+  else if (profileBundles === undefined) initProfile(profileDir, ['@tarness/dsh-base', '@tarness/dsh-web-app'])
   // Product Bundles are installed into the Profile, not the dsh app. Model
   // pnpm's package link for only the selected products; their own production
   // dependencies resolve from the linked workspace packages, while shared
@@ -219,7 +219,7 @@ async function bootWeb(
   return await boot('dsh-test', rootConfig, [...bundlePatches, ...overrides], async (bootCtx) => {
     bootCtx.provide('profileContext', { name: surface, dir: profileDir, patchPath: profile.patchPath,
       installAnchor: INSTALL_ANCHOR, home, cwd: home,
-      startedBundles: profileBundles ?? ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'],
+      startedBundles: profileBundles ?? ['@tarness/dsh-base', '@tarness/dsh-web-app'],
       overlayPaths: [], telemetryDisabledEnv: '1' })
     await bootCtx.plugin(PluginPackages, { resolution })
     bootCtx.provide('connection', {
@@ -318,7 +318,7 @@ describe('the shipped Web composition', () => {
       .find(row => row.id === `preset-${preset}`)!.config as {
       id: string
       order: number
-      plugins: import('@deepseek-ai/cordis-plugin-loader').EntryOptions[]
+      plugins: import('@tarness/cordis-plugin-loader').EntryOptions[]
     }
     const configured = await bootWeb(root, [{
       id: `preset-${preset}`,
@@ -365,7 +365,7 @@ describe('the shipped Web composition', () => {
         'workflow', 'write',
       ])
       expect(ctx.commands.find(handle.agent, 'goal')).toBeDefined()
-      for (const query of [undefined, { platform: 'host', provider: 'Config', method: 'listConfigs', input: { name: '@deepseek-ai/dsh-agent-loop' } }] as const) {
+      for (const query of [undefined, { platform: 'host', provider: 'Config', method: 'listConfigs', input: { name: '@tarness/dsh-agent-loop' } }] as const) {
         const inspected = await executeToolFixture(ctx, {
           agent: handle.agent, callId: brandString<ToolCallId>(`standard-inspect-${query === undefined ? 'list' : 'query'}`), name: 'cordis_inspect',
           arguments: query === undefined ? {} : { query }, signal: new AbortController().signal,
@@ -374,7 +374,7 @@ describe('the shipped Web composition', () => {
         const text = inspected.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('')
         const value: unknown = JSON.parse(text)
         const path = query === undefined ? 'providers' : 'data.entries'
-        const entry = query === undefined ? { platform: 'host', id: 'Config' } : { name: '@deepseek-ai/dsh-agent-loop' }
+        const entry = query === undefined ? { platform: 'host', id: 'Config' } : { name: '@tarness/dsh-agent-loop' }
         expect(value).toHaveProperty(path, expect.arrayContaining([expect.objectContaining(entry)]))
       }
     } finally {
@@ -718,7 +718,7 @@ describe('the shipped Web composition', () => {
           : section))
         expect(await toolNames(ctx, handle.agent)).toContain('apply_patch')
         const definition = composeEntries([webPatches('Creator persona')])
-          .find(row => row.id === 'preset-cordis')!.config as import('@deepseek-ai/dsh-agent-preset-registry').PresetDefinition
+          .find(row => row.id === 'preset-cordis')!.config as import('@tarness/dsh-agent-preset-registry').PresetDefinition
         const unregister = await ctx.agentPresets.register({
           ...definition, id: 'cordis-coding-only',
           plugins: definition.plugins.map(row => row.id === 'persona'
@@ -929,7 +929,7 @@ describe.each(['web', 'desktop'] as const)('%s native subagent bundles', (surfac
     const root = await mkdtemp(join(tmpdir(), `dsh-${surface}-native-bundles-`))
     onTestFinished(async () => { await rm(root, { recursive: true, force: true }) })
     return await bootWeb(root, extra, installed.map(packageDir), [
-      '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', ...installed.map(product => `@deepseek-ai/dsh-subagent-${product}`),
+      '@tarness/dsh-base', '@tarness/dsh-web-app', ...installed.map(product => `@tarness/dsh-subagent-${product}`),
     ], surface)
   }
 
@@ -1000,11 +1000,11 @@ describe('the standard preset documentation skill', () => {
     let docCtx: Context | undefined
     try {
       const standard = composeEntries([webPatches('standard documentation')])
-        .find(row => row.id === 'preset-standard')!.config as import('@deepseek-ai/dsh-agent-preset-registry').PresetDefinition
+        .find(row => row.id === 'preset-standard')!.config as import('@tarness/dsh-agent-preset-registry').PresetDefinition
       docCtx = await bootWeb(root, [
         { id: 'skill-badge', disabled: !withBadge },
         { insert: [{
-          id: 'preset-standard-without-doc', name: '@deepseek-ai/dsh-agent-preset',
+          id: 'preset-standard-without-doc', name: '@tarness/dsh-agent-preset',
           config: {
             ...standard, id: 'standard-without-doc',
             plugins: standard.plugins.map(row => row.id === 'skill-filesystem'
@@ -1161,9 +1161,9 @@ describe('a user preset declared from the shipped cordis rows', () => {
     // duplicate provider id, so a preset row that registered providers would
     // fail to mount beside another preset.
     const root = await mkdtemp(join(tmpdir(), 'dsh-copied-preset-'))
-    const cordis = composeEntries([webPatches('test')]).find(row => row.id === 'preset-cordis')!.config as import('@deepseek-ai/dsh-agent-preset-registry').PresetDefinition
+    const cordis = composeEntries([webPatches('test')]).find(row => row.id === 'preset-cordis')!.config as import('@tarness/dsh-agent-preset-registry').PresetDefinition
     const copyCtx = await bootWeb(root, [{ insert: [{
-      id: 'preset-cordis-copy', name: '@deepseek-ai/dsh-agent-preset',
+      id: 'preset-cordis-copy', name: '@tarness/dsh-agent-preset',
       config: { ...cordis, id: 'cordis-copy', name: 'Cordis copy' },
     }] }])
     try {
@@ -1228,7 +1228,7 @@ describe('a user preset declared from the shipped cordis rows', () => {
           expect(page.isError, resultText(page)).toBe(false)
           return (JSON.parse(resultText(page)) as ConfigPage).data
         }
-        const toolsRows = await listConfigs({ name: '@deepseek-ai/dsh-agent-loop' }, 'copied-preset-inspect-configs')
+        const toolsRows = await listConfigs({ name: '@tarness/dsh-agent-loop' }, 'copied-preset-inspect-configs')
         const toolsRow = toolsRows.entries[0]
         expect(toolsRow).toMatchObject({ patchId: 'agent-loop', status: 'schema' })
         expect(toolsRows).toMatchObject({ total: 1, nextOffset: null })

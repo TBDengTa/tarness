@@ -9,7 +9,7 @@ English | [中文](guide.zh.md)
 
 ## Change
 
-In `@deepseek-ai/dsh-tools`, `ToolExecutionInput.parent`, and therefore `ToolExecution.parent`, was the `ToolExecutionToken` of the enclosing program execution. It is now a `ToolCallParent`: `{ token, environment }`, where `token` is that same `ToolExecutionToken` and `environment` is the target the enclosing execution was prepared with, which the nested call inherits. A program call still carries `parent` and a model-direct call still leaves it undefined.
+In `@tarness/dsh-tools`, `ToolExecutionInput.parent`, and therefore `ToolExecution.parent`, was the `ToolExecutionToken` of the enclosing program execution. It is now a `ToolCallParent`: `{ token, environment }`, where `token` is that same `ToolExecutionToken` and `environment` is the target the enclosing execution was prepared with, which the nested call inherits. A program call still carries `parent` and a model-direct call still leaves it undefined.
 
 Affected: plugins that compare `exec.parent` with a token, use it as a map key, or construct `ToolExecutionInput` values with `parent` for `ctx.tools.execute()` or a PTC registry.
 

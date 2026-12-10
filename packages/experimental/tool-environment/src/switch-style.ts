@@ -1,5 +1,5 @@
 /** Switch style: every call runs in the environment its Agent's Session selected. @module */
-import type { ToolDefinition, ToolEnvironmentTarget, ToolExecutionInput } from '@deepseek-ai/dsh-tools'
+import type { ToolDefinition, ToolEnvironmentTarget, ToolExecutionInput } from '@tarness/dsh-tools'
 import { copyDefinition, EntryStyle } from './style.ts'
 
 /**

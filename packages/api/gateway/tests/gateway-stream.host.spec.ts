@@ -3,11 +3,11 @@ import { once } from 'node:events'
 import { queryObjects } from 'node:v8'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import WebSocket, { type RawData } from 'ws'
-import { Context, symbols } from '@deepseek-ai/cordis'
-import { apply as applyConnection, inject as connectionInject } from '@deepseek-ai/dsh-client-connection'
-import WebServer from '@deepseek-ai/dsh-host-webserver'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import type { AppReady } from '@deepseek-ai/dsh-cmdline'
+import { Context, symbols } from '@tarness/cordis'
+import { apply as applyConnection, inject as connectionInject } from '@tarness/dsh-client-connection'
+import WebServer from '@tarness/dsh-host-webserver'
+import { MAX_TIMER_DELAY_MS } from '@tarness/dsh-timeout'
+import type { AppReady } from '@tarness/dsh-cmdline'
 import {
   Remote,
   remoteErrorOf,
@@ -19,11 +19,11 @@ import {
   type TypertContextMap,
   type TypertContextWire,
   RemoteError,
-} from '@deepseek-ai/dsh-typert-protocol'
-import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
+} from '@tarness/dsh-typert-protocol'
+import TypertRegistry from '@tarness/dsh-typert-registry'
+import RemoteAccessService from '@tarness/dsh-api-remote-access'
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@tarness/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     'fixture/rejected': { readonly retryable: boolean }
     'fixture/broken': { readonly count: bigint }
@@ -36,7 +36,7 @@ import TypertGatewayService, {
   type TypertRemoteEventDispatch,
   type TypertRemoteEventInvocation,
   type TypertRemoteEventOutcome,
-} from '@deepseek-ai/dsh-api-gateway'
+} from '@tarness/dsh-api-gateway'
 import { z } from 'zod'
 import type {
   RemoteEventClientId,

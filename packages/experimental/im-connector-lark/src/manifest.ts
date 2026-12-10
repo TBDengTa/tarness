@@ -7,8 +7,8 @@
  * base64url. The pages add the items to the platform's default template and ignore names they do not know.
  */
 import { gzipSync } from 'node:zlib'
-import type { LarkPlatform } from '@deepseek-ai/cordis-plugin-im-adapter-lark'
-import z from '@deepseek-ai/schemastery'
+import type { LarkPlatform } from '@tarness/cordis-plugin-im-adapter-lark'
+import z from '@tarness/schemastery'
 
 /** Web hosts of the two products: the open platform and the accounts service. */
 export const LARK_HOSTS: Readonly<Record<LarkPlatform, { open: string; accounts: string }>> = {

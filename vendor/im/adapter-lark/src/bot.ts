@@ -22,17 +22,17 @@
  * Bot id is `lark:<appId>`; the reported `platform` is the configured `feishu`/`lark` and the adapter name is the
  * stable `lark`.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark/bot
+ * @module @tarness/cordis-plugin-im-adapter-lark/bot
  */
 
-import { type Context } from '@deepseek-ai/cordis'
-import { type Http } from '@deepseek-ai/cordis-plugin-http'
+import { type Context } from '@tarness/cordis'
+import { type Http } from '@tarness/cordis-plugin-http'
 import {
   Adapter, type ChatRef, createEditDriver, type InboundMessage, Inject, type MembersPage, type MessageHandle,
   type MessageRef, type Mode, type PlatformError, type PrepareContext, type ResolvedResource, type ResourceKind,
   type ResourceRef, type SendContext, type SentPart, type Session, type StreamDriver, type Target, type User,
   type UserRef,
-} from '@deepseek-ai/cordis-plugin-im-core'
+} from '@tarness/cordis-plugin-im-core'
 import { type LarkHttp, type LarkMessageListQuery, LarkApi } from './api/client.ts'
 import { type LarkChatKind, type LarkRawEvent, readLarkReferrer } from './api/events.ts'
 import { AccessToken, type TenantAccessTokenResult } from './api/token.ts'

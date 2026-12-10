@@ -3,7 +3,7 @@ description: "通过严格检查主机密钥的 OpenSSH 连接贡献一个执行
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-environment-ssh
+# @tarness/dsh-environment-ssh
 
 [English](README.md) | 中文
 
@@ -28,8 +28,8 @@ kind: "package-reference"
 在本地安装 `ssh` 和 `ssh-keygen`。目标机器需要 SSH 服务端、POSIX shell 和 Node `^24.22.3 || >=26.13.1`。与注册表一起挂载本提供方。首次执行时建立连接并准备守护进程。默认情况下，远程 Node 通过 `os.homedir()` 确定 SSH 用户的主目录，并将守护进程保存到 `~/.cache/dsh/environment/daemon-<协议 major>.js`，因此协议 major 不同的发布可以共用一个目标机器；本版本使用协议 1.0，对应 `daemon-1.js`。可将 `daemonPath` 设为远程绝对路径以覆盖此位置。
 
 ```yaml
-- name: '@deepseek-ai/dsh-environment'
-- name: '@deepseek-ai/dsh-environment-ssh'
+- name: '@tarness/dsh-environment'
+- name: '@tarness/dsh-environment-ssh'
   config:
     handle: ssh-build
     displayName: Build machine
@@ -64,7 +64,7 @@ kind: "package-reference"
 
 ### 守护进程准备
 
-建立主机信任后，提供方检查配置的 `node` 可执行文件是否存在、是否满足受支持的版本范围，以及是否提供所需的 Node 内置模块。提供方通过已安装的 `@deepseek-ai/dsh-environment/daemon.js` 导出解析独立打包文件。守护进程文件的首行包含包版本、协议 `{ major, minor }`、能力名称列表和 Node 引擎范围；提供方在不执行任何内容的前提下校验该行与整个文件的 SHA-256 摘要。
+建立主机信任后，提供方检查配置的 `node` 可执行文件是否存在、是否满足受支持的版本范围，以及是否提供所需的 Node 内置模块。提供方通过已安装的 `@tarness/dsh-environment/daemon.js` 导出解析独立打包文件。守护进程文件的首行包含包版本、协议 `{ major, minor }`、能力名称列表和 Node 引擎范围；提供方在不执行任何内容的前提下校验该行与整个文件的 SHA-256 摘要。
 
 当已有守护进程的协议 major 与打包文件相同，且其能力覆盖打包文件要求的全部能力时，提供方直接复用该文件而不重写，无论它来自哪个发布版本。patch 版本不同、minor 更新以及版本完全相同的文件都保持原样，因此同一目标机器可服务同一 major 的多个 Harness 发布，回退后的 Harness 也能继续工作。版本相同但字节不同的文件会被替换，因为本地构建不同。缺少所需能力的守护进程只有在来自更早的发布版本时才会被替换。
 

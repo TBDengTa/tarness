@@ -3,7 +3,7 @@ description: "使用 DeepSeek 语音识别接口识别完整录音，以 DeepSee
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-speech-to-text-deepseek
+# @tarness/dsh-speech-to-text-deepseek
 
 [English](README.md) | 中文
 

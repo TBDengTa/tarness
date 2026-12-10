@@ -1,7 +1,7 @@
 /** Structured failures owned by the SSH execution-environment provider. */
 
-import { ENVIRONMENT_DAEMON_UPGRADE_REQUIRED } from '@deepseek-ai/dsh-environment'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { ENVIRONMENT_DAEMON_UPGRADE_REQUIRED } from '@tarness/dsh-environment'
+import { HarnessError } from '@tarness/dsh-llm'
 
 /** Stable failure categories for SSH prerequisites and daemon installation. */
 export type SshEnvironmentErrorCode =

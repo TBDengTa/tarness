@@ -3,7 +3,7 @@ description: "Read assistant replies aloud from the message action row, requesti
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-read-aloud
+# @tarness/dsh-client-ui-read-aloud
 
 English | [中文](README.zh.md)
 

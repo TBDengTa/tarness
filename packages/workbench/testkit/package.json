@@ -1,0 +1,36 @@
+{
+  "name": "@tarness/testkit",
+  "version": "0.2.15",
+  "private": true,
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "test:built": "node --test dist/test/*.test.js"
+  },
+  "dependencies": {
+    "@tarness/client": "workspace:*",
+    "@tarness/client-contract": "workspace:*",
+    "@tarness/host-client-api": "workspace:*",
+    "@tarness/studio-host": "workspace:*",
+    "@tarness/studio-protocol": "workspace:*",
+    "@tarness/transport-desktop": "workspace:*",
+    "@tarness/transport-web": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

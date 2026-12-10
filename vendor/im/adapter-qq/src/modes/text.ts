@@ -3,11 +3,11 @@
  * media element); every other element takes the core fallback. `<a>` follows `linkPolicy`: `'text'` writes only the
  * label (QQ rejects URLs that are not whitelisted in the console, `40054010`), `'keep'` writes `label (href)`.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/modes/text
+ * @module @tarness/cordis-plugin-im-adapter-qq/modes/text
  */
 
-import { type Element, type Fragment, toText } from '@deepseek-ai/satori-element'
-import { defineMode, ElementRegistry, type Mode } from '@deepseek-ai/cordis-plugin-im-core'
+import { type Element, type Fragment, toText } from '@tarness/satori-element'
+import { defineMode, ElementRegistry, type Mode } from '@tarness/cordis-plugin-im-core'
 import { assemble, block, mediaNode, modeBase, type QqModeSettings, type QqTypes } from './shared.ts'
 
 /** Mode-level fallback of `<a>` (both modes): the label, plus ` (href)` when `linkPolicy` keeps URLs. */

@@ -2,11 +2,11 @@
 /** Bottom following and virtual sticky ancestors use the table's committed geometry. */
 
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { bindSnapshotSelector, makeTranslate, sessionSnapshot } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { createSnapshotStore } from '@tarness/dsh-client-store'
+import { bindSnapshotSelector, makeTranslate, sessionSnapshot } from '@tarness/dsh-client-test-runtime'
+import type { SessionId } from '@tarness/dsh-session/types'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createDocumentPortal } from '@deepseek-ai/dsh-client-ui-renderer/src/client/document-portal.tsx'
+import { createDocumentPortal } from '@tarness/dsh-client-ui-renderer/src/client/document-portal.tsx'
 import { InspectorTable, type InspectorTableProps } from '../src/client/views/InspectorTable.tsx'
 import type { InspectorRecord, InspectorRow } from '../src/client/views/table-model.ts'
 import { en } from '../src/client/locales.ts'

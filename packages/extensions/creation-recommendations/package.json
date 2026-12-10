@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-creation-recommendations",
+  "name": "@tarness/dsh-creation-recommendations",
   "description": "Create persistent removable interface plugins from explicit conversation needs",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -30,39 +30,39 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-plugin-manager": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-skill": "workspace:*"
+    "@tarness/dsh-plugin-manager": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-skill": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-store": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-plugin-manager": "workspace:*",
-    "@deepseek-ai/dsh-api-remote-access": "workspace:*",
-    "@deepseek-ai/dsh-subagent": "workspace:*",
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-skill": "workspace:*",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
-    "@deepseek-ai/dsh-tool-testkit": "workspace:*",
-    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-tools": "workspace:*",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-store": "workspace:*",
+    "@tarness/dsh-session-projection": "workspace:*",
+    "@tarness/dsh-plugin-manager": "workspace:*",
+    "@tarness/dsh-api-remote-access": "workspace:*",
+    "@tarness/dsh-subagent": "workspace:*",
+    "@tarness/dsh-app-boot": "workspace:*",
+    "@tarness/dsh-skill": "workspace:*",
+    "@tarness/dsh-sandbox-policy": "workspace:*",
+    "@tarness/dsh-tool-testkit": "workspace:*",
+    "@tarness/dsh-session-data-persisted": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
     "yaml": "^2.9.0",
     "resolve.exports": "^2.0.3",
     "zod": "4.6.6",
-    "@deepseek-ai/dsh-client-ui-creation-recommendations": "workspace:*",
-    "@deepseek-ai/dsh-action-cards": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-action-cards": "workspace:*",
-    "@deepseek-ai/dsh-official-bundles": "workspace:*"
+    "@tarness/dsh-client-ui-creation-recommendations": "workspace:*",
+    "@tarness/dsh-action-cards": "workspace:*",
+    "@tarness/dsh-client-ui-action-cards": "workspace:*",
+    "@tarness/dsh-official-bundles": "workspace:*"
   },
   "files": [
     "icon.svg",

@@ -3,11 +3,11 @@
  * projection that tells whether a Session's latest Turn was interrupted.
  */
 
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { defineDomain, type DomainTableSpec } from '@deepseek-ai/dsh-storage-domain'
-import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
-import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
-import type {} from '@deepseek-ai/dsh-session-title'
+import { brandString } from '@tarness/dsh-brand'
+import { defineDomain, type DomainTableSpec } from '@tarness/dsh-storage-domain'
+import type { SessionEvent, SessionId } from '@tarness/dsh-session'
+import type { ProjectionDefinition } from '@tarness/dsh-session-projection'
+import type {} from '@tarness/dsh-session-title'
 import { z } from 'zod'
 import type { SessionAutoResumeReportItem, SessionAutoResumeRunId } from './types.ts'
 

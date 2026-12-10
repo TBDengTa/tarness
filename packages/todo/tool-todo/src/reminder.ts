@@ -3,11 +3,11 @@
  * Activated by `dsh-tool-todo` when `config.reminder.enabled` is true.
  */
 
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@tarness/cordis'
 import { z as zod } from 'zod'
-import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-session-projection'
+import type { PreStepDecision } from '@tarness/dsh-agent'
+import { createUserMessage } from '@tarness/dsh-llm'
+import type {} from '@tarness/dsh-session-projection'
 import type { TodoItem } from './types.ts'
 
 /** Model-facing name of the Todo replacement tool. */

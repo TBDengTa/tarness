@@ -1,7 +1,7 @@
 /** QQ custom keyboards: hoisting, 5 × 5 grid, labels, button mapping and the config-dependent element table. */
 import { describe, expect, it } from 'vitest'
-import { h } from '@deepseek-ai/satori-element'
-import { expectGolden, renderCorpus, runConformance } from '@deepseek-ai/cordis-plugin-im-core/src/testing.ts'
+import { h } from '@tarness/satori-element'
+import { expectGolden, renderCorpus, runConformance } from '@tarness/cordis-plugin-im-core/src/testing.ts'
 import { goldens, group, mountQQ } from './mount.ts'
 
 const onClick = () => {}

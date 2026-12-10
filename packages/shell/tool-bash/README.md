@@ -3,7 +3,7 @@ description: "The model-facing bash tool for users and maintainers choosing, con
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-bash
+# @tarness/dsh-tool-bash
 
 English | [中文](README.zh.md)
 
@@ -34,13 +34,13 @@ Load this plugin in any composition where the agent should run bash commands: it
 The common path is an executor provider, the environment registry, and this tool; add the job runtime when the agent may run commands in the background.
 
 ```yaml
-- name: '@deepseek-ai/dsh-bash-local'
-- name: '@deepseek-ai/dsh-shell-env'
-- name: '@deepseek-ai/dsh-tool-bash'
+- name: '@tarness/dsh-bash-local'
+- name: '@tarness/dsh-shell-env'
+- name: '@tarness/dsh-tool-bash'
 
 # Optional: background jobs
-- name: '@deepseek-ai/dsh-jobs-local'
-- name: '@deepseek-ai/dsh-tool-jobs'
+- name: '@tarness/dsh-jobs-local'
+- name: '@tarness/dsh-tool-jobs'
 ```
 
 The config fields govern the background surface.
@@ -72,7 +72,7 @@ When the mounted executor confines commands (for example `dsh-bash-sandbox`), a 
 <a id="running-in-a-remote-execution-environment"></a>
 ### Running in a remote execution environment
 
-`bash` declares `environment: 'bound'`, so a call whose `exec.environment` names a non-local environment, such as one selected with `change_host`, runs there through `@deepseek-ai/dsh-environment` (a development dependency imported only for types; compositions that offer remote environments load it). One remote function run executes `/usr/bin/env bash -c <command>` with the null device as stdin. The working directory is `workdir` resolved against the target's `cwd`, or the daemon's working directory when the target has none; a missing directory fails as `invalid arguments: workdir "<path>" is not a directory in environment "<id>"`. The command inherits the daemon's environment variables; managed `DSH_*` variables describe the local harness and are not set. The executor's resolved `timeoutMs` and `maxOutputBytes` still apply: the command runs until it exits however much it prints, each stream keeps its last `maxOutputBytes` bytes, further bounded so the result fits the environment's `maxMessageBytes`, and the truncation notice reports `(unavailable)` because no spill file exists. A foreground call's result value and text are the same `foreground` result as a local run, including the `sandbox` facts a sandboxing composition reports. Remote calls have these limits:
+`bash` declares `environment: 'bound'`, so a call whose `exec.environment` names a non-local environment, such as one selected with `change_host`, runs there through `@tarness/dsh-environment` (a development dependency imported only for types; compositions that offer remote environments load it). One remote function run executes `/usr/bin/env bash -c <command>` with the null device as stdin. The working directory is `workdir` resolved against the target's `cwd`, or the daemon's working directory when the target has none; a missing directory fails as `invalid arguments: workdir "<path>" is not a directory in environment "<id>"`. The command inherits the daemon's environment variables; managed `DSH_*` variables describe the local harness and are not set. The executor's resolved `timeoutMs` and `maxOutputBytes` still apply: the command runs until it exits however much it prints, each stream keeps its last `maxOutputBytes` bytes, further bounded so the result fits the environment's `maxMessageBytes`, and the truncation notice reports `(unavailable)` because no spill file exists. A foreground call's result value and text are the same `foreground` result as a local run, including the `sandbox` facts a sandboxing composition reports. Remote calls have these limits:
 
 - **No streaming or partial output.** Output arrives only after the command exits. A foreground command that reaches its timeout is killed, and the result is `[output truncated; full output: (unavailable)]`, `[timed out after <timeoutMs>ms]`, and `[exit code: null]`; a timeout never moves the command to a job.
 - **Only the output tails return.** Output beyond the retained tails is discarded, not saved; redirect output you need in full to a file and read parts of it.
@@ -81,7 +81,7 @@ When the mounted executor confines commands (for example `dsh-bash-sandbox`), a 
 <a id="remote-background-commands"></a>
 ### Remote background commands
 
-With a job registry composed, `run_in_background: true` on a remote call registers a job and returns `started background job <jobId>` at once; the result value's `cwd` is `workdir` joined to the target's directory. Without a registry the call fails with `background jobs unavailable: load @deepseek-ai/dsh-jobs and @deepseek-ai/dsh-tool-jobs`, as a local call does. The job runs in the environment and directory the starting call targeted, so a later host switch, such as one made with `change_host`, does not move it. As for a local background job, no timeout applies.
+With a job registry composed, `run_in_background: true` on a remote call registers a job and returns `started background job <jobId>` at once; the result value's `cwd` is `workdir` joined to the target's directory. Without a registry the call fails with `background jobs unavailable: load @tarness/dsh-jobs and @tarness/dsh-tool-jobs`, as a local call does. The job runs in the environment and directory the starting call targeted, so a later host switch, such as one made with `change_host`, does not move it. As for a local background job, no timeout applies.
 
 The job has no output until the command exits: `job_output` reports `[status: running]` until then, and afterwards the stdout and stderr tails and `exit code: <N>`, with the dropped-output notice when a stream exceeded `maxOutputBytes` or the environment's retained tail. A signal that ends the command there settles the job `killed` with `signal: <signal>`. A failure that a foreground call reports as an error — a missing `workdir`, a Windows environment, an unreachable environment, a target that cannot confine the command — settles the job `failed` with the same message.
 
@@ -100,7 +100,7 @@ A remote call escalates as a local one does: `sandbox_permissions` and `justific
 
 ### What can go wrong
 
-A composition with no executor provider never activates the tool. Background calls without the job runtime fail with `background jobs unavailable: load @deepseek-ai/dsh-jobs and @deepseek-ai/dsh-tool-jobs`, and `sandbox_permissions` or `justification` without a sandboxing executor fails with `invalid arguments: sandbox_permissions and justification are not available in this composition (no sandboxing executor to escalate)`. `enableRunInBackground: false` removes the parameter and rejects a forced background call at execution time.
+A composition with no executor provider never activates the tool. Background calls without the job runtime fail with `background jobs unavailable: load @tarness/dsh-jobs and @tarness/dsh-tool-jobs`, and `sandbox_permissions` or `justification` without a sandboxing executor fails with `invalid arguments: sandbox_permissions and justification are not available in this composition (no sandboxing executor to escalate)`. `enableRunInBackground: false` removes the parameter and rejects a forced background call at execution time.
 
 -----
 
@@ -226,7 +226,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 
 #### What the model sees
 
-Validation and policy failures are normalized as `Error: <message>`. This package's stable messages are `invalid arguments: invalid command: expected a non-empty string`, `invalid arguments: invalid description: expected a non-empty string`, `invalid arguments: invalid timeoutMs: expected a positive number, got <value>`, the escalation pairing failures, `invalid arguments: run_in_background is disabled for this deployment (enableRunInBackground: false)`, `background jobs unavailable: load @deepseek-ai/dsh-jobs and @deepseek-ai/dsh-tool-jobs`, `invalid arguments: sandbox_permissions and justification are not available in this composition (no sandboxing executor to escalate)`, the approval availability/rejection/cancellation variants, the remote-environment messages listed under Running in a remote execution environment, `environment "<id>" is unavailable: no execution environment registry is loaded`, and `tool call aborted`. Each failure also records `error.name` and `error.code` on `tool/result`: argument violations, including `sandbox_permissions`, `justification`, or `run_in_background` when the schema does not advertise them, are `ToolArgsError` (`INVALID_ARGS`, message prefix `invalid arguments: `), escalation failures are `SandboxEscalationError` (`SANDBOX_ESCALATION_INVALID_ARGUMENT`, `_UNAVAILABLE`, `_REJECTED`, `_CANCELLED`), a missing job runtime is `ToolContextUnavailableError` (`TOOL_CONTEXT_UNAVAILABLE`), a remote call without an environment registry is `EnvironmentUnavailableError` (`ENVIRONMENT_UNAVAILABLE`), a remote call on a Windows environment is `HarnessError` (`REMOTE_SHELL_UNSUPPORTED`), and an environment that cannot enforce the resolved policy fails the call with its own `SANDBOX_UNAVAILABLE`, environment failures such as `ENVIRONMENT_UNREACHABLE` or `ENVIRONMENT_OUTCOME_UNKNOWN` pass through unchanged, and cancellation is `AbortError` (`ABORTED`). A launch or preparation failure keeps the class and code it was thrown with, such as `SandboxUnavailableError` or `SandboxPreparationError`, whether the call waited on a job or not; a platform spawn error, recognized by its errno `code`, becomes `SubprocessError` (`SUBPROCESS_SPAWN_NOT_FOUND` for `ENOENT`, otherwise `SUBPROCESS_SPAWN_FAILED`), even when it settles after the call was cancelled.
+Validation and policy failures are normalized as `Error: <message>`. This package's stable messages are `invalid arguments: invalid command: expected a non-empty string`, `invalid arguments: invalid description: expected a non-empty string`, `invalid arguments: invalid timeoutMs: expected a positive number, got <value>`, the escalation pairing failures, `invalid arguments: run_in_background is disabled for this deployment (enableRunInBackground: false)`, `background jobs unavailable: load @tarness/dsh-jobs and @tarness/dsh-tool-jobs`, `invalid arguments: sandbox_permissions and justification are not available in this composition (no sandboxing executor to escalate)`, the approval availability/rejection/cancellation variants, the remote-environment messages listed under Running in a remote execution environment, `environment "<id>" is unavailable: no execution environment registry is loaded`, and `tool call aborted`. Each failure also records `error.name` and `error.code` on `tool/result`: argument violations, including `sandbox_permissions`, `justification`, or `run_in_background` when the schema does not advertise them, are `ToolArgsError` (`INVALID_ARGS`, message prefix `invalid arguments: `), escalation failures are `SandboxEscalationError` (`SANDBOX_ESCALATION_INVALID_ARGUMENT`, `_UNAVAILABLE`, `_REJECTED`, `_CANCELLED`), a missing job runtime is `ToolContextUnavailableError` (`TOOL_CONTEXT_UNAVAILABLE`), a remote call without an environment registry is `EnvironmentUnavailableError` (`ENVIRONMENT_UNAVAILABLE`), a remote call on a Windows environment is `HarnessError` (`REMOTE_SHELL_UNSUPPORTED`), and an environment that cannot enforce the resolved policy fails the call with its own `SANDBOX_UNAVAILABLE`, environment failures such as `ENVIRONMENT_UNREACHABLE` or `ENVIRONMENT_OUTCOME_UNKNOWN` pass through unchanged, and cancellation is `AbortError` (`ABORTED`). A launch or preparation failure keeps the class and code it was thrown with, such as `SandboxUnavailableError` or `SandboxPreparationError`, whether the call waited on a job or not; a platform spawn error, recognized by its errno `code`, becomes `SubprocessError` (`SUBPROCESS_SPAWN_NOT_FOUND` for `ENOENT`, otherwise `SUBPROCESS_SPAWN_FAILED`), even when it settles after the call was cancelled.
 
 #### Token effect
 

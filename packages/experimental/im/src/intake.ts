@@ -4,9 +4,9 @@
  * loop emits the `im/message` waterfall once per admitted message, serialized per chat, and records the outcome.
  */
 import { createHash } from 'node:crypto'
-import type { Context } from '@deepseek-ai/cordis'
-import { h, toText } from '@deepseek-ai/cordis-plugin-im-core'
-import type { Bot, ChatRef, Element, InboundMessage, SendResult, SentPart, Session } from '@deepseek-ai/cordis-plugin-im-core'
+import type { Context } from '@tarness/cordis'
+import { h, toText } from '@tarness/cordis-plugin-im-core'
+import type { Bot, ChatRef, Element, InboundMessage, SendResult, SentPart, Session } from '@tarness/cordis-plugin-im-core'
 import {
   ImChatKey, ImMessageKey, ImSourceId, splitKey, type ImChat, type ImCommand, type ImConfig, type ImMessage,
   type ImMessageEvent, type ImOutcome, type ImSourceConfig,

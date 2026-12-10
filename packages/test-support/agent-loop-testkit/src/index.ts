@@ -2,25 +2,25 @@
  * Shared service mounting, real AgentLoop drivers, and structural Agent stubs
  * for agent-loop tests. Callers retain ownership of their contexts, adapters,
  * optional plugins, agents, and teardown.
- * @module @deepseek-ai/dsh-agent-loop-testkit
+ * @module @tarness/dsh-agent-loop-testkit
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent, AgentOptions, Inbox, InboxTarget } from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import type { SessionHeader, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import type { Config as SystemPromptConfig } from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import * as PtcToolRegistry from '@deepseek-ai/dsh-tool-registry-ptc'
-import FsLocal from '@deepseek-ai/dsh-fs-local'
-import WorkingDirectory from '@deepseek-ai/dsh-working-directory'
+import type { Context } from '@tarness/cordis'
+import AgentRegistry from '@tarness/dsh-agent'
+import type { Agent, AgentOptions, Inbox, InboxTarget } from '@tarness/dsh-agent'
+import AgentLoop from '@tarness/dsh-agent-loop'
+import LlmRuntime from '@tarness/dsh-llm'
+import SessionStore from '@tarness/dsh-session-store'
+import type { SessionHeader, SessionId, UserMessage } from '@tarness/dsh-session'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import type { Config as SystemPromptConfig } from '@tarness/dsh-system-prompt'
+import ToolRuntime from '@tarness/dsh-tools'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
+import * as PtcToolRegistry from '@tarness/dsh-tool-registry-ptc'
+import FsLocal from '@tarness/dsh-fs-local'
+import WorkingDirectory from '@tarness/dsh-working-directory'
 
 export { createInboxStub, unsupportedInbox } from './inbox.ts'
 export { unsupportedModel } from './model.ts'

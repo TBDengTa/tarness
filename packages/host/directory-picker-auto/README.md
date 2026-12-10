@@ -3,7 +3,7 @@ description: "Adaptive directory picker: samples the web GUI host's situation wh
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-host-directory-picker-auto
+# @tarness/dsh-host-directory-picker-auto
 
 English | [中文](README.zh.md)
 

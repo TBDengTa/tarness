@@ -8,16 +8,16 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent, AgentHandle, CreateAgentOptions } from '@deepseek-ai/dsh-agent'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import SessionTitleService from '@deepseek-ai/dsh-session-title'
-import type { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { Context } from '@tarness/cordis'
+import { createLiveSession } from '@tarness/dsh-agent-loop-testkit'
+import SessionStore from '@tarness/dsh-session-store'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import AgentRegistry from '@tarness/dsh-agent'
+import type { Agent, AgentHandle, CreateAgentOptions } from '@tarness/dsh-agent'
+import { createUserMessage } from '@tarness/dsh-llm'
+import SessionTitleService from '@tarness/dsh-session-title'
+import type { Session, SessionId } from '@tarness/dsh-session'
 import { createSessionTestRemote } from './test-remote.ts'
 
 const sid = (id: string): SessionId => id as SessionId

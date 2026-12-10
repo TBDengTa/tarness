@@ -1,5 +1,5 @@
 /** The custom MCP server form and list that cross the `connectors` Remote, and its Remote failures. */
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import type { JsonValue } from '@tarness/dsh-util-values'
 
 /** How the manager reaches the server. */
 export type Transport = 'streamable-http' | 'stdio'
@@ -78,7 +78,7 @@ export type CustomServersList =
     readonly servers: readonly CustomServerView[]
   }
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@tarness/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /**
      * The server rows changed after the caller read them; the caller waits for the next list before the next change.

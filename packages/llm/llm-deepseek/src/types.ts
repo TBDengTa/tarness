@@ -2,12 +2,12 @@
 import type {
   ImageAttachmentAccess, LlmError, LlmModelInfo, ModelModality, ResolvedRetryPolicy,
   SystemPromptUpdate, ToolUpdate,
-} from '@deepseek-ai/dsh-llm'
-import type { AttachmentStore, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import type { AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
+} from '@tarness/dsh-llm'
+import type { AttachmentStore, ImageAttachmentRef } from '@tarness/dsh-attachment'
+import type { AnonymousUserId } from '@tarness/dsh-anonymous-user-id'
 import type {
   DeepSeekLlmApiExtensionRequest, DeepSeekLlmApiHeaderRequest, PreparedDeepSeekLlmApiExtensions,
-} from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
+} from '@tarness/dsh-deepseek-llm-api-extensions'
 import type { DeepSeekFileStore, DeepSeekFilePolicy } from './file-store.ts'
 
 /** One optional model entry advertised by the direct-fetch adapter. */

@@ -3,13 +3,13 @@ description: "Keep the Telegram IM adapter's session across restarts: authorizat
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-im-telegram-store
+# @tarness/dsh-im-telegram-store
 
 English | [中文](README.zh.md)
 
 ## Summary
 
-Provide the `telegram-store` service that the Telegram IM adapter (`@deepseek-ai/cordis-plugin-im-adapter-telegram`) requires, over dsh's own durable storage. An account's authorization keys are a secret whose loss means logging in again, so they live in the credential store as one grant record per account. Its update cursors, peer cache and long-callback table are rebuilt by Telegram when lost, so they live in the `im_telegram` storage domain under `$DSH_HOME/storages`. A restart therefore reuses the session instead of logging in again, which Telegram answers with a flood wait when it happens often.
+Provide the `telegram-store` service that the Telegram IM adapter (`@tarness/cordis-plugin-im-adapter-telegram`) requires, over dsh's own durable storage. An account's authorization keys are a secret whose loss means logging in again, so they live in the credential store as one grant record per account. Its update cursors, peer cache and long-callback table are rebuilt by Telegram when lost, so they live in the `im_telegram` storage domain under `$DSH_HOME/storages`. A restart therefore reuses the session instead of logging in again, which Telegram answers with a flood wait when it happens often.
 
 ## Table of Contents
 
@@ -29,9 +29,9 @@ Mount the plugin before the Telegram adapter, in a profile that provides `creden
 
 ```yaml
 - id: im-telegram-store
-  name: '@deepseek-ai/dsh-im-telegram-store'
+  name: '@tarness/dsh-im-telegram-store'
 - id: im-telegram
-  name: '@deepseek-ai/cordis-plugin-im-adapter-telegram'
+  name: '@tarness/cordis-plugin-im-adapter-telegram'
   config:
     account:
       type: bot
@@ -89,7 +89,7 @@ Independent: nothing it stores reaches a request.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-The following constraints apply to `@deepseek-ai/dsh-im-telegram-store`:
+The following constraints apply to `@tarness/dsh-im-telegram-store`:
 
 - **One process per account** — two processes sharing one `$DSH_HOME` and one Telegram account would advance the same cursors and authorization concurrently.
 - **Temporary keys are not stored** — perfect-forward-secrecy keys and server salts are renegotiated after a restart.

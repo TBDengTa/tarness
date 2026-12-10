@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-tencent-docs",
+  "name": "@tarness/dsh-tencent-docs",
   "description": "Tencent Docs plugin: Tencent Docs' hosted MCP server, authorized through the shared MCP manager",
   "version": "0.2.3-alpha.4",
   "icon": "./icon.svg",
@@ -46,22 +46,22 @@
     "watch": "tsdown --watch"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@tarness/schemastery": "workspace:~"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-connector-account": "workspace:*",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-mcp-account": "workspace:*",
-    "@deepseek-ai/dsh-mcp-manager": "workspace:*",
-    "@deepseek-ai/dsh-mcp-resources": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-system-prompt": "workspace:*",
-    "@deepseek-ai/dsh-tool-testkit": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-client-ui-connector-account": "workspace:*",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-mcp-account": "workspace:*",
+    "@tarness/dsh-mcp-manager": "workspace:*",
+    "@tarness/dsh-mcp-resources": "workspace:*",
+    "@tarness/dsh-scope": "workspace:*",
+    "@tarness/dsh-system-prompt": "workspace:*",
+    "@tarness/dsh-tool-testkit": "workspace:*"
   }
 }

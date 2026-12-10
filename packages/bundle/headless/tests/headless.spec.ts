@@ -2,33 +2,33 @@
 
 import { Readable } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
+import { Context } from '@tarness/cordis'
+import Loader from '@tarness/cordis-plugin-loader'
+import { brandString } from '@tarness/dsh-brand'
+import AgentRegistry from '@tarness/dsh-agent'
 import type {
   Agent,
   AgentHandle,
   AssistantStreamFrame,
   CreateAgentOptions,
   ResumeAgentOptions,
-} from '@deepseek-ai/dsh-agent'
-import AgentDefaultModelConfig from '@deepseek-ai/dsh-agent-default-model'
-import AgentPresets, { agentPresetProjectionDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
-import { type LlmAttemptId, type ReasoningEffortId, type ToolCallId, createAssistantMessage, createToolResultMessage, createUserMessage, type MessageId, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import { SessionLogOffset } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
-import ApprovalService, { setApprovalPolicy, type ApprovalPolicy } from '@deepseek-ai/dsh-user-approval'
-import type { Session, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
-import { SessionQueryError } from '@deepseek-ai/dsh-session-query'
-import { AgentModel, modelSelectionProjectionDefinition } from '@deepseek-ai/dsh-agent'
+} from '@tarness/dsh-agent'
+import AgentDefaultModelConfig from '@tarness/dsh-agent-default-model'
+import AgentPresets, { agentPresetProjectionDefinition } from '@tarness/dsh-agent-preset-registry'
+import { type LlmAttemptId, type ReasoningEffortId, type ToolCallId, createAssistantMessage, createToolResultMessage, createUserMessage, type MessageId, type StreamChunk } from '@tarness/dsh-llm'
+import { SessionLogOffset } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import SandboxPolicyService from '@tarness/dsh-sandbox-policy'
+import ApprovalService, { setApprovalPolicy, type ApprovalPolicy } from '@tarness/dsh-user-approval'
+import type { Session, SessionId, UserMessage } from '@tarness/dsh-session'
+import { SessionQueryError } from '@tarness/dsh-session-query'
+import { AgentModel, modelSelectionProjectionDefinition } from '@tarness/dsh-agent'
 import {
   MemorySessionDataService, createInboxStub, createLiveSession, provideWorkingDirectoryFixture,
-} from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@tarness/dsh-agent-loop-testkit'
 import { apply, Config } from '../src/index.ts'
-import SubagentRuntime from '@deepseek-ai/dsh-subagent'
+import SubagentRuntime from '@tarness/dsh-subagent'
 import { internals } from '../src/runner-internals.ts'
 
 const originalInternals = { ...internals }

@@ -1,9 +1,9 @@
 /** Compiled synthetic model for the shipped sdk-minimal profile; tools remain production plugins. */
 
-import type { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { LlmAdapter, type ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
+import type { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import { LlmAdapter, type ToolCallId } from '@tarness/dsh-llm'
+import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@tarness/dsh-llm'
 import { response, WORKLOAD } from './workload.ts'
 
 class ProfileAdapter extends LlmAdapter {

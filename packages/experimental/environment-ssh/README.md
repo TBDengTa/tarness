@@ -3,7 +3,7 @@ description: "Contribute one execution environment reached through OpenSSH with 
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-environment-ssh
+# @tarness/dsh-environment-ssh
 
 English | [中文](README.zh.md)
 
@@ -28,8 +28,8 @@ Run environment functions on a machine reachable through OpenSSH. This provider 
 Install `ssh` and `ssh-keygen` locally. The destination needs an SSH server, a POSIX shell and Node `^24.22.3 || >=26.13.1`. Mount this provider beside the registry. Connections and daemon bootstrap start on first execution. By default, remote Node resolves `os.homedir()` and stores the daemon at `~/.cache/dsh/environment/daemon-<protocol major>.js` for the SSH user, so releases of different protocol majors share one destination; this release speaks protocol 1.0 and uses `daemon-1.js`. Set `daemonPath` to an absolute remote path to override this location.
 
 ```yaml
-- name: '@deepseek-ai/dsh-environment'
-- name: '@deepseek-ai/dsh-environment-ssh'
+- name: '@tarness/dsh-environment'
+- name: '@tarness/dsh-environment-ssh'
   config:
     handle: ssh-build
     displayName: Build machine
@@ -64,7 +64,7 @@ For an unknown host, OpenSSH fetches the offered key through the user's configur
 
 ### Daemon bootstrap
 
-After host trust is established, the provider checks that the configured `node` executable exists, meets the supported version range and provides the required Node built-in modules. It resolves the standalone bundle through the installed `@deepseek-ai/dsh-environment/daemon.js` export. A daemon file's first line carries its package version, protocol `{ major, minor }`, capability names and the Node engine range; the provider validates that line and the complete file's SHA-256 digest without executing anything.
+After host trust is established, the provider checks that the configured `node` executable exists, meets the supported version range and provides the required Node built-in modules. It resolves the standalone bundle through the installed `@tarness/dsh-environment/daemon.js` export. A daemon file's first line carries its package version, protocol `{ major, minor }`, capability names and the Node engine range; the provider validates that line and the complete file's SHA-256 digest without executing anything.
 
 An installed daemon is reused, without rewriting it, when its protocol major equals the bundle's and its capabilities cover every capability the bundle requires, whatever its release. A different patch version, a newer minor and an identical release stay untouched, so one destination serves Harness releases of the same major and a rolled-back Harness keeps working. A same-release file with different bytes is replaced, because the local build differs. A daemon that lacks a required capability is replaced when it comes from an older release.
 

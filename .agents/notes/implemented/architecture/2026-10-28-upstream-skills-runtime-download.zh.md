@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决策
 
-这些插件只保留 DSH 自己编写的入口 `SKILL.md`，按仓库、提交、保留的目录、排除项、许可证文件、总大小和保留文件的摘要固定上游文件，并把两者注册到 `ctx.upstreamSkills`，即 [`@deepseek-ai/dsh-upstream-skills`](../../../../packages/connector/upstream-skills/README.zh.md) 的 Service。插件加载时，Service 从 GitHub 下载这个提交的归档，保留该目录和许可证文件，校验后发布到 `$DSH_HOME/cache/<插件>` 下，再列出入口技能，并把发布的目录作为它的基础目录。在 profile 中，文件发布到这个 profile 自己的目录 `$DSH_HOME/cache/<插件>/<profile>`，只有这个 profile 的进程读取它；每次注册在自己的固定提交第一次就位时，删除一次那里其他的固定提交：插件更新后只留下一份，固定提交不变时也不会重新下载。插件在账号状态旁显示下载状态。它的检查只读取账号，并在不等待的情况下重新开始失败的下载：CLI 账号运行时一次只执行一个操作，检查若等待缓慢的 GitHub 下载，登录也会被占住。每个归档来源要在 `skillsTimeoutMs` 内送达完整归档，保留文件超过固定的大小时停止读取。插件的 `skillsDir` 为测试和离线安装指向准备好的文件，Service 的 `skillsUrls` 为所有插件替换归档主机。
+这些插件只保留 DSH 自己编写的入口 `SKILL.md`，按仓库、提交、保留的目录、排除项、许可证文件、总大小和保留文件的摘要固定上游文件，并把两者注册到 `ctx.upstreamSkills`，即 [`@tarness/dsh-upstream-skills`](../../../../packages/connector/upstream-skills/README.zh.md) 的 Service。插件加载时，Service 从 GitHub 下载这个提交的归档，保留该目录和许可证文件，校验后发布到 `$DSH_HOME/cache/<插件>` 下，再列出入口技能，并把发布的目录作为它的基础目录。在 profile 中，文件发布到这个 profile 自己的目录 `$DSH_HOME/cache/<插件>/<profile>`，只有这个 profile 的进程读取它；每次注册在自己的固定提交第一次就位时，删除一次那里其他的固定提交：插件更新后只留下一份，固定提交不变时也不会重新下载。插件在账号状态旁显示下载状态。它的检查只读取账号，并在不等待的情况下重新开始失败的下载：CLI 账号运行时一次只执行一个操作，检查若等待缓慢的 GitHub 下载，登录也会被占住。每个归档来源要在 `skillsTimeoutMs` 内送达完整归档，保留文件超过固定的大小时停止读取。插件的 `skillsDir` 为测试和离线安装指向准备好的文件，Service 的 `skillsUrls` 为所有插件替换归档主机。
 
 ## 考虑过的替代方案
 

@@ -4,13 +4,13 @@
  * stop when the Session is archived with its work. Archived ancestors also
  * block later model steps, including when their Sessions have been released.
  *
- * @module @deepseek-ai/dsh-subagent
+ * @module @tarness/dsh-subagent
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { Session, SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionActivity, SessionActivityItem } from '@deepseek-ai/dsh-workspace'
+import type { Context } from '@tarness/cordis'
+import type { Agent } from '@tarness/dsh-agent'
+import type { Session, SessionId } from '@tarness/dsh-session'
+import type { SessionActivity, SessionActivityItem } from '@tarness/dsh-workspace'
 import type { SubagentIdentityProjection } from './projection-types.ts'
 
 /**

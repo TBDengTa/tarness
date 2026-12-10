@@ -16,13 +16,13 @@
  *   units; the text right after it becomes its caption when nothing precedes it and it is the end of the message;
  * - the keyboard goes onto the last part that can carry one (an album cannot), else onto an extra text message.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-telegram/modes/text
+ * @module @tarness/cordis-plugin-im-adapter-telegram/modes/text
  */
 
-import { type Element, h, isPhrasingContainer } from '@deepseek-ai/satori-element'
+import { type Element, h, isPhrasingContainer } from '@tarness/satori-element'
 import {
   coreFallbacks, defineMode, ElementRegistry, type LimitViolation, type Mode, type Prepared, type RenderContext,
-} from '@deepseek-ai/cordis-plugin-im-core'
+} from '@tarness/cordis-plugin-im-core'
 import { Long, type tl } from '@mtcute/core'
 import {
   ALBUM_LIMIT, buttonOf, CAPTION_LIMIT, DELETE_WINDOW_MS, ENTITY_LIMIT, type FormattedText, KEYBOARD_ROW, KEYBOARD_ROWS,

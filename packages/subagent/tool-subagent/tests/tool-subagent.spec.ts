@@ -1,36 +1,36 @@
-import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
-import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import { ToolExecutionPipeline } from '@tarness/dsh-tools/pipeline'
+import { executeToolFixture } from '@tarness/dsh-tool-testkit'
 import { mountWorkingDirectoryFixture } from '../../subagent/tests/working-directory-fixture.ts'
 import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ToolCallId, ReasoningEffortId } from '@deepseek-ai/dsh-llm/types'
-import { TOOL_ABORTED_BEFORE_DISPATCH } from '@deepseek-ai/dsh-tools'
-import { assembleContextFor } from '@deepseek-ai/dsh-agent'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { createUnpublishedSession, MemorySessionDataService, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
-import SubagentRuntime from '@deepseek-ai/dsh-subagent'
-import type { SubagentStartRequest } from '@deepseek-ai/dsh-subagent'
-import * as SubagentSpawn from '@deepseek-ai/dsh-subagent-spawn-in-process'
+import { Context } from '@tarness/cordis'
+import Loader from '@tarness/cordis-plugin-loader'
+import { brandString } from '@tarness/dsh-brand'
+import type { ToolCallId, ReasoningEffortId } from '@tarness/dsh-llm/types'
+import { TOOL_ABORTED_BEFORE_DISPATCH } from '@tarness/dsh-tools'
+import { assembleContextFor } from '@tarness/dsh-agent'
+import type { Agent } from '@tarness/dsh-agent'
+import AgentLoop from '@tarness/dsh-agent-loop'
+import { createUnpublishedSession, MemorySessionDataService, mountAgentLoopTestDependencies } from '@tarness/dsh-agent-loop-testkit'
+import * as JsonlSessionPersistence from '@tarness/dsh-session-persistence-jsonl'
+import SubagentRuntime from '@tarness/dsh-subagent'
+import type { SubagentStartRequest } from '@tarness/dsh-subagent'
+import * as SubagentSpawn from '@tarness/dsh-subagent-spawn-in-process'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import { loadStoredSession } from '../../subagent/tests/persistence-helpers.ts'
 import * as mock from './scripted-provider.ts'
 import type { Config as toolConfig } from '../src/index.ts'
 import * as tool from '../src/index.ts'
 import SubagentModelSelectionConfig from '../src/model-selection-settings.ts'
-import * as Cordis from '@deepseek-ai/cordis'
-import * as Brand from '@deepseek-ai/dsh-brand'
-import * as Subagent from '@deepseek-ai/dsh-subagent'
-import * as Tools from '@deepseek-ai/dsh-tools'
-import * as Schemastery from '@deepseek-ai/schemastery'
-import { type SessionId } from '@deepseek-ai/dsh-session'
+import * as Cordis from '@tarness/cordis'
+import * as Brand from '@tarness/dsh-brand'
+import * as Subagent from '@tarness/dsh-subagent'
+import * as Tools from '@tarness/dsh-tools'
+import * as Schemastery from '@tarness/schemastery'
+import { type SessionId } from '@tarness/dsh-session'
 import {
   callSubagent,
   disposeSetupProvider,
@@ -1081,7 +1081,7 @@ describe('depth budget configuration', () => {
   })
 })
 
-function admittedMessages(assembly: import('@deepseek-ai/dsh-system-prompt').PromptAssembly) {
+function admittedMessages(assembly: import('@tarness/dsh-system-prompt').PromptAssembly) {
   return assembly.systemUpdates(false).map(update => update.message)
 }
 
@@ -1092,8 +1092,8 @@ function admittedMessages(assembly: import('@deepseek-ai/dsh-system-prompt').Pro
  */
 async function secondToolCopy(): Promise<typeof tool> {
   const shared = new Map<string, object>([
-    ['@deepseek-ai/cordis', Cordis], ['@deepseek-ai/dsh-brand', Brand],
-    ['@deepseek-ai/dsh-subagent', Subagent], ['@deepseek-ai/dsh-tools', Tools], ['@deepseek-ai/schemastery', Schemastery],
+    ['@tarness/cordis', Cordis], ['@tarness/dsh-brand', Brand],
+    ['@tarness/dsh-subagent', Subagent], ['@tarness/dsh-tools', Tools], ['@tarness/schemastery', Schemastery],
   ])
   for (const [id, namespace] of shared) vi.doMock(id, () => namespace)
   vi.resetModules()

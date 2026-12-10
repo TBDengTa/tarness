@@ -20,7 +20,7 @@
  *   equivalent); the engine records the `degraded` entry itself.
  */
 
-import { type Element, type ElementKey, type Fragment, h, type Tag, toText } from '@deepseek-ai/satori-element'
+import { type Element, type ElementKey, type Fragment, h, type Tag, toText } from '@tarness/satori-element'
 
 /** What a fallback sees besides the element. */
 export interface FallbackContext {

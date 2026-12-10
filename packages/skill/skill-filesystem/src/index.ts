@@ -8,22 +8,22 @@
  * reads the project roots in that environment through the optional
  * `ctx.environments` service; the other roots stay on the host.
  *
- * @module @deepseek-ai/dsh-skill-filesystem
+ * @module @tarness/dsh-skill-filesystem
  */
 
 import { access, lstat, readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { unwatchFile, watchFile, type Stats } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
-import type { EnvironmentRegistry } from '@deepseek-ai/dsh-environment'
-import { EnvironmentFiles } from '@deepseek-ai/dsh-fs-env'
+import type { Context } from '@tarness/cordis'
+import type { EnvironmentRegistry } from '@tarness/dsh-environment'
+import { EnvironmentFiles } from '@tarness/dsh-fs-env'
 import chokidar from 'chokidar'
-import z from '@deepseek-ai/schemastery'
-import type Schema from '@deepseek-ai/schemastery'
+import z from '@tarness/schemastery'
+import type Schema from '@tarness/schemastery'
 import { parse as parseYaml } from 'yaml'
-import type { FileSystem, FsDirEntry, FsTarget } from '@deepseek-ai/dsh-fs'
-import { errorMessage } from '@deepseek-ai/dsh-error'
-import { canonicalizeWatchPath, resolveAgentsHome, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+import type { FileSystem, FsDirEntry, FsTarget } from '@tarness/dsh-fs'
+import { errorMessage } from '@tarness/dsh-error'
+import { canonicalizeWatchPath, resolveAgentsHome, resolveDshHome } from '@tarness/dsh-home-paths'
 import {
   BUNDLED_SKILL_RANK,
   isSkillName,
@@ -36,7 +36,7 @@ import {
   type SkillProviderControl,
   type SkillProviderObservation,
   type SkillSource,
-} from '@deepseek-ai/dsh-skill'
+} from '@tarness/dsh-skill'
 
 const PROJECT_DSH_RANK = 100
 const PROJECT_AGENTS_RANK = 200

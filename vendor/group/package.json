@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/cordis-plugin-group",
+  "name": "@tarness/cordis-plugin-group",
   "description": "Nested plugin group for cordis",
   "version": "1.2.0-alpha.3",
   "publishConfig": {
@@ -30,7 +30,7 @@
   "author": "Shigma <shigma10826@gmail.com>",
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/cordis": "workspace:~"
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Context } from '@deepseek-ai/cordis'
-import { h, normalize, type Element } from '@deepseek-ai/cordis-plugin-im-core'
-import type { UserRef } from '@deepseek-ai/cordis-plugin-im-core'
+import type { Context } from '@tarness/cordis'
+import { h, normalize, type Element } from '@tarness/cordis-plugin-im-core'
+import type { UserRef } from '@tarness/cordis-plugin-im-core'
 import {
   ImChatKey, ImMessageKey, ImSourceId, type ImChat, type ImConfig, type ImHistory, type ImMessage,
 } from '../src/api.ts'

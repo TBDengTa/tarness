@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DesktopHostProcess } from '../src/host-process.ts'
 import { createSharedTextureChannel, parseSharedTextureHostRequest } from '../src/shared-texture/channel.ts'
 import type { SharedTextureHostLink } from '../src/shared-texture/presenter.ts'
-import type { SharedTextureHostRequest } from '@deepseek-ai/dsh-desktop-host/types'
+import type { SharedTextureHostRequest } from '@tarness/dsh-desktop-host/types'
 
 const roots: string[] = []
 const hosts: DesktopHostProcess[] = []
@@ -27,7 +27,7 @@ function hostWith(
   roots.push(runtime)
   const packageRoot = join(runtime, 'node_modules', '@deepseek-ai', 'dsh-desktop-host')
   mkdirSync(join(packageRoot, 'lib'), { recursive: true })
-  writeFileSync(join(packageRoot, 'package.json'), '{"name":"@deepseek-ai/dsh-desktop-host","type":"module"}\n')
+  writeFileSync(join(packageRoot, 'package.json'), '{"name":"@tarness/dsh-desktop-host","type":"module"}\n')
   writeFileSync(join(packageRoot, 'lib', 'index.js'), source)
   const host = new DesktopHostProcess(process.execPath, runtime, runtime, {
     onFailure, channels: [createSharedTextureChannel(handle)],

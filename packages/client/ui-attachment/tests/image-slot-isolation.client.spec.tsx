@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 /** Independent domain image positions with one shared official gallery Factory. */
-import * as fileDragPlugin from '@deepseek-ai/dsh-client-ui-file-drag/client'
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import * as fileDragPlugin from '@tarness/dsh-client-ui-file-drag/client'
+import { contextMenuHook } from '@tarness/dsh-client-test-runtime'
 import { act, cleanup, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { UiConversation } from '@deepseek-ai/dsh-client-ui-conversation/src/client/conversation/assembly.ts'
-import { en, zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
-import type { MessageImagesOwnerProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { AttachmentId } from '@tarness/dsh-attachment/types'
+import { brandString } from '@tarness/dsh-brand'
+import type { SessionId } from '@tarness/dsh-session/types'
+import { SlotTestRuntime } from '@tarness/dsh-client-test-runtime'
+import { LocaleRuntime } from '@tarness/dsh-client-locale/client'
+import { UiConversation } from '@tarness/dsh-client-ui-conversation/src/client/conversation/assembly.ts'
+import { en, zh } from '@tarness/dsh-client-ui-conversation/src/client/locales.ts'
+import type { MessageImagesOwnerProps } from '@tarness/dsh-client-ui-conversation/client'
 import * as attachmentPlugin from '../src/client/index.ts'
 
 afterEach(cleanup)

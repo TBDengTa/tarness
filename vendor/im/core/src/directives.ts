@@ -18,10 +18,10 @@
  * A directive is honoured only as a direct child of the root (or of a `<message>` wrapper): one nested deeper is left
  * in the tree, so `normalize()` rejects it with its own path-carrying error instead of being read from the wrong place.
  *
- * @module @deepseek-ai/cordis-plugin-im-core/directives
+ * @module @tarness/cordis-plugin-im-core/directives
  */
 
-import { type Child, type Element, h } from '@deepseek-ai/satori-element'
+import { type Child, type Element, h } from '@tarness/satori-element'
 
 /** Name of the directive that asks for a streamable mode. */
 export const STREAMABLE_DIRECTIVE = 'prefer-streamable-mode'

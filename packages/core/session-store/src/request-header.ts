@@ -5,13 +5,13 @@
  * loop uses the same equality helper to avoid logging unchanged headers. The
  * route metadata of `request/context` events is reconstructed the same way.
  *
- * @module @deepseek-ai/dsh-session-store/request-header
+ * @module @tarness/dsh-session-store/request-header
  */
 
-import { callConfigEquals } from '@deepseek-ai/dsh-llm'
-import type { ToolSchema } from '@deepseek-ai/dsh-llm'
-import type { EpochHeader, RequestContext, SessionEvent } from '@deepseek-ai/dsh-session'
-import type { SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
+import { callConfigEquals } from '@tarness/dsh-llm'
+import type { ToolSchema } from '@tarness/dsh-llm'
+import type { EpochHeader, RequestContext, SessionEvent } from '@tarness/dsh-session'
+import type { SessionStateDefinition } from '@tarness/dsh-session-data'
 
 /**
  * Normalize a header to canonical form: an empty tool list becomes an absent

@@ -3,7 +3,7 @@ description: "发现 Windows 应用、管理应用授权，并观察或操作明
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-cua-windows
+# @tarness/dsh-cua-windows
 
 [English](README.md) | 中文
 

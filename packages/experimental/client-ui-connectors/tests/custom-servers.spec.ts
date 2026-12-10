@@ -2,14 +2,14 @@
  * The `connectors` service streams the MCP server rows of the profile's composition, changes one as a single Host
  * operation that stops at the first refused step, and shows the account of each OAuth server row that is on.
  */
-import { Context, FiberState } from '@deepseek-ai/cordis'
-import type { ChangeResult } from '@deepseek-ai/dsh-plugin-manager'
+import { Context, FiberState } from '@tarness/cordis'
+import type { ChangeResult } from '@tarness/dsh-plugin-manager'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import Connectors from '../src/index.ts'
 import { emptyDraft } from '../src/server-form.ts'
 import type { CustomServersList, ServerDraft } from '../src/types.ts'
 
-const SERVER_ROW = '@deepseek-ai/dsh-mcp-manager/server'
+const SERVER_ROW = '@tarness/dsh-mcp-manager/server'
 const DOCS_URL = 'https://docs.example/mcp'
 const DOCS = { serverName: 'docs', transport: 'streamable-http', url: DOCS_URL, headers: { 'X-Old': '${credential:MCP_DOCS_HEADER_X_OLD}' } }
 const OAUTH = { serverName: 'docs', transport: 'streamable-http', url: DOCS_URL, headers: {}, oauth: { credentialKey: 'mcp-client/docs' } }
@@ -177,7 +177,7 @@ it('lists every server row with its state, marking the rows a bundle adds and th
     number: { config: 5 },
     list: { config: [] },
     nothing: { config: null },
-    model: { config: DOCS, module: '@deepseek-ai/dsh-llm-deepseek' },
+    model: { config: DOCS, module: '@tarness/dsh-llm-deepseek' },
   })
   expect(await read(b.service)).toEqual({
     available: true,

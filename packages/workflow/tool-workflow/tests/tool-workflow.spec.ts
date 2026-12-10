@@ -1,33 +1,33 @@
-import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import { MemorySessionDataService, createInboxStub, createUnpublishedSession, unsupportedModel, provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { executeToolFixture } from '@tarness/dsh-tool-testkit'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
+import { MemorySessionDataService, createInboxStub, createUnpublishedSession, unsupportedModel, provideWorkingDirectoryFixture } from '@tarness/dsh-agent-loop-testkit'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime, { TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH } from '@deepseek-ai/dsh-tools'
-import type { ToolCallParent, ToolExecutionResult, ToolExecutionToken } from '@deepseek-ai/dsh-tools'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { WorkflowRunId } from '@deepseek-ai/dsh-workflow/types'
-import { WorkflowEngine } from '@deepseek-ai/dsh-workflow'
+import { Context } from '@tarness/cordis'
+import Loader from '@tarness/cordis-plugin-loader'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import ToolRuntime, { TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH } from '@tarness/dsh-tools'
+import type { ToolCallParent, ToolExecutionResult, ToolExecutionToken } from '@tarness/dsh-tools'
+import type { Agent } from '@tarness/dsh-agent'
+import { brandString } from '@tarness/dsh-brand'
+import type { WorkflowRunId } from '@tarness/dsh-workflow/types'
+import { WorkflowEngine } from '@tarness/dsh-workflow'
 import type {
   WorkflowAgentEndInfo, WorkflowAgentInfo, WorkflowResult, WorkflowRun,
   WorkflowStartRequest,
-} from '@deepseek-ai/dsh-workflow'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
-import type { JobId } from '@deepseek-ai/dsh-jobs'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import LocalJobRegistry from '@deepseek-ai/dsh-jobs-local'
-import * as ToolTasks from '@deepseek-ai/dsh-tool-jobs'
-import SubagentRuntime from '@deepseek-ai/dsh-subagent'
-import PtcWorkflowEngine from '@deepseek-ai/dsh-workflow-ptc'
+} from '@tarness/dsh-workflow'
+import type { ToolCallId } from '@tarness/dsh-llm/types'
+import type { JobId } from '@tarness/dsh-jobs'
+import AgentRegistry from '@tarness/dsh-agent'
+import LocalJobRegistry from '@tarness/dsh-jobs-local'
+import * as ToolTasks from '@tarness/dsh-tool-jobs'
+import SubagentRuntime from '@tarness/dsh-subagent'
+import PtcWorkflowEngine from '@tarness/dsh-workflow-ptc'
 import { mountWorkflowRuntime } from '../../workflow-ptc/tests/setup.ts'
 import * as toolWorkflow from '../src/index.ts'
 import type {} from '../src/types.ts'
-import { type SessionId } from '@deepseek-ai/dsh-session'
-import type { Session } from '@deepseek-ai/dsh-session-store'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { type SessionId } from '@tarness/dsh-session'
+import type { Session } from '@tarness/dsh-session-store'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
 
 const testToolSignal = new AbortController().signal
 
@@ -636,7 +636,7 @@ describe('dsh-tool-workflow', () => {
       const result = await execute(ctx, { script: SCRIPT, meta: META, run_in_background: true }, { agent: parent })
       expect(result.isError).toBe(true)
       expect((result.content[0] as { text: string }).text)
-        .toContain('background jobs unavailable: load @deepseek-ai/dsh-jobs and @deepseek-ai/dsh-tool-jobs')
+        .toContain('background jobs unavailable: load @tarness/dsh-jobs and @tarness/dsh-tool-jobs')
       expect(result.error?.info).toEqual({ name: 'ToolContextUnavailableError', code: 'TOOL_CONTEXT_UNAVAILABLE' })
     })
 

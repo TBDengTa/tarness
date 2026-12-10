@@ -3,13 +3,13 @@ description: "IM 接入的飞书 / Lark 机器人：lark 平台、扫码创建�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-im-connector-lark
+# @tarness/dsh-im-connector-lark
 
 [English](README.md) | 中文
 
 ## 概述
 
-通过 [`@deepseek-ai/dsh-im-connector`](../im-connector/README.zh.md) 运行飞书和 Lark 机器人。插件注册 `lark` 平台：每个机器人以自己的应用运行一个 [`@deepseek-ai/cordis-plugin-im-adapter-lark`](../../../vendor/im/adapter-lark/README.md) 实例。用户用飞书或 Lark App 扫码即可创建应用；就绪检查报告应用在机器人能收到消息之前还缺少什么。
+通过 [`@tarness/dsh-im-connector`](../im-connector/README.zh.md) 运行飞书和 Lark 机器人。插件注册 `lark` 平台：每个机器人以自己的应用运行一个 [`@tarness/cordis-plugin-im-adapter-lark`](../../../vendor/im/adapter-lark/README.md) 实例。用户用飞书或 Lark App 扫码即可创建应用；就绪检查报告应用在机器人能收到消息之前还缺少什么。
 
 ## 目录
 
@@ -25,11 +25,11 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用方式
 
-在 IM 接入之后挂载本插件，并同时挂载 `@deepseek-ai/cordis-plugin-http` 和 `@deepseek-ai/cordis-plugin-im-core`。插件没有配置项。
+在 IM 接入之后挂载本插件，并同时挂载 `@tarness/cordis-plugin-http` 和 `@tarness/cordis-plugin-im-core`。插件没有配置项。
 
 ```yaml
 - id: im-connector-lark
-  name: '@deepseek-ai/dsh-im-connector-lark'
+  name: '@tarness/dsh-im-connector-lark'
 ```
 
 ### 机器人选项
@@ -115,7 +115,7 @@ kind: "package-reference"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-以下约束适用于 `@deepseek-ai/dsh-im-connector-lark`：
+以下约束适用于 `@tarness/dsh-im-connector-lark`：
 
 - **申请的各项取决于平台**——只有平台为创建页面开启了额外配置时，页面才会追加申请的权限、事件和回调，并会丢弃它不认识的名称；就绪检查报告仍缺少的部分。
 - **不检查长连接**——应用是否通过长连接推送事件在其开发者后台设置，不在就绪报告之内。

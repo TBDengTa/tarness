@@ -3,7 +3,7 @@ description: "把朗读文本交给已注册的语音合成 Provider，并流式
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-text-to-speech
+# @tarness/dsh-text-to-speech
 
 [English](README.md) | 中文
 

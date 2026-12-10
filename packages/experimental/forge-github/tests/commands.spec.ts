@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compileRules } from '@deepseek-ai/dsh-experimental-forge-session/src/commands.ts'
+import { compileRules } from '@tarness/dsh-experimental-forge-session/src/commands.ts'
 import { GH_COMMANDS } from '../src/commands.ts'
 
 const rules = compileRules([GH_COMMANDS])

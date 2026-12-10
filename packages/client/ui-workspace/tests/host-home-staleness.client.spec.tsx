@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { syncedConfig } from '@deepseek-ai/dsh-client-test-runtime'
-import { apply as applyMenus, inject as injectMenus } from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { syncedConfig } from '@tarness/dsh-client-test-runtime'
+import { apply as applyMenus, inject as injectMenus } from '@tarness/dsh-client-ui-context-menu/client'
+import { createSnapshotStore } from '@tarness/dsh-client-store'
 /**
  * Host home reaches the browsing region through the assembled renderer, which
  * memoizes a root entry's inject result for the whole registration — so a home
@@ -11,11 +11,11 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
-import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { SlotTestRuntime, usePinnedBrowserLanguages } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type { WorkspaceId } from '@tarness/dsh-api-workspace-controller/client'
+import type { PropsRenderSlots } from '@tarness/dsh-client-ui-slots/client'
+import { SlotTestRuntime, usePinnedBrowserLanguages } from '@tarness/dsh-client-test-runtime'
+import { LocaleRuntime } from '@tarness/dsh-client-locale/client'
+import { apply, inject } from '@tarness/dsh-client-ui-workspace/client'
 import { SECTION_HOOK_CONTEXT, SECTION_INJECT } from './section-scroller.client.ts'
 
 usePinnedBrowserLanguages('zh-CN')

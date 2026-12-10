@@ -6,15 +6,15 @@
  * type-only.
  */
 
-import type {} from '@deepseek-ai/dsh-api-session-controller/remote-events'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-deepseek-account/types'
-import type {} from '@deepseek-ai/dsh-permission-presets/types'
-import type {} from '@deepseek-ai/dsh-plugin-manager/types'
-import type {} from '@deepseek-ai/dsh-plugin-market/types'
-import type {} from '@deepseek-ai/dsh-schedule/client'
-import type { TypertForwardableEventEntry } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-web/types'
+import type {} from '@tarness/dsh-api-session-controller/remote-events'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type {} from '@tarness/dsh-deepseek-account/types'
+import type {} from '@tarness/dsh-permission-presets/types'
+import type {} from '@tarness/dsh-plugin-manager/types'
+import type {} from '@tarness/dsh-plugin-market/types'
+import type {} from '@tarness/dsh-schedule/client'
+import type { TypertForwardableEventEntry } from '@tarness/dsh-typert-protocol'
+import type {} from '@tarness/dsh-web/types'
 
 /**
  * Host events this application forwards without renaming. The explicit mode is

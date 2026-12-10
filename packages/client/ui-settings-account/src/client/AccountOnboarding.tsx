@@ -1,7 +1,7 @@
 /** Account choice inside the model credential onboarding step. */
 import { useCallback, useEffect } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-models/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@tarness/dsh-client-ui-slots/client'
+import type {} from '@tarness/dsh-client-ui-settings-models/client'
 import type { AccountSectionInjected } from './AccountSection.tsx'
 import { SignInDialog } from './SignInDialog.tsx'
 

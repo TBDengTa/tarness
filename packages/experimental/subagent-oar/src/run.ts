@@ -2,7 +2,7 @@
  * One-shot OAR execution, root-answer selection, and owned session disposal.
  * Native records remain in OAR; DSH receives assistant text and fixed failure facts.
  *
- * @module @deepseek-ai/dsh-experimental-subagent-oar/run
+ * @module @tarness/dsh-experimental-subagent-oar/run
  */
 
 import { randomUUID } from 'node:crypto'
@@ -15,10 +15,10 @@ import type {
   TurnOutcome,
 } from '@botiverse/oar'
 import { awaitTurnEnd } from '@botiverse/oar/observe'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { HarnessError } from '@deepseek-ai/dsh-error'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import { brandString } from '@tarness/dsh-brand'
+import { HarnessError } from '@tarness/dsh-error'
+import type { ContentBlock } from '@tarness/dsh-llm'
+import type { SessionId } from '@tarness/dsh-session'
 import {
   assertUsableCwd,
   settleRunResult,
@@ -27,8 +27,8 @@ import {
   type SubagentResult,
   type SubagentRun,
   type SubagentStopReason,
-} from '@deepseek-ai/dsh-subagent'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
+} from '@tarness/dsh-subagent'
+import { assertNever } from '@tarness/dsh-util-values'
 import { oarEnvironment } from './environment.ts'
 
 /** Resolved deployment settings and the runtime owned by one provider instance. */

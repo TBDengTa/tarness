@@ -5,10 +5,10 @@
  */
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
-import { Satori, type Session } from '@deepseek-ai/cordis-plugin-im-core'
-import { normalize, toText, type Element, type Tag } from '@deepseek-ai/satori-element'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
+import { Satori, type Session } from '@tarness/cordis-plugin-im-core'
+import { normalize, toText, type Element, type Tag } from '@tarness/satori-element'
 import QQBot, {
   Config,
   FORWARD_INDENT_LIMIT,
@@ -17,7 +17,7 @@ import QQBot, {
   splitForwardContent,
   type GatewayDispatch,
   type QQConfig,
-} from '@deepseek-ai/cordis-plugin-im-adapter-qq'
+} from '@tarness/cordis-plugin-im-adapter-qq'
 
 const SELF_ID = '3404886050704567073'
 const SELF_UNION = '9210BCC6199FD6F694EF11F55C88DF78'

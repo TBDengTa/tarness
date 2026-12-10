@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-subprocess",
+  "name": "@tarness/dsh-subprocess",
   "description": "Subprocess seam (ctx.subprocess) for the DeepSeek Harness \u2014 managed process groups, bounded spill-backed output, and escalated kills behind one abstract service",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -35,14 +35,14 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-http-proxy": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-http-proxy": "workspace:*",
+    "@tarness/dsh-error": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-http-proxy": "workspace:*",
-    "@deepseek-ai/dsh-launch-environment": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-http-proxy": "workspace:*",
+    "@tarness/dsh-launch-environment": "workspace:*",
+    "@tarness/dsh-error": "workspace:*"
   }
 }

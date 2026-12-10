@@ -1,7 +1,7 @@
 /** QQ `markdown` mode: conformance, goldens, escaping, block layout and linkPolicy. */
 import { describe, expect, it } from 'vitest'
-import { h } from '@deepseek-ai/satori-element'
-import { expectGolden, renderCorpus, runConformance } from '@deepseek-ai/cordis-plugin-im-core/src/testing.ts'
+import { h } from '@tarness/satori-element'
+import { expectGolden, renderCorpus, runConformance } from '@tarness/cordis-plugin-im-core/src/testing.ts'
 import { escapeMarkdown } from '../src/modes/index.ts'
 import { goldens, group, mountQQ } from './mount.ts'
 

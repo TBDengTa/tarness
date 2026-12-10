@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
   type Attrs, type ButtonCallback, type Element, type ElementKey, elementInfo, Fragment, h, isElement, type JSX, jsx,
   normalize, reservedTags, type Tag, tags, toText, variantsOf,
-} from '@deepseek-ai/satori-element'
+} from '@tarness/satori-element'
 
 describe('h', () => {
   it('builds runtime elements with typed attrs', () => {

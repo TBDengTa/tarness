@@ -9,21 +9,21 @@
 
 - insert:
     - id: agent-preset-registry
-      name: '@deepseek-ai/dsh-agent-preset-registry'
+      name: '@tarness/dsh-agent-preset-registry'
       config:
         default: standard
     - id: cua-standard-preset
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@tarness/dsh-agent-preset'
       config:
         id: standard
         plugins:
-          - name: '@deepseek-ai/dsh-tool-registry-native'
+          - name: '@tarness/dsh-tool-registry-native'
     - id: cua-standard-selection
       name: '../../../packages/test-support/session-snapshot/tests/fixtures/parent-agent-preset.ts'
       config:
         presets: [standard]
     - id: computer-use
-      name: '@deepseek-ai/dsh-computer-use'
+      name: '@tarness/dsh-computer-use'
     - id: cua-run-code-fixture
       name: './provider.mjs'
       config:

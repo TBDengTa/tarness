@@ -9,7 +9,7 @@ description: "Chat 节点 renderer 改由节点槽位提供 usePresentation，�
 
 ## 变更
 
-每个 `conversation.chat.node` renderer 现在都由节点槽位本身获得工作步骤展示策略 hook `usePresentation`。`@deepseek-ai/dsh-client-ui-chat/client` 导出的以下类型有变化：
+每个 `conversation.chat.node` renderer 现在都由节点槽位本身获得工作步骤展示策略 hook `usePresentation`。`@tarness/dsh-client-ui-chat/client` 导出的以下类型有变化：
 
 - 删除 `PresentationInjected`。注册不再需要自行注入 `hooks: { presentation }` 来读取该策略。
 - `ChatNodeHookContext` 新增必需成员 `usePresentation`，`ChatNodeInjected.hooks` 新增 hook 工厂 `presentation`。

@@ -3,7 +3,7 @@ description: "为浏览器端的控速朗读规划助手回复，并逐段合成
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-read-aloud
+# @tarness/dsh-read-aloud
 
 [English](README.md) | 中文
 

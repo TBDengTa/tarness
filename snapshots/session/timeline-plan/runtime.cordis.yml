@@ -1,6 +1,6 @@
 - insert:
     - id: timeline-experimental
-      name: '@deepseek-ai/dsh-timeline'
+      name: '@tarness/dsh-timeline'
       config:
         reportsEnabled: false
         reminderIterations: 2

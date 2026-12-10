@@ -21,7 +21,7 @@
  */
 import { isAbsolute } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { Agent } from '@tarness/dsh-agent'
 import type {
   ImBinding, ImChat, ImComposition, ImMessageEvent, ImOutcome, ImSessionRecord, ImSessions, ImSourceConfig, ImSourceDispatch,
 } from './api.ts'

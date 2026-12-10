@@ -8,10 +8,10 @@
  * so a burst of sends cannot rotate the token several times. A refresh that fails while the cached token is still
  * accepted keeps serving that token instead of failing the caller.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark/api/token
+ * @module @tarness/cordis-plugin-im-adapter-lark/api/token
  */
 
-import { PlatformError } from '@deepseek-ai/cordis-plugin-im-core'
+import { PlatformError } from '@tarness/cordis-plugin-im-core'
 import { classify, LarkApiError } from '../errors.ts'
 
 /** Body of a successful `tenant_access_token/internal` call; `expire` is the lifetime in seconds. */

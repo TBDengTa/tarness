@@ -1,5 +1,5 @@
 /** Native receiver limits for the Desktop window. */
-import z from '@deepseek-ai/schemastery'
+import z from '@tarness/schemastery'
 
 /** Validated receiver limits. */
 export const Config = z.object({

@@ -2,7 +2,7 @@
  * The QQ modes, built from the bot config: `text` always, `markdown` with buttons when
  * `QQBot.keyboardEnabled`.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/modes
+ * @module @tarness/cordis-plugin-im-adapter-qq/modes
  */
 
 import type { QQConfig } from '../config.ts'

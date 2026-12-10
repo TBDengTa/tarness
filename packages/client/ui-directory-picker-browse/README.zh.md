@@ -3,7 +3,7 @@ description: "应用内目录浏览表面：directory.browser.web Component Fact
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-directory-picker-browse
+# @tarness/dsh-client-ui-directory-picker-browse
 
 [English](README.md) | 中文
 

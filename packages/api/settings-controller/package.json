@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-api-settings-controller",
+  "name": "@tarness/dsh-api-settings-controller",
   "description": "Remote owner for the configuration surfaces over the settings-domain seams",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -50,30 +50,30 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/schemastery": "workspace:~",
     "zod": "4.6.6"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent-default-model": "workspace:*",
-    "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-native-command": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-settings": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent-default-model": "workspace:*",
+    "@tarness/dsh-agent-preset-registry": "workspace:*",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-native-command": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-settings": "workspace:*",
+    "@tarness/dsh-typert-protocol": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent-default-model": "workspace:*",
-    "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-native-command": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-settings": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent-default-model": "workspace:*",
+    "@tarness/dsh-agent-preset-registry": "workspace:*",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-native-command": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-settings": "workspace:*",
+    "@tarness/dsh-typert-protocol": "workspace:*"
   }
 }

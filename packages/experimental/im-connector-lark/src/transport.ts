@@ -3,7 +3,7 @@
  * with the decoded JSON body whatever the HTTP status, because the registration protocol and the OpenAPI both answer
  * their errors in the body.
  */
-import type { Http } from '@deepseek-ai/cordis-plugin-http'
+import type { Http } from '@tarness/cordis-plugin-http'
 
 /** The platform requests the connector makes. */
 export interface LarkTransport {

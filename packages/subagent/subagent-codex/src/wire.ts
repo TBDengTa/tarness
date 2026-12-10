@@ -4,14 +4,14 @@
  * product methods, current thread/turn association, unattended approval
  * responses, and terminal-answer selection.
  *
- * @module @deepseek-ai/dsh-subagent-codex/wire
+ * @module @tarness/dsh-subagent-codex/wire
  */
 
 import type { Readable, Writable } from 'node:stream'
-import { errorMessage } from '@deepseek-ai/dsh-error'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { SubagentResult } from '@deepseek-ai/dsh-subagent'
-import { JsonRpcLineTransport } from '@deepseek-ai/dsh-sdk-protocol'
+import { errorMessage } from '@tarness/dsh-error'
+import type { ContentBlock } from '@tarness/dsh-llm'
+import type { SubagentResult } from '@tarness/dsh-subagent'
+import { JsonRpcLineTransport } from '@tarness/dsh-sdk-protocol'
 import type { CodexPermissionMode } from './run.ts'
 
 type JsonObject = Record<string, unknown>

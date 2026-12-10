@@ -3,7 +3,7 @@ description: "Contribute a local execution environment backed by a managed Node 
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-environment-local
+# @tarness/dsh-environment-local
 
 English | [中文](README.zh.md)
 
@@ -28,8 +28,8 @@ Run environment functions in a local Node process while origin callbacks stay in
 Mount the registry and provider, then pass the contributed handle to the runners that `ctx.environments.define` returns. Multiple provider instances may contribute distinct local environments.
 
 ```yaml
-- name: '@deepseek-ai/dsh-environment'
-- name: '@deepseek-ai/dsh-environment-local'
+- name: '@tarness/dsh-environment'
+- name: '@tarness/dsh-environment-local'
   config:
     handle: local
     displayName: Local workspace

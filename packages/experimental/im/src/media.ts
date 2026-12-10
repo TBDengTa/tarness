@@ -10,10 +10,10 @@
  * bytes of a durable verbatim file, which request assembly projects to a handle naming the stored copy and
  * `im_read_file` materializes in the caller's own filesystem.
  */
-import type { Context } from '@deepseek-ai/cordis'
-import { createResourceFetcher, ResourceTooLargeError, type Element, type PrepareContext } from '@deepseek-ai/cordis-plugin-im-core'
-import { AttachmentId, type AttachmentStore, type ImageMediaType } from '@deepseek-ai/dsh-attachment'
-import type { FileBlock, ImageBlock } from '@deepseek-ai/dsh-llm'
+import type { Context } from '@tarness/cordis'
+import { createResourceFetcher, ResourceTooLargeError, type Element, type PrepareContext } from '@tarness/cordis-plugin-im-core'
+import { AttachmentId, type AttachmentStore, type ImageMediaType } from '@tarness/dsh-attachment'
+import type { FileBlock, ImageBlock } from '@tarness/dsh-llm'
 import { z } from 'zod'
 import { splitKey, type ImApi, type ImChatKey, type ImConfig, type ImMessage, type ImMessageKey } from './api.ts'
 import { ImError } from './error.ts'

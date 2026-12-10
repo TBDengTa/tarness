@@ -1,20 +1,20 @@
 /**
  * Persistent shell PTY backend over the subprocess terminal primitive, shared
  * sandbox policy, bounded output, and provider-owned session cleanup.
- * @module @deepseek-ai/dsh-terminal-bash
+ * @module @tarness/dsh-terminal-bash
  */
 
-import type {} from '@deepseek-ai/dsh-working-directory'
-import { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import { TerminalBackendCleanupError, TerminalError } from '@deepseek-ai/dsh-terminal'
-import type { TerminalBackend, TerminalBackendSpawnSpec, TerminalSendOperation } from '@deepseek-ai/dsh-terminal'
-import { SubprocessError } from '@deepseek-ai/dsh-subprocess'
-import type { SubprocessTerminalHandle, SubprocessTerminalSpawnSpec } from '@deepseek-ai/dsh-subprocess'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
-import type {} from '@deepseek-ai/dsh-sandbox-policy'
-import { ENCODING_PREAMBLE } from '@deepseek-ai/dsh-pwsh-local'
+import type {} from '@tarness/dsh-working-directory'
+import { Context } from '@tarness/cordis'
+import type { Agent } from '@tarness/dsh-agent'
+import type { Session, SessionEvent } from '@tarness/dsh-session'
+import { TerminalBackendCleanupError, TerminalError } from '@tarness/dsh-terminal'
+import type { TerminalBackend, TerminalBackendSpawnSpec, TerminalSendOperation } from '@tarness/dsh-terminal'
+import { SubprocessError } from '@tarness/dsh-subprocess'
+import type { SubprocessTerminalHandle, SubprocessTerminalSpawnSpec } from '@tarness/dsh-subprocess'
+import type { SandboxExecutionPolicy } from '@tarness/dsh-sandbox'
+import type {} from '@tarness/dsh-sandbox-policy'
+import { ENCODING_PREAMBLE } from '@tarness/dsh-pwsh-local'
 import { type Config, type ResolvedConfig, resolveConfig, type ShellDialect, validateConfig } from './config.ts'
 import { LocalPtySession } from './session.ts'
 import { CONTROLLED_PROMPT } from './sanitize.ts'

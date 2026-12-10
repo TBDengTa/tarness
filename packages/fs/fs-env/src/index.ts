@@ -1,18 +1,18 @@
 /**
  * The `FileSystem` operations of a registered execution environment: {@link fileOperation} runs where the file lives
- * through `ctx.environments`. `@deepseek-ai/dsh-environment` is imported only for types; callers pass the registry they
+ * through `ctx.environments`. `@tarness/dsh-environment` is imported only for types; callers pass the registry they
  * read with `ctx.get('environments')`. A mutation takes its sandbox policy per call, as every `FileSystem` mutation
  * does, and its runs carry it to the environment, which enforces it itself — the daemon's file guard refuses a denied
  * write before it touches the file, so a denial arrives as `FS_SANDBOX_DENIED` here. The rules themselves are
- * `fileOperation` from `@deepseek-ai/dsh-util-file-operations`, the same function `LocalFileSystem` runs on this host,
+ * `fileOperation` from `@tarness/dsh-util-file-operations`, the same function `LocalFileSystem` runs on this host,
  * so an environment's files and the local provider's cannot diverge.
- * @module @deepseek-ai/dsh-fs-env
+ * @module @tarness/dsh-fs-env
  */
 
-import type { EnvironmentHandle, EnvironmentRegistry, EnvironmentRemoteFailure, EnvironmentRunner } from '@deepseek-ai/dsh-environment'
-import { FS_ERROR_CODES, FsError, type FileSystem, type FsTarget } from '@deepseek-ai/dsh-fs'
-import { fileOperation, fileOperations, type FileOperationRequest, type FileOperationResults } from '@deepseek-ai/dsh-util-file-operations'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
+import type { EnvironmentHandle, EnvironmentRegistry, EnvironmentRemoteFailure, EnvironmentRunner } from '@tarness/dsh-environment'
+import { FS_ERROR_CODES, FsError, type FileSystem, type FsTarget } from '@tarness/dsh-fs'
+import { fileOperation, fileOperations, type FileOperationRequest, type FileOperationResults } from '@tarness/dsh-util-file-operations'
+import type { SandboxExecutionPolicy } from '@tarness/dsh-sandbox'
 import { z } from 'zod'
 
 /**
@@ -45,7 +45,7 @@ const results: { readonly [K in keyof FileOperationResults]: z.ZodType<FileOpera
 }
 
 /**
- * The environment seam's code for a file effect its sandbox denied; `@deepseek-ai/dsh-environment` exports this
+ * The environment seam's code for a file effect its sandbox denied; `@tarness/dsh-environment` exports this
  * constant, which stays a literal here because this package reads the seam as types only. Route on the code alone: the
  * daemon artifact carries no harness error class, so the failure crosses under a name of its own.
  */

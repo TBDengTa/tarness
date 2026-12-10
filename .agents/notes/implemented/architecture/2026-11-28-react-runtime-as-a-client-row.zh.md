@@ -16,13 +16,13 @@ Web 外壳打包 React、React DOM 和 TanStack Virtual，并预置它们的模�
 
 ### `ui-react` 提供五个模块 id
 
-[`@deepseek-ai/dsh-client-ui-react`](../../../../packages/client/ui-react/README.zh.md) 是带 `platform: 'web'` 和 `immediately: true` 的动态插件包，Host `apply` 为空，`/client` 入口只导出一个空的 `apply`。它的 row 向模块表提供 `react`、`react/jsx-runtime`、`react-dom`、`react-dom/client` 和 `@tanstack/react-virtual`，[`packages/bundle/web-app/cordis.patch.yml`](../../../../packages/bundle/web-app/cordis.patch.yml) 列出了这一 row。组合把这一 row 替换为提供相同 id 的包，即可更换 React 运行时。
+[`@tarness/dsh-client-ui-react`](../../../../packages/client/ui-react/README.zh.md) 是带 `platform: 'web'` 和 `immediately: true` 的动态插件包，Host `apply` 为空，`/client` 入口只导出一个空的 `apply`。它的 row 向模块表提供 `react`、`react/jsx-runtime`、`react-dom`、`react-dom/client` 和 `@tanstack/react-virtual`，[`packages/bundle/web-app/cordis.patch.yml`](../../../../packages/bundle/web-app/cordis.patch.yml) 列出了这一 row。组合把这一 row 替换为提供相同 id 的包，即可更换 React 运行时。
 
 [`PLATFORM_MODULES`](../../../../packages/client/web/src/platform.ts) 不变：它仍是每个动态 bundle 留给模块表的说明符列表，变化的只是这五项的提供方。
 
 ### 外壳预置 Cordis、Zod 和 `client-store`，并拒绝 React
 
-[`seed.ts`](../../../../packages/client/web/src/seed.ts) 登记内核自身运行所依赖的 `@deepseek-ai/cordis`、`zod`，以及 `staticLinked` 的 `client-store`。`client-store` 只 import Zustand 的 vanilla 与 middleware 入口和 Immer，所以外壳不含 React。页面或 Worker bundle 的模块图直接或经由依赖 import `react` 或 `react-dom` 时，[`rejectShellReact`](../../../../apps/web/reject-react.ts) 让 `apps/web` 的构建失败，并指出是哪个模块引入的。
+[`seed.ts`](../../../../packages/client/web/src/seed.ts) 登记内核自身运行所依赖的 `@tarness/cordis`、`zod`，以及 `staticLinked` 的 `client-store`。`client-store` 只 import Zustand 的 vanilla 与 middleware 入口和 Immer，所以外壳不含 React。页面或 Worker bundle 的模块图直接或经由依赖 import `react` 或 `react-dom` 时，[`rejectShellReact`](../../../../apps/web/reject-react.ts) 让 `apps/web` 的构建失败，并指出是哪个模块引入的。
 
 ### 声明写在 bundle 入口登记的 `provides` 字段上
 

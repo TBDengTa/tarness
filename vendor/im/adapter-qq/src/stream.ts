@@ -63,7 +63,7 @@
  * in the answer's status: a chunk sent as `content` is accepted with no text and answers `remain_msg_len: 0`, and a
  * stream whose later chunks omit the id appends to nothing.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/stream
+ * @module @tarness/cordis-plugin-im-adapter-qq/stream
  */
 
 import {
@@ -75,7 +75,7 @@ import {
   type StreamDriver,
   type StreamTickContext,
   type Target,
-} from '@deepseek-ai/cordis-plugin-im-core'
+} from '@tarness/cordis-plugin-im-core'
 import { parseChatId, type QqAddress, type QqMessageRequest, type QqStreamRequest, type QqStreamResponse } from './api.ts'
 import type { QQBot } from './bot.ts'
 import { QqApiError } from './errors.ts'

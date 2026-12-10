@@ -1,0 +1,460 @@
+import assert from "node:assert/strict";
+import { appendFile, mkdir, mkdtemp, writeFile, truncate, realpath, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import test from "node:test";
+
+import { CONVERSATION_LIMITS } from "@tarness/studio-protocol";
+
+import { SessionArchiveCacheBudget, SessionArchiveError, StudioSessionArchiveReader } from "../src/index.js";
+
+const HEADER = { type: "session", version: 3, id: "session-a", cwd: "", timestamp: "2026-08-16T10:00:00.000Z" };
+
+test("workspace readers share one retention budget and eviction does not invalidate paging cursors", async () => {
+  const budget = new SessionArchiveCacheBudget(), cursorSecret = Buffer.alloc(32, 7);
+  const readers: StudioSessionArchiveReader[] = [];
+  for (let index = 0; index < 3; index++) {
+    const data = await fixture([userLine("m-1", "x".repeat(4 * 1024 * 1024), null), userLine("m-2", "tail", "m-1")]);
+    readers.push(new StudioSessionArchiveReader({ allowedCwd: data.workspace, sessionsRoot: dirname(dirname(data.sessionFile)), cursorSecret, cacheBudget: budget }));
+  }
+  const first = await readers[0]!.readPage({ sessionId: "session-a", limit: 1 });
+  for (const reader of readers.slice(1)) await reader.readPage({ sessionId: "session-a", limit: 1 });
+  assert.ok(budget.diagnostics().entries <= 2);
+  assert.ok(budget.diagnostics().estimatedBytes <= 64 * 1024 * 1024);
+  const older = await readers[0]!.readPage({ sessionId: "session-a", cursor: first.olderCursor!, limit: 1 });
+  assert.equal(older.items[0]?.itemId, "m-1");
+  assert.equal(await readers[0]!.prefetch("session-a"), undefined);
+  for (const reader of readers) reader.clearCache();
+  assert.equal(budget.diagnostics().rawBytes, 0);
+});
+
+function userLine(id: string, text: string, parentId: string | null): string {
+  return `${JSON.stringify({
+    type: "message",
+    id,
+    parentId,
+    timestamp: "2026-08-16T10:00:01.000Z",
+    message: { role: "user", content: text },
+  })}\n`;
+}
+
+function assistantToolLine(id: string, toolCallId: string, parentId: string, argument: string): string {
+  return `${JSON.stringify({
+    type: "message",
+    id,
+    parentId,
+    timestamp: "2026-08-16T10:00:02.000Z",
+    message: {
+      role: "assistant",
+      content: [{ type: "toolCall", id: toolCallId, name: "Read", arguments: { argument } }],
+    },
+  })}\n`;
+}
+
+function toolResultLine(id: string, toolCallId: string, parentId: string, output: string): string {
+  return `${JSON.stringify({
+    type: "message",
+    id,
+    parentId,
+    timestamp: "2026-08-16T10:00:03.000Z",
+    message: {
+      role: "toolResult",
+      toolCallId,
+      toolName: "Read",
+      content: [{ type: "text", text: output }],
+      isError: false,
+    },
+  })}\n`;
+}
+
+async function fixture(lines: readonly string[] = [userLine("m-1", "hello", null)]): Promise<{
+  workspace: string;
+  sessionFile: string;
+  reader: StudioSessionArchiveReader;
+}> {
+  const root = await mkdtemp(join(tmpdir(), "tarness-archive-reader-"));
+  const workspace = join(root, "workspace");
+  const sessionsRoot = join(root, "agent", "sessions");
+  const archiveRoot = join(root, "agent", "archive", "sessions");
+  const projectDir = join(sessionsRoot, "--project--");
+  await mkdir(workspace);
+  await mkdir(projectDir, { recursive: true });
+  await mkdir(archiveRoot, { recursive: true });
+  const sessionFile = join(projectDir, "2026-08-16T10-00-00-000Z_session-a.jsonl");
+  await writeFile(sessionFile, `${JSON.stringify({ ...HEADER, cwd: workspace })}\n${lines.join("")}`, "utf8");
+  return {
+    workspace,
+    sessionFile,
+    reader: new StudioSessionArchiveReader({ allowedCwd: workspace, sessionsRoot, archiveRoot }),
+  };
+}
+
+function textOf(item: { readonly kind: string } & Record<string, unknown>): string {
+  const content = item.content as ReadonlyArray<{ readonly type: string; readonly text?: string }>;
+  return content.filter((block) => block.type === "text").map((block) => block.text ?? "").join("");
+}
+
+test("reads a copied session ID from the explicitly selected workspace", async () => {
+  const data = await fixture([userLine("first", "First workspace", null)]);
+  const sessionsRoot = dirname(dirname(data.sessionFile));
+  const second = join(dirname(data.workspace), "second");
+  await mkdir(second);
+  const file = join(dirname(data.sessionFile), "copy_session-a.jsonl");
+  await writeFile(file, JSON.stringify({ ...HEADER, cwd: second }) + "\n" + userLine("second", "Second workspace", null));
+  const reader = new StudioSessionArchiveReader({ allowedCwd: second, sessionsRoot });
+  const page = await reader.readPage({ sessionId: HEADER.id });
+  assert.equal(textOf(page.items[0]!), "Second workspace");
+  const first = await data.reader.readPage({ sessionId: HEADER.id });
+  assert.equal(textOf(first.items[0]!), "First workspace");
+});
+
+test("reopened history places public advisor notes before the assistant's correction", async () => {
+  const { reader } = await fixture([
+    userLine("question", "Check the run order.", null),
+    ...[
+      { type: "custom_message", id: "hidden", parentId: "question", customType: "advisor", display: false, content: "private" },
+      { type: "custom_message", id: "note", parentId: "hidden", customType: "advisor", display: true,
+        content: "<advisory>model-facing wrapper</advisory>",
+        details: { notes: [{ note: "Run the migration first.", severity: "concern", advisor: "release" }], internal: "private" } },
+      { type: "message", id: "legacy", parentId: "note", message: { role: "hookMessage", customType: "advisor", display: true,
+        content: [{ type: "text", text: "Check the exit code." }] } },
+      { type: "message", id: "reply", parentId: "legacy", message: { role: "assistant", content: "I corrected the order." } },
+    ].map(entry => JSON.stringify({ ...entry, timestamp: HEADER.timestamp }) + "\n"),
+  ]);
+  const { items } = await reader.readPage({ sessionId: "session-a" });
+  assert.deepEqual(items.map(item => item.itemId), ["question", "note", "legacy", "reply"]);
+  assert.deepEqual(items.slice(1, 3).map(item => item.kind === "message" && [item.role, item.content]), [
+    ["advisor", [{ type: "text", text: "Run the migration first.", severity: "concern", advisor: "release" }]],
+    ["advisor", [{ type: "text", text: "Check the exit code." }]],
+  ]);
+  const timeline = await reader.readTimeTravel({ sessionId: "session-a" });
+  assert.equal(timeline.events.find(event => event.id === "note")?.title, "Advisor");
+});
+
+test("Time Travel reads the selected branch, preserves later branches, and pages older events", async () => {
+  const lines = Array.from({ length: 130 }, (_, index) => userLine(`m-${index}`, `message ${index}`, index ? `m-${index - 1}` : null));
+  lines.push(`${JSON.stringify({ type: "custom", customType: "studio-time-travel", id: "restore", parentId: "m-2", timestamp: "2026-08-16T11:00:00.000Z", data: { targetId: "m-2" } })}\n`);
+  const { reader } = await fixture(lines);
+  const active = await reader.readTimeTravel({ sessionId: "session-a" });
+  assert.equal(active.activeLeafId, "restore");
+  assert.deepEqual(active.events.map(event => event.id), ["m-0", "m-1", "m-2"]);
+  assert.deepEqual(new Set(active.branches.map(branch => branch.leafId)), new Set(["m-129", "restore"]));
+  const later = await reader.readTimeTravel({ sessionId: "session-a", branchLeafId: "m-129" });
+  assert.equal(later.events.length, 120);
+  assert.ok(later.olderCursor);
+  const earlier = await reader.readTimeTravel({ sessionId: "session-a", branchLeafId: "m-129", cursor: later.olderCursor });
+  assert.equal(earlier.events.length, 10);
+  assert.equal(earlier.olderCursor, undefined);
+  assert.equal(later.activeLeafId, "restore");
+});
+
+test("cold branch controls skip metadata and choose chronological siblings and actual latest content leaves", async () => {
+  const entry = (id: string, parentId: string | null, second: number, fields: Record<string, unknown> = {}) =>
+    JSON.stringify({ type: "message", id, parentId, timestamp: new Date(Date.UTC(2026, 7, 16, 10, 0, second)).toISOString(), message: { role: "user", content: id }, ...fields }) + "\n";
+  const { reader } = await fixture([
+    entry("model", null, 0, { type: "model_change" }),
+    entry("root", "model", 1),
+    entry("common", "root", 2),
+    // Append order deliberately differs from sibling timestamp order.
+    entry("new", "common", 6), entry("new-leaf", "new", 7),
+    entry("label", "common", 3, { type: "label" }),
+    entry("old", "label", 4),
+    entry("internal-newest", "old", 100),
+    entry("old-leaf", "internal-newest", 8),
+    entry("tie-later", "old", 8),
+    entry("usage", "old-leaf", 110, { type: "custom", customType: "model_usage", activeLeafId: "new-leaf" }),
+    entry("pointer", "old-leaf", 120, { type: "custom", customType: "studio-active-leaf", activeLeafId: "new-leaf" }),
+  ]);
+  const page = await reader.readPage({ sessionId: "session-a" });
+  assert.deepEqual(page.items.map(item => item.itemId), ["root", "common", "new", "new-leaf"]);
+  const selected = page.items.find(item => item.itemId === "new");
+  assert.deepEqual(selected?.kind === "message" && selected.branchNav, { index: 2, total: 2, siblingLeaves: ["tie-later", "new-leaf"] });
+  assert.equal(page.rootBranchNav, undefined);
+});
+
+test("cold root rewind and branch switches survive reopen without marker-created branches or stale navigation", async () => {
+  const marker = (id: string, activeLeafId: string | null) => JSON.stringify({ type: "custom", customType: "studio-active-leaf", id, parentId: "first", activeLeafId, timestamp: "2026-08-16T12:00:00.000Z" }) + "\n";
+  const { reader, sessionFile, workspace } = await fixture([userLine("first", "original", null)]);
+  assert.equal((await reader.readPage({ sessionId: "session-a" })).items[0]?.kind, "message");
+  await appendFile(sessionFile, marker("rewind-root", null));
+  const root = await reader.readPage({ sessionId: "session-a" });
+  assert.equal(root.branchLeafId, null);
+  assert.deepEqual(root.items, []);
+  assert.deepEqual(root.rootBranchNav, { total: 1, latestLeafId: "first" });
+  const reopened = new StudioSessionArchiveReader({ sessionsRoot: dirname(dirname(sessionFile)), allowedCwd: workspace });
+  assert.deepEqual((await reopened.readPage({ sessionId: "session-a" })).rootBranchNav, root.rootBranchNav);
+  // Returning to the original branch doesn't create a content sibling for the pointer.
+  await appendFile(sessionFile, marker("undo-root", "first"));
+  const restored = await reopened.readPage({ sessionId: "session-a" });
+  assert.equal(restored.items[0]?.kind === "message" && restored.items[0].branchNav, undefined);
+  // Append an off-branch sibling but keep the SAME active leaf; cached transcript
+  // projection must not freeze branch navigation at its earlier one-branch state.
+  await appendFile(sessionFile, userLine("second", "alternative", null) + marker("keep-first", "first"));
+  const revised = await reopened.readPage({ sessionId: "session-a" });
+  assert.deepEqual(revised.items[0]?.kind === "message" && revised.items[0].branchNav, { index: 1, total: 2, siblingLeaves: ["first", "second"] });
+  await appendFile(sessionFile, marker("back-to-root", null));
+  const empty = await reopened.readPage({ sessionId: "session-a", limit: 1 });
+  assert.deepEqual(empty.rootBranchNav, { total: 2, latestLeafId: "second" });
+  assert.deepEqual((await reopened.readPage({ sessionId: "session-a", cursor: empty.headCursor })).rootBranchNav, empty.rootBranchNav);
+  await appendFile(sessionFile, marker("switch-second", empty.rootBranchNav!.latestLeafId));
+  assert.deepEqual((await reader.readPage({ sessionId: "session-a" })).items.map(item => item.itemId), ["second"]);
+});
+
+test("branch controls use visible extension content and ignore hidden harness offshoots", async () => {
+  const raw = (id: string, parentId: string | null, fields: Record<string, unknown>) => JSON.stringify({ id, parentId, timestamp: HEADER.timestamp, ...fields }) + "\n";
+  const { reader } = await fixture([
+    userLine("root", "root", null),
+    raw("summary", "root", { type: "branch_summary", summary: "private context" }),
+    raw("hidden", "root", { type: "message", message: { role: "user", synthetic: true, content: "do not display" } }),
+    raw("extension-hidden", "root", { type: "custom_message", customType: "advisor", display: false, content: "private" }),
+    raw("empty", "root", { type: "message", message: { role: "assistant", content: [] } }),
+    raw("advisor", "summary", { type: "custom_message", customType: "advisor", display: true, content: "", details: { notes: [{ note: "review" }] } }),
+    raw("reply", "hidden", { type: "message", message: { role: "assistant", content: "visible answer" } }),
+    raw("tools", "advisor", { type: "message", message: { role: "assistant", content: [{ type: "toolCall", id: "call", name: "Read", arguments: {} }] } }),
+    raw("tool-result", "tools", { type: "message", message: { role: "toolResult", toolCallId: "call", toolName: "Read", content: "result" } }),
+    raw("pointer", "root", { type: "custom", customType: "studio-active-leaf", activeLeafId: "tool-result" }),
+  ]);
+  const page = await reader.readPage({ sessionId: "session-a" });
+  assert.deepEqual(page.items.map(item => item.itemId), ["root", "advisor", "tools"]);
+  const advisor = page.items.find(item => item.itemId === "advisor");
+  assert.deepEqual(advisor?.kind === "message" && advisor.branchNav, { index: 1, total: 2, siblingLeaves: ["tool-result", "reply"] });
+});
+
+test("rejects a non-positive parsed snapshot cache budget", () => {
+  assert.throws(
+    () => new StudioSessionArchiveReader({ allowedCwd: "C:/workspace", snapshotCacheMaxBytes: 0 }),
+    /snapshotCacheMaxBytes must be positive/u,
+  );
+});
+
+test("reads the persisted tail page without a Runtime", async () => {
+  const { reader } = await fixture();
+  const page = await reader.readPage({ sessionId: "session-a", limit: 50 });
+  assert.equal(page.sessionId, "session-a");
+  assert.match(page.transcriptRevision, /^sha256:/u);
+  assert.equal(page.items.length, 1);
+  assert.equal(page.hasMoreBefore, false);
+  assert.equal(textOf(page.items[0] as never), "hello");
+});
+
+test("closing one archive reader consumer preserves the other and a cancelled append does not corrupt the next read", async () => {
+  const { reader, sessionFile } = await fixture();
+  const controller = new AbortController();
+  const cancelled = reader.readPage({ sessionId: "session-a" }, controller.signal);
+  const remaining = reader.readPage({ sessionId: "session-a" });
+  const rejected = assert.rejects(cancelled, { name: "AbortError" });
+  controller.abort(); await rejected;
+  assert.equal((await remaining).items.length, 1);
+  await appendFile(sessionFile, userLine("m-2", "second", "m-1"));
+  const another = new AbortController();
+  const append = reader.readPage({ sessionId: "session-a" }, another.signal);
+  const appendRejected = assert.rejects(append, { name: "AbortError" }); another.abort(); await appendRejected;
+  assert.equal((await reader.readPage({ sessionId: "session-a" })).items.length, 2);
+});
+
+test("an appended session is re-read incrementally and keeps earlier items intact", async () => {
+  const { reader, sessionFile } = await fixture();
+  const first = await reader.readPage({ sessionId: "session-a", limit: 50 });
+  await appendFile(sessionFile, userLine("m-2", "second", "m-1"), "utf8");
+  const second = await reader.readPage({ sessionId: "session-a", limit: 50 });
+  assert.equal(second.items.length, 2);
+  assert.equal(textOf(second.items[0] as never), "hello");
+  assert.equal(textOf(second.items[1] as never), "second");
+  assert.notEqual(second.transcriptRevision, first.transcriptRevision);
+  // 续读必须和整档重读得到同一份投影：itemId / parentId 一并对齐。
+  assert.deepEqual(second.items[0], first.items[0]);
+});
+
+test("a persisted child append refreshes its conversation and roster without clearing the cache", async t => {
+  const { reader, sessionFile, workspace } = await fixture();
+  const temporary = await realpath(dirname(workspace));
+  t.after(async () => {
+    const tail = relative(resolve(tmpdir()), temporary);
+    assert.ok(tail && !isAbsolute(tail) && tail !== ".." && !tail.startsWith(`..${sep}`));
+    await rm(temporary, { recursive: true, force: true });
+  });
+  const children = sessionFile.slice(0, -".jsonl".length);
+  await mkdir(children);
+  const childFile = join(children, "child-agent.jsonl");
+  await writeFile(childFile, `${JSON.stringify({ ...HEADER, id: "child-session", cwd: workspace })}\n${userLine("c-1", "first", null)}`);
+  const input = { sessionId: "session-a", agentId: "child-agent" };
+  const first = await reader.readPage(input);
+  assert.equal((await reader.listPersistedAgents("session-a"))[0]?.updatedAt, "2026-08-16T10:00:01.000Z");
+
+  await appendFile(childFile, userLine("c-2", "second", "c-1").replace("2026-08-16T10:00:01.000Z", "2026-08-16T10:01:00.000Z"));
+  const next = await reader.readPage(input);
+  assert.deepEqual(next.items.map(item => item.itemId), ["c-1", "c-2"]);
+  assert.notEqual(next.transcriptRevision, first.transcriptRevision);
+
+  await appendFile(childFile, userLine("c-3", "third", "c-2").replace("2026-08-16T10:00:01.000Z", "2026-08-16T10:02:00.000Z"));
+  assert.equal((await reader.listPersistedAgents("session-a"))[0]?.updatedAt, "2026-08-16T10:02:00.000Z");
+  assert.deepEqual((await reader.readPage(input)).items.map(item => item.itemId), ["c-1", "c-2", "c-3"]);
+});
+
+test("a session rewritten in place falls back to a full read", async () => {
+  const { reader, sessionFile, workspace } = await fixture();
+  await reader.readPage({ sessionId: "session-a", limit: 50 });
+  await writeFile(
+    sessionFile,
+    `${JSON.stringify({ ...HEADER, cwd: workspace })}\n${userLine("m-9", "rewritten from scratch", null)}`,
+    "utf8",
+  );
+  const page = await reader.readPage({ sessionId: "session-a", limit: 50 });
+  assert.equal(page.items.length, 1);
+  assert.equal(textOf(page.items[0] as never), "rewritten from scratch");
+});
+
+test("a truncated session is re-read from scratch", async () => {
+  const { reader, sessionFile, workspace } = await fixture([userLine("m-1", "hello", null), userLine("m-2", "second", "m-1")]);
+  const first = await reader.readPage({ sessionId: "session-a", limit: 50 });
+  assert.equal(first.items.length, 2);
+  const header = `${JSON.stringify({ ...HEADER, cwd: workspace })}\n`;
+  await truncate(sessionFile, Buffer.byteLength(header + userLine("m-1", "hello", null), "utf8"));
+  const second = await reader.readPage({ sessionId: "session-a", limit: 50 });
+  assert.equal(second.items.length, 1);
+  assert.equal(textOf(second.items[0] as never), "hello");
+});
+
+test("a cursor issued before an append is rejected as stale", async () => {
+  const { reader, sessionFile } = await fixture([userLine("m-1", "hello", null), userLine("m-2", "second", "m-1")]);
+  const page = await reader.readPage({ sessionId: "session-a", limit: 1 });
+  assert.equal(page.hasMoreBefore, true);
+  assert.notEqual(page.olderCursor, undefined);
+  await appendFile(sessionFile, userLine("m-3", "third", "m-2"), "utf8");
+  await assert.rejects(
+    () => reader.readPage({ sessionId: "session-a", limit: 1, cursor: page.olderCursor! }),
+    (error: unknown) => error instanceof SessionArchiveError && error.code === "CURSOR_STALE",
+  );
+});
+
+test("a malformed appended record is reported as corruption", async () => {
+  const { reader, sessionFile } = await fixture();
+  await reader.readPage({ sessionId: "session-a", limit: 50 });
+  await appendFile(sessionFile, "{not json}\n", "utf8");
+  await assert.rejects(
+    () => reader.readPage({ sessionId: "session-a", limit: 50 }),
+    (error: unknown) => error instanceof SessionArchiveError && error.code === "SESSION_CORRUPT",
+  );
+});
+
+test("paging twice at the same revision yields the same items", async () => {
+  const lines = Array.from({ length: 6 }, (_, index) => userLine(`m-${index + 1}`, `line ${index + 1}`, index === 0 ? null : `m-${index}`));
+  const { reader } = await fixture(lines);
+  const tail = await reader.readPage({ sessionId: "session-a", limit: 2 });
+  assert.equal(tail.items.length, 2);
+  const older = await reader.readPage({ sessionId: "session-a", limit: 2, cursor: tail.olderCursor! });
+  assert.deepEqual(
+    older.items.map((item) => textOf(item as never)),
+    ["line 3", "line 4"],
+  );
+  const again = await reader.readPage({ sessionId: "session-a", limit: 2 });
+  assert.deepEqual(again.items, tail.items);
+});
+
+test("page byte fitting preserves assistant and tool shells before truncating payloads", async () => {
+  const payload = "x".repeat(20 * 1024);
+  const lines: string[] = [userLine("u-1", "run tools", null)];
+  const expectedIds = ["u-1"];
+  let parentId = "u-1";
+  for (let index = 1; index <= 49; index += 1) {
+    const assistantId = `a-${index}`;
+    const resultId = `r-${index}`;
+    const toolCallId = `call-${index}`;
+    lines.push(assistantToolLine(assistantId, toolCallId, parentId, payload));
+    lines.push(toolResultLine(resultId, toolCallId, assistantId, payload));
+    expectedIds.push(assistantId);
+    parentId = resultId;
+  }
+  const { reader } = await fixture(lines);
+  const page = await reader.readPage({ sessionId: "session-a", limit: 50 });
+
+  assert.equal(page.hasMoreBefore, false);
+  assert.deepEqual(page.items.map((item) => item.itemId), expectedIds);
+  for (const item of page.items.slice(1)) {
+    assert.equal(item.kind, "message");
+    if (item.kind !== "message") continue;
+    const call = item.content.find((block) => block.type === "toolCall");
+    const result = item.content.find((block) => block.type === "toolResult");
+    assert.equal(call?.type, "toolCall");
+    assert.equal(result?.type, "toolResult");
+    if (call?.type !== "toolCall" || result?.type !== "toolResult") continue;
+    assert.equal(call.toolCallId, result.toolCallId);
+    assert.equal(call.truncated, true);
+    assert.equal(result.truncated, true);
+    assert.ok((result.output?.length ?? 0) < payload.length);
+  }
+  assert.ok(Buffer.byteLength(JSON.stringify(page), "utf8") <= CONVERSATION_LIMITS.PAGE_MAX_BYTES);
+});
+
+test("snaps pagination to user turn boundaries and honours entry activeLeafId and custom_message", async () => {
+  const lines: string[] = [userLine("u-1", "first turn", null)];
+  let parentId = "u-1";
+  for (let index = 1; index <= 44; index += 1) {
+    const assistantId = `a-${index}`;
+    const resultId = `r-${index}`;
+    const toolCallId = `call-${index}`;
+    lines.push(assistantToolLine(assistantId, toolCallId, parentId, "step"));
+    lines.push(toolResultLine(resultId, toolCallId, assistantId, "ok"));
+    parentId = resultId;
+  }
+  lines.push(userLine("u-2", "second turn", parentId));
+  parentId = "u-2";
+  for (let index = 45; index <= 107; index += 1) {
+    const assistantId = `a-${index}`;
+    const resultId = `r-${index}`;
+    const toolCallId = `call-${index}`;
+    lines.push(assistantToolLine(assistantId, toolCallId, parentId, "step"));
+    lines.push(toolResultLine(resultId, toolCallId, assistantId, "ok"));
+    parentId = resultId;
+  }
+  lines.push(
+    `${JSON.stringify({
+      type: "custom_message",
+      id: "cm-continue",
+      parentId,
+      timestamp: "2026-08-16T10:05:00.000Z",
+      customType: "studio-computer-continue",
+      attribution: "user",
+      display: true,
+      content: "continue computer task",
+    })}\n`,
+  );
+  lines.push(
+    `${JSON.stringify({
+      type: "custom_message",
+      id: "cm-ext",
+      parentId: "cm-continue",
+      timestamp: "2026-08-16T10:05:01.000Z",
+      customType: "ext-banner",
+      display: true,
+      content: "extension notice",
+    })}\n`,
+  );
+  // Off-branch usage record pointing at `u-1`, while preserving `cm-ext` as the active leaf.
+  lines.push(
+    `${JSON.stringify({
+      type: "model_usage",
+      id: "usage-late",
+      parentId: "u-1",
+      activeLeafId: "cm-ext",
+      timestamp: "2026-08-16T10:05:02.000Z",
+    })}\n`,
+  );
+
+  const { reader } = await fixture(lines);
+  const latest = await reader.readPage({ sessionId: "session-a", limit: 50 });
+  assert.equal(latest.branchLeafId, "cm-ext");
+  assert.equal(latest.items[0]?.itemId, "u-2");
+  assert.equal(latest.hasMoreBefore, true);
+  assert.deepEqual(
+    latest.items.slice(-2).map((entry) => ({ id: entry.itemId, role: entry.kind === "message" ? entry.role : entry.kind })),
+    [
+      { id: "cm-continue", role: "user" },
+      { id: "cm-ext", role: "extension" },
+    ],
+  );
+  const older = await reader.readPage({ sessionId: "session-a", limit: 50, cursor: latest.olderCursor! });
+  assert.equal(older.items[0]?.itemId, "u-1");
+  assert.equal(older.hasMoreBefore, false);
+  assert.equal(older.items.length + latest.items.length, 111);
+});

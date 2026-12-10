@@ -3,7 +3,7 @@ description: "Bubblewrap (bwrap) arguments and stderr diagnostics that confine a
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-util-bwrap
+# @tarness/dsh-util-bwrap
 
 English | [中文](README.zh.md)
 
@@ -35,8 +35,8 @@ Import the builders when you construct a Bubblewrap invocation yourself. Mount [
 
 ```ts
 import { spawnSync } from 'node:child_process'
-import { matchesSignature } from '@deepseek-ai/dsh-sandbox'
-import { BWRAP_DENIAL_SIGNATURES, bwrapProfileArgs } from '@deepseek-ai/dsh-util-bwrap'
+import { matchesSignature } from '@tarness/dsh-sandbox'
+import { BWRAP_DENIAL_SIGNATURES, bwrapProfileArgs } from '@tarness/dsh-util-bwrap'
 
 const policy = { mode: 'read-only', workspaceRoot: '/home/me/project' } as const
 const command = ['bash', '-c', 'echo hi > /home/me/project/denied.txt']

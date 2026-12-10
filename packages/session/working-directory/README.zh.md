@@ -3,7 +3,7 @@ description: "改变一个 Session 的工作目录，同时保留已有进程各
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-working-directory
+# @tarness/dsh-working-directory
 
 [English](README.md) | 中文
 
@@ -28,12 +28,12 @@ kind: "package-reference"
 与 `fs`、`sessionProjections` 和 `systemPrompt` 一起挂载。`defaultDirectory` 为没有原始目录的 Session 指定绝对回退目录；省略时使用启动目录。参见[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-working-directory)。
 
 ```yaml
-- name: '@deepseek-ai/dsh-working-directory'
+- name: '@tarness/dsh-working-directory'
 ```
 
 -----
 
-读取 `workingDirectory` 与 `workingDirectoryEnvironment` 投影的 Client 程序从 `@deepseek-ai/dsh-working-directory/types` 导入它们的类型声明，该入口不加载运行时代码。`workingDirectoryEnvironment` 是最后一次 `workspace-root/change` 选定的工具环境，形式为 `{ id, cwd }`；工具调用在宿主上运行时为 null。打开的 Session 的客户端视图携带它，Session 列表摘要不携带。
+读取 `workingDirectory` 与 `workingDirectoryEnvironment` 投影的 Client 程序从 `@tarness/dsh-working-directory/types` 导入它们的类型声明，该入口不加载运行时代码。`workingDirectoryEnvironment` 是最后一次 `workspace-root/change` 选定的工具环境，形式为 `{ id, cwd }`；工具调用在宿主上运行时为 null。打开的 Session 的客户端视图携带它，Session 列表摘要不携带。
 
 `get(session)` 读取记录的目录；`environment(session)` 读取最后一次 `workspace-root/change` 选定的工具环境，调用在宿主上运行时为 undefined。需要与 Agent 的工具调用读取同一批文件的消费方（例如项目指令与 skill 发现）由 `environment` 决定其检出目录。
 

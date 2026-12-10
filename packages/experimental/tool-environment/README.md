@@ -3,7 +3,7 @@ description: "Let the model switch the host that its tool calls run on among reg
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-environment
+# @tarness/dsh-tool-environment
 
 English | [中文](README.zh.md)
 
@@ -30,15 +30,15 @@ Insert the environment registry, at least one environment provider, and this plu
 ```yaml
 - insert:
     - id: environment
-      name: '@deepseek-ai/dsh-environment'
+      name: '@tarness/dsh-environment'
     - id: environment-ssh
-      name: '@deepseek-ai/dsh-environment-ssh'
+      name: '@tarness/dsh-environment-ssh'
       config:
         handle: build
         displayName: Build machine
         host: build-box
     - id: tool-environment
-      name: '@deepseek-ai/dsh-tool-environment'
+      name: '@tarness/dsh-tool-environment'
 ```
 
 Over a PTC root, the plugin offers `run_code` on the selected host, and the calls of each program inherit the host and directory of their `run_code` call. With `allowHostSwitch`, a program calls `change_host` as a binding, and the selection applies from the next `run_code` call. The `prefix` style over a PTC root fails at load, since a prefixed `run_code` would lose its program-entry role. Unloading the plugin removes the environment registry, and the root's entries run locally again.

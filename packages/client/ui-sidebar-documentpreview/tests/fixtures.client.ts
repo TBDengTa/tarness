@@ -7,20 +7,20 @@
  * read, behind one documented cast, so the specs exercise the components and
  * not the slot runtime.
  */
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { contextMenuHook } from '@tarness/dsh-client-test-runtime'
 import { onTestFinished, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { ResourceRegistry } from '../../resources/src/client/resources.ts'
-import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { PropsRenderSlots } from '@tarness/dsh-client-ui-slots/client'
 import type { Mock } from 'vitest'
 import { act } from '@testing-library/react'
 import { createElement, useSyncExternalStore } from 'react'
-import type { RemoteFailure, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { WorkspaceFileStat, WorkspaceFileText } from '@deepseek-ai/dsh-api-workspace-files/types'
-import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-store/client'
+import type { RemoteFailure, RemoteResult } from '@tarness/dsh-api-remotes/client'
+import type { ResourceSnapshot } from '@tarness/dsh-client-resources/client'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { WorkspaceFileStat, WorkspaceFileText } from '@tarness/dsh-api-workspace-files/types'
+import type { SessionListState } from '@tarness/dsh-api-session-controller/client'
+import type { SnapshotSelectorHook } from '@tarness/dsh-client-store/client'
 import type { TextPreviewProps } from '../src/client/TextPreview.tsx'
 import { textFace } from '../src/client/face.ts'
 import type { TextInjected } from '../src/client/face.ts'
@@ -30,7 +30,7 @@ import type { TextStore } from '../src/client/store.ts'
 import type { DocumentPreviewProps } from '../src/client/document/contract.ts'
 import { TextBody } from '../src/client/text/TextBody.tsx'
 import { textBodyDefinition } from '../src/client/text/index.ts'
-import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+import type { TabId } from '@tarness/dsh-client-ui-dockkit/client'
 
 type BodySlot = PropsRenderSlots<'sidebar.right.tab.document'>['renderSlot']
 

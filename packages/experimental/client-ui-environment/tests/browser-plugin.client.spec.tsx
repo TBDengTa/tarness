@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 /** The browser half: the New Session option's slot entry, its Session state, and the Remote that carries it. */
-import { Context } from '@deepseek-ai/cordis'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
+import { Context } from '@tarness/cordis'
+import { LocaleRuntime } from '@tarness/dsh-client-locale/client'
+import { SlotRegistry } from '@tarness/dsh-client-ui-renderer/client'
+import { TestRemote } from '@tarness/dsh-client-test-runtime'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { TypertRemoteContribution } from '@tarness/dsh-typert-protocol'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { EnvironmentFace, EnvironmentSnapshot } from '../src/client/controller.ts'
 import { EnvironmentController } from '../src/client/controller.ts'
@@ -14,7 +14,7 @@ import { EnvironmentOption } from '../src/client/EnvironmentOption.tsx'
 import { EnvironmentRow } from '../src/client/EnvironmentRow.tsx'
 import type { EnvironmentState } from '../src/types.ts'
 
-const contribution: TypertRemoteContribution = { package: '@deepseek-ai/dsh-client-ui-environment', descriptors: [] }
+const contribution: TypertRemoteContribution = { package: '@tarness/dsh-client-ui-environment', descriptors: [] }
 const STATE: EnvironmentState = {
   hosts: [{ handle: 'build', displayName: 'Build host' }], selection: null, startDirectory: '/srv/app',
 }
@@ -208,8 +208,8 @@ it('publishes nothing a refused selection, a refused return, or a disposed contr
 })
 
 it('loads the browser entry through its generated Remote contribution', async () => {
-  vi.doMock('@deepseek-ai/dsh-client-ui-environment/remote', () => ({ default: contribution }))
-  onTestFinished(() => { vi.doUnmock('@deepseek-ai/dsh-client-ui-environment/remote') })
+  vi.doMock('@tarness/dsh-client-ui-environment/remote', () => ({ default: contribution }))
+  onTestFinished(() => { vi.doUnmock('@tarness/dsh-client-ui-environment/remote') })
   const browser = await import('../src/client/index.ts')
   expect(browser.inject).toEqual(inject)
   const ctx = new Context()

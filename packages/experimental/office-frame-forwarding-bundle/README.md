@@ -3,7 +3,7 @@ description: "Experimental native read-only Office preview for Desktop."
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-office-frame-forwarding-bundle
+# @tarness/dsh-office-frame-forwarding-bundle
 
 English | [中文](README.zh.md)
 

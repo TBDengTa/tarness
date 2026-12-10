@@ -2,20 +2,20 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage, isAgentLoopRequest, LlmAdapter, ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { LlmModelReasoningInfo } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import { pluginRecordOf } from '@deepseek-ai/dsh-session-store'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import { Context } from '@tarness/cordis'
+import { createUserMessage, isAgentLoopRequest, LlmAdapter, ToolCallId } from '@tarness/dsh-llm'
+import type { LlmModelReasoningInfo } from '@tarness/dsh-llm'
+import type { GenerateOptions, StreamChunk } from '@tarness/dsh-llm'
+import { SessionId } from '@tarness/dsh-session'
+import { pluginRecordOf } from '@tarness/dsh-session-store'
+import type { SessionEvent } from '@tarness/dsh-session'
+import { defineTool } from '@tarness/dsh-tools'
 import {
   mountAgentLoopTestDependencies,
   mountAgentLoopTestHarness,
-} from '@deepseek-ai/dsh-agent-loop-testkit'
-import * as Jsonl from '@deepseek-ai/dsh-session-persistence-jsonl'
-import type {} from '@deepseek-ai/dsh-session-persistence'
+} from '@tarness/dsh-agent-loop-testkit'
+import * as Jsonl from '@tarness/dsh-session-persistence-jsonl'
+import type {} from '@tarness/dsh-session-persistence'
 import * as Timeline from '../src/index.ts'
 
 export const textOutput = {

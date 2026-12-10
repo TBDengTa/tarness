@@ -2,13 +2,13 @@
  * Desktop Office native preview mount. The entry module supplies the generated
  * `officePreview` Remote contribution, so specs mount a fake one.
  */
-import type { Context } from '@deepseek-ai/cordis'
-import type { RemoteResult, TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-frame-forwarding/client'
-import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
+import type { Context } from '@tarness/cordis'
+import type { RemoteResult, TypertRemoteContribution } from '@tarness/dsh-typert-protocol'
+import type {} from '@tarness/dsh-api-remotes/client'
+import type {} from '@tarness/dsh-frame-forwarding/client'
+import type {} from '@tarness/dsh-client-locale/client'
+import type {} from '@tarness/dsh-client-ui-renderer/client'
+import type {} from '@tarness/dsh-client-ui-sidebar-documentpreview/client'
 import { OfficePreviewClient } from './service.ts'
 import { PresentationAction } from './PresentationAction.tsx'
 import { createPresentationStore } from './presentation-store.ts'
@@ -16,7 +16,7 @@ import { Preview } from './Preview.tsx'
 import { RetainedViews } from './RetainedViews.tsx'
 import { zh, en, ja, es, fr, de, ru, pt } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Default Office preview controls. */ desktopOffice: import('./locales.ts').OfficeKey
   }

@@ -1,18 +1,18 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
-import type { Config as ActionCardsConfig } from '@deepseek-ai/dsh-action-cards'
-import type { BundleInfo } from '@deepseek-ai/dsh-plugin-manager/types'
+import { createVolatile, updateVolatile } from '@tarness/cosmokit'
+import type { Config as ActionCardsConfig } from '@tarness/dsh-action-cards'
+import type { BundleInfo } from '@tarness/dsh-plugin-manager/types'
 import { fixture } from './fixture.ts'
 
 const SKILL = 'official-plugins'
-const FEISHU = '@deepseek-ai/dsh-feishu'
-const LINEAR = '@deepseek-ai/dsh-linear'
+const FEISHU = '@tarness/dsh-feishu'
+const LINEAR = '@tarness/dsh-linear'
 const ALL_APPS = 'Check DSH’s plugins when the user asks how to do something in this app, whether it can, or says a capability is missing or should change: input, thinking or title display, session search, terminals, worktrees, desktop control, automation, access, approvals, badges or signatures, plugin sources; or a task needs Feishu, WeCom, DingTalk, Tencent Meeting, Notion, Tencent Docs or Linear. Not a request to develop DSH, even in its repo: load before reading files. Not for other tasks or quoted wishes.'
 const LINEAR_ONLY = 'Check DSH’s plugins when the user asks how to do something in this app, whether it can, or says a capability is missing or should change: input, thinking or title display, session search, terminals, worktrees, desktop control, automation, access, approvals, badges or signatures, plugin sources; or a task needs Linear. Not a request to develop DSH, even in its repo: load before reading files. Not for other tasks or quoted wishes.'
 const NO_APP = 'Check DSH’s plugins when the user asks how to do something in this app, whether it can, or says a capability is missing or should change: input, thinking or title display, session search, terminals, worktrees, desktop control, automation, access, approvals, badges or signatures, plugin sources. Not a request to develop DSH, even in its repo: load before reading files. Not for other tasks or quoted wishes.'
 const WITHOUT_FEISHU = ALL_APPS.replace('Feishu, ', '')
-const CONNECTORS = [FEISHU, '@deepseek-ai/dsh-wecom', '@deepseek-ai/dsh-dingtalk', '@deepseek-ai/dsh-tencent-meeting',
-  '@deepseek-ai/dsh-notion', '@deepseek-ai/dsh-tencent-docs', LINEAR]
+const CONNECTORS = [FEISHU, '@tarness/dsh-wecom', '@tarness/dsh-dingtalk', '@tarness/dsh-tencent-meeting',
+  '@tarness/dsh-notion', '@tarness/dsh-tencent-docs', LINEAR]
 
 /** An installed connector as the plugin manager lists it, switched off unless `fields` say otherwise. */
 function connector(name: string, fields: Partial<BundleInfo> = {}): BundleInfo {

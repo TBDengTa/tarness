@@ -1,6 +1,6 @@
 {
-  "name": "@deepseek-ai/dsh-session",
-  "description": "Session definitions for the DeepSeek Harness: types, constants, type guards, and validators; @deepseek-ai/dsh-session-store provides ctx.sessions",
+  "name": "@tarness/dsh-session",
+  "description": "Session definitions for the DeepSeek Harness: types, constants, type guards, and validators; @tarness/dsh-session-store provides ctx.sessions",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
@@ -35,17 +35,17 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-scope": "workspace:*",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-typert-protocol": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-util-values": "workspace:*"
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-util-values": "workspace:*"
   }
 }

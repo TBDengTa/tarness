@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-inspector-profile",
+  "name": "@tarness/dsh-experimental-inspector-profile",
   "description": "Optional Web bundle for raw Session logs and Chat node inspection",
   "version": "0.2.3-alpha.4",
   "icon": "./icon.svg",
@@ -42,15 +42,15 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-experimental-inspector": "workspace:*",
-    "@deepseek-ai/dsh-experimental-session-inspector": "workspace:*",
-    "@deepseek-ai/dsh-experimental-client-ui-stats": "workspace:*"
+    "@tarness/dsh-experimental-inspector": "workspace:*",
+    "@tarness/dsh-experimental-session-inspector": "workspace:*",
+    "@tarness/dsh-experimental-client-ui-stats": "workspace:*"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-include": "workspace:~"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-include": "workspace:~"
   }
 }

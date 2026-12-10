@@ -1,6 +1,6 @@
 /** Environment styles and the environment registry that offers the selected root's entries through one. @module */
-import type { ScopeKey } from '@deepseek-ai/dsh-scope'
-import type { ToolDefinition, ToolEnvironmentId, ToolEnvironmentTarget, ToolExecutionInput, ToolRegistry } from '@deepseek-ai/dsh-tools'
+import type { ScopeKey } from '@tarness/dsh-scope'
+import type { ToolDefinition, ToolEnvironmentId, ToolEnvironmentTarget, ToolExecutionInput, ToolRegistry } from '@tarness/dsh-tools'
 
 /** The entry lookups of a registry. */
 export type ToolView = Pick<ToolRegistry, 'get' | 'getAll'>

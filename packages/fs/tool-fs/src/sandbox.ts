@@ -2,23 +2,23 @@
  * The sandbox API shared by the mutating file tools: the per-call policy
  * resolution, the advertised escalation fields, and the denial-marker mapping —
  * all delegating the vocabulary and the fail-closed approval sequence to
- * `@deepseek-ai/dsh-sandbox` (the same pieces `@deepseek-ai/dsh-tool-bash` uses),
+ * `@tarness/dsh-sandbox` (the same pieces `@tarness/dsh-tool-bash` uses),
  * so bash and fs escalate identically. Built ONCE per plugin from
  * `ctx.fs.sandboxMode` (the capability fact — is a confining backend mounted?)
  * and shared by the mutating tools. A call bound to an execution environment
  * resolves the same standing or approved policy and carries it with every run
  * there; its approval is asked on this host, naming the environment.
  *
- * @module @deepseek-ai/dsh-tool-fs/sandbox
+ * @module @tarness/dsh-tool-fs/sandbox
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import { ToolArgsError } from '@deepseek-ai/dsh-tools'
-import type { ToolExecution } from '@deepseek-ai/dsh-tools'
-import type { SandboxExecutionPolicy, SandboxMode } from '@deepseek-ai/dsh-sandbox'
-import { ESCALATION_TARGETS, approveEscalation, escalationHintMarker, sandboxDenialMarker, sandboxPermissionsDescription, validateEscalationArgs } from '@deepseek-ai/dsh-sandbox'
-import type { SandboxPolicyService } from '@deepseek-ai/dsh-sandbox-policy'
-import { FsError } from '@deepseek-ai/dsh-fs'
+import type { Context } from '@tarness/cordis'
+import { ToolArgsError } from '@tarness/dsh-tools'
+import type { ToolExecution } from '@tarness/dsh-tools'
+import type { SandboxExecutionPolicy, SandboxMode } from '@tarness/dsh-sandbox'
+import { ESCALATION_TARGETS, approveEscalation, escalationHintMarker, sandboxDenialMarker, sandboxPermissionsDescription, validateEscalationArgs } from '@tarness/dsh-sandbox'
+import type { SandboxPolicyService } from '@tarness/dsh-sandbox-policy'
+import { FsError } from '@tarness/dsh-fs'
 import type { CallFileSelection } from './environment.ts'
 
 /** The two escalation arguments a mutating tool may carry (advertised only under a confining backend). */

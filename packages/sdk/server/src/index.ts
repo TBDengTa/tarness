@@ -6,14 +6,14 @@
  * owns EOF and signal exits. Keep named plugin exports with no default export so
  * Loader `unwrapExports` preserves `name`, `inject`, `Config`, and `apply`.
  *
- * @module @deepseek-ai/dsh-sdk-jsonrpc-server
+ * @module @tarness/dsh-sdk-jsonrpc-server
  */
 
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import type { Readable, Writable } from 'node:stream'
-import Schema from '@deepseek-ai/schemastery'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import { JsonRpcLineTransport } from '@deepseek-ai/dsh-sdk-protocol'
+import Schema from '@tarness/schemastery'
+import { MAX_TIMER_DELAY_MS } from '@tarness/dsh-timeout'
+import { JsonRpcLineTransport } from '@tarness/dsh-sdk-protocol'
 import { observeRuntime, type RuntimeProcessEvents } from './process-events.ts'
 import { HarnessSdkJsonRpcServer } from './server.ts'
 

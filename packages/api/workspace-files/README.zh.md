@@ -3,7 +3,7 @@ description: "面向 Web GUI 的工作区文件与原生桌面打开服务：有
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-api-workspace-files
+# @tarness/dsh-api-workspace-files
 
 [English](README.md) | 中文
 

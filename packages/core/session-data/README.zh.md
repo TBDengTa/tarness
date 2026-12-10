@@ -3,7 +3,7 @@ description: "面向包作者的会话数据层：单个 Session 的头部、继
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-session-data
+# @tarness/dsh-session-data
 
 [English](README.md) | 中文
 
@@ -31,8 +31,8 @@ kind: "package-library"
 ### 入口
 
 ```ts
-import { ArraySessionData, SessionDataService, SESSION_DATA_READONLY } from '@deepseek-ai/dsh-session-data'
-import type { ReadonlySessionData, SessionData, SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
+import { ArraySessionData, SessionDataService, SESSION_DATA_READONLY } from '@tarness/dsh-session-data'
+import type { ReadonlySessionData, SessionData, SessionStateDefinition } from '@tarness/dsh-session-data'
 ```
 
 `ctx.sessionData.create(id, meta?, options?)` 从 id 与 metadata 构建并校验新 Session 的头部与 seed；`create(header, options?)` 接受完整头部，返回尚未构建任何 Session 的可写 `SessionData`。`ctx.sessionData.open(id, { mode: 'write' })` 对以写入方式恢复的已存储 Session 返回可写数据；`open(id, { mode: 'read' })` 返回 `ReadonlySessionData` 快照，其 `persistedEventCount` 只统计已存储事件。
@@ -48,7 +48,7 @@ import type { ReadonlySessionData, SessionData, SessionStateDefinition } from '@
 `SessionStateDefinition` 由一个 key、空日志的状态与一个纯转移函数组成。`evaluateState(definition)` 返回当前日志末尾的状态：首次对某个定义对象调用时从 `definition.init(header, inheritedEventCount)` 起步并按顺序应用每个已提交事件；之后用同一对象调用时只应用新追加的事件。每个数据对象按定义对象各保存自己的折叠结果，视图共享其来源数据的折叠结果。
 
 ```ts
-import type { ReadonlySessionData, SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
+import type { ReadonlySessionData, SessionStateDefinition } from '@tarness/dsh-session-data'
 
 declare const session: { readonlyView(): ReadonlySessionData }
 

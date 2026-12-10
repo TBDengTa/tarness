@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-browser-use",
+  "name": "@tarness/dsh-browser-use",
   "description": "Exclusive named browser-use provider registration",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -37,10 +37,10 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-brand": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-brand": "workspace:*"
   }
 }

@@ -3,7 +3,7 @@ description: "Run self-contained functions in provider-contributed execution env
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-environment
+# @tarness/dsh-environment
 
 English | [中文](README.zh.md)
 
@@ -30,8 +30,8 @@ Mount the registry and one or more providers, then define each function once and
 ### Configuration
 
 ```yaml
-- name: '@deepseek-ai/dsh-environment'
-- name: '@deepseek-ai/dsh-environment-ssh'
+- name: '@tarness/dsh-environment'
+- name: '@tarness/dsh-environment-ssh'
   config:
     handle: ssh-build
     displayName: Build machine
@@ -60,9 +60,9 @@ The payload-free `environments/change` event fires once per registration and onc
 `ctx.environments.define(fn, options)` binds a function, its result validation and its origin handlers and returns an `EnvironmentRunner`. The origin method names are the own property names of `options.handlers` when defining; names added to that object later are neither exposed nor served, while each origin call looks its handler up on the object when the call arrives. Calling the runner with an environment handle, arguments and `{ signal }` runs the function at most once in that environment. Defining contacts no environment and requires no registration, so a definition made when a plugin loads serves every later call in every environment. The registry reuses one connection per registration and opens different environments independently. Unregistering a provider removes its metadata and closes its connection. A later call of the same definition with the same handle resolves the handle's new registration; a run already in progress never switches to a replacement registration.
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-environment'
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@tarness/cordis'
+import type {} from '@tarness/dsh-environment'
+import { defineTool } from '@tarness/dsh-tools'
 import { z } from 'zod'
 
 export const inject = ['environments', 'tools']
@@ -96,7 +96,7 @@ export function apply(ctx: Context): void {
 }
 ```
 
-A run may carry a `SandboxExecutionPolicy` from `@deepseek-ai/dsh-sandbox` as its `sandbox` option, with absolute paths on the target machine; absent means `danger-full-access`, and `sessionId` stays on this host. `ctx.environments.capabilities(handle, { signal })` opens or reuses the environment's connection and reports what its daemon enforces: the daemon's `platform`, its `cwd`, which is the workspace root a call that names no directory should use, and its `EnvironmentSandboxCapability`, whose `runners` list the usable `bwrap` or `landlock` runners in preference order and whose `enforcement` is `full` exactly when one of them is usable. A daemon that reports `none` still runs a confined mode: its file guard fences the run's writes, and each command the run starts fails with `SANDBOX_UNAVAILABLE`, naming the mode and the platform, instead of running unconfined.
+A run may carry a `SandboxExecutionPolicy` from `@tarness/dsh-sandbox` as its `sandbox` option, with absolute paths on the target machine; absent means `danger-full-access`, and `sessionId` stays on this host. `ctx.environments.capabilities(handle, { signal })` opens or reuses the environment's connection and reports what its daemon enforces: the daemon's `platform`, its `cwd`, which is the workspace root a call that names no directory should use, and its `EnvironmentSandboxCapability`, whose `runners` list the usable `bwrap` or `landlock` runners in preference order and whose `enforcement` is `full` exactly when one of them is usable. A daemon that reports `none` still runs a confined mode: its file guard fences the run's writes, and each command the run starts fails with `SANDBOX_UNAVAILABLE`, naming the mode and the platform, instead of running unconfined.
 
 The registry and handlers run in the originating dsh process. Only the function's source and the handler names, which `define` reads and hashes once, and each call's arguments travel to the execution process. `EnvironmentContext` provides that process's `fs`, `path`, `cwd`, `platform`, `sandbox`, shell-free `exec`, `signal`, `limits` and `origin`, and `ripgrep`, the absolute path of the ripgrep executable the daemon was started with, which is absent when its provider installed none. `env.sandbox` reports the run's policy read-only — its `mode`, `enforcement`, `workspaceRoot`, `additionalWritableRoots` and `canWrite(path)` — and `env.fs` fences every write-class operation by that policy: the guard resolves the target's real path first, so a path outside the writable roots is refused with `SANDBOX_DENIED` even when it escapes through `..`, a symlink or a hard link. Reads stay unrestricted, and `danger-full-access` skips the check. A function must reference only its arguments, `EnvironmentContext` and the globals of its `node:vm` context. Each run gets a fresh context in a worker thread, without `require`, `import` or `process`; besides JavaScript built-ins, the context supplies `setTimeout`, `clearTimeout`, `setInterval`, `clearInterval`, `queueMicrotask`, `Buffer`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, `structuredClone`, `AbortController`, `AbortSignal`, `atob`, `btoa` and `performance`. These utilities, the function's arguments and the values that `env` returns come from the worker's realm, so `instanceof` checks against the context's own intrinsics, such as `Uint8Array`, can be false for their objects. A worker serves its runs one at a time, and every run on it shares the same worker-realm objects, such as `Buffer`, `URL`, `env.fs` and `env.path`; a function that modifies them, for example by assigning a property, changes them for the worker's later runs. Timers that the run starts with `setTimeout`, `setInterval` or `AbortSignal.timeout` and that are still pending when the run ends never fire. The context also supplies a no-op `__name` for esbuild `keepNames`; other emitted helpers must be self-contained.
 
@@ -128,7 +128,7 @@ Each run names its definition, which consists of the function source and its ori
 
 The `auth` request opens every connection. It names the host's protocol `{ major, minor }`, the capabilities the host requires of the daemon (none in this release), its own package version for refusal messages, and the mechanisms and limits of the connection. The reply names the daemon's protocol and capability list, its identity — package version, Node version, platform and artifact path — and what it can enforce. Each direction drops a field it does not know, so a release that appends one still connects. The verdict is fixed for the connection: both ends require an equal protocol `major` and every required capability, and a capability list is read from the handshake rather than asked for again. A daemon that cannot serve the handshake refuses it with `ENVIRONMENT_PROTOCOL_UNSUPPORTED`; the registry reports that code with both versions and protocols, the missing capabilities, the daemon's absolute path and the action.
 
-The reply also reports the daemon's `platform`, its working directory and what it can enforce, and the registry caches those facts for the connection's lifetime. A run's policy resolves on the daemon before its worker exists, and the run's file guard fences every write under `read-only` and `workspace-write` whether or not a runner is usable there. Every `exec` call of a confined run is wrapped by the selected runner — `bwrap` on Linux, from the profile `@deepseek-ai/dsh-util-bwrap` builds for `dsh-sandbox-local` too — so a command runs confined on that machine exactly as it would locally. Each `exec` result reports `sandbox`: the run's `mode`, the runner's `enforcement` when it wrapped the command, and `denied`, which is true when that command's own failure was a file effect the runner refused. On a daemon without a usable runner, and when the runner cannot start the command, the `exec` rejects with `SANDBOX_UNAVAILABLE` and never falls back to running it unconfined.
+The reply also reports the daemon's `platform`, its working directory and what it can enforce, and the registry caches those facts for the connection's lifetime. A run's policy resolves on the daemon before its worker exists, and the run's file guard fences every write under `read-only` and `workspace-write` whether or not a runner is usable there. Every `exec` call of a confined run is wrapped by the selected runner — `bwrap` on Linux, from the profile `@tarness/dsh-util-bwrap` builds for `dsh-sandbox-local` too — so a command runs confined on that machine exactly as it would locally. Each `exec` result reports `sandbox`: the run's `mode`, the runner's `enforcement` when it wrapped the command, and `denied`, which is true when that command's own failure was a file effect the runner refused. On a daemon without a usable runner, and when the runner cannot start the command, the `exec` rejects with `SANDBOX_UNAVAILABLE` and never falls back to running it unconfined.
 
 The `transport` authentication mechanism trusts the channel supplied by the provider. SSH authenticates the user and destination; the local provider owns the child process and its pipes. Callers must trust the provider, daemon files and execution machine. A network transport must authenticate its channel before using this mechanism.
 

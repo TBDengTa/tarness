@@ -6,8 +6,8 @@
  * copy so a conformance run does not depend on the send pipeline's options, retries or events.
  */
 
-import type { Element, Fragment } from '@deepseek-ai/satori-element'
-import { normalize } from '@deepseek-ai/satori-element'
+import type { Element, Fragment } from '@tarness/satori-element'
+import { normalize } from '@tarness/satori-element'
 import type { Adapter } from '../bot.ts'
 import { splitDirectives } from '../directives.ts'
 import type { RenderReport } from '../fallback.ts'

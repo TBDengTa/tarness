@@ -1,7 +1,7 @@
 /** Read-only remote configuration service; consumers decide whether and how to use its values. */
-import { Context, Service } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-deepseek-account'
-import { getOrCreateAnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
+import { Context, Service } from '@tarness/cordis'
+import type {} from '@tarness/dsh-deepseek-account'
+import { getOrCreateAnonymousUserId } from '@tarness/dsh-anonymous-user-id'
 import { requestConfiguration } from './request.ts'
 import { DomainCache } from './cache.ts'
 import { ConfigController } from './controller.ts'
@@ -13,7 +13,7 @@ export type { Config } from './config.ts'
 export type { Configuration, RemoteConfigSnapshot } from './protocol.ts'
 export type { ConfigLogger, ConfigLogRecord } from './logger.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Cached remote settings; reads never change application features. */
     remoteConfig: RemoteConfig

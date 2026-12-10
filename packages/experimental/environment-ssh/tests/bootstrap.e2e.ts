@@ -6,15 +6,15 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { z } from 'zod'
-import { Context } from '@deepseek-ai/cordis'
-import EnvironmentRegistry from '@deepseek-ai/dsh-environment'
-import LocalSubprocess from '@deepseek-ai/dsh-subprocess-local'
-import LocalSandbox from '@deepseek-ai/dsh-sandbox-local'
-import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
+import { Context } from '@tarness/cordis'
+import EnvironmentRegistry from '@tarness/dsh-environment'
+import LocalSubprocess from '@tarness/dsh-subprocess-local'
+import LocalSandbox from '@tarness/dsh-sandbox-local'
+import SandboxPolicy from '@tarness/dsh-sandbox-policy'
 import * as SshEnvironment from '../src/index.ts'
 import { loadDaemon } from '../src/bootstrap.ts'
 
-const artifact = fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-environment/daemon.js'))
+const artifact = fileURLToPath(import.meta.resolve('@tarness/dsh-environment/daemon.js'))
 const fake = fileURLToPath(new URL('fixtures/fake-openssh.ts', import.meta.url))
 
 describe.skipIf(process.platform === 'win32' || !existsSync(artifact))('SSH bootstrap with standalone deployment artifact', () => {

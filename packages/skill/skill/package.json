@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-skill",
+  "name": "@tarness/dsh-skill",
   "description": "Agent skill provider registry for the DeepSeek Harness",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,19 +32,19 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-error": "workspace:*",
+    "@tarness/dsh-scope": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-util-values": "workspace:*",
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@tarness/dsh-util-values": "workspace:*",
+    "@tarness/schemastery": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-error": "workspace:*",
+    "@tarness/dsh-scope": "workspace:*"
   }
 }

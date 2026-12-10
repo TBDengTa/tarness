@@ -1,6 +1,6 @@
 - insert:
     - id: wecom
-      name: '@deepseek-ai/dsh-wecom'
+      name: '@tarness/dsh-wecom'
       config:
         binDir: !!js process.cwd() + '/wecom-bin'
         skillsDir: !!js process.cwd() + '/wecom-skills'

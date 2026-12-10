@@ -1,16 +1,16 @@
 /**
  * Persisted Session data: every event stays in memory; writable data stores
  * them through its persistence write handle when it owns one.
- * @module @deepseek-ai/dsh-session-data-persisted/data
+ * @module @tarness/dsh-session-data-persisted/data
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import { HarnessError } from '@deepseek-ai/dsh-error'
-import { SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { CheckSessionLogResult, SessionId } from '@deepseek-ai/dsh-session'
-import { buildForkCreation, ReadonlyArraySessionData, SESSION_DATA_SERVICE_UNAVAILABLE } from '@deepseek-ai/dsh-session-data'
-import type { SessionData, SessionForkOptions } from '@deepseek-ai/dsh-session-data'
-import type { SessionHandle } from '@deepseek-ai/dsh-session-persistence'
+import type { Context } from '@tarness/cordis'
+import { HarnessError } from '@tarness/dsh-error'
+import { SessionLogOffset } from '@tarness/dsh-session'
+import type { CheckSessionLogResult, SessionId } from '@tarness/dsh-session'
+import { buildForkCreation, ReadonlyArraySessionData, SESSION_DATA_SERVICE_UNAVAILABLE } from '@tarness/dsh-session-data'
+import type { SessionData, SessionForkOptions } from '@tarness/dsh-session-data'
+import type { SessionHandle } from '@tarness/dsh-session-persistence'
 
 /**
  * Persisted data holding all persisted-data behavior: the creating service's

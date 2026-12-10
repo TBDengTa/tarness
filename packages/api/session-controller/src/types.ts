@@ -1,21 +1,21 @@
 /** Browser-safe request, result, and lifecycle vocabulary for the Session Remote service. */
 
-import type {} from '@deepseek-ai/dsh-agent/types'
+import type {} from '@tarness/dsh-agent/types'
 import type {
   ImageAttachmentLimits, ImageAttachmentRef, ImageMediaType,
-} from '@deepseek-ai/dsh-attachment'
-import type { Branded } from '@deepseek-ai/dsh-brand'
-import type { LlmAttemptId, MessageId } from '@deepseek-ai/dsh-llm/types'
-import type { TextBlock } from '@deepseek-ai/dsh-llm'
-import type { SessionId, SessionOrigin, SessionSeq, SessionSeqCursor } from '@deepseek-ai/dsh-session/types'
-import type { SessionProjectionMap, SessionProjectionSummaryExcluded, SessionProjectionSummaryValues } from '@deepseek-ai/dsh-session-projection/types'
-import type { Principal } from '@deepseek-ai/dsh-typert-protocol'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+} from '@tarness/dsh-attachment'
+import type { Branded } from '@tarness/dsh-brand'
+import type { LlmAttemptId, MessageId } from '@tarness/dsh-llm/types'
+import type { TextBlock } from '@tarness/dsh-llm'
+import type { SessionId, SessionOrigin, SessionSeq, SessionSeqCursor } from '@tarness/dsh-session/types'
+import type { SessionProjectionMap, SessionProjectionSummaryExcluded, SessionProjectionSummaryValues } from '@tarness/dsh-session-projection/types'
+import type { Principal } from '@tarness/dsh-typert-protocol'
+import type { JsonValue } from '@tarness/dsh-util-values'
+import type { WorkspaceId } from '@tarness/dsh-workspace/types'
 
-export type { SessionListMetadata } from '@deepseek-ai/dsh-session-query/types'
+export type { SessionListMetadata } from '@tarness/dsh-session-query/types'
 
-declare module '@deepseek-ai/dsh-session-projection/types' {
+declare module '@tarness/dsh-session-projection/types' {
   interface SessionProjectionMap {
     /** Eligible latest failed turn/end for an empty prompt, or null. */
     conversationContinuation: SessionSeq | null
@@ -123,7 +123,7 @@ export const SESSION_SEARCH_RESULT_LIMIT = 20
 /** Maximum search snippet length in Unicode code points. */
 export const SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS = 240
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@tarness/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** A wait observation ended before a stopping state; the caller should reread. */
     'session/observation-ended': Record<string, never>
@@ -320,7 +320,7 @@ export interface SessionCancelValue {
 /** Client-minted prompt identity used to reconcile optimistic and durable messages. */
 export type SessionRequestId = Branded<'session-request-id'>
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     /**
      * Browser prompt correlation, optional Host-validated time zone, and the
@@ -604,7 +604,7 @@ export type SessionProjectionFrame =
   | { readonly type: 'ready' }
   | SessionProjectionChange
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Events {
     /**
      * A Session became visible or its Agent was created or disposed.

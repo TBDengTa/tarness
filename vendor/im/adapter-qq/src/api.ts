@@ -9,10 +9,10 @@
  * by {@link parseChatId} and formatted by {@link chatId}; they are also the resource scope, because a QQ upload is
  * only valid in the chat it was made for.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/api
+ * @module @tarness/cordis-plugin-im-adapter-qq/api
  */
 
-import { PlatformError } from '@deepseek-ai/cordis-plugin-im-core'
+import { PlatformError } from '@tarness/cordis-plugin-im-core'
 import { DEFAULT_BASE_URL } from './config.ts'
 import { QqApiError } from './errors.ts'
 

@@ -6,7 +6,7 @@
  * that begins with the hash marker, is sent as `~<22 base64url characters of SHA-256>` and the adapter persists what
  * the hash stands for before the message is published (`TelegramStorage.rememberCallbacks`).
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-telegram/callback
+ * @module @tarness/cordis-plugin-im-adapter-telegram/callback
  */
 
 import { createHash } from 'node:crypto'

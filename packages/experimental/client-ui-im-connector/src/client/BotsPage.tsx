@@ -3,10 +3,10 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import {
   Button, IconChecklistOutlineRegular, IconEditOutlineRegular, IconEllipsisOutlineRegular, IconPaperPlaneOutlineRegular,
   IconPlusOutlineRegular, IconShieldOutlineRegular, IconTrashOutlineRegular, Menu, MenuItemButton, StateDot, Switch, Tag, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+} from '@tarness/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@tarness/dsh-client-ui-slots/client'
+import type {} from '@tarness/dsh-client-ui-layout/client'
+import type {} from '@tarness/dsh-client-ui-workspace/client'
 import type { ImBotId, ImBotView } from '../types.ts'
 import type { BotsPageInjected } from './actions.ts'
 import { AddBotDialog } from './AddBotDialog.tsx'

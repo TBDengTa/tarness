@@ -9,7 +9,7 @@ English | [中文](guide.zh.md)
 
 ## Change
 
-In 0.2.3-alpha.3, a plugin could draw a mark, such as a dot, at the Session panel toggle's icon by registering in `conversation.session.panel.indicator`. After upgrading, the toggle declares no such slot: a contribution through `ctx.slots.inject` waits for a declaration that never comes and renders nothing, a bare `ctx.slots.register` fails at load, and the `SessionPanelIndicatorOwnerProps` type is no longer exported from `@deepseek-ai/dsh-client-ui-session-panel/client`. The forge bundle's attention dot is removed with it.
+In 0.2.3-alpha.3, a plugin could draw a mark, such as a dot, at the Session panel toggle's icon by registering in `conversation.session.panel.indicator`. After upgrading, the toggle declares no such slot: a contribution through `ctx.slots.inject` waits for a declaration that never comes and renders nothing, a bare `ctx.slots.register` fails at load, and the `SessionPanelIndicatorOwnerProps` type is no longer exported from `@tarness/dsh-client-ui-session-panel/client`. The forge bundle's attention dot is removed with it.
 
 ## Migration
 

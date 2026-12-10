@@ -1,37 +1,37 @@
-import type { ScopeKey } from '@deepseek-ai/dsh-scope'
-import type { ToolExecutionInput } from '@deepseek-ai/dsh-tools'
-import * as PtcRegistryPlugin from '@deepseek-ai/dsh-tool-registry-ptc'
+import type { ScopeKey } from '@tarness/dsh-scope'
+import type { ToolExecutionInput } from '@tarness/dsh-tools'
+import * as PtcRegistryPlugin from '@tarness/dsh-tool-registry-ptc'
 import { PtcToolRegistry, CodeRunFailedError, CodeResetFailedError } from '../src/index.ts'
-import { NativeToolRegistry } from '@deepseek-ai/dsh-tool-registry-native'
-import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
+import { NativeToolRegistry } from '@tarness/dsh-tool-registry-native'
+import { setSandboxMode } from '@tarness/dsh-sandbox-policy'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { createLiveSession, createUnpublishedSession, MemorySessionDataService, provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { createUserMessage, type ToolCallId  } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import type { AttachmentId } from '@deepseek-ai/dsh-attachment'
-import type { ToolSchema } from '@deepseek-ai/dsh-llm'
-import { createScope } from '@deepseek-ai/dsh-scope'
-import type { Scope } from '@deepseek-ai/dsh-scope'
-import SystemPrompt, { renderPrompt, type PromptAssembly } from '@deepseek-ai/dsh-system-prompt'
-import { PtcImage, PtcRuntime, PtcRuntimeError, PtcInspectableValue } from '@deepseek-ai/dsh-ptc-runtime'
-import type { PtcRunFailure, PtcRunRequest, PtcRunResult } from '@deepseek-ai/dsh-ptc-runtime'
-import ToolRuntime, { RUN_CODE_NAME, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, defineTool, projectToolSchema } from '@deepseek-ai/dsh-tools'
-import { AgentToolRegistry, ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import type { JsonSchemaNode, PostToolDecision, ToolDefinition, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
-import type { Agent, AgentCancelCause } from '@deepseek-ai/dsh-agent'
-import { type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import ApprovalService, { type ApprovalOutcome, type ApprovalRequest } from '@deepseek-ai/dsh-user-approval'
-import type { SessionEventMap } from '@deepseek-ai/dsh-session'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
-import SessionProjections from '@deepseek-ai/dsh-session-projection'
+import { createLiveSession, createUnpublishedSession, MemorySessionDataService, provideWorkingDirectoryFixture } from '@tarness/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import { createUserMessage, type ToolCallId  } from '@tarness/dsh-llm'
+import type { ContextFormed } from '@tarness/dsh-llm'
+import type { AttachmentId } from '@tarness/dsh-attachment'
+import type { ToolSchema } from '@tarness/dsh-llm'
+import { createScope } from '@tarness/dsh-scope'
+import type { Scope } from '@tarness/dsh-scope'
+import SystemPrompt, { renderPrompt, type PromptAssembly } from '@tarness/dsh-system-prompt'
+import { PtcImage, PtcRuntime, PtcRuntimeError, PtcInspectableValue } from '@tarness/dsh-ptc-runtime'
+import type { PtcRunFailure, PtcRunRequest, PtcRunResult } from '@tarness/dsh-ptc-runtime'
+import ToolRuntime, { RUN_CODE_NAME, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, defineTool, projectToolSchema } from '@tarness/dsh-tools'
+import { AgentToolRegistry, ToolStep } from '@tarness/dsh-tools/pipeline'
+import { defineContentToolFixture } from '@tarness/dsh-tool-testkit'
+import type { JsonSchemaNode, PostToolDecision, ToolDefinition, ToolExecutionResult } from '@tarness/dsh-tools'
+import type { Agent, AgentCancelCause } from '@tarness/dsh-agent'
+import { type SessionId, SessionSeq } from '@tarness/dsh-session'
+import type { Session as SessionInterface } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import ApprovalService, { type ApprovalOutcome, type ApprovalRequest } from '@tarness/dsh-user-approval'
+import type { SessionEventMap } from '@tarness/dsh-session'
+import type { JsonValue } from '@tarness/dsh-util-values'
+import SandboxPolicy from '@tarness/dsh-sandbox-policy'
+import SessionProjections from '@tarness/dsh-session-projection'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     'order-probe': { kind: 'order-probe' } & ContextFormed
     'test': { kind: 'test' } & ContextFormed
@@ -50,7 +50,7 @@ const testToolSignal = new AbortController().signal
 
 /** A scriptable in-repo PtcRuntime: each test sets `behavior` to drive the bindings however it needs. */
 class FakeRuntime extends PtcRuntime {
-  resolve(request: import('@deepseek-ai/dsh-ptc-runtime').PtcRunRequest): import('@deepseek-ai/dsh-ptc-runtime').PtcRunSpec { return { ...request, cwd: request.cwd ?? process.cwd(), timeoutMs: request.timeoutMs ?? 120_000 } }
+  resolve(request: import('@tarness/dsh-ptc-runtime').PtcRunRequest): import('@tarness/dsh-ptc-runtime').PtcRunSpec { return { ...request, cwd: request.cwd ?? process.cwd(), timeoutMs: request.timeoutMs ?? 120_000 } }
 
   readonly language: string
   readonly isolation = 'fake'
@@ -2927,7 +2927,7 @@ describe('per-agent presentation', () => {
   })
 
   it('inherits a STANDING preset scope\'s mode down the chain, agents beside it unaffected', async () => {
-    const { bindScopeParent } = await import('@deepseek-ai/dsh-scope')
+    const { bindScopeParent } = await import('@tarness/dsh-scope')
     const { ctx, systemPrompt } = await setup({ mode: 'native' })
     const calls = registerEcho(ctx)
     // The preset's standing scope declares once; the agent only PARENTS to it
@@ -3760,6 +3760,6 @@ it('keeps the latest idle release tracked when a prior workspace-root release fa
   expect(release).toHaveBeenCalledTimes(1)
 })
 
-function admittedMessages(assembly: import('@deepseek-ai/dsh-system-prompt').PromptAssembly) {
+function admittedMessages(assembly: import('@tarness/dsh-system-prompt').PromptAssembly) {
   return assembly.systemUpdates(false).map(update => update.message)
 }

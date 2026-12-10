@@ -3,7 +3,7 @@ description: "面向用户与维护者的事件溯源会话日志与内存存储
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-session-store
+# @tarness/dsh-session-store
 
 [English](README.md) | 中文
 
@@ -27,11 +27,11 @@ kind: "package-reference"
 
 在必须存在会话的任何地方挂载 `dsh-session-store`。它在内存中创建并持有事件溯源的 `Session` 实例；持久存储由订阅 `session/event` 流的持久化插件叠加。
 
-Session Store 在 [`dsh-session-data`](../session-data/README.zh.md) 的数据层之上构建 `Session` 与 `SessionStore`。可写数据来自 `ctx.sessionData`（`create`、`open` 与 `fork`）。`Session.fromData(data, options)` 构造独立 Session，`SessionStore.prepare(data, options)` 以共享的 `SessionConstructionOptions`（`{ mode: 'create' | 'restore' }`）从调用方拥有的数据构造由 Store 拥有、尚未进入的 Session。发布保持显式：`await data.flush()` 后，所有者在其 fiber effect 中进入并公告 Session，并在 teardown 后关闭数据。这些成员通过模块增强进入定义接口，因此调用它们的程序要把 `@deepseek-ai/dsh-session-data` 声明为依赖。
+Session Store 在 [`dsh-session-data`](../session-data/README.zh.md) 的数据层之上构建 `Session` 与 `SessionStore`。可写数据来自 `ctx.sessionData`（`create`、`open` 与 `fork`）。`Session.fromData(data, options)` 构造独立 Session，`SessionStore.prepare(data, options)` 以共享的 `SessionConstructionOptions`（`{ mode: 'create' | 'restore' }`）从调用方拥有的数据构造由 Store 拥有、尚未进入的 Session。发布保持显式：`await data.flush()` 后，所有者在其 fiber effect 中进入并公告 Session，并在 teardown 后关闭数据。这些成员通过模块增强进入定义接口，因此调用它们的程序要把 `@tarness/dsh-session-data` 声明为依赖。
 
 ### 何时选择
 
-本插件是 Host 上唯一提供 `ctx.sessions` 的插件：注入 `sessions` 的插件在本插件加载之前一直处于等待状态。只读取、命名或校验 Session 数据的包导入 [`@deepseek-ai/dsh-session`](../session/README.zh.md)，不需要组合行。在生产代码中导入本包的包把它声明在 `peerDependencies` 中，从而使用已安装存储的 `Session` 类与校验逻辑；补丁中列出该行的组合包把它声明在 `dependencies` 中。
+本插件是 Host 上唯一提供 `ctx.sessions` 的插件：注入 `sessions` 的插件在本插件加载之前一直处于等待状态。只读取、命名或校验 Session 数据的包导入 [`@tarness/dsh-session`](../session/README.zh.md)，不需要组合行。在生产代码中导入本包的包把它声明在 `peerDependencies` 中，从而使用已安装存储的 `Session` 类与校验逻辑；补丁中列出该行的组合包把它声明在 `dependencies` 中。
 
 ### 最小配置
 
@@ -39,19 +39,19 @@ Session Store 在 [`dsh-session-data`](../session-data/README.zh.md) 的数据�
 
 ```yaml
 - id: session
-  name: '@deepseek-ai/dsh-session-store'
+  name: '@tarness/dsh-session-store'
 ```
 
-内置 profile 把该行的 id 设为 `session`，补丁按这个 id 定位该行。`name` 为 `@deepseek-ai/dsh-session` 的行无法加载，因为那个包不导出插件：Loader 为该行记录 `invalid plugin, expect function or object with an "apply" method, received object`，所有注入 `sessions` 的插件都保持等待。
+内置 profile 把该行的 id 设为 `session`，补丁按这个 id 定位该行。`name` 为 `@tarness/dsh-session` 的行无法加载，因为那个包不导出插件：Loader 为该行记录 `invalid plugin, expect function or object with an "apply" method, received object`，所有注入 `sessions` 的插件都保持等待。
 
 不经 Loader、自行创建 `Context` 的代码直接挂载默认导出：
 
 ```ts
-import { Context } from '@deepseek-ai/cordis'
-import { buildSessionHeader, type SessionId } from '@deepseek-ai/dsh-session'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionStore from '@deepseek-ai/dsh-session-store'
+import { Context } from '@tarness/cordis'
+import { buildSessionHeader, type SessionId } from '@tarness/dsh-session'
+import { brandString } from '@tarness/dsh-brand'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionStore from '@tarness/dsh-session-store'
 
 const ctx = new Context()
 await ctx.plugin(PersistedSessionDataService)
@@ -63,7 +63,7 @@ const session = ctx.sessions.prepare(data, { mode: 'create' })
 
 ### 导出
 
-本包只有包根一个入口。除 `SessionPreparationOptions` 外，这些导出用到的类型（如 `SessionEvent` 与 `SessionId`）都来自 [`@deepseek-ai/dsh-session`](../session/README.zh.md)。
+本包只有包根一个入口。除 `SessionPreparationOptions` 外，这些导出用到的类型（如 `SessionEvent` 与 `SessionId`）都来自 [`@tarness/dsh-session`](../session/README.zh.md)。
 
 | 导出 | 用途 |
 |---|---|
@@ -94,12 +94,12 @@ ctx.sessions.list()              // every live session, in creation order
 
 ### 接口名与类名
 
-`ctx.sessions` 及其方法返回 [`@deepseek-ai/dsh-session`](../session/README.zh.md) 声明的 `interface Session`，本包接收 Session 参数的函数也接受该接口。`Session.fromData(data, options)` 返回本包以同名导出的类。该类含有私有成员，因此 TypeScript 允许在需要接口的位置使用该类，但拒绝在需要类的位置使用接口。同时使用两个名字的文件会为它们设置不同的本地名称：
+`ctx.sessions` 及其方法返回 [`@tarness/dsh-session`](../session/README.zh.md) 声明的 `interface Session`，本包接收 Session 参数的函数也接受该接口。`Session.fromData(data, options)` 返回本包以同名导出的类。该类含有私有成员，因此 TypeScript 允许在需要接口的位置使用该类，但拒绝在需要类的位置使用接口。同时使用两个名字的文件会为它们设置不同的本地名称：
 
 ```ts
-import { Session } from '@deepseek-ai/dsh-session-store'
-import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
-import type { SessionData } from '@deepseek-ai/dsh-session-data'
+import { Session } from '@tarness/dsh-session-store'
+import type { Session as SessionInterface } from '@tarness/dsh-session'
+import type { SessionData } from '@tarness/dsh-session-data'
 
 export function detached(data: SessionData): SessionInterface {
   return Session.fromData(data, { mode: 'create' })
@@ -138,7 +138,7 @@ session.deriveMessages()         // the derived model history
 
 `appendPluginRecord(session, type, data)` 为 `packages/experimental/` 下的包追加一条插件记录；`verify-plugin-record-callers` 检查拒绝本仓库中任何其他生产调用方。本仓库之外的插件同样不得调用它，尽管仓库检查无法检查它们。
 
-在所属实验性包的 `src/` 中，通过 `@deepseek-ai/dsh-session/types` 的 `PluginRecordMap` 为每条记录声明描述与显式 payload 类型注解。名称使用 `plugin:<owner>/<record>`，其中 `owner` 是包名去掉前缀后的部分：带旧前缀时去掉 `@deepseek-ai/dsh-experimental-`，否则去掉 `@deepseek-ai/dsh-`；例如 `plugin:pi-extensions/entry`。TypeScript 按声明检查每个名称与 payload；写入方运行时的 JSON 快照拒绝无法无损保留的值。扩展自定义名称或其他动态名称放在已声明记录的 payload 中。
+在所属实验性包的 `src/` 中，通过 `@tarness/dsh-session/types` 的 `PluginRecordMap` 为每条记录声明描述与显式 payload 类型注解。名称使用 `plugin:<owner>/<record>`，其中 `owner` 是包名去掉前缀后的部分：带旧前缀时去掉 `@tarness/dsh-experimental-`，否则去掉 `@tarness/dsh-`；例如 `plugin:pi-extensions/entry`。TypeScript 按声明检查每个名称与 payload；写入方运行时的 JSON 快照拒绝无法无损保留的值。扩展自定义名称或其他动态名称放在已声明记录的 payload 中。
 
 [实验性持久化目录](../../../docs/experimental-persistence-catalog.zh.md)列出当前插件记录声明及其所属包、描述、payload 类型注解与源文件。这些声明与 `SessionEventMap`、展开的持久化 schema、已发布类型历史及 `KNOWN_SESSION_EVENT_TYPES` 分开。记录带有 `ignorable: true`：不认识某条记录的构建在读取时保留并跳过它。记录从不进入模型可见的 surface。resume 与 fork 随日志其余部分一起携带它们；Session 格式迁移以尽力而为的方式保留它们。
 
@@ -150,7 +150,7 @@ session.deriveMessages()         // the derived model history
 
 `writable` 或只读 Session 数据上的 `data.fork(childId, { at, meta? })` 通过该数据上下文的 `sessionData` 服务创建可写子数据。`at` 是必填的包含端点源事件序号：子数据继承 `[0..at]`，获得带标记的继承事件，并以 fork 工具结果及 step/turn 结束事件关闭开放尾部。对只读数据，当 `persistedEventCount` 更小时，共享父前缀以它为界。
 
-把子数据交给 `ctx.agents.createFromData(child, options)`，或通过 `ctx.sessions.prepare(child, { mode: 'create' })`、`await child.flush()`、`enter` 与 `announce` 发布；数据归调用方所有，并在 teardown 后关闭。非法边界会从 `@deepseek-ai/dsh-session` 抛出错误码为 `INVALID_BOUNDARY` 的 `SessionForkError`；没有服务的数组数据以 `SESSION_DATA_SERVICE_UNAVAILABLE` 拒绝。
+把子数据交给 `ctx.agents.createFromData(child, options)`，或通过 `ctx.sessions.prepare(child, { mode: 'create' })`、`await child.flush()`、`enter` 与 `announce` 发布；数据归调用方所有，并在 teardown 后关闭。非法边界会从 `@tarness/dsh-session` 抛出错误码为 `INVALID_BOUNDARY` 的 `SessionForkError`；没有服务的数组数据以 `SESSION_DATA_SERVICE_UNAVAILABLE` 拒绝。
 
 `SessionHeader.isSeeded` 报告是否存在 fork 历史，而不暴露位置整数。`Session.inheritedEventCount` 保留精确校验过的 `SessionLogOffset`；`ownEvents()` 返回该切点及之后的事件，`isOwnSeq(seq)` 只接受实际存在的子级位置。
 
@@ -195,7 +195,7 @@ session.deriveMessages()         // the derived model history
 
 ### 派生历史
 
-`deriveMessages()` 缓存深度冻结的派生消息，每次调用返回新数组。插件拥有的投影修改派生内容，不修改记录的消息。替换和投影决策使缓存失效。每个事件派生出的消息由 `@deepseek-ai/dsh-session` 的 [`deriveEventMessage`](../session/README.zh.md#derived-history) 定义。
+`deriveMessages()` 缓存深度冻结的派生消息，每次调用返回新数组。插件拥有的投影修改派生内容，不修改记录的消息。替换和投影决策使缓存失效。每个事件派生出的消息由 `@tarness/dsh-session` 的 [`deriveEventMessage`](../session/README.zh.md#derived-history) 定义。
 
 `surface.systemNodes` 按 surface 顺序提供当前系统节点序号及其日志内容数组是否为空。每次读取都会扫描当前 surface 节点，因此该列表反映实际被替换的位置；替换范围外的引用不会移除节点。
 

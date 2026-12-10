@@ -2,12 +2,12 @@
 
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-api-remote-access'
-import type {} from '@deepseek-ai/dsh-api-session-controller'
-import type {} from '@deepseek-ai/dsh-client-connection'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-workspace'
+import type { Context } from '@tarness/cordis'
+import type {} from '@tarness/dsh-api-remote-access'
+import type {} from '@tarness/dsh-api-session-controller'
+import type {} from '@tarness/dsh-client-connection'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type {} from '@tarness/dsh-workspace'
 import {
   loadOwnerState,
   writeOwnerState,
@@ -51,11 +51,11 @@ import { readViewerAsset } from './viewer-assets.ts'
 import { createViewerImageReader } from './viewer-image.ts'
 import type { ForkShareState } from './fork-policy.ts'
 import type { ForkToolExecution } from './fork-tool-guard.ts'
-import type { ShareRpcActor } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
+import type { ShareRpcActor } from '@tarness/dsh-experimental-liveshare-protocol'
 import {
   identityKeyOf,
   type IdentityActor,
-} from '@deepseek-ai/dsh-experimental-liveshare-protocol'
+} from '@tarness/dsh-experimental-liveshare-protocol'
 
 export const name = 'liveshare-share-host'
 export const inject = ['connection']

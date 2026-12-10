@@ -45,7 +45,7 @@ import type { Element as HastElement, Root as HastRoot, RootContent as HastNode 
 import type { RootContent } from 'mdast'
 import {
   type Category, type Element, elementInfo, h, isTag, tagAliases, type Tag,
-} from '@deepseek-ai/satori-element'
+} from '@tarness/satori-element'
 
 /** `h` over a tag computed at run time; every tag still comes from the vocabulary. */
 const build = h as unknown as (type: string, attrs: Record<string, unknown>, ...children: Element[]) => Element

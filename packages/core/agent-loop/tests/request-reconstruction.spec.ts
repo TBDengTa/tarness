@@ -5,24 +5,24 @@
  * replacement or header change explains the difference.
  */
 
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import LlmRuntime, { createUserMessage, LlmError, type ReasoningEffortId  } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, LlmModelReasoningInfo, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import type { EpochHeader, SessionId } from '@deepseek-ai/dsh-session'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionStore, { canonicalHeader } from '@deepseek-ai/dsh-session-store'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import LlmRuntime, { createUserMessage, LlmError, type ReasoningEffortId  } from '@tarness/dsh-llm'
+import type { GenerateOptions, LlmModelReasoningInfo, LlmResolvedModelInfo, StreamChunk } from '@tarness/dsh-llm'
+import type { ContextFormed } from '@tarness/dsh-llm'
+import type { EpochHeader, SessionId } from '@tarness/dsh-session'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionStore, { canonicalHeader } from '@tarness/dsh-session-store'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import ToolRuntime from '@tarness/dsh-tools'
+import { defineContentToolFixture } from '@tarness/dsh-tool-testkit'
+import AgentRegistry, { type Agent } from '@tarness/dsh-agent'
 
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import AgentLoop from '@tarness/dsh-agent-loop'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import { createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { MockAdapter, textResponse, toolCallResponse } from './mock-adapter.ts'
 
 /** An isolated child of `ctx` whose Memory-backed `sessionData` serves unpublished fixtures; `ctx`'s own provider is untouched. */
@@ -32,7 +32,7 @@ async function memoryFixtureContext(ctx: Context): Promise<Context> {
   return fixtureCtx
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     'outer-wrapper': { kind: 'outer-wrapper' } & ContextFormed
     'test': { kind: 'test' } & ContextFormed

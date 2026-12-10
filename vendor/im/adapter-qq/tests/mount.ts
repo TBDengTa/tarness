@@ -1,10 +1,10 @@
 /** Shared offline mount of the QQ adapter for the mode specs. */
 import { afterEach } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
-import { Satori, type Target } from '@deepseek-ai/cordis-plugin-im-core'
-import QQBot, { Config, type QQConfig } from '@deepseek-ai/cordis-plugin-im-adapter-qq'
-import * as Markdown from '@deepseek-ai/cordis-plugin-im-markdown'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
+import { Satori, type Target } from '@tarness/cordis-plugin-im-core'
+import QQBot, { Config, type QQConfig } from '@tarness/cordis-plugin-im-adapter-qq'
+import * as Markdown from '@tarness/cordis-plugin-im-markdown'
 
 const contexts: Context[] = []
 

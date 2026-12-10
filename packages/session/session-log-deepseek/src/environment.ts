@@ -1,6 +1,6 @@
 /** Host facts reported once per Session-log contribution. */
 import { arch, platform, release } from 'node:os'
-import { APP_IDENTITY } from '@deepseek-ai/dsh-llm'
+import { APP_IDENTITY } from '@tarness/dsh-llm'
 import type { DeepSeekSessionLogWireEnvironment } from './types.ts'
 
 /** Product-analytics platform names. */

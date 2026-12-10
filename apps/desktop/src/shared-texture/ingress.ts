@@ -5,7 +5,7 @@
  */
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
+import { assertNever } from '@tarness/dsh-util-values'
 
 /** Ingress notifications, delivered on the JavaScript thread. */
 export type SharedTextureIngressEvent =

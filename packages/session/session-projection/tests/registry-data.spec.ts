@@ -1,17 +1,17 @@
 /** Projection state over Session data: handles and snapshots read by key, shared-key registration lifetimes, and synchronous hydration. */
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { buildSessionHeader, checkSessionLog, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
-import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
-import type { SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
-import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import { buildSessionHeader, checkSessionLog, SessionLogOffset, SessionSeq } from '@tarness/dsh-session'
+import type { SessionEvent, SessionHeader, SessionId } from '@tarness/dsh-session'
+import { ArraySessionData } from '@tarness/dsh-session-data'
+import type { SessionStateDefinition } from '@tarness/dsh-session-data'
+import SessionStore, { Session } from '@tarness/dsh-session-store'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import { createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { z } from 'zod'
 
-declare module '@deepseek-ai/dsh-session-projection/types' {
+declare module '@tarness/dsh-session-projection/types' {
   interface SessionProjectionMap {
     testDataCount: number
     testReleased: number

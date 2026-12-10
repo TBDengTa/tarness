@@ -3,13 +3,13 @@ description: "跨重启保留 Telegram IM 适配器的会话：授权密钥存�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-im-telegram-store
+# @tarness/dsh-im-telegram-store
 
 [English](README.md) | 中文
 
 ## 概述
 
-在 dsh 自身的持久化存储之上提供 Telegram IM 适配器（`@deepseek-ai/cordis-plugin-im-adapter-telegram`）所需的 `telegram-store` 服务。账号的授权密钥属于机密，丢失即需重新登录，因此以每个账号一条授权记录的形式存入凭据存储。更新游标、peer 缓存与长回调表丢失后可由 Telegram 重建，因此存入 `$DSH_HOME/storages` 下的 `im_telegram` 存储域。这样重启后会复用原会话，而不是重新登录——频繁登录会被 Telegram 以 flood wait 拒绝。
+在 dsh 自身的持久化存储之上提供 Telegram IM 适配器（`@tarness/cordis-plugin-im-adapter-telegram`）所需的 `telegram-store` 服务。账号的授权密钥属于机密，丢失即需重新登录，因此以每个账号一条授权记录的形式存入凭据存储。更新游标、peer 缓存与长回调表丢失后可由 Telegram 重建，因此存入 `$DSH_HOME/storages` 下的 `im_telegram` 存储域。这样重启后会复用原会话，而不是重新登录——频繁登录会被 Telegram 以 flood wait 拒绝。
 
 ## 目录
 
@@ -29,9 +29,9 @@ kind: "package-reference"
 
 ```yaml
 - id: im-telegram-store
-  name: '@deepseek-ai/dsh-im-telegram-store'
+  name: '@tarness/dsh-im-telegram-store'
 - id: im-telegram
-  name: '@deepseek-ai/cordis-plugin-im-adapter-telegram'
+  name: '@tarness/cordis-plugin-im-adapter-telegram'
   config:
     account:
       type: bot
@@ -89,7 +89,7 @@ kind: "package-reference"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-`@deepseek-ai/dsh-im-telegram-store` 当前存在以下限制：
+`@tarness/dsh-im-telegram-store` 当前存在以下限制：
 
 - **每个账号只能由一个进程使用** — 两个进程共用同一 `$DSH_HOME` 与同一 Telegram 账号时，会并发推进同一组游标与授权。
 - **不保存临时密钥** — 前向保密的临时密钥与服务器 salt 在重启后重新协商。

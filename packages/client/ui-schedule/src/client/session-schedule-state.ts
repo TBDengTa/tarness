@@ -7,9 +7,9 @@
  * invalidation instead of issuing a query per row or header.
  */
 
-import type { HostObservable, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { ScheduleCatalogEntry } from '@deepseek-ai/dsh-schedule/client'
+import type { HostObservable, SnapshotSelectorHook } from '@tarness/dsh-client-ui-slots/client'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { ScheduleCatalogEntry } from '@tarness/dsh-schedule/client'
 import type { CatalogSnapshot } from './catalog-source.ts'
 
 /** Selector hook the renderer binds from a slot's `hooks.catalog` observable. */

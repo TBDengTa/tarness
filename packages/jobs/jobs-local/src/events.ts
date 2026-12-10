@@ -1,14 +1,14 @@
 /**
  * Event routing for the local registry: subscriptions file by filter, and
  * every commit dispatches once to each matching listener with containment.
- * @module @deepseek-ai/dsh-jobs-local/events
+ * @module @tarness/dsh-jobs-local/events
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { AnonymousEntries, ScopedLayers, scopeOf } from '@deepseek-ai/dsh-scope'
-import type { ScopeLayer } from '@deepseek-ai/dsh-scope'
-import type { JobEvent, JobEventFilter, JobEventListener } from '@deepseek-ai/dsh-jobs'
+import type { Context } from '@tarness/cordis'
+import type { Agent } from '@tarness/dsh-agent'
+import { AnonymousEntries, ScopedLayers, scopeOf } from '@tarness/dsh-scope'
+import type { ScopeLayer } from '@tarness/dsh-scope'
+import type { JobEvent, JobEventFilter, JobEventListener } from '@tarness/dsh-jobs'
 
 /** One registered listener and the filter it declared. */
 interface Subscription {

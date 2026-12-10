@@ -3,7 +3,7 @@ description: "为在链接 Git 工作树中工作的 Session 授予该工作树�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-sandbox-policy-git
+# @tarness/dsh-sandbox-policy-git
 
 [English](README.md) | 中文
 
@@ -28,7 +28,7 @@ kind: "package-reference"
 挂载了工作树服务的组合已经带有本插件。其他组合把它与 `fs`、`sandboxPolicy`、`workingDirectory` 的提供方一起挂载；它没有配置。
 
 ```yaml
-- name: '@deepseek-ai/dsh-sandbox-policy-git'
+- name: '@tarness/dsh-sandbox-policy-git'
 ```
 
 ### Session 可以写什么

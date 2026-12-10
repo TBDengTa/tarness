@@ -5,10 +5,10 @@
  * touches Mach ports, Win32 handle transfer, or the native channel.
  */
 import { createRequire } from 'node:module'
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@tarness/cordis'
 import {
   SharedTexture as SharedTextureBase, type SharedTextureCapabilities, type SharedTextureClaim, type SharedTextureNativeSink,
-} from '@deepseek-ai/dsh-shared-texture'
+} from '@tarness/dsh-shared-texture'
 import type {
   SharedTextureHostMessage, SharedTextureHostRequest, SharedTextureMainCapabilities, SharedTextureMainReply,
 } from './types.ts'

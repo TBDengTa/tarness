@@ -2,20 +2,20 @@
  * Host plugin importing a DeepSeek chat export (chat.deepseek.com
  * `deepseek_data-*.zip`) uploaded by the browser as stored DSH Sessions in a
  * chosen Workspace. The upload is processed in memory and never written to disk.
- * @module @deepseek-ai/dsh-deepseek-chat-import
+ * @module @tarness/dsh-deepseek-chat-import
  */
 
 import { randomUUID } from 'node:crypto'
-import type { Context } from '@deepseek-ai/cordis'
-import Schema from '@deepseek-ai/schemastery'
-import { principalOf, Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-attachment'
-import type {} from '@deepseek-ai/dsh-client-connection'
-import type {} from '@deepseek-ai/dsh-session-data'
-import type {} from '@deepseek-ai/dsh-session-persistence'
-import type {} from '@deepseek-ai/dsh-workspace'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+import type { Context } from '@tarness/cordis'
+import Schema from '@tarness/schemastery'
+import { principalOf, Remote, RemoteError, TypertRemoteService } from '@tarness/dsh-typert-protocol'
+import type {} from '@tarness/dsh-agent'
+import type {} from '@tarness/dsh-attachment'
+import type {} from '@tarness/dsh-client-connection'
+import type {} from '@tarness/dsh-session-data'
+import type {} from '@tarness/dsh-session-persistence'
+import type {} from '@tarness/dsh-workspace'
+import type { WorkspaceId } from '@tarness/dsh-workspace/types'
 import { importDeepseekChatExport } from './importer.ts'
 import { UPLOAD_PATH } from './protocol.ts'
 import { createUploadRoute } from './upload.ts'
@@ -45,7 +45,7 @@ export interface Config {
   maxTitleBytes: number
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Upload route and Remote limits of the DeepSeek chat export importer. */
     deepseekChatImport: DeepseekChatImportService

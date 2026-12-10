@@ -3,10 +3,10 @@
  * renderer-side `frameForwarding` service to consumers. The entry module supplies the contribution, so specs mount a
  * fake one. When `ctx.sharedTexture` is absent, the service is not provided.
  */
-import type { Context } from '@deepseek-ai/cordis'
-import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type {} from '@deepseek-ai/dsh-shared-texture/client'
+import type { Context } from '@tarness/cordis'
+import type { TypertRemoteContribution } from '@tarness/dsh-typert-protocol'
+import type {} from '@tarness/dsh-api-remotes/client'
+import type {} from '@tarness/dsh-shared-texture/client'
 import type { FrameForwardingClient } from './api.ts'
 import { FrameForwardingClientService } from './service.ts'
 
@@ -37,7 +37,7 @@ export async function mountFrameForwarding(ctx: Context, contribution: TypertRem
   return async () => { await service.dispose(); await unmountRemote() }
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /**
      * Renderer-side frame forwarding; provided only in a document that displays the Host's frames, the Desktop

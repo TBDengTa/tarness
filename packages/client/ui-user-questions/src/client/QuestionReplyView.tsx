@@ -1,10 +1,10 @@
 /** Settled question batches rendered with the shared user-message surface. */
 import { memo } from 'react'
-import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type {} from '@tarness/dsh-client-ui-chat/client'
+import type { PropsLocale, PropsRuntime } from '@tarness/dsh-client-ui-slots/client'
 import {
   IconCheckOutlineRegular, IconCopyOutlineRegular, Tooltip, UserMessageBubble, useClipboardCopy,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
+} from '@tarness/dsh-client-ui-primitives/client'
 import type { QuestionReplyData } from './question-reply.ts'
 import { replyAnswerValues, replyClipboardText } from './question-reply.ts'
 import css from './QuestionReplyView.module.css'

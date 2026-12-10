@@ -4,18 +4,18 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright'
-import { readProfileManifest } from '@deepseek-ai/dsh-app-boot'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import type {} from '@deepseek-ai/dsh-ptc-runtime'
-import type {} from '@deepseek-ai/dsh-agent-preset-registry'
-import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
+import { readProfileManifest } from '@tarness/dsh-app-boot'
+import type { SessionId } from '@tarness/dsh-session'
+import type {} from '@tarness/dsh-ptc-runtime'
+import type {} from '@tarness/dsh-agent-preset-registry'
+import { parseEntryYaml } from '@tarness/cordis-plugin-include'
 import { expect, it, vi } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { connectFreshWorkspaceZh, ZH_BROWSER_LOCALE } from './support.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { stepToolNames } from '@deepseek-ai/dsh-tool-testkit'
-import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
+import { brandString } from '@tarness/dsh-brand'
+import type { Agent } from '@tarness/dsh-agent'
+import { stepToolNames } from '@tarness/dsh-tool-testkit'
+import { ToolStep } from '@tarness/dsh-tools/pipeline'
 
 /** Tools an Agent's next step can call, directly or from programs. */
 async function reachable(scaffold: WebScaffold, agent: Agent): Promise<string[]> {
@@ -62,12 +62,12 @@ it.skipIf(process.platform !== 'darwin').each([
     await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '插件', exact: true }).click()
     const plugins = page.locator('[data-plugin-panel]')
     await plugins.getByRole('button', { name: '更多', exact: true }).waitFor()
-    expect(await page.locator('[data-plugin-package="@deepseek-ai/dsh-cua-bundle"]').count()).toBe(0)
+    expect(await page.locator('[data-plugin-package="@tarness/dsh-cua-bundle"]').count()).toBe(0)
     await plugins.getByRole('button', { name: '更多', exact: true }).click()
     // The installation ships the bundle off; the Experimental plugins list offers it without an installation step.
-    const card = page.locator('[data-plugin-package="@deepseek-ai/dsh-cua-bundle"]')
-    await plugins.locator('[data-plugin-group="more"] [data-plugin-package="@deepseek-ai/dsh-cua-bundle"]').waitFor()
-    const listed = (await scaffold.ctx.pluginManager.listBundles()).find(bundle => bundle.name === '@deepseek-ai/dsh-cua-bundle')
+    const card = page.locator('[data-plugin-package="@tarness/dsh-cua-bundle"]')
+    await plugins.locator('[data-plugin-group="more"] [data-plugin-package="@tarness/dsh-cua-bundle"]').waitFor()
+    const listed = (await scaffold.ctx.pluginManager.listBundles()).find(bundle => bundle.name === '@tarness/dsh-cua-bundle')
     expect(listed).toMatchObject({ availability: 'installation', optional: true, enabled: false, installed: false })
     expect(listed).not.toHaveProperty('listedByDefault')
     let toggle = card.getByRole('switch', { name: '启用 自动电脑操作', exact: true })
@@ -87,7 +87,7 @@ it.skipIf(process.platform !== 'darwin').each([
     const profileManifest = () => readProfileManifest('scaffold', join(scaffold.harnessHome, 'profiles/scaffold'))
     const selected = () => profileManifest().dsh?.profile?.bundles
     const dependencies = profileManifest().dependencies
-    expect(selected()).not.toContain('@deepseek-ai/dsh-cua-bundle')
+    expect(selected()).not.toContain('@tarness/dsh-cua-bundle')
 
     const enabling = Promise.withResolvers<undefined>()
     const setEnabled = scaffold.ctx.pluginManager.setBundleEnabled.bind(scaffold.ctx.pluginManager)
@@ -101,7 +101,7 @@ it.skipIf(process.platform !== 'darwin').each([
       await toggle.click()
       await card.getByRole('status').getByText('正在应用 自动电脑操作 的更改', { exact: true }).waitFor()
       await compareOrRefreshGolden(fileURLToPath(new URL('./expected/cua-permissions/enabling.expected.md', import.meta.url)),
-        await captureStableAria(page, '[data-plugin-package="@deepseek-ai/dsh-cua-bundle"] [role="status"]', scaffold.workspaceCwd), webSnapshotMode())
+        await captureStableAria(page, '[data-plugin-package="@tarness/dsh-cua-bundle"] [role="status"]', scaffold.workspaceCwd), webSnapshotMode())
     } finally {
       enabling.resolve(undefined)
       enableCall.mockRestore()
@@ -117,7 +117,7 @@ it.skipIf(process.platform !== 'darwin').each([
       await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd), webSnapshotMode())
     expect(await setup.getByRole('group', { name: '新会话默认模式', exact: true }).count()).toBe(0)
     expect(scaffold.ctx.agentPresets.defaultId).toBe(initialDefault)
-    expect(selected()).toContain('@deepseek-ai/dsh-cua-bundle')
+    expect(selected()).toContain('@tarness/dsh-cua-bundle')
     expect(profileManifest().dependencies).toEqual(dependencies)
     expect(await card.getByText('实验性', { exact: true }).count()).toBe(1)
     expect(await card.textContent()).not.toContain('将 PTC 模式改为可持久化')

@@ -3,7 +3,7 @@ description: "让模型在已注册的执行环境之间切换其工具调用所
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-environment
+# @tarness/dsh-tool-environment
 
 [English](README.md) | 中文
 
@@ -30,15 +30,15 @@ kind: "package-reference"
 ```yaml
 - insert:
     - id: environment
-      name: '@deepseek-ai/dsh-environment'
+      name: '@tarness/dsh-environment'
     - id: environment-ssh
-      name: '@deepseek-ai/dsh-environment-ssh'
+      name: '@tarness/dsh-environment-ssh'
       config:
         handle: build
         displayName: Build machine
         host: build-box
     - id: tool-environment
-      name: '@deepseek-ai/dsh-tool-environment'
+      name: '@tarness/dsh-tool-environment'
 ```
 
 在 PTC 根之上，插件在选中的主机上提供 `run_code`，每个程序的调用都继承其 `run_code` 调用的主机和目录。启用 `allowHostSwitch` 时，程序以 binding 形式调用 `change_host`，选择从下一次 `run_code` 调用起生效。`prefix` 风格搭配 PTC 根会在加载时失败，因为带前缀的 `run_code` 会失去程序入口的作用。卸载插件会移除该环境注册表，根的条目重新在本地运行。

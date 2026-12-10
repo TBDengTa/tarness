@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
-import type { AgentHandle } from '@deepseek-ai/dsh-agent'
-import { createUserMessage, LlmAdapter } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import type { SessionId, SessionId as SessionIdValue } from '@deepseek-ai/dsh-session'
-import type {} from '@deepseek-ai/dsh-subagent'
-import type {} from '@deepseek-ai/dsh-workspace'
+import type { AgentHandle } from '@tarness/dsh-agent'
+import { createUserMessage, LlmAdapter } from '@tarness/dsh-llm'
+import type { GenerateOptions, StreamChunk } from '@tarness/dsh-llm'
+import type { SessionId, SessionId as SessionIdValue } from '@tarness/dsh-session'
+import type {} from '@tarness/dsh-subagent'
+import type {} from '@tarness/dsh-workspace'
 import {
   assertFixtureInventory,
   captureStableAria,
@@ -22,16 +22,16 @@ import {
 import {
   connectFreshWorkspace, dismissSessionPanel, newEnglishPage, saveFailureShot, sessionPanelToggle, showSessionPanel,
 } from './support.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/sidebar-subagent-activity', import.meta.url))
 const RUNNING_OWNER_EXPECTED = join(SNAPSHOT_DIR, 'owner-running.expected.md')
 const MODE = webSnapshotMode()
 const HOLD_PROVIDER = 'web-test-hold'
 const HOLD_MODEL = 'hold'
-const PANEL = '@deepseek-ai/dsh-client-ui-session-panel'
-const SUBAGENTS = '@deepseek-ai/dsh-client-ui-subagent'
-const JOBS = '@deepseek-ai/dsh-client-ui-jobs'
+const PANEL = '@tarness/dsh-client-ui-session-panel'
+const SUBAGENTS = '@tarness/dsh-client-ui-subagent'
+const JOBS = '@tarness/dsh-client-ui-jobs'
 /** Declares style isolation for the three packages above before the Host starts. */
 const STYLE_ISOLATION_OVERLAY = fileURLToPath(new URL('./session-panel-style-isolation.overlay.yml', import.meta.url))
 

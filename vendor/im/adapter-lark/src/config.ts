@@ -13,11 +13,11 @@
  * The long-connection limits of the WS client live in `config.ws`, next to the core retry policy; the inbound ACK and
  * fragment rules that read them are in `ws.ts`.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark/config
+ * @module @tarness/cordis-plugin-im-adapter-lark/config
  */
 
-import z from '@deepseek-ai/schemastery'
-import { WsClientConfig } from '@deepseek-ai/cordis-plugin-im-core'
+import z from '@tarness/schemastery'
+import { WsClientConfig } from '@tarness/cordis-plugin-im-core'
 
 /** OpenAPI hosts of the two products, with the trailing slash route resolution relies on. */
 export const DEFAULT_BASE_URLS = {

@@ -11,12 +11,12 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execa } from 'execa'
 import { expect, it, type TestContext } from 'vitest'
-import { parseEntryYaml, stringifyEntryYaml } from '@deepseek-ai/cordis-plugin-include'
+import { parseEntryYaml, stringifyEntryYaml } from '@tarness/cordis-plugin-include'
 import { profileEnvironment } from './fixtures/profile-environment.ts'
 import { assertParity, compareEntries, type ParityDifference } from './parity.ts'
 
 const repo = fileURLToPath(new URL('../../../../../', import.meta.url))
-const PRESET = '@deepseek-ai/dsh-agent-preset'
+const PRESET = '@tarness/dsh-agent-preset'
 const GROUP = 'cordis:group'
 
 interface Row { id?: string; name?: string; disabled?: unknown; config?: unknown }
@@ -73,7 +73,7 @@ function presetRows(rows: readonly Row[]): Map<string, unknown> {
 function sdkRows(rows: readonly Row[]): Map<string, unknown> {
   const all = leaves(rows)
   const prefix = (all.get('system-prompt') as { config?: { personaPrefix?: unknown } } | undefined)?.config?.personaPrefix
-  if (prefix !== undefined) all.set('persona', { name: '@deepseek-ai/dsh-persona', disabled: false, config: { prefix } })
+  if (prefix !== undefined) all.set('persona', { name: '@tarness/dsh-persona', disabled: false, config: { prefix } })
   return all
 }
 
@@ -154,7 +154,7 @@ it('detects SDK rows outside the preset: a host row change and an SDK-only row',
   const differences = await fixture(test)
   const changed = await differences([
     { id: 'repeat-tool-reminder', config: { thresholds: [3, 5, 9], exclude: ['todo_write', 'team_task_update', 'update_goal'], restartCountAfter: ['wait_agent', 'job_output', 'ask_user_question'], argumentsPreviewChars: 500 } },
-    { insert: [{ id: 'parity-sdk-only', name: '@deepseek-ai/dsh-tool-present' }] },
+    { insert: [{ id: 'parity-sdk-only', name: '@tarness/dsh-tool-present' }] },
   ])
   expect(() => { assertParity(['config'], changed) }).toThrow('config repeat-tool-reminder:/config/thresholds/2 (differs)')
   expect(() => { assertParity(['config'], changed) }).toThrow('config parity-sdk-only (sdk only)')

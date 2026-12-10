@@ -3,10 +3,10 @@
 import {
   SESSION_FORMAT_VERSION,
   SessionLogOffset,
-} from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
-import { validateSessionLog } from '@deepseek-ai/dsh-session-store'
-import type { SessionFormatArtifact, SessionFormatHeader } from '@deepseek-ai/dsh-session-format'
+} from '@tarness/dsh-session'
+import type { SessionEvent, SessionHeader } from '@tarness/dsh-session'
+import { validateSessionLog } from '@tarness/dsh-session-store'
+import type { SessionFormatArtifact, SessionFormatHeader } from '@tarness/dsh-session-format'
 import { currentSessionMessageProjections } from './message-projections.ts'
 
 /**

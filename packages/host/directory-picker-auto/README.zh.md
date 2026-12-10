@@ -3,7 +3,7 @@ description: "自适应目录选择器：在 Host 面激活时采样 Web GUI Hos
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-host-directory-picker-auto
+# @tarness/dsh-host-directory-picker-auto
 
 [English](README.md) | 中文
 

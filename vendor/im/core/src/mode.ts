@@ -8,7 +8,7 @@
  * changes the answer.
  */
 
-import type { ButtonCallback, CheckCallback, Element, SelectCallback, Tag, VariantOf } from '@deepseek-ai/satori-element'
+import type { ButtonCallback, CheckCallback, Element, SelectCallback, Tag, VariantOf } from '@tarness/satori-element'
 import type { Bot, SendOptions } from './bot.ts'
 import type { DegradationCosts } from './degradation.ts'
 import type { LimitViolation } from './errors.ts'

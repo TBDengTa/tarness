@@ -10,10 +10,10 @@
 
 - insert:
     - id: acp-app-startup
-      name: '@deepseek-ai/dsh-acp-app'
+      name: '@tarness/dsh-acp-app'
 
     - id: acp
-      name: '@deepseek-ai/dsh-acp'
+      name: '@tarness/dsh-acp'
       inject: [acpAppStartup]
       config:
         provider: deepseek-official

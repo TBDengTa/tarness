@@ -1,9 +1,9 @@
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@tarness/cordis'
 import { appendFileSync } from 'node:fs'
-import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ToolCallId, ReasoningEffortId } from '@deepseek-ai/dsh-llm/types'
-import { LlmAdapter } from '@deepseek-ai/dsh-llm'
+import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@tarness/dsh-llm'
+import { brandString } from '@tarness/dsh-brand'
+import type { ToolCallId, ReasoningEffortId } from '@tarness/dsh-llm/types'
+import { LlmAdapter } from '@tarness/dsh-llm'
 
 /** Delegation argument sequences selected by `DSH_TEST_PARENT_ROUTE_SCRIPT`. */
 const ROUTE_SCRIPTS: Readonly<Record<string, readonly Readonly<Record<string, string>>[]>> = {

@@ -12,10 +12,10 @@ import { basename, isAbsolute, join, parse, relative, resolve } from 'node:path'
 import { createServer } from 'node:net'
 import { localFileOperation, readByteWindow, streamWholeText } from '../src/fsio.ts'
 import type { LocalTarget } from '../src/fsio.ts'
-import { fileOperations, type FileOperationHooks } from '@deepseek-ai/dsh-util-file-operations'
+import { fileOperations, type FileOperationHooks } from '@tarness/dsh-util-file-operations'
 import { copyFileDaclWin32, readFileDaclWin32 } from '../src/win32.ts'
-import { FsError, type FsTargetKey } from '@deepseek-ai/dsh-fs'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { FsError, type FsTargetKey } from '@tarness/dsh-fs'
+import { brandString } from '@tarness/dsh-brand'
 
 let dir: string
 beforeEach(async () => {

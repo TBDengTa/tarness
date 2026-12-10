@@ -1,6 +1,6 @@
 /**
- * `@deepseek-ai/dsh-im-connector-qq` — QQ official bots for the IM connector. The plugin registers the
- * `qq` platform with `ctx.imConnector`: each bot runs one `@deepseek-ai/cordis-plugin-im-adapter-qq` instance
+ * `@tarness/dsh-im-connector-qq` — QQ official bots for the IM connector. The plugin registers the
+ * `qq` platform with `ctx.imConnector`: each bot runs one `@tarness/cordis-plugin-im-adapter-qq` instance
  * (`qq:<appId>`), a bot is bound when the human scans a QR code with mobile QQ, and a readiness check reports whether
  * the platform accepts the bot's credentials.
  *
@@ -10,9 +10,9 @@
  *   replaces an expired task, is one notice carrying its URL. The bot's owner is the scanning user's open id.
  * - **Readiness.** `check` reports the result of `readiness.ts`.
  */
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/cordis-plugin-http'
-import z from '@deepseek-ai/schemastery'
+import type { Context } from '@tarness/cordis'
+import type {} from '@tarness/cordis-plugin-http'
+import z from '@tarness/schemastery'
 import { httpPoster, qqPlatform } from './platform.ts'
 
 export { QqBindingError, type BindingPoster } from './binding.ts'

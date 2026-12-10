@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-host-plugin-inventory",
+  "name": "@tarness/dsh-host-plugin-inventory",
   "description": "Read-only Remote projection of current Cordis Loader plugin state",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -53,24 +53,24 @@
     "zod": "4.6.6"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-agent-preset-registry": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-typert-protocol": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-agent-preset-registry": {
+    "@tarness/dsh-agent-preset-registry": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-package-manifest": "workspace:*",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-app-boot": "workspace:*",
+    "@tarness/dsh-package-manifest": "workspace:*",
+    "@tarness/cordis-plugin-loader": "workspace:~",
+    "@tarness/dsh-agent-preset-registry": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-typert-protocol": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   }
 }

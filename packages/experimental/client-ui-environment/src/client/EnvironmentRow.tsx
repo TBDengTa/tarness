@@ -1,10 +1,10 @@
 /** Session panel row: the execution environment the Session's tool calls run in now. */
 
 import type { ReactNode } from 'react'
-import { IconHubOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-session-panel/client'
-import type {} from '@deepseek-ai/dsh-working-directory/types'
+import { IconHubOutlineRegular, Tooltip } from '@tarness/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@tarness/dsh-client-ui-slots/client'
+import type {} from '@tarness/dsh-client-ui-session-panel/client'
+import type {} from '@tarness/dsh-working-directory/types'
 import type { EnvironmentFace } from './controller.ts'
 import type { NS } from './locales.ts'
 import css from './EnvironmentRow.module.css'

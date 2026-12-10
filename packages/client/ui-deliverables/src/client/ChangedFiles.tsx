@@ -1,8 +1,8 @@
 /** Turn changes use a compact single-file card or a header with a folded file list. */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
-import { FileTypeIcon, HoverCard, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale, SessionStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { resolveWorkspacePath } from '@tarness/dsh-util-workspace-path'
+import { FileTypeIcon, HoverCard, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from '@tarness/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, SessionStandardProps } from '@tarness/dsh-client-ui-slots/client'
 import { changesDiffUrl, type ChangesSummary } from '../changes.ts'
 import type { DeliverablesInjected } from './Deliverables.tsx'
 import { FileDiff } from './FileDiff.tsx'

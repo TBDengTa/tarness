@@ -9,7 +9,7 @@ description: ToolExecutionInput.parent 现在是一个对象，包含外层执�
 
 ## 变更
 
-在 `@deepseek-ai/dsh-tools` 中，`ToolExecutionInput.parent`（因而 `ToolExecution.parent`）原先是外层程序执行的 `ToolExecutionToken`。现在它是 `ToolCallParent`：`{ token, environment }`，其中 `token` 就是原来那个 `ToolExecutionToken`，`environment` 是外层执行准备时定下的目标，嵌套调用继承它。程序内调用仍带 `parent`，模型直接发起的调用仍不带。
+在 `@tarness/dsh-tools` 中，`ToolExecutionInput.parent`（因而 `ToolExecution.parent`）原先是外层程序执行的 `ToolExecutionToken`。现在它是 `ToolCallParent`：`{ token, environment }`，其中 `token` 就是原来那个 `ToolExecutionToken`，`environment` 是外层执行准备时定下的目标，嵌套调用继承它。程序内调用仍带 `parent`，模型直接发起的调用仍不带。
 
 受影响的是：把 `exec.parent` 与 token 比较、拿它当 map 键，或为 `ctx.tools.execute()` 或 PTC registry 构造带 `parent` 的 `ToolExecutionInput` 的插件。
 

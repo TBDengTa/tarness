@@ -1,8 +1,8 @@
 /** The worktree service's row page on the Plugins page: the archive cleanup switch. */
 import { useCallback, useId } from 'react'
-import { SettingsForm, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
+import { SettingsForm, Switch } from '@tarness/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@tarness/dsh-client-ui-slots/client'
+import type {} from '@tarness/dsh-client-ui-plugin-manager/client'
 import type { NS } from './locales.ts'
 import { rowFormLabels } from './row-form-labels.ts'
 import type { WorktreeSettingsInjected } from './worktree-settings-form.ts'

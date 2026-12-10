@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-script-realm-iframe",
+  "name": "@tarness/dsh-client-script-realm-iframe",
   "description": "Optional iframe ScriptRealm provider",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -28,11 +28,11 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-client-script-realm": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-client-script-realm": "workspace:*"
   },
   "files": [
     "locale/*.json",
@@ -46,7 +46,7 @@
   "dsh": {
     "client": {
       "platform": "web",
-      "external": ["@deepseek-ai/dsh-client-script-realm/client"]
+      "external": ["@tarness/dsh-client-script-realm/client"]
     }
   },
   "scripts": {

@@ -1,12 +1,12 @@
 import { createRequire } from 'node:module'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import OTel from '../src/index.ts'
 import { createServer, type IncomingHttpHeaders } from 'node:http'
 import { once } from 'node:events'
 import { gunzipSync } from 'node:zlib'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { type SessionId, SessionSeq } from '@tarness/dsh-session'
+import { brandString } from '@tarness/dsh-brand'
 import type { SessionLogBatch, SessionLogBatchEvent } from '../src/session-log-batch.ts'
 import type { SessionLogReporter } from '../src/session-log.ts'
 
@@ -62,7 +62,7 @@ async function collector() {
 
 function reporter(endpoint: string): SessionLogReporter {
   const sender = ctx.otel.createSessionLogReporter({
-    scope: { name: '@deepseek-ai/dsh-session-telemetry-otel', version: (createRequire(import.meta.url)('../package.json') as { version: string }).version },
+    scope: { name: '@tarness/dsh-session-telemetry-otel', version: (createRequire(import.meta.url)('../package.json') as { version: string }).version },
     exporter: { url: endpoint, timeoutMillis: 1000 },
     resourceAttributes: { 'service.name': 'session-batch-test' },
     processor: { scheduledDelayMillis: 60000 },

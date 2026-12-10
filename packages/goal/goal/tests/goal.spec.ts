@@ -1,25 +1,25 @@
-import { Service } from '@deepseek-ai/cordis'
+import { Service } from '@tarness/cordis'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry, { agentEvents } from '@deepseek-ai/dsh-agent'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createUserMessage, HarnessError } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import { buildForkSeed, type SessionId, SessionLogOffset, type UserMessage } from '@deepseek-ai/dsh-session'
-import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
-import SessionStore, { type Session } from '@deepseek-ai/dsh-session-store'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { GoalId } from '@deepseek-ai/dsh-goal/types'
+import { Context } from '@tarness/cordis'
+import AgentRegistry, { agentEvents } from '@tarness/dsh-agent'
+import type { Agent } from '@tarness/dsh-agent'
+import { createUserMessage, HarnessError } from '@tarness/dsh-llm'
+import type { ContextFormed } from '@tarness/dsh-llm'
+import { buildForkSeed, type SessionId, SessionLogOffset, type UserMessage } from '@tarness/dsh-session'
+import type { Session as SessionInterface } from '@tarness/dsh-session'
+import SessionStore, { type Session } from '@tarness/dsh-session-store'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import { brandString } from '@tarness/dsh-brand'
+import type { GoalId } from '@tarness/dsh-goal/types'
 import GoalService, {
   GoalError,
   decodeGoalChange,
   foldGoal,
-} from '@deepseek-ai/dsh-goal'
-import type { GoalChangeMeta, GoalRef, GoalSnapshotChangeMeta } from '@deepseek-ai/dsh-goal'
-import { createLiveSession, createUnpublishedSession, MemorySessionDataService, unsupportedModel, createInboxStub } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { remoteMethods } from '@deepseek-ai/dsh-typert-protocol'
+} from '@tarness/dsh-goal'
+import type { GoalChangeMeta, GoalRef, GoalSnapshotChangeMeta } from '@tarness/dsh-goal'
+import { createLiveSession, createUnpublishedSession, MemorySessionDataService, unsupportedModel, createInboxStub } from '@tarness/dsh-agent-loop-testkit'
+import { remoteMethods } from '@tarness/dsh-typert-protocol'
 
 /** A fresh Memory-backed provider owned by the calling test. */
 async function memoryFixtureContext(): Promise<Context> {
@@ -29,7 +29,7 @@ async function memoryFixtureContext(): Promise<Context> {
   return fixtureCtx
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
     'ordinary-user-message': { kind: 'ordinary-user-message' } & ContextFormed
@@ -92,7 +92,7 @@ function stubAgentForSession(session: SessionInterface, suppliedCtx?: Context): 
 /** Build a registry-compatible agent around a fresh session. */
 async function stubAgent(
   rawId: string,
-  seed?: readonly import('@deepseek-ai/dsh-session').SessionEvent[],
+  seed?: readonly import('@tarness/dsh-session').SessionEvent[],
   ctx?: Context,
 ): Promise<StubAgent> {
   const id = brandString<SessionId>(rawId)

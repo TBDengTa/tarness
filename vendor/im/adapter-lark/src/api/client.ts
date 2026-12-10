@@ -13,7 +13,7 @@
  * Routes: bot identity, message create/reply/update/patch/delete/get/list, chat get, image and file upload, message
  * resource download, and reactions. The generated `types/` tree stays the escape hatch (`bot.internal`, `/_api/:name`).
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark/api/client
+ * @module @tarness/cordis-plugin-im-adapter-lark/api/client
  */
 
 import type { Im, Message, MessageReaction } from '../types/index.ts'

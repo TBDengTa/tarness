@@ -1,7 +1,7 @@
 /** Owner Peers for Gateway specs: every in-process call names its Peer explicitly. */
-import { Context } from '@deepseek-ai/cordis'
-import { Peer } from '@deepseek-ai/dsh-client-connection'
-import type { PeerScope, Principal } from '@deepseek-ai/dsh-typert-protocol'
+import { Context } from '@tarness/cordis'
+import { Peer } from '@tarness/dsh-client-connection'
+import type { PeerScope, Principal } from '@tarness/dsh-typert-protocol'
 
 const owners = new WeakMap<Context, PeerScope>()
 

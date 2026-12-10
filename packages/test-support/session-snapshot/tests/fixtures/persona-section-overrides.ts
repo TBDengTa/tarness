@@ -1,9 +1,9 @@
 /** Persona sections share ordinary registration precedence and plugin disposal. */
 import assert from 'node:assert/strict'
-import type { Context } from '@deepseek-ai/cordis'
-import * as Persona from '@deepseek-ai/dsh-persona'
-import type {} from '@deepseek-ai/dsh-system-prompt'
-import type {} from '@deepseek-ai/dsh-tools'
+import type { Context } from '@tarness/cordis'
+import * as Persona from '@tarness/dsh-persona'
+import type {} from '@tarness/dsh-system-prompt'
+import type {} from '@tarness/dsh-tools'
 
 export const name = 'persona-section-overrides'
 export const inject = ['systemPrompt']

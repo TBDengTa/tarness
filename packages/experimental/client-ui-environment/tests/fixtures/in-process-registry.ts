@@ -2,8 +2,8 @@
 import * as nodeFs from 'node:fs/promises'
 import * as nodePath from 'node:path'
 import { type EnvironmentContext, type EnvironmentDefineOptions, type EnvironmentFunction, type EnvironmentHandlers,
-  type EnvironmentInfo, type EnvironmentRunner, type EnvironmentValue } from '@deepseek-ai/dsh-environment'
-import { HarnessError } from '@deepseek-ai/dsh-error'
+  type EnvironmentInfo, type EnvironmentRunner, type EnvironmentValue } from '@tarness/dsh-environment'
+import { HarnessError } from '@tarness/dsh-error'
 
 /** Message limits of the stand-in connection. */
 const LIMITS = { maxMessageBytes: 64 * 1024 }

@@ -1,5 +1,5 @@
 /** Operator configuration of dsh-im: deployment limits, and the schema of a provided admission rule. */
-import z from '@deepseek-ai/schemastery'
+import z from '@tarness/schemastery'
 import type { ImConfig } from './api.ts'
 
 export type { ImConfig, ImSourceConfig, ImSourceDispatch } from './api.ts'

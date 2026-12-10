@@ -4,10 +4,10 @@
  * starts the account's operations on the Host, and is withdrawn with the plugin.
  */
 import { fireEvent, waitFor } from '@testing-library/react'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
-import type { PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import { LocaleRuntime } from '@tarness/dsh-client-locale/client'
+import { SlotTestRuntime } from '@tarness/dsh-client-test-runtime'
+import type { PropsRenderFactories, PropsRuntime } from '@tarness/dsh-client-ui-slots/client'
+import type { RemoteResult } from '@tarness/dsh-typert-protocol'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { apply, inject } from '../src/client/index.ts'
 import type { ConnectorAccountEntry, ConnectorAccountsView, ConnectorOperationId } from '../src/types.ts'

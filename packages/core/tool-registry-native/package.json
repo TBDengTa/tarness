@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-tool-registry-native",
+  "name": "@tarness/dsh-tool-registry-native",
   "description": "Native tool registry plugin",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,11 +32,11 @@
     "src"
   ],
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-tools": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-tools": "workspace:*"
   }
 }

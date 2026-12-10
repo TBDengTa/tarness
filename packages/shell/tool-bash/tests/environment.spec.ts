@@ -13,29 +13,29 @@ import { tmpdir } from 'node:os'
 import { PassThrough } from 'node:stream'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import AgentRegistry from '@tarness/dsh-agent'
 import EnvironmentRegistry, {
   type EnvironmentContext, type EnvironmentDefineOptions, type EnvironmentExecResult, type EnvironmentFunction,
   type EnvironmentHandlers, type EnvironmentRunner, type EnvironmentSandbox, type EnvironmentValue,
-} from '@deepseek-ai/dsh-environment'
-import { serveConnection } from '@deepseek-ai/dsh-environment/src/daemon.ts'
-import type { JobId } from '@deepseek-ai/dsh-jobs'
-import LocalJobRegistry from '@deepseek-ai/dsh-jobs-local'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { LocalBashExecutor } from '@deepseek-ai/dsh-bash-local'
-import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import * as BashEnvPlugin from '@deepseek-ai/dsh-shell-env'
-import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime, { type ToolEnvironmentId } from '@deepseek-ai/dsh-tools'
-import { executeDefinitionFixture, executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import * as ToolJobs from '@deepseek-ai/dsh-tool-jobs'
-import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
-import * as ToolBash from '@deepseek-ai/dsh-tool-bash'
+} from '@tarness/dsh-environment'
+import { serveConnection } from '@tarness/dsh-environment/src/daemon.ts'
+import type { JobId } from '@tarness/dsh-jobs'
+import LocalJobRegistry from '@tarness/dsh-jobs-local'
+import type { ToolCallId } from '@tarness/dsh-llm'
+import { LocalBashExecutor } from '@tarness/dsh-bash-local'
+import SandboxPolicyService from '@tarness/dsh-sandbox-policy'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import * as BashEnvPlugin from '@tarness/dsh-shell-env'
+import LocalSubprocessRuntime from '@tarness/dsh-subprocess-local'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import ToolRuntime, { type ToolEnvironmentId } from '@tarness/dsh-tools'
+import { executeDefinitionFixture, executeToolFixture } from '@tarness/dsh-tool-testkit'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
+import * as ToolJobs from '@tarness/dsh-tool-jobs'
+import { provideWorkingDirectoryFixture } from '@tarness/dsh-agent-loop-testkit'
+import * as ToolBash from '@tarness/dsh-tool-bash'
 
 /** The facts a daemon gives a run's code when no runner confines it. */
 const unconfinedSandbox: EnvironmentSandbox = {
@@ -415,7 +415,7 @@ describe('environment bash', () => {
     ctx = await setup('none')
     const background = await callInEnvironment(ctx, { command: 'true', run_in_background: true }, dir)
     expect(background.error).toMatchObject({ info: { name: 'ToolContextUnavailableError', code: 'TOOL_CONTEXT_UNAVAILABLE' } })
-    expect(text(background)).toBe('Error: background jobs unavailable: load @deepseek-ai/dsh-jobs and @deepseek-ai/dsh-tool-jobs')
+    expect(text(background)).toBe('Error: background jobs unavailable: load @tarness/dsh-jobs and @tarness/dsh-tool-jobs')
     expect((await callInEnvironment(ctx, { command: ' ' }, dir)).error).toMatchObject({ info: { code: 'INVALID_ARGS' } })
   })
 

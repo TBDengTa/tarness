@@ -1,8 +1,8 @@
 /** Shared event metadata and semantic-document projection. */
 
-import { currentSessionMessageProjections } from '@deepseek-ai/dsh-session-format-catalog/message-projections'
-import { foldSurface } from '@deepseek-ai/dsh-session-store'
-import type { SessionEvent, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import { currentSessionMessageProjections } from '@tarness/dsh-session-format-catalog/message-projections'
+import { foldSurface } from '@tarness/dsh-session-store'
+import type { SessionEvent, SessionId, SessionSeq } from '@tarness/dsh-session'
 import type { SessionEventRecord, SessionEventSearchDocument, SessionEventSurface } from './types.ts'
 import { SessionQueryError } from './config.ts'
 import { extractSessionEventText } from './extraction.ts'

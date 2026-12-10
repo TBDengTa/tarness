@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { afterEach, expect, it, vi } from 'vitest'
-import { mountSessionMcp } from '@deepseek-ai/dsh-experimental-browser-use-runtime/mcp'
+import { mountSessionMcp } from '@tarness/dsh-experimental-browser-use-runtime/mcp'
 import * as Provider from '../src/index.ts'
 
-vi.mock('@deepseek-ai/dsh-experimental-browser-use-runtime/mcp', async importOriginal => ({
-  ...await importOriginal<typeof import('@deepseek-ai/dsh-experimental-browser-use-runtime/mcp')>(),
+vi.mock('@tarness/dsh-experimental-browser-use-runtime/mcp', async importOriginal => ({
+  ...await importOriginal<typeof import('@tarness/dsh-experimental-browser-use-runtime/mcp')>(),
   mountSessionMcp: vi.fn(),
 }))
 afterEach(() => vi.clearAllMocks())

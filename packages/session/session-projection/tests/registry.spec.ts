@@ -7,9 +7,9 @@
  * and effect-tied removal of registrations and change listeners (HMR safety).
  */
 
-import { prepareStoredSession, createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { prepareStoredSession, createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { z } from 'zod'
 import {
   buildSessionHeader,
@@ -17,22 +17,22 @@ import {
   type SessionId,
   SessionLogOffset,
   SessionSeq,
-} from '@deepseek-ai/dsh-session'
-import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
-import SessionStore, { type Session } from '@deepseek-ai/dsh-session-store'
-import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
-import { brandString } from '@deepseek-ai/dsh-brand'
+} from '@tarness/dsh-session'
+import type { Session as SessionInterface } from '@tarness/dsh-session'
+import SessionStore, { type Session } from '@tarness/dsh-session-store'
+import type { SessionEvent, SessionHeader } from '@tarness/dsh-session'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import type { ProjectionDefinition } from '@tarness/dsh-session-projection'
+import { brandString } from '@tarness/dsh-brand'
 
-declare module '@deepseek-ai/dsh-session-projection/types' {
+declare module '@tarness/dsh-session-projection/types' {
   interface SessionProjectionMap {
     'test/marks': { marks: string[] }
     'test/stable-view': { marks: string[] }
   }
 }
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@tarness/dsh-session/types' {
   interface SessionEventMap {
     'test/mark': { marks: string[] }
   }

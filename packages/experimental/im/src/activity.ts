@@ -9,10 +9,10 @@
  * Scope: only sessions whose exact id is hosted by `ctx.im.sessions` — subagent sessions of a hosted session are
  * ignored here, and renderers see them through the session log instead.
  */
-import type { Context } from '@deepseek-ai/cordis'
-import type { Agent, AssistantStreamFrame } from '@deepseek-ai/dsh-agent'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { Session, SessionEvent, SessionId, TurnEndReason } from '@deepseek-ai/dsh-session'
+import type { Context } from '@tarness/cordis'
+import type { Agent, AssistantStreamFrame } from '@tarness/dsh-agent'
+import type { ContentBlock } from '@tarness/dsh-llm'
+import type { Session, SessionEvent, SessionId, TurnEndReason } from '@tarness/dsh-session'
 import type { ImActivity, ImActivityChange, ImMessage, ImSegment, ImSessionRecord } from './api.ts'
 
 /**

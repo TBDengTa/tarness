@@ -7,17 +7,17 @@
  * with the directory to show, so the page reveals that folder instead of the
  * workspace root.
  */
-import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
-import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
+import type { ShortcutCommandId } from '@tarness/dsh-client-shortcuts/client'
+import type { SidebarRightTabDefinition } from '@tarness/dsh-client-ui-sidebar-right/client'
+import type { TranslateNS } from '@tarness/dsh-client-locale/client'
 import type {} from './locales.ts'
-import { GuideArtworkFiles } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { GuideArtworkFiles } from '@tarness/dsh-client-ui-primitives/client'
 
 /** The tab kind this package owns. */
 export const FILES_KIND = 'files'
 
 /** This implementation's identity in the tab system, and the key its body registers under. */
-export const FILES_ID = '@deepseek-ai/dsh-client-ui-sidebar-files'
+export const FILES_ID = '@tarness/dsh-client-ui-sidebar-files'
 
 /**
  * The files type's registry definition.

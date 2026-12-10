@@ -1,0 +1,12 @@
+{
+  "name": "@tarness/bridge",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Tarness Bridge — maps the Tarness workbench protocol (studio-protocol) onto the Tarness kernel Host/SDK API",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "@tarness/workbench",
+  "productName": "Tarness",
+  "version": "0.2.15",
+  "private": true,
+  "type": "module",
+  "main": "./dist/src/main.js",
+  "author": "snowpear",
+  "description": "Tarness desktop shell (Electron Main) for Windows, macOS and Linux",
+  "scripts": {
+    "dev": "electron .",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "test:built": "node --test dist/test/*.test.js"
+  },
+  "dependencies": {
+    "@tarness/client": "workspace:*",
+    "@tarness/client-contract": "workspace:*",
+    "@tarness/host-client-api": "workspace:*",
+    "@tarness/platform": "workspace:*",
+    "@tarness/platform-darwin": "workspace:*",
+    "@tarness/platform-win32": "0.2.15",
+    "@tarness/runtime-installer": "workspace:*",
+    "@tarness/studio-host": "workspace:*",
+    "@tarness/transport-desktop": "workspace:*",
+    "@tarness/transport-web": "workspace:*",
+    "@peculiar/asn1-schema": "^3.0.0",
+    "@peculiar/x509": "^3.1.0",
+    "asn1js": "^4.0.0",
+    "builder-util-runtime": "9.7.0",
+    "electron-updater": "6.8.9",
+    "node-pty": "^1.1.0",
+    "qrcode": "^1.5.4",
+    "reflect-metadata": "^0.2.2",
+    "socks": "2.8.7",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.2.0",
+    "@tarness/testkit": "workspace:*",
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/ws": "^8.18.2",
+    "electron": "^43.8.8",
+    "typescript": "^5.9.0"
+  }
+}

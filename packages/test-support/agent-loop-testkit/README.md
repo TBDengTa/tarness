@@ -3,7 +3,7 @@ description: "Prerequisite mounting, production AgentLoop drivers, explicit Agen
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-agent-loop-testkit
+# @tarness/dsh-agent-loop-testkit
 
 English | [中文](README.zh.md)
 
@@ -34,13 +34,13 @@ This package gives an AgentLoop test a working service topology and keeps the ch
 Use `mountAgentLoopTestHarness()` when the test covers durable Inbox events, projection recovery or validation, live Inbox notifications, or loop-driver claims. Mount any load-order-sensitive consumers after the prerequisites and before creating the Agent. The context owns the loop and every Agent returned by the harness.
 
 ```ts
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { SessionId, UserMessage } from '@deepseek-ai/dsh-session'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import type { SessionId, UserMessage } from '@tarness/dsh-session'
 import {
   mountAgentLoopTestDependencies,
   mountAgentLoopTestHarness,
-} from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@tarness/dsh-agent-loop-testkit'
 
 const ctx = new Context()
 
@@ -59,8 +59,8 @@ The dependency helper forwards system-prompt and tool-registry configuration thr
 The dependency helper mounts the persisted SessionData service, so Agents store their events through a persistence backend that the test mounts and stay in memory without one. A test that composes its own topology without storage can mount `MemorySessionDataService` to provide `ctx.sessionData`. It creates array-backed data that keeps every event in memory and rejects every open with `SessionPersistenceNotFoundError`, because no stored Session exists. `replayDecodedLog({ header, events, inheritedEventCount, eventState })` is its synchronous restore counterpart: it validates an already-decoded stored log under the supplied aliasing state and returns independent writable memory data without performing I/O; the caller then uses `Session.fromData(data, { mode: 'restore' })`. State is read with `evaluateState(definition)`, which starts from `init` on the first call and afterwards applies only appended events. `snapshotEvents()` returns a frozen snapshot and `readEvents()` is available. Array data supports no `fork` and rejects it with `SESSION_DATA_SERVICE_UNAVAILABLE`, and without a write handle `flush()` and `close()` are no-ops.
 
 ```ts
-import { Context } from '@deepseek-ai/cordis'
-import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 
 const ctx = new Context()
 await ctx.plugin(MemorySessionDataService)
@@ -79,10 +79,10 @@ Use these helpers when a test needs a Session object but not a running AgentLoop
 `prepareStoredSession(ctx, data, { mode })` forwards writable Session data to the Store mounted as `ctx.sessions` through the public `prepare` operation and returns the Store-owned Session before enter and announce. It does not flush data, publish the Session, or take ownership of the data; the caller keeps those lifecycle steps and failure cleanup. Use it when a test exercises Store preparation directly: `createLiveSession` uses it for its preparation step, and tests over opened or created data call it before their own publish or release sequence.
 
 ```ts
-import { Context } from '@deepseek-ai/cordis'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import { createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { SessionId } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import { createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 
 const ctx = new Context()
 await ctx.plugin(MemorySessionDataService)
@@ -100,7 +100,7 @@ live.append('turn/start', { turn: 1 })
 Use `createInboxStub()` when the test subject needs mutable pending lists but does not exercise durability, projection validation, live Inbox notifications, or the driver's claim policy. The stub implements the public queue operations with two process-local arrays and never writes to a Session. Use `unsupportedInbox()` when the test subject must not touch pending input; every mutation throws at the first unexpected dependency. Use `unsupportedModel()` when the test does not read or change model selection; all its operations throw.
 
 ```ts
-import { createInboxStub, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createInboxStub, unsupportedModel } from '@tarness/dsh-agent-loop-testkit'
 
 const agent = {
   // ...

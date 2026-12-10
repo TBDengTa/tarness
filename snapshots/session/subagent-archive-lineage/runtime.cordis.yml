@@ -1,5 +1,5 @@
 - insert:
     - id: workspace
-      name: '@deepseek-ai/dsh-workspace'
+      name: '@tarness/dsh-workspace'
     - id: subagent-archive-lineage-fixture
       name: './fixture.mjs'

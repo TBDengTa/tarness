@@ -4,15 +4,15 @@
  * startup budget, and the per-Fiber lookup's registration lifecycle.
  * Isolated file so vi.mock of the MCP SDK doesn't pollute other test suites.
  */
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
 import { describe, expect, it, vi, beforeEach, onTestFinished } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import type { Transport } from '@modelcontextprotocol/client'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
-import type { Config, McpConnectionStatus } from '@deepseek-ai/dsh-mcp-client'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import ToolRuntime from '@tarness/dsh-tools'
+import { NativeToolRegistry } from '@tarness/dsh-tools/pipeline'
+import type { Config, McpConnectionStatus } from '@tarness/dsh-mcp-client'
 
 const { mockConnect, mockClose, mockListTools, mockSetNotificationHandler, MockClient, instances } = vi.hoisted(() => {
   const mockConnect = vi.fn<(_options?: { signal?: AbortSignal }) => Promise<void>>()
@@ -67,10 +67,10 @@ vi.mock('@modelcontextprotocol/client/stdio', () => ({
   }),
 }))
 
-import * as McpClient from '@deepseek-ai/dsh-mcp-client/src/index.ts'
-import { Config as ConfigSchema, apply } from '@deepseek-ai/dsh-mcp-client/src/index.ts'
-import { connectionStatusIn as connectionStatusOf } from '@deepseek-ai/dsh-mcp-client/src/status.ts'
-import { McpStatusCell } from '@deepseek-ai/dsh-mcp-client/src/status.ts'
+import * as McpClient from '@tarness/dsh-mcp-client/src/index.ts'
+import { Config as ConfigSchema, apply } from '@tarness/dsh-mcp-client/src/index.ts'
+import { connectionStatusIn as connectionStatusOf } from '@tarness/dsh-mcp-client/src/status.ts'
+import { McpStatusCell } from '@tarness/dsh-mcp-client/src/status.ts'
 
 async function mountRegistry(): Promise<Context> {
   const ctx = new Context()

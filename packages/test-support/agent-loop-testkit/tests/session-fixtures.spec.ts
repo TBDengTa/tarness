@@ -1,7 +1,7 @@
 /** Shared Session fixtures: independent writable logs, Store-published live Sessions, and decoded-log replay. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm'
+import { Context } from '@tarness/cordis'
+import { createUserMessage, type UserMessage } from '@tarness/dsh-llm'
 import {
   buildSessionHeader,
   deriveEventMessage,
@@ -10,16 +10,16 @@ import {
   SessionId,
   SessionLogOffset,
   SessionSeq,
-} from '@deepseek-ai/dsh-session'
+} from '@tarness/dsh-session'
 import type {
   Session as SessionInterface,
   SessionEvent,
   SessionHeader,
   SessionMessageProjection,
-} from '@deepseek-ai/dsh-session'
-import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
+} from '@tarness/dsh-session'
+import { ArraySessionData } from '@tarness/dsh-session-data'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionStore, { Session } from '@tarness/dsh-session-store'
 import {
   MemorySessionDataService,
   createLiveSession,
@@ -29,7 +29,7 @@ import {
 } from '../src/index.ts'
 import type { ReplaySessionFixtureOptions } from '../src/index.ts'
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@tarness/dsh-session/types' {
   interface SessionEventMap {
     'testkit/message-edit': { seq: SessionSeq; text: string }
   }

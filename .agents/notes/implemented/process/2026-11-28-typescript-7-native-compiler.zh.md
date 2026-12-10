@@ -61,7 +61,7 @@ TypeScript 7 原生编译器同时解决这两个问题，但它的包里没有 
 
 ## 考虑过的替代方案
 
-**把 `typescript` 升到 7，TypeScript 6 的 API 改由 `@typescript/typescript6` 提供。** 暂不采用。7.x 的包只导出版本号和新 API 的子路径：没有 `./bin/*`，没有 `tsserver`，也没有 TypeScript 6 的 API。`@deepseek-ai/dsh-typert-generator` 把 `typescript: ^6.0.3` 作为运行时依赖发布。`eslint-plugin-sonarjs` 依赖 `typescript`，范围是 `>=5 <6.1.0`；它引入的 `ts-api-utils` 的 peer 范围接受 7.x，但在运行时调用 TypeScript 6 的 API，于是这个范围满足而插件损坏。`tsdown` 与 `rolldown-plugin-dts` 声明的可选 peer 是 `^5.0.0 || ^6.0.0`，`tsconfck` 是 `^5.0.0`。等这些 peer 接受 TypeScript 7 之后，这是长期方向。
+**把 `typescript` 升到 7，TypeScript 6 的 API 改由 `@typescript/typescript6` 提供。** 暂不采用。7.x 的包只导出版本号和新 API 的子路径：没有 `./bin/*`，没有 `tsserver`，也没有 TypeScript 6 的 API。`@tarness/dsh-typert-generator` 把 `typescript: ^6.0.3` 作为运行时依赖发布。`eslint-plugin-sonarjs` 依赖 `typescript`，范围是 `>=5 <6.1.0`；它引入的 `ts-api-utils` 的 peer 范围接受 7.x，但在运行时调用 TypeScript 6 的 API，于是这个范围满足而插件损坏。`tsdown` 与 `rolldown-plugin-dts` 声明的可选 peer 是 `^5.0.0 || ^6.0.0`，`tsconfck` 是 `^5.0.0`。等这些 peer 接受 TypeScript 7 之后，这是长期方向。
 
 **在这次改动中把门禁迁到 TypeScript 7 的 API。** 不采用，理由有四条，都是把全部门禁接到官方 7.1 的 API 之后测得的。聚合的收益很小：`hygiene` 的耗时是用 TypeScript 6 时的 65%，`doc-sync` 是 99%，因为两者各自在等一个不使用 TypeScript API 的检查项，而编译快了四到五倍。没有一个消费方能原样使用新 API：这次测量依赖约 1,700 行适配代码，它把 TypeScript 6 的调用翻译成新 API，在 API 客户端的节点原型上重新定义属性，并依赖该客户端的内部结构；按新 API 改写之后的消费方有多快，没有测过。迁移之后仍然需要 TypeScript 6：打印需要它，因为 7.1 的 printer 没有选项和 emit flags，改用它会重写四个已纳入版本控制的生成文件；用调用方的 host 展开配置、`convertCompilerOptionsFromJson`、定义查找和 `matchFiles` 需要它；在运行时加载 `typescript` 的第三方包也需要它，例如文档站构建中的 `vue/compiler-sfc`。Typert 产物的成员顺序会变：235 个生成文件中有 66 个只差顺序，但顺序在 14 个联合和 105 个对象 schema 上有运行时含义，而会话回放、浏览器快照和覆盖率门禁都没有在这些产物上运行过。构建整个 face 的 program 却只读取少量文件的门禁快了 1.3 到 5.5 倍，是以后迁移的候选，每个门禁单独一个改动；那些适配代码不应合并。
 

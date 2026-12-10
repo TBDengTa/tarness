@@ -16,13 +16,13 @@ A supplier outside the shell must satisfy two constraints. A plugin bundle's fac
 
 ### `ui-react` provides five module ids
 
-[`@deepseek-ai/dsh-client-ui-react`](../../../../packages/client/ui-react/README.md) is a dynamic plugin package with `platform: 'web'` and `immediately: true`, an empty Host `apply`, and a `/client` entry that exports only an empty `apply`. Its row provides `react`, `react/jsx-runtime`, `react-dom`, `react-dom/client`, and `@tanstack/react-virtual` to the module table, and [`packages/bundle/web-app/cordis.patch.yml`](../../../../packages/bundle/web-app/cordis.patch.yml) lists it. A composition changes the React runtime by replacing this row with a package that provides the same ids.
+[`@tarness/dsh-client-ui-react`](../../../../packages/client/ui-react/README.md) is a dynamic plugin package with `platform: 'web'` and `immediately: true`, an empty Host `apply`, and a `/client` entry that exports only an empty `apply`. Its row provides `react`, `react/jsx-runtime`, `react-dom`, `react-dom/client`, and `@tanstack/react-virtual` to the module table, and [`packages/bundle/web-app/cordis.patch.yml`](../../../../packages/bundle/web-app/cordis.patch.yml) lists it. A composition changes the React runtime by replacing this row with a package that provides the same ids.
 
 [`PLATFORM_MODULES`](../../../../packages/client/web/src/platform.ts) is unchanged: it remains the list of specifiers every dynamic bundle leaves to the module table, and only the supplier of these five entries moved.
 
 ### The shell seeds Cordis, Zod, and `client-store`, and rejects React
 
-[`seed.ts`](../../../../packages/client/web/src/seed.ts) registers `@deepseek-ai/cordis`, which the kernel itself runs on, `zod`, and the `staticLinked` `client-store`. `client-store` imports only Zustand's vanilla and middleware entries and Immer, so the shell contains no React. [`rejectShellReact`](../../../../apps/web/reject-react.ts) fails the `apps/web` build when the module graph of the page or of a Worker bundle imports `react` or `react-dom`, directly or through a dependency, and names the importer.
+[`seed.ts`](../../../../packages/client/web/src/seed.ts) registers `@tarness/cordis`, which the kernel itself runs on, `zod`, and the `staticLinked` `client-store`. `client-store` imports only Zustand's vanilla and middleware entries and Immer, so the shell contains no React. [`rejectShellReact`](../../../../apps/web/reject-react.ts) fails the `apps/web` build when the module graph of the page or of a Worker bundle imports `react` or `react-dom`, directly or through a dependency, and names the importer.
 
 ### The declaration is the `provides` field of the bundle's entry registration
 

@@ -3,7 +3,7 @@
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'environment'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Execution-environment option copy. */
     environment: EnvironmentLocaleKey

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-im-session-commands",
+  "name": "@tarness/dsh-im-session-commands",
   "description": "Slash-command handling at the head of the dsh-im message waterfall",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,25 +32,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-commands": "workspace:*",
-    "@deepseek-ai/dsh-im": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-storage-domain": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-commands": "workspace:*",
+    "@tarness/dsh-im": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-storage-domain": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-core": "workspace:~",
-    "@deepseek-ai/dsh-agent": "workspace:*",
-    "@deepseek-ai/dsh-commands": "workspace:*",
-    "@deepseek-ai/dsh-im": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-storage": "workspace:*",
-    "@deepseek-ai/dsh-storage-domain": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-im-core": "workspace:~",
+    "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-commands": "workspace:*",
+    "@tarness/dsh-im": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-storage": "workspace:*",
+    "@tarness/dsh-storage-domain": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/schemastery": "workspace:~",
     "zod": "4.6.6"
   }
 }

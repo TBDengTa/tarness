@@ -3,7 +3,7 @@ description: "Platform-neutral IM host for admitting chats, storing messages wit
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-im
+# @tarness/dsh-im
 
 English | [中文](README.zh.md)
 
@@ -25,20 +25,20 @@ Admit IM chats by rule, store every admitted message with a per-chat sequence nu
 <a id="use-this-package"></a>
 ## Use this package
 
-The [IM bundle](../im-bundle/README.md) adds `@deepseek-ai/dsh-im`, [`session-commands`](../im-session-commands/README.md) and the [IM connector](../im-connector/README.md) with its Feishu/Lark and QQ platforms to an existing profile, whose base layer supplies persistence, agent presets, and compaction; each connector bot provides its own admission rule and dispatcher session. In a custom composition, mount `@deepseek-ai/dsh-im` together with a plugin that provides admission rules through `ctx.im.sources.provide`, and either mount a plugin that listens on `im/message` or give the rules a dispatcher (`dispatch`); without one of those, admitted messages are stored and marked `ignored` without reaching any agent.
+The [IM bundle](../im-bundle/README.md) adds `@tarness/dsh-im`, [`session-commands`](../im-session-commands/README.md) and the [IM connector](../im-connector/README.md) with its Feishu/Lark and QQ platforms to an existing profile, whose base layer supplies persistence, agent presets, and compaction; each connector bot provides its own admission rule and dispatcher session. In a custom composition, mount `@tarness/dsh-im` together with a plugin that provides admission rules through `ctx.im.sources.provide`, and either mount a plugin that listens on `im/message` or give the rules a dispatcher (`dispatch`); without one of those, admitted messages are stored and marked `ignored` without reaching any agent.
 
 ### Responsibilities across packages
 
-`@deepseek-ai/dsh-im` manages message storage, session hosting, access control, and tool registration, while separate plugins can handle slash commands, custom message routing, and turn rendering.
+`@tarness/dsh-im` manages message storage, session hosting, access control, and tool registration, while separate plugins can handle slash commands, custom message routing, and turn rendering.
 
 | Responsibility | Owner |
 |---|---|
-| Message admission (`ctx.im.sources`), `im_messages` store, `im/message` waterfall, dispatchers | `@deepseek-ai/dsh-im` |
-| Hosted sessions (`im_sessions`), outbound publication (`im_receipts`), formatting, history | `@deepseek-ai/dsh-im` |
-| Turn activity tracking (`im/activity`) and output renderer registry (`ctx.im.outputs`) | `@deepseek-ai/dsh-im` |
-| `im_read`, `im_history`, `im_members`, `im_read_image`, `im_read_file`, `im_send`, `im_reply`, `im_send_file` | `@deepseek-ai/dsh-im` (when `tools` and `systemPrompt` are present) |
+| Message admission (`ctx.im.sources`), `im_messages` store, `im/message` waterfall, dispatchers | `@tarness/dsh-im` |
+| Hosted sessions (`im_sessions`), outbound publication (`im_receipts`), formatting, history | `@tarness/dsh-im` |
+| Turn activity tracking (`im/activity`) and output renderer registry (`ctx.im.outputs`) | `@tarness/dsh-im` |
+| `im_read`, `im_history`, `im_members`, `im_read_image`, `im_read_file`, `im_send`, `im_reply`, `im_send_file` | `@tarness/dsh-im` (when `tools` and `systemPrompt` are present) |
 | Chat slash commands (`/stop`, `/clear`, `/new`, `/status`, `/help`, passthrough) | [`session-commands`](../im-session-commands/README.md) |
-| Platform protocol, element normalization, mode selection, and transport adapters | `@deepseek-ai/cordis-plugin-im-core` and the Lark/QQ adapters |
+| Platform protocol, element normalization, mode selection, and transport adapters | `@tarness/cordis-plugin-im-core` and the Lark/QQ adapters |
 
 ### Sources and admission
 
@@ -145,7 +145,7 @@ The dispatcher sessions also receive the `im:dispatcher` system prompt section (
 
 `im/message` is a Cordis waterfall. Plugins registered with `{ prepend: true }`—such as [`session-commands`](../im-session-commands/README.md)—run before other listeners so commands like `/stop` and `/clear` are handled immediately instead of becoming model input. A deployment's own routing plugins run in registration order and call `next()` when a message does not match their rules; if no listener claims the message, the waterfall falls back to the dispatcher of its rule (if configured), or returns `{ kind: 'ignored' }`.
 
-Below `@deepseek-ai/dsh-im`, `@deepseek-ai/cordis-plugin-im-core` and `@deepseek-ai/satori-element` implement the element model, the `<fallback>` alternatives a renderer uses to adapt content, mode selection, degradation scoring, resource preparation, and stream scheduling, while the Lark and QQ adapters implement the platform modes.
+Below `@tarness/dsh-im`, `@tarness/cordis-plugin-im-core` and `@tarness/satori-element` implement the element model, the `<fallback>` alternatives a renderer uses to adapt content, mode selection, degradation scoring, resource preparation, and stream scheduling, while the Lark and QQ adapters implement the platform modes.
 
 -----
 
@@ -280,7 +280,7 @@ Append-only, like standard tool results.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-The following constraints apply to `@deepseek-ai/dsh-im`:
+The following constraints apply to `@tarness/dsh-im`:
 
 - **Single process per storage directory** — `im_messages`, `im_sessions`, and `im_receipts` are owned by one process in memory and on disk; concurrent processes cannot share the same storage domains.
 - **No replies without a routing plugin or a dispatcher** — if no `im/message` listener claims an admitted message and its rule configures no `dispatch`, the message is stored and settled as `ignored`.
@@ -309,6 +309,6 @@ The following constraints apply to `@deepseek-ai/dsh-im`:
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-See the [IM architecture note](../../../.agents/notes/implemented/architecture/2026-10-25-im-architecture-v4.md) for the separation between `@deepseek-ai/dsh-im` and its plugins, the [shared-session note](../../../.agents/notes/implemented/simplification/2026-10-28-im-shared-session-minimal-plane.md) for why the profile mounts only the host and the commands plugin, and the [IM storage unit identity note](../../../.agents/notes/implemented/architecture/2026-10-25-im-storage-unit-identity.md) for the storage domain naming rules.
+See the [IM architecture note](../../../.agents/notes/implemented/architecture/2026-10-25-im-architecture-v4.md) for the separation between `@tarness/dsh-im` and its plugins, the [shared-session note](../../../.agents/notes/implemented/simplification/2026-10-28-im-shared-session-minimal-plane.md) for why the profile mounts only the host and the commands plugin, and the [IM storage unit identity note](../../../.agents/notes/implemented/architecture/2026-10-25-im-storage-unit-identity.md) for the storage domain naming rules.
 
 </details>

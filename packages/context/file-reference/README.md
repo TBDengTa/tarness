@@ -3,13 +3,13 @@ description: "File-reference discovery and @file mention grammar for host-backed
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-file-reference
+# @tarness/dsh-file-reference
 
 English | [中文](README.zh.md)
 
 ## Summary
 
-Host-backed user interfaces use `dsh-file-reference` to offer `@file` completion: a UI asks for path candidates for the addressed agent, the model types `@path` or `@"path with spaces"`, and picking a candidate inserts the matching mention as ordinary prompt text. The seam itself owns no filesystem access — a concrete provider such as `@deepseek-ai/dsh-file-reference-local` supplies candidates, ranking, caching, and invalidation. Selecting a candidate never reads or attaches file contents; the model must call a filesystem tool to inspect a file. The seam exports that discovery itself as the `fileReferences/list` Remote namespace, so browser clients call it without an adapter package.
+Host-backed user interfaces use `dsh-file-reference` to offer `@file` completion: a UI asks for path candidates for the addressed agent, the model types `@path` or `@"path with spaces"`, and picking a candidate inserts the matching mention as ordinary prompt text. The seam itself owns no filesystem access — a concrete provider such as `@tarness/dsh-file-reference-local` supplies candidates, ranking, caching, and invalidation. Selecting a candidate never reads or attaches file contents; the model must call a filesystem tool to inspect a file. The seam exports that discovery itself as the `fileReferences/list` Remote namespace, so browser clients call it without an adapter package.
 
 ## Table of Contents
 
@@ -37,9 +37,9 @@ An `@path` token at the start of input or after whitespace triggers completion; 
 
 ### Pairing with a provider
 
-For a local filesystem, mount `@deepseek-ai/dsh-file-reference-local`; other namespaces (remote or virtual filesystems) need a provider whose discovery matches the effective tool. When the addressed agent can call `read`, a provider may install the stable `FILE_REFERENCE_PROMPT` guidance that tells the model to read a referenced file before claiming to have inspected it.
+For a local filesystem, mount `@tarness/dsh-file-reference-local`; other namespaces (remote or virtual filesystems) need a provider whose discovery matches the effective tool. When the addressed agent can call `read`, a provider may install the stable `FILE_REFERENCE_PROMPT` guidance that tells the model to read a referenced file before claiming to have inspected it.
 
-For a Host composition serving `fileReferences/list` through API Gateway, declare `@deepseek-ai/dsh-file-reference` as a composition dependency and list it in `config.packages` on the `typert-loader` row. The Web and SDK bundles include both entries.
+For a Host composition serving `fileReferences/list` through API Gateway, declare `@tarness/dsh-file-reference` as a composition dependency and list it in `config.packages` on the `typert-loader` row. The Web and SDK bundles include both entries.
 
 -----
 

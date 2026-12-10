@@ -1,12 +1,12 @@
 /** Contribute SSH-config aliases through the single-destination SSH provider and follow changes to the configuration. */
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
-import type { Context, Fiber } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-environment'
-import schema from '@deepseek-ai/schemastery'
+import type { Context, Fiber } from '@tarness/cordis'
+import type {} from '@tarness/dsh-environment'
+import schema from '@tarness/schemastery'
 import { z } from 'zod'
-import { expandHomePath } from '@deepseek-ai/dsh-home-paths'
-import * as SshEnvironment from '@deepseek-ai/dsh-environment-ssh'
+import { expandHomePath } from '@tarness/dsh-home-paths'
+import * as SshEnvironment from '@tarness/dsh-environment-ssh'
 import { discoverHosts } from './discover.ts'
 import { DirectoryWatch } from './watch.ts'
 

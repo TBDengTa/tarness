@@ -12,11 +12,11 @@
  * mention or a reply to it), and when an entity names this account (`@username`, a mention by id, a `/command@bot`).
  * Messages this account sent itself are dropped unless `receiveOutgoing` is set.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-telegram/decode
+ * @module @tarness/cordis-plugin-im-adapter-telegram/decode
  */
 
-import { type Element, h, normalize } from '@deepseek-ai/satori-element'
-import type { ChatRef, InboundMessage, Session, UserRef } from '@deepseek-ai/cordis-plugin-im-core'
+import { type Element, h, normalize } from '@tarness/satori-element'
+import type { ChatRef, InboundMessage, Session, UserRef } from '@tarness/cordis-plugin-im-core'
 import type { CallbackQuery, Message, MessageMedia, Peer, tl } from '@mtcute/core'
 import type { TelegramBot } from './bot.ts'
 import type { TelegramReferrer } from './send.ts'

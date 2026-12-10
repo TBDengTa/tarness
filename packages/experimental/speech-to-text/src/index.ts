@@ -1,10 +1,10 @@
 /** Named transcription providers with disposable registration and explicit routing. */
-import { Context, Service, type Volatile } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
+import { Context, Service, type Volatile } from '@tarness/cordis'
+import z from '@tarness/schemastery'
 // Type-only: the `settings` service that persists `configure()` into this plugin's profile entry, and the Loader's
 // entry and `loader/volatile-update` merges.
-import type {} from '@deepseek-ai/dsh-settings'
-import type {} from '@deepseek-ai/cordis-plugin-loader'
+import type {} from '@tarness/dsh-settings'
+import type {} from '@tarness/cordis-plugin-loader'
 import type {
   SpeechPreparationOptions, SpeechProvider, SpeechProviderId, SpeechProviderInfo, SpeechSelection, SpeechSnapshot, SpeechSelectionPatch,
   SpeechPreparationState, SpeechRequest, SpeechSpec, Transcript,
@@ -20,7 +20,7 @@ const RECORDABLE: ReadonlySet<SpeechPreparationState['phase']> = new Set(['ready
 /** Phases that refuse recordings until the user acts or the failure is resolved. */
 const REFUSING: ReadonlySet<SpeechPreparationState['phase']> = new Set(['unavailable', 'failed'])
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Experimental speech recognition provider registry. */
     speechToText: SpeechToText

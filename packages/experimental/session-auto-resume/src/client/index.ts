@@ -1,6 +1,6 @@
 /** Browser half: the Session recovery card and its `sessionAutoResume` Remote calls. */
-import type { Context } from '@deepseek-ai/cordis'
-import remote from '@deepseek-ai/dsh-session-auto-resume/remote'
+import type { Context } from '@tarness/cordis'
+import remote from '@tarness/dsh-session-auto-resume/remote'
 import { mountAutoResume } from './mount.ts'
 import type { SessionAutoResumeKey } from './locales.ts'
 
@@ -8,7 +8,7 @@ export { inject } from './mount.ts'
 export type { RecoveryCardProps, SessionAutoResumeInjected } from './RecoveryCard.tsx'
 export type { SessionAutoResumeKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Session recovery card copy. */
     sessionAutoResume: SessionAutoResumeKey

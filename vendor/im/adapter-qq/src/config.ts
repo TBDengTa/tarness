@@ -5,11 +5,11 @@
  * - `transport: 'ws' | 'none'` — `'none'` runs the adapter as a REST-only client without opening a gateway session.
  * - `passive.seqBase` defaults to **2**, not 1: `msg_seq` is deduplicated server-side per `(msg_id, msg_seq)`.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/config
+ * @module @tarness/cordis-plugin-im-adapter-qq/config
  */
 
-import z from '@deepseek-ai/schemastery'
-import { WsClientConfig } from '@deepseek-ai/cordis-plugin-im-core'
+import z from '@tarness/schemastery'
+import { WsClientConfig } from '@tarness/cordis-plugin-im-core'
 
 /** Gateway intents this adapter needs; the platform's other families are 频道/论坛-only. */
 export const Intents = {

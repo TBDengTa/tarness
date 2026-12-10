@@ -1,7 +1,7 @@
 /** Each official connector's installation state for the Connectors tab, read and switched through the Host plugin manager. */
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { BundleInfo } from '@deepseek-ai/dsh-api-remotes/client'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { Context as ClientContext } from '@tarness/cordis'
+import type { BundleInfo } from '@tarness/dsh-api-remotes/client'
+import { createSnapshotStore, type SnapshotStore } from '@tarness/dsh-client-store'
 import { CONNECTORS } from './connectors.ts'
 
 /** Whether the profile holds a connector's bundle, and whether it is switched on. */

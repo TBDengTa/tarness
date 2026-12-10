@@ -3,13 +3,13 @@ description: "通过机器人页面创建的机器人，把飞书/Lark 与 QQ �
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-im-bundle
+# @tarness/dsh-im-bundle
 
 [English](README.md) | 中文
 
 ## 概述
 
-在已有的 profile（如 `web`）中加入实验性的 IM 自动化。安装包不随附本组合包，插件管理器在按包名安装它之前也不会列出它。它会插入 Satori IM 核心、IM 宿主（`@deepseek-ai/dsh-im`）、斜杠命令、[IM 接入](../im-connector/README.zh.md)及其飞书/Lark 与 QQ 平台等 Host 条目。机器人在运行时创建，每个平台可创建任意多个，每个机器人都有自己的凭据、接纳规则与 agent 会话；组合包本身不读取任何凭据或环境变量。
+在已有的 profile（如 `web`）中加入实验性的 IM 自动化。安装包不随附本组合包，插件管理器在按包名安装它之前也不会列出它。它会插入 Satori IM 核心、IM 宿主（`@tarness/dsh-im`）、斜杠命令、[IM 接入](../im-connector/README.zh.md)及其飞书/Lark 与 QQ 平台等 Host 条目。机器人在运行时创建，每个平台可创建任意多个，每个机器人都有自己的凭据、接纳规则与 agent 会话；组合包本身不读取任何凭据或环境变量。
 
 ## 目录
 
@@ -25,11 +25,11 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用方式
 
-按包名安装本组合包：运行 `dsh plugin --profile web add @deepseek-ai/dsh-im-bundle`，或在插件管理器的“添加插件”对话框中输入 `@deepseek-ai/dsh-im-bundle`。安装后，它会出现在已安装的插件中，可以在那里关闭或移除。IM 条目随该 profile 的进程运行，并随之停止。
+按包名安装本组合包：运行 `dsh plugin --profile web add @tarness/dsh-im-bundle`，或在插件管理器的“添加插件”对话框中输入 `@tarness/dsh-im-bundle`。安装后，它会出现在已安装的插件中，可以在那里关闭或移除。IM 条目随该 profile 的进程运行，并随之停止。
 
 ### 创建机器人
 
-在侧边栏的机器人页面上创建、编辑、检查和移除机器人（插件管理器中本组合包的页面也链接到该页面；由 [`@deepseek-ai/dsh-client-ui-im-connector`](../client-ui-im-connector/README.zh.md) 提供），或通过 `ctx.imConnector` 操作。借助 [`@deepseek-ai/dsh-im-connector-lark`](../im-connector-lark/README.zh.md)，用飞书或 Lark App 扫码即可创建新应用；借助 [`@deepseek-ai/dsh-im-connector-qq`](../im-connector-qq/README.zh.md)，用手机 QQ 扫码即可绑定 QQ 机器人。已有凭据的机器人通过应用 ID 与密钥创建。密钥保存在该 profile 的凭据存储中。
+在侧边栏的机器人页面上创建、编辑、检查和移除机器人（插件管理器中本组合包的页面也链接到该页面；由 [`@tarness/dsh-client-ui-im-connector`](../client-ui-im-connector/README.zh.md) 提供），或通过 `ctx.imConnector` 操作。借助 [`@tarness/dsh-im-connector-lark`](../im-connector-lark/README.zh.md)，用飞书或 Lark App 扫码即可创建新应用；借助 [`@tarness/dsh-im-connector-qq`](../im-connector-qq/README.zh.md)，用手机 QQ 扫码即可绑定 QQ 机器人。已有凭据的机器人通过应用 ID 与密钥创建。密钥保存在该 profile 的凭据存储中。
 
 机器人的 `access` 决定它接纳哪些聊天与发送者、托管会话能否向这些聊天发送消息，以及它的消息交给哪个分派会话（`dispatch`：agent 预设、模型路由与绝对工作目录）。没有 `dispatch` 的机器人仍会接纳并保存消息，但在设置 agent 之前不会把消息交给任何 agent。机器人创建后，`ctx.imConnector.check(id)` 会报告其平台应用还缺少什么。
 

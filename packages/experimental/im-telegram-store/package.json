@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-im-telegram-store",
+  "name": "@tarness/dsh-im-telegram-store",
   "description": "Durable session storage of the Telegram IM adapter: authorization keys as credential records, update cursors and caches in a storage domain",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,21 +32,21 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-storage-domain": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-storage-domain": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-adapter-telegram": "workspace:~",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-credentials-local": "workspace:*",
-    "@deepseek-ai/dsh-storage": "workspace:*",
-    "@deepseek-ai/dsh-storage-domain": "workspace:*",
-    "@deepseek-ai/dsh-storage-json": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-im-adapter-telegram": "workspace:~",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-credentials-local": "workspace:*",
+    "@tarness/dsh-storage": "workspace:*",
+    "@tarness/dsh-storage-domain": "workspace:*",
+    "@tarness/dsh-storage-json": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/schemastery": "workspace:~",
     "zod": "4.6.6"
   }
 }

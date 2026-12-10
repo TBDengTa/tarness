@@ -15,5 +15,5 @@ description: 桌面文件操作迁至 desktopFiles Remote 命名空间并改用�
 
 1. 在客户端和授权规则中，把 `session/canOpenWorkspacePath` 改为 `desktopFiles/canOpen`，`session/openWorkspacePath` 改为 `desktopFiles/open`，`session/workspacePathApplications` 改为 `desktopFiles/applications`。保留每项授权原有的角色和资源。
 2. 在 profile 和 overlay 中，把 `config.nativeOpen` 从 `session-controller` 行移至 `workspace-files` 行。保留两行中的其他配置字段。
-3. TypeScript 调用方从 `@deepseek-ai/dsh-api-workspace-files/types` 导入 `DesktopFileOpenRequest`、`DesktopFileOpenValue` 和 `NativeFileApplication`，分别替换 `SessionOpenWorkspacePathRequest`、`SessionOpenWorkspacePathValue` 和 `SessionWorkspacePathApplication`。Host 插件把 `ctx.sessionController.workspaceDesktop()` 改为 `ctx.desktopFiles.hostDesktop()`。
+3. TypeScript 调用方从 `@tarness/dsh-api-workspace-files/types` 导入 `DesktopFileOpenRequest`、`DesktopFileOpenValue` 和 `NativeFileApplication`，分别替换 `SessionOpenWorkspacePathRequest`、`SessionOpenWorkspacePathValue` 和 `SessionWorkspacePathApplication`。Host 插件把 `ctx.sessionController.workspaceDesktop()` 改为 `ctx.desktopFiles.hostDesktop()`。
 4. 启动 profile，确认加载时没有 `session-controller` 配置错误。再通过 `desktopFiles/canOpen` 检查桌面可用性，并用有权限的桌面客户端在文件管理器中定位一个已知文件。

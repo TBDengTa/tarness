@@ -3,9 +3,9 @@
  * dsh-im receipts depend on. Pure unit tests — nothing here touches the network.
  */
 import { describe, expect, it } from 'vitest'
-import { Http } from '@deepseek-ai/cordis-plugin-http'
-import { PlatformError } from '@deepseek-ai/cordis-plugin-im-core'
-import { classify, EXPIRED_EDIT_WINDOW, LARK_ERRORS, LarkApiError, ruleFor } from '@deepseek-ai/cordis-plugin-im-adapter-lark'
+import { Http } from '@tarness/cordis-plugin-http'
+import { PlatformError } from '@tarness/cordis-plugin-im-core'
+import { classify, EXPIRED_EDIT_WINDOW, LARK_ERRORS, LarkApiError, ruleFor } from '@tarness/cordis-plugin-im-adapter-lark'
 
 describe('Lark error table', () => {
   it('maps the frequency limits to rate-limit', () => {

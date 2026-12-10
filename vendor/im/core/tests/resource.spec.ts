@@ -5,8 +5,8 @@
  * uploads once), plus the deep walk and the `ctx.http` backed fetcher. No network: adapters and `ctx.http` are fakes.
  */
 
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
@@ -26,7 +26,7 @@ import {
   type ResolvedResource,
   Satori,
   type Target,
-} from '@deepseek-ai/cordis-plugin-im-core'
+} from '@tarness/cordis-plugin-im-core'
 
 const TARGET: Target = { chat: { id: 'c1', type: 'group' } }
 const OTHER_TARGET: Target = { chat: { id: 'c2', type: 'group' } }

@@ -24,15 +24,15 @@
  * Everything else — backoff, `bot-connect`/`bot-disconnect` status, disposal — is the core {@link WsClientBase};
  * `prepare()` runs again on every reconnect, and {@link LarkBot.initialize} re-learns the token and identity there.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark/ws
+ * @module @tarness/cordis-plugin-im-adapter-lark/ws
  */
 
-import { type Context } from '@deepseek-ai/cordis'
+import { type Context } from '@tarness/cordis'
 import {
   type ButtonAnswer, type ButtonEvent, type ChatRef, type CheckEvent, type SelectEvent, type Session, Status,
   type UserRef, WsClientBase, type WebSocket,
-} from '@deepseek-ai/cordis-plugin-im-core'
-import {} from '@deepseek-ai/cordis-plugin-http'
+} from '@tarness/cordis-plugin-im-core'
+import {} from '@tarness/cordis-plugin-http'
 import pb from 'protobufjs/light.js'
 import {
   type LarkCardActionEvent, cardFormValues, cardOptionValues, decodeTimestamp, isDict, nonEmpty,

@@ -7,15 +7,15 @@
  * releases it once no share is left. Stopping a share stops the turn that admitted share-viewer input,
  * with the owner's own cancellation; an owner-started turn keeps running, and a turn this host cannot
  * attribute stops with the share.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/source-access
+ * @module @tarness/dsh-experimental-liveshare/src/host/source-access
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { SessionId, Session } from '@deepseek-ai/dsh-session'
-import { scopeOf } from '@deepseek-ai/dsh-scope'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
-import type { ShareRpcActor } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
-import { identityKeyOf } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
+import type { Context } from '@tarness/cordis'
+import type { SessionId, Session } from '@tarness/dsh-session'
+import { scopeOf } from '@tarness/dsh-scope'
+import type { SandboxExecutionPolicy } from '@tarness/dsh-sandbox'
+import type { ShareRpcActor } from '@tarness/dsh-experimental-liveshare-protocol'
+import { identityKeyOf } from '@tarness/dsh-experimental-liveshare-protocol'
 import {
   installSourceSessionAccess,
   type ForkEnforcementFs,
@@ -24,7 +24,7 @@ import {
   type SourceSessionAccessInstallation,
 } from './fork-enforcement.ts'
 import type { ForkToolExecution } from './fork-tool-guard.ts'
-import { errorMessage } from '@deepseek-ai/dsh-error'
+import { errorMessage } from '@tarness/dsh-error'
 import { isExpired, type ViewerSessionMode } from './fork-policy.ts'
 import { describeSharedTool, sharedToolProfile } from './shared-tools.ts'
 import type { ForkRegistry } from './fork-registry.ts'

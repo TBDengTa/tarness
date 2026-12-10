@@ -2,30 +2,30 @@
  * The model-facing `workflow` tool: run a JavaScript orchestration script that fans out
  * subagents, and return the script's final value. It owns the model-facing schema and run lifecycle; script
  * parsing, execution, caps, and cancellation live behind `ctx.workflowEngine`
- * (`@deepseek-ai/dsh-workflow`), so a hardened engine swaps in without touching what the model
+ * (`@tarness/dsh-workflow`), so a hardened engine swaps in without touching what the model
  * sees. Foreground execution awaits `run.result` and always disposes the run; non-completed reasons
  * become tool errors. `run_in_background: true` instead registers the run as an owned `ctx.jobs` job
  * and returns its id immediately — the job's output ring streams live progress, and the run's value
  * arrives with the job's completion notice. Presentation is an args-only generic card
  * titled from `meta.name`. Explicit-ask usage guidance is registered as the tool's own prompt
  * section rather than deployment persona prose.
- * @module @deepseek-ai/dsh-tool-workflow
+ * @module @tarness/dsh-tool-workflow
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
-import type { ToolCallView, ToolResultView } from '@deepseek-ai/dsh-tools'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { JobId, JobOutcome, JobToolCall } from '@deepseek-ai/dsh-jobs'
-import type { Session, SessionEventMap } from '@deepseek-ai/dsh-session'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import { WorkflowError } from '@deepseek-ai/dsh-workflow'
+import type { Context } from '@tarness/cordis'
+import z from '@tarness/schemastery'
+import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@tarness/dsh-tools'
+import type { ToolCallView, ToolResultView } from '@tarness/dsh-tools'
+import type { Agent } from '@tarness/dsh-agent'
+import type { ContentBlock } from '@tarness/dsh-llm'
+import type { JobId, JobOutcome, JobToolCall } from '@tarness/dsh-jobs'
+import type { Session, SessionEventMap } from '@tarness/dsh-session'
+import type { JsonValue } from '@tarness/dsh-util-values'
+import { WorkflowError } from '@tarness/dsh-workflow'
 import type {
   WorkflowResult, WorkflowRun, WorkflowStopReason,
-} from '@deepseek-ai/dsh-workflow'
-import type { WorkflowRunId } from '@deepseek-ai/dsh-workflow/types'
+} from '@tarness/dsh-workflow'
+import type { WorkflowRunId } from '@tarness/dsh-workflow/types'
 import { createWorkflowRecordMirror } from './record.ts'
 import type { WorkflowRecordMirror } from './record.ts'
 import type {
@@ -33,7 +33,7 @@ import type {
   ToolWorkflowRunEndData, ToolWorkflowRunStartData,
 } from './types.ts'
 
-declare module '@deepseek-ai/dsh-jobs' {
+declare module '@tarness/dsh-jobs' {
   interface JobKindMap {
     workflow: 'workflow'
   }
@@ -272,7 +272,7 @@ function startBackgroundRun(
 ): { kind: 'background'; jobId: JobId; runId: WorkflowRunId } {
   const jobs = ctx.get('jobs')
   if (jobs === undefined) {
-    throw new ToolContextUnavailableError('background jobs unavailable: load @deepseek-ai/dsh-jobs and @deepseek-ai/dsh-tool-jobs')
+    throw new ToolContextUnavailableError('background jobs unavailable: load @tarness/dsh-jobs and @tarness/dsh-tool-jobs')
   }
   let run!: WorkflowRun
   const jobId = jobs.start({

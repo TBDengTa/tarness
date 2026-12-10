@@ -4,14 +4,14 @@
  * Session lifecycle and the registry restore a cold list performs.
  */
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { createAssistantMessage } from '@deepseek-ai/dsh-llm'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
-import { buildSessionHeader, SessionLogOffset, type SessionEvent, type SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import { createAssistantMessage } from '@tarness/dsh-llm'
+import type { MessageId } from '@tarness/dsh-llm/types'
+import { buildSessionHeader, SessionLogOffset, type SessionEvent, type SessionId } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import { createLiveSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import type { MessageFeedbackItem, MessageFeedbackVersion } from '../src/types.ts'
 import { messageFeedbackProjection, type MessageFeedbackState } from '../src/message-feedback-projection.ts'
 

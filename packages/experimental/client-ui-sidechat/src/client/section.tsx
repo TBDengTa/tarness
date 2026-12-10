@@ -1,11 +1,11 @@
 /** Session panel section listing the side conversations forked from the Session. */
 import { useMemo } from 'react'
-import { HoverCard, HoverCardGroup, IconCompareSplitOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { defineStore, shallowEqual, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-client-ui-session-panel/client'
-import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
+import { HoverCard, HoverCardGroup, IconCompareSplitOutlineRegular, StateDot } from '@tarness/dsh-client-ui-primitives/client'
+import { defineStore, shallowEqual, type EngineStoreHandle } from '@tarness/dsh-client-store'
+import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore } from '@tarness/dsh-client-ui-slots/client'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type {} from '@tarness/dsh-client-ui-session-panel/client'
+import type {} from '@tarness/dsh-client-ui-session-status/client'
 import type { NS } from './locales.ts'
 import type {} from '../types.ts'
 

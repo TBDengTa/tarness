@@ -3,7 +3,7 @@ description: "Read-only runtime API discovery for agents developing and configur
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-cordis
+# @tarness/dsh-tool-cordis
 
 English | [中文](README.zh.md)
 
@@ -25,7 +25,7 @@ Inspect Host and Client runtime APIs before writing plugin code. The Desktop Sta
 <a id="use-this-package"></a>
 ## Use this package
 
-The Desktop Standard and Creator modes and the SDK profile include this tool. Other compositions mount `@deepseek-ai/dsh-cordis-host-runner` once in the host composition, which provides `cordisInspect` and registers the [Host providers](../cordis-host-runner/README.md#host-inspect-providers), and `@deepseek-ai/dsh-tool-cordis` in each agent preset that exposes the tool. Call `cordis_inspect` without `query` to discover providers, then pass a `query` object with `platform`, `provider`, `method`, and optional `input` to read a provider's exact methods and types. A query without an Agent fails with `ToolContextUnavailableError`. Use [Plugin Manager](../../boot/plugin-manager/README.md) to install bundles containing plugin code or MCP configuration.
+The Desktop Standard and Creator modes and the SDK profile include this tool. Other compositions mount `@tarness/dsh-cordis-host-runner` once in the host composition, which provides `cordisInspect` and registers the [Host providers](../cordis-host-runner/README.md#host-inspect-providers), and `@tarness/dsh-tool-cordis` in each agent preset that exposes the tool. Call `cordis_inspect` without `query` to discover providers, then pass a `query` object with `platform`, `provider`, `method`, and optional `input` to read a provider's exact methods and types. A query without an Agent fails with `ToolContextUnavailableError`. Use [Plugin Manager](../../boot/plugin-manager/README.md) to install bundles containing plugin code or MCP configuration.
 
 -----
 

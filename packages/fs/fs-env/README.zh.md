@@ -3,7 +3,7 @@ description: "`ctx.fs` 的执行环境文件系统：面向在会话文件所在
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-fs-env
+# @tarness/dsh-fs-env
 
 [English](README.md) | 中文
 
@@ -28,7 +28,7 @@ kind: "package-reference"
 在环境注册表之上构造 `EnvironmentFiles`，再向它请求某个环境的操作。构造函数只为每个环境函数定义一次，不接触任何环境。
 
 ```ts ignore-check
-import { EnvironmentFiles } from '@deepseek-ai/dsh-fs-env'
+import { EnvironmentFiles } from '@tarness/dsh-fs-env'
 
 const files = new EnvironmentFiles(ctx.environments).files(handle)
 const target = await files.resolve('src/index.ts', { cwd: '/srv/app' })
@@ -45,7 +45,7 @@ await files.writeText(target, `${text}\n`, undefined, signal, { mode: 'workspace
 
 ### 沙箱策略
 
-变更操作按调用接收沙箱策略，所用的是每个 `FileSystem` 变更操作都有的同一个 `sandboxPolicy` 参数；该操作的每次运行都把策略带到环境，由环境用自己的路径施加：守护进程的文件围栏在触碰文件之前就拒绝策略不允许的写入，该拒绝在此处表现为 `FS_SANDBOX_DENIED`。策略中的路径属于那台机器，因此调用方要先把自己的工作区根映射到该环境上，`@deepseek-ai/dsh-sandbox` 中的 `remoteSandboxPolicy` 就是这样做的；省略策略时，变更操作不加约束地运行。读取不携带策略，因为没有任何模式限制读取。
+变更操作按调用接收沙箱策略，所用的是每个 `FileSystem` 变更操作都有的同一个 `sandboxPolicy` 参数；该操作的每次运行都把策略带到环境，由环境用自己的路径施加：守护进程的文件围栏在触碰文件之前就拒绝策略不允许的写入，该拒绝在此处表现为 `FS_SANDBOX_DENIED`。策略中的路径属于那台机器，因此调用方要先把自己的工作区根映射到该环境上，`@tarness/dsh-sandbox` 中的 `remoteSandboxPolicy` 就是这样做的；省略策略时，变更操作不加约束地运行。读取不携带策略，因为没有任何模式限制读取。
 
 -----
 
@@ -57,7 +57,7 @@ await files.writeText(target, `${text}\n`, undefined, signal, { mode: 'workspace
 
 ### 设计理念
 
-这些操作就是本地提供方运行的同一个函数。本包把 `@deepseek-ai/dsh-util-file-operations` 的 `fileOperation` 交给 `ctx.environments.define()`，因此环境的文件与本地提供方的文件不会出现分歧：为一方修正的规则即为双方修正的规则。本包负责的是环境那一半：每个操作一个运行器、每个变更操作的各次运行携带的沙箱策略、以 `maxTextUnits` 传入的结果大小上限，以及把运行的失败转换为 `FsError`。
+这些操作就是本地提供方运行的同一个函数。本包把 `@tarness/dsh-util-file-operations` 的 `fileOperation` 交给 `ctx.environments.define()`，因此环境的文件与本地提供方的文件不会出现分歧：为一方修正的规则即为双方修正的规则。本包负责的是环境那一半：每个操作一个运行器、每个变更操作的各次运行携带的沙箱策略、以 `maxTextUnits` 传入的结果大小上限，以及把运行的失败转换为 `FsError`。
 
 ### 源码地图
 

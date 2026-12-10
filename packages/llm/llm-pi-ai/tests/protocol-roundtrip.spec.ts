@@ -1,11 +1,11 @@
 /** Cross-protocol requests must not overwrite the history needed by its original provider. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime, { createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { Message } from '@deepseek-ai/dsh-llm'
-import * as LlmPiAi from '@deepseek-ai/dsh-llm-pi-ai'
-import * as DeepSeek from '@deepseek-ai/dsh-llm-deepseek-api-key'
-import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
+import { Context } from '@tarness/cordis'
+import LlmRuntime, { createToolResultMessage, createUserMessage } from '@tarness/dsh-llm'
+import type { Message } from '@tarness/dsh-llm'
+import * as LlmPiAi from '@tarness/dsh-llm-pi-ai'
+import * as DeepSeek from '@tarness/dsh-llm-deepseek-api-key'
+import DeepSeekAuth from '@tarness/dsh-deepseek-auth'
 import { assemble } from './assemble.ts'
 import { anthropicFrame, closeMockServers, mockServer } from './mock-server.ts'
 

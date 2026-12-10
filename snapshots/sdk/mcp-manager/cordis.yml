@@ -2,24 +2,24 @@
 # server and one plugin-registered server, both at the HTTP MCP fixture.
 
 - id: skill-filesystem
-  name: '@deepseek-ai/dsh-skill-filesystem'
+  name: '@tarness/dsh-skill-filesystem'
   config:
     includeDefaultRoots: false
 
 - id: llm-deepseek
-  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  name: '@tarness/dsh-llm-deepseek-api-key'
   config:
     thinking: enabled
     reasoningEffort: max
 
 - id: session-persistence-jsonl
-  name: '@deepseek-ai/dsh-session-persistence-jsonl'
+  name: '@tarness/dsh-session-persistence-jsonl'
   config:
     root: !!js dshHomePath('sessions')
     compression: !!js "process.env.DSH_SNAPSHOT === undefined ? 'zstd' : 'none'"
 
 - id: tool-subagent
-  name: '@deepseek-ai/dsh-tool-subagent'
+  name: '@tarness/dsh-tool-subagent'
   config:
     provider: spawn
     toolName: subagent
@@ -45,7 +45,7 @@
 # the snapshot seeds its saved grant.
 - insert:
     - id: linear
-      name: '@deepseek-ai/dsh-linear'
+      name: '@tarness/dsh-linear'
       config:
         url: !!js process.env.DSH_MCP_DEMO_URL
         toolLoading: eager

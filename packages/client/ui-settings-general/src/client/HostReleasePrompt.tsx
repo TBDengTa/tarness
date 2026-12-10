@@ -1,10 +1,10 @@
 /** Confirmation shown when this page reconnects to a Host running another release. */
 import clsx from 'clsx'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ClientReleaseChange, WebBootRelease } from '@deepseek-ai/dsh-client-modules/client'
-import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, Modal } from '@tarness/dsh-client-ui-primitives/client'
+import type { ClientReleaseChange, WebBootRelease } from '@tarness/dsh-client-modules/client'
+import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@tarness/dsh-client-ui-slots/client'
 // Type-only: pulls ui-layout's SlotMap merge (the 'shell.overlay' entry).
-import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
+import type {} from '@tarness/dsh-client-ui-layout/client'
 import css from './HostReleasePrompt.module.css'
 
 /** Registrant-private face: the page's release change and its two decisions. */

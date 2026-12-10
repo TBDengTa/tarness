@@ -3,7 +3,7 @@ description: "启用实验性的助手回复朗读，使用 DeepSeek 云端语�
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-read-aloud-bundle
+# @tarness/dsh-read-aloud-bundle
 
 [English](README.md) | 中文
 

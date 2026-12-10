@@ -1,8 +1,8 @@
 /**
- * Typed factories and the JSX runtime (`@deepseek-ai/satori-element/jsx-runtime` resolves to this package's index).
+ * Typed factories and the JSX runtime (`@tarness/satori-element/jsx-runtime` resolves to this package's index).
  */
 
-import { Element as createElement, isElement as isRuntimeElement, parse as parseMarkup } from '@deepseek-ai/cordis-element'
+import { Element as createElement, isElement as isRuntimeElement, parse as parseMarkup } from '@tarness/cordis-element'
 import type { Child, Element, ElementMap, Fragment as FragmentType, Tag } from './vocabulary.ts'
 
 type OptionalKeys<A> = { [P in keyof A]-?: {} extends Pick<A, P> ? P : never }[keyof A]

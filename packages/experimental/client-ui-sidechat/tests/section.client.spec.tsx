@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { bindSnapshotSelector, makeTranslate } from '@tarness/dsh-client-test-runtime'
+import { createSnapshotStore } from '@tarness/dsh-client-store'
 import { createSidechatSectionStore, SidechatSection } from '../src/client/section.tsx'
 import { en } from '../src/client/locales.ts'
 

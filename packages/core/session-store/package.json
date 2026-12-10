@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-store",
+  "name": "@tarness/dsh-session-store",
   "description": "Event-sourced session store for the DeepSeek Harness: the plugin that provides ctx.sessions",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,22 +32,22 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-data": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-scope": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-data": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
-    "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-scope": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-data": "workspace:*",
-    "@deepseek-ai/dsh-typert-registry": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-agent-loop-testkit": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-scope": "workspace:*",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-session-data": "workspace:*",
+    "@tarness/dsh-typert-registry": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-util-values": "workspace:*"
+    "@tarness/dsh-llm": "workspace:*",
+    "@tarness/dsh-util-values": "workspace:*"
   }
 }

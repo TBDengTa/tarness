@@ -5,9 +5,9 @@
  */
 
 import { useCallback, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { IconChevronLeftOutlineRegular, IconCloseOutlineRegular, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { ForgeReviewThread } from '@deepseek-ai/dsh-experimental-forge/types'
+import { IconChevronLeftOutlineRegular, IconCloseOutlineRegular, Tag, Tooltip } from '@tarness/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@tarness/dsh-client-ui-slots/client'
+import type { ForgeReviewThread } from '@tarness/dsh-experimental-forge/types'
 import type { ForgeDiffFile } from '../types.ts'
 import { FileLabel } from './FileLabel.tsx'
 import { ForgeGlyph } from './glyphs.tsx'

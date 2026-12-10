@@ -3,7 +3,7 @@ description: "The persisted SessionData service for compositions and maintainers
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-session-data-persisted
+# @tarness/dsh-session-data-persisted
 
 English | [中文](README.zh.md)
 
@@ -34,11 +34,11 @@ Choose it whenever a composition mounts the Agent loop, which injects `sessionDa
 ### Minimal configuration
 
 ```yaml
-- name: '@deepseek-ai/dsh-session-store'
-- name: '@deepseek-ai/dsh-session-persistence-jsonl'
+- name: '@tarness/dsh-session-store'
+- name: '@tarness/dsh-session-persistence-jsonl'
   config:
     root: /absolute/path/to/session-logs
-- name: '@deepseek-ai/dsh-session-data-persisted'
+- name: '@tarness/dsh-session-data-persisted'
 ```
 
 The service has no configuration fields. It does not inject `sessionPersistence`: every `create` and `open` call resolves `ctx.sessionPersistence` in the service's isolation domain at call time. A backend can therefore load, unload, or reload without reloading this service, and data created while no backend is mounted stays in memory only.
@@ -75,7 +75,7 @@ This section explains how the service divides work with storage; the observable 
 
 The service builds on the array-backed Session data in `dsh-session-data`. `ReadonlyPersistedSessionData` holds all persisted-data behavior: the creating context, an optional owned persistence write handle with a count of the events that handle already stores, `persistedEventCount` for data opened for reading, and the `fork` override, because forking needs the `sessionData` service of the creating context. `flush()` appends the unstored suffix, and a serial queue orders `flush()` and `close()`; both do nothing without a handle. The inherited `writable` flag separates the two kinds of instance: `PersistedSessionData`, which `create` and a write open return, only sets it. Crash repair runs above storage: the backend returns the physically valid log, and the service adds the interrupted-turn closers. After the Agent loop enters the Session into the store, the backend's `session/event` listener routes live events into the same write handle by Session id, so `flush()` covers only events appended before that point. Data keeps its creating context and resolves services in that isolation domain at call time, so it stays usable after this service's fiber reloads.
 
-`ReadonlyPersistedSessionData` and `PersistedSessionData` are defined in [`src/data.ts`](src/data.ts) and can be imported from the `@deepseek-ai/dsh-session-data-persisted/src/data.ts` subpath for implementation or test use. The plugin root exports only `PersistedSessionDataService`.
+`ReadonlyPersistedSessionData` and `PersistedSessionData` are defined in [`src/data.ts`](src/data.ts) and can be imported from the `@tarness/dsh-session-data-persisted/src/data.ts` subpath for implementation or test use. The plugin root exports only `PersistedSessionDataService`.
 
 ### Source map
 

@@ -1,8 +1,8 @@
 /** @jsxRuntime automatic */
-/** @jsxImportSource @deepseek-ai/satori-element */
+/** @jsxImportSource @tarness/satori-element */
 
 import { describe, expect, it } from 'vitest'
-import { normalize, toText } from '@deepseek-ai/satori-element'
+import { normalize, toText } from '@tarness/satori-element'
 
 function Item(props: { label: string; done?: boolean }) {
   return <li checked={props.done}>{props.label}</li>

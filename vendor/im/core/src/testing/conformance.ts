@@ -18,7 +18,7 @@
  * `problems.length === 0`.
  */
 
-import { type Element, type Fragment, normalize, type Tag, variantKey, variantsOf, variantTable } from '@deepseek-ai/satori-element'
+import { type Element, type Fragment, normalize, type Tag, variantKey, variantsOf, variantTable } from '@tarness/satori-element'
 import type { Adapter } from '../bot.ts'
 import type { RenderReport } from '../fallback.ts'
 import type { Mode } from '../mode.ts'

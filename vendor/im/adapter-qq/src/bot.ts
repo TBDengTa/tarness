@@ -11,12 +11,12 @@
  * `deletePart` (the platform recalls, it never edits, so this class deliberately has **no** `editPayload`).
  * - `stream.ts` implements {@link QQBot.streamDriver}.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/bot
+ * @module @tarness/cordis-plugin-im-adapter-qq/bot
  */
 
-import { Adapter, Inject, type MessageHandle, type Mode, type PlatformError, type PrepareContext, type ResolvedResource, type ResourceKind, type ResourceRef, type SendContext, type SentPart, type Session, type StreamDriver, type Target } from '@deepseek-ai/cordis-plugin-im-core'
-import { type Context } from '@deepseek-ai/cordis'
-import { type Http } from '@deepseek-ai/cordis-plugin-http'
+import { Adapter, Inject, type MessageHandle, type Mode, type PlatformError, type PrepareContext, type ResolvedResource, type ResourceKind, type ResourceRef, type SendContext, type SentPart, type Session, type StreamDriver, type Target } from '@tarness/cordis-plugin-im-core'
+import { type Context } from '@tarness/cordis'
+import { type Http } from '@tarness/cordis-plugin-http'
 import { type QqAddress, QqApi, parseChatId } from './api.ts'
 import { Config, type QQConfig, resolveBaseUrl } from './config.ts'
 import { decodeDispatch as decodeFrame } from './decode.ts'

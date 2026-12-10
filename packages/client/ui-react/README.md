@@ -3,7 +3,7 @@ description: "Provide React, React DOM, and TanStack Virtual to the Web client's
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-react
+# @tarness/dsh-client-ui-react
 
 English | [中文](README.zh.md)
 
@@ -35,7 +35,7 @@ Every Web composition that renders the client needs exactly one row that provide
 
 ```yaml
 - id: ui-react
-  name: '@deepseek-ai/dsh-client-ui-react'
+  name: '@tarness/dsh-client-ui-react'
 ```
 
 The row declares `immediately: true`, so its script runs in the first boot stage, before any plugin is imported. Row order in the composition does not matter.
@@ -50,11 +50,11 @@ The row declares `immediately: true`, so its script runs in the first boot stage
 
 Plugin code imports these modules by the ids above, and its bundle leaves them to the module table, as the [shared module table](../web/README.md#the-shared-module-table) describes. Each id answers with that module's own exports, so a bundle built by any bundler reads them through its usual CommonJS interop. All plugins of a page receive the same instances, at the versions this package's `package.json` declares; the module table does not negotiate versions per plugin.
 
-Product code never imports `@deepseek-ai/dsh-client-ui-react` or its `/client` entry, which exports only an empty `apply`. An in-process test page that needs the test process's React mounts the client test runtime's provider row ([`react-test-provider.ts`](../../test-support/client-runtime/src/assembly/react-test-provider.ts)) in place of this row.
+Product code never imports `@tarness/dsh-client-ui-react` or its `/client` entry, which exports only an empty `apply`. An in-process test page that needs the test process's React mounts the client test runtime's provider row ([`react-test-provider.ts`](../../test-support/client-runtime/src/assembly/react-test-provider.ts)) in place of this row.
 
 ### Dependencies of a plugin package
 
-A plugin package that imports one of these modules lists the official npm package (`react`, `react-dom`, or `@tanstack/react-virtual`) in its own `devDependencies` and imports it by name; it does not list `@deepseek-ai/dsh-client-ui-react`. The dependency is development-only: it serves type checking and unit tests, and the package's bundle leaves the import to the module table, so in the page the plugin receives the instance this row provides. The installed copy does not run in the page, so keep its version range compatible with the version in this package's `package.json`. The [dependency rules](../AGENTS.md#dependency-declaration) state the manifest requirements for Client packages, including where the React type packages are declared.
+A plugin package that imports one of these modules lists the official npm package (`react`, `react-dom`, or `@tanstack/react-virtual`) in its own `devDependencies` and imports it by name; it does not list `@tarness/dsh-client-ui-react`. The dependency is development-only: it serves type checking and unit tests, and the package's bundle leaves the import to the module table, so in the page the plugin receives the instance this row provides. The installed copy does not run in the page, so keep its version range compatible with the version in this package's `package.json`. The [dependency rules](../AGENTS.md#dependency-declaration) state the manifest requirements for Client packages, including where the React type packages are declared.
 
 ### Providing is restricted to this row's tier
 
@@ -71,11 +71,11 @@ A plugin package that imports one of these modules lists the official npm packag
 [`tsdown.config.ts`](tsdown.config.ts) maps each id to the source file that re-exports the module, so the dependency is an ordinary import that TypeScript and the dependency tools see. The shared Client preset builds each file as its own chunk, named after the file, and `lib/client.js` holds only the package entry:
 
 ```js
-window.__ModuleLoader__.load({ id: '@deepseek-ai/dsh-client-ui-react', chunk: 'client.react.js', deps: ['./client.rolldown-runtime.js'], factory })
-window.__ModuleLoader__.load({ id: '@deepseek-ai/dsh-client-ui-react', chunk: 'client.react-dom.js', deps: ['./client.rolldown-runtime.js', './client.react.js'], factory })
+window.__ModuleLoader__.load({ id: '@tarness/dsh-client-ui-react', chunk: 'client.react.js', deps: ['./client.rolldown-runtime.js'], factory })
+window.__ModuleLoader__.load({ id: '@tarness/dsh-client-ui-react', chunk: 'client.react-dom.js', deps: ['./client.rolldown-runtime.js', './client.react.js'], factory })
 // client.react-jsx-runtime.js, client.react-dom-client.js, client.react-virtual.js
 window.__ModuleLoader__.load({
-  id: '@deepseek-ai/dsh-client-ui-react', deps, factory,
+  id: '@tarness/dsh-client-ui-react', deps, factory,
   provides: { 'react': require => require('./client.react.js'), /* … */ },
 })
 ```

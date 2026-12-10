@@ -1,25 +1,25 @@
 /** Schedule task delivery driven by observations and time callbacks; activation is a delivery operation. */
 import { randomUUID } from 'node:crypto'
 import { inspect } from 'node:util'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-declare module '@deepseek-ai/dsh-llm' {
+import { createUserMessage } from '@tarness/dsh-llm'
+import type { ContextFormed } from '@tarness/dsh-llm'
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     'schedule': { kind: 'schedule' } & ContextFormed
   }
 }
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { SessionId as SessionIdType } from '@deepseek-ai/dsh-session/types'
-import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
+import { brandString } from '@tarness/dsh-brand'
+import type { SessionId as SessionIdType } from '@tarness/dsh-session/types'
+import type { Context } from '@tarness/cordis'
+import type { Agent } from '@tarness/dsh-agent'
 import { SourceError } from './source-error.ts'
 import type { AutomationCandidate } from './source-types.ts'
 import { TimeSource } from './time-source.ts'
-import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-api-session-controller'
-import type {} from '@deepseek-ai/dsh-session-title'
-import type {} from '@deepseek-ai/dsh-workspace'
+import { SessionPersistenceNotFoundError } from '@tarness/dsh-session-persistence'
+import { RemoteError } from '@tarness/dsh-typert-protocol'
+import type {} from '@tarness/dsh-api-session-controller'
+import type {} from '@tarness/dsh-session-title'
+import type {} from '@tarness/dsh-workspace'
 import {
   isRecurringScheduleRecord, MIN_EVERY_INTERVAL_SECONDS, renderRecurringReminderBatchFraming, renderReminderFraming,
   resolveRecurringOccurrence, type RecurringOccurrence,

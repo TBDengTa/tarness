@@ -2,9 +2,9 @@
 /** The Session panel row: where the Session's tool calls run now. */
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import { createSnapshotStore } from '@tarness/dsh-client-store'
+import { bindSnapshotSelector } from '@tarness/dsh-client-test-runtime'
+import type { SessionId } from '@tarness/dsh-session'
 import type { EnvironmentSnapshot } from '../src/client/controller.ts'
 import { EnvironmentRow, type EnvironmentRowProps } from '../src/client/EnvironmentRow.tsx'
 import { en, type EnvironmentLocaleKey } from '../src/client/locales.ts'

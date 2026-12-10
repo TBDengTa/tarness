@@ -1,0 +1,66 @@
+@import "../settings/featureSettings.css";
+.worktree-pane { margin-top:var(--sp-24); padding-block:var(--sp-24); border-top:1px solid var(--border); }
+.worktree-modal-backdrop { position:fixed; inset:0; z-index:10050; display:grid; place-items:center; padding:24px; background:rgba(0,0,0,.42); backdrop-filter:blur(4px); }
+.worktree-modal { width:min(880px,100%); max-height:calc(100vh - 48px); overflow:auto; padding:28px; border:1px solid var(--border); border-radius:14px; background:var(--surface); box-shadow:0 24px 80px #0004; animation:var(--motion-sheet); }
+.worktree-manager-dialog { width:min(880px,calc(100vw - 48px)); max-width:none; max-height:none; margin:auto; padding:0; border:0; border-radius:14px; background:transparent; color:var(--text); overflow:visible; }
+.worktree-manager-dialog::backdrop { background:rgba(0,0,0,.42); backdrop-filter:blur(4px); }
+.worktree-manager-dialog > .worktree-modal { width:100%; }
+.worktree-manager-dialog .feature-settings-head { flex-direction:row; align-items:center; }
+.worktree-launch { width:min(520px,100%); }
+.worktree-launch h2 { font-size:22px; letter-spacing:-.025em; margin:12px 0; }
+.worktree-launch p { font-size:var(--fs-12); line-height:1.7; color:var(--text-muted); }
+.worktree-create { display:flex; align-items:center; flex-wrap:wrap; gap:var(--sp-12); padding:var(--sp-20) 0; margin-bottom:var(--sp-20); border-bottom:1px solid var(--border); }
+.worktree-create > input { min-width:200px; flex:1; }
+.worktree-create label { display:flex; align-items:center; gap:var(--sp-8); }
+.worktree-path { overflow-wrap:anywhere; font-size:var(--fs-12); line-height:1.6; }
+.worktree-removal { margin-top:var(--sp-20); padding:var(--sp-16) 0; border-top:1px solid var(--border); font-size:var(--fs-12); line-height:1.6; }
+.worktree-empty { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:var(--sp-24) 0; }
+.worktree-empty > svg { color:var(--accent); width:32px; height:32px; }
+.worktree-empty p { color:var(--text-muted); font-size:var(--fs-12); }
+.worktree-launcher { margin:var(--sp-12); }
+@media(max-width:600px) { .worktree-modal-backdrop { padding:12px; } .worktree-manager-dialog { width:calc(100vw - 24px); } .worktree-modal { padding:20px; max-height:calc(100vh - 24px); } }
+/* post-checkout hook status for the newest worktree. */
+.worktree-hook {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-10);
+  margin: var(--sp-12) 0;
+  padding: var(--sp-10) var(--sp-12);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-10);
+  background: var(--surface);
+  animation: var(--motion-reveal);
+}
+.worktree-hook[data-state="succeeded"] { border-color: color-mix(in srgb, var(--green) 22%, var(--border-subtle)); }
+.worktree-hook[data-state="failed"], .worktree-hook[data-state="warning"] { border-color: color-mix(in srgb, var(--amber) 32%, var(--border-subtle)); }
+.worktree-hook-mark { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: var(--r-8); background: var(--accent-soft); color: var(--accent); }
+.worktree-hook[data-state="succeeded"] .worktree-hook-mark { background: var(--green-soft); color: var(--green); }
+.worktree-hook:not([data-state="running"]):not([data-state="succeeded"]) .worktree-hook-mark { background: var(--amber-soft); color: var(--amber); }
+.worktree-hook-spinner { width: 12px; height: 12px; border: 1.5px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; border-radius: var(--r-full); animation: omp-spin var(--loop-spin) linear infinite; }
+.worktree-hook-body { display: grid; flex: 1; gap: var(--sp-6); min-width: 0; }
+.worktree-hook-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6) var(--sp-8); min-height: 22px; }
+.worktree-hook-title strong { color: var(--text); font-size: var(--fs-12); font-weight: var(--fw-semibold); }
+.worktree-hook-title code { padding: 0 var(--sp-6); border-radius: var(--r-4); background: var(--surface-2); color: var(--text-3); font-size: var(--fs-11); }
+.worktree-hook-time { margin-left: auto; color: var(--text-3); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
+.worktree-hook-track { position: relative; height: 3px; overflow: hidden; border-radius: var(--r-full); background: var(--surface-2); }
+.worktree-hook-track > i { position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--accent); animation: omp-sweep var(--loop-drift) var(--ease-loop) infinite; }
+.worktree-hook-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-6); margin: 0; color: var(--text-3); font-size: var(--fs-11); }
+.worktree-hook-summary code { color: var(--text-2); font-size: var(--fs-11); }
+.worktree-hook-items { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); }
+.worktree-hook-items-label { margin-right: var(--sp-2); color: var(--text-3); font-size: var(--fs-11); }
+.worktree-hook-item { display: inline-flex; align-items: center; gap: var(--sp-4); padding: 1px var(--sp-6); border: 1px solid var(--border-subtle); border-radius: var(--r-full); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-11); }
+.worktree-hook-item[data-kind="skill"] .icon { color: var(--accent); }
+.worktree-hook-item[data-kind="command"] .icon { color: var(--blue); }
+.worktree-hook-warning { margin-top: var(--sp-2); }
+@media (max-width: 600px) {
+  .worktree-pane, .worktree-modal, .worktree-modal .feature-list,
+  .worktree-modal .feature-detail { min-width: 0; }
+  .worktree-create > input { flex: 1 1 180px; min-width: 0; max-width: 100%; }
+  .worktree-modal .feature-settings-head { flex-wrap: wrap; gap: var(--sp-12); }
+  .worktree-modal .feature-settings-head > :first-child { min-width: 0; flex: 1 1 180px; }
+  :is(.worktree-pane, .worktree-modal) .feature-split { grid-template-columns: minmax(0, 1fr); }
+  :is(.worktree-pane, .worktree-modal) .feature-list button { min-width: 0; flex-wrap: wrap; }
+  :is(.worktree-pane, .worktree-modal) :is(.feature-list span, h2, h3, h4, .feature-error) { overflow-wrap: anywhere; }
+  .worktree-create label { min-width: 0; flex-wrap: wrap; }
+  .worktree-hook-item, .worktree-hook-title code { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+}

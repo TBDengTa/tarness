@@ -1,16 +1,16 @@
 /** Fork creation stores the supplied seed without reading the parent through persistence. */
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import { buildForkSeed } from '@deepseek-ai/dsh-session'
-import * as persistence from '@deepseek-ai/dsh-session-persistence-jsonl'
+import AgentLoop from '@tarness/dsh-agent-loop'
+import { SessionId, SessionLogOffset, SessionSeq } from '@tarness/dsh-session'
+import { buildForkSeed } from '@tarness/dsh-session'
+import * as persistence from '@tarness/dsh-session-persistence-jsonl'
 import {
   createLiveSession, createUnpublishedSession, MemorySessionDataService, mountAgentLoopTestDependencies,
-} from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@tarness/dsh-agent-loop-testkit'
 
 /** An isolated child of `ctx` whose Memory-backed `sessionData` serves unpublished fixtures; `ctx`'s own provider is untouched. */
 async function memoryFixtureContext(ctx: Context): Promise<Context> {

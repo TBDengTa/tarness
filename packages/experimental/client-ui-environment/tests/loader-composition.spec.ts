@@ -8,24 +8,24 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Include, { parseEntryYaml, type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import EnvironmentRegistry from '@deepseek-ai/dsh-environment'
-import * as SshConfigEnvironment from '@deepseek-ai/dsh-environment-ssh-config'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
-import LocalSandbox from '@deepseek-ai/dsh-sandbox-local'
-import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import LocalSubprocess from '@deepseek-ai/dsh-subprocess-local'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as ToolEnvironment from '@deepseek-ai/dsh-tool-environment'
-import * as NativeRoot from '@deepseek-ai/dsh-tool-registry-native'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import WorkingDirectory from '@deepseek-ai/dsh-working-directory'
+import { Context } from '@tarness/cordis'
+import Include, { parseEntryYaml, type PatchOptions } from '@tarness/cordis-plugin-include'
+import Loader from '@tarness/cordis-plugin-loader'
+import { createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
+import { brandString } from '@tarness/dsh-brand'
+import EnvironmentRegistry from '@tarness/dsh-environment'
+import * as SshConfigEnvironment from '@tarness/dsh-environment-ssh-config'
+import LocalFileSystem from '@tarness/dsh-fs-local'
+import LocalSandbox from '@tarness/dsh-sandbox-local'
+import SandboxPolicy from '@tarness/dsh-sandbox-policy'
+import type { SessionId } from '@tarness/dsh-session'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import LocalSubprocess from '@tarness/dsh-subprocess-local'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import * as ToolEnvironment from '@tarness/dsh-tool-environment'
+import * as NativeRoot from '@tarness/dsh-tool-registry-native'
+import ToolRuntime from '@tarness/dsh-tools'
+import WorkingDirectory from '@tarness/dsh-working-directory'
 import EnvironmentOptionService from '../src/index.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -39,10 +39,10 @@ const rows = patches.flatMap(patch => patch.insert ?? [])
 
 /** The plugin each row of the bundle patch names, as the Loader builtin that stands in for its installed package. */
 const PLUGINS: Record<string, unknown> = {
-  '@deepseek-ai/dsh-environment': EnvironmentRegistry,
-  '@deepseek-ai/dsh-environment-ssh-config': SshConfigEnvironment,
-  '@deepseek-ai/dsh-tool-environment': ToolEnvironment,
-  '@deepseek-ai/dsh-client-ui-environment': EnvironmentOptionService,
+  '@tarness/dsh-environment': EnvironmentRegistry,
+  '@tarness/dsh-environment-ssh-config': SshConfigEnvironment,
+  '@tarness/dsh-tool-environment': ToolEnvironment,
+  '@tarness/dsh-client-ui-environment': EnvironmentOptionService,
 }
 
 let context: Context | undefined
@@ -109,10 +109,10 @@ describe('Environment bundle', () => {
   it('inserts the registry, SSH discovery, tool routing and the option, each a runtime dependency, with no configuration', () => {
     expect(patches.map(patch => Object.keys(patch))).toEqual([['insert']])
     expect(rows.map(row => [row.id, row.name])).toEqual([
-      ['environment', '@deepseek-ai/dsh-environment'],
-      ['environment-ssh-config', '@deepseek-ai/dsh-environment-ssh-config'],
-      ['tool-environment', '@deepseek-ai/dsh-tool-environment'],
-      ['client-ui-environment', '@deepseek-ai/dsh-client-ui-environment'],
+      ['environment', '@tarness/dsh-environment'],
+      ['environment-ssh-config', '@tarness/dsh-environment-ssh-config'],
+      ['tool-environment', '@tarness/dsh-tool-environment'],
+      ['client-ui-environment', '@tarness/dsh-client-ui-environment'],
     ])
     // tool-environment keeps allowHostSwitch at false, and discovery reads the user's own SSH configuration.
     expect(rows.filter(row => row.config !== undefined || row.disabled !== undefined)).toEqual([])
@@ -121,7 +121,7 @@ describe('Environment bundle', () => {
     }
     // Discovery starts each alias through the single-destination SSH provider as a child plugin, so the bundle
     // installs that package without a row of its own.
-    expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-environment-ssh')
+    expect(manifest.dependencies).toHaveProperty('@tarness/dsh-environment-ssh')
   })
 
   it('offers each concrete SSH Host alias in the option without change_host, and unloads with the profile', async () => {

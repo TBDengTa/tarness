@@ -3,7 +3,7 @@ description: "Workspace file and native desktop opener service for the web GUI: 
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-api-workspace-files
+# @tarness/dsh-api-workspace-files
 
 English | [中文](README.zh.md)
 

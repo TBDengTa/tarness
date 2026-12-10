@@ -3,12 +3,12 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execa } from 'execa'
-import { Context } from '@deepseek-ai/cordis'
-import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { expect, it } from 'vitest'
-import { runLoaderSmoke } from '@deepseek-ai/dsh-loader-smoke'
-import { parseSessionLog } from '@deepseek-ai/dsh-llm-replay'
-import type {} from '@deepseek-ai/dsh-tool-registry-ptc/types'
+import { runLoaderSmoke } from '@tarness/dsh-loader-smoke'
+import { parseSessionLog } from '@tarness/dsh-llm-replay'
+import type {} from '@tarness/dsh-tool-registry-ptc/types'
 import { expectNoRenderContext, officeModelPatches } from './fixtures/real-office.ts'
 
 const repo = fileURLToPath(new URL('../../../../', import.meta.url))
@@ -38,8 +38,8 @@ d.add_paragraph('Q1: 12; Q2: 18')
 d.save('input.docx')
 `], { cwd })
       await writeFile(join(cwd, 'office.patch.json'), JSON.stringify([
-        { insert: [{ id: 'skill-office', name: '@deepseek-ai/dsh-skill-office', config: { assetRoot: join(repo, 'packages/skill/skill-office/assets') } }] },
-        { insert: [{ id: 'workspace-dependencies', name: '@deepseek-ai/dsh-tool-workspace-dependencies', config: { source: runtime! } }] },
+        { insert: [{ id: 'skill-office', name: '@tarness/dsh-skill-office', config: { assetRoot: join(repo, 'packages/skill/skill-office/assets') } }] },
+        { insert: [{ id: 'workspace-dependencies', name: '@tarness/dsh-tool-workspace-dependencies', config: { source: runtime! } }] },
         ...officeModelPatches(),
         { id: 'session-persistence-jsonl', config: { root: join(cwd, '.sessions'), compression: 'none' } },
       ]))

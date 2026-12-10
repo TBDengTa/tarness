@@ -3,7 +3,7 @@ description: "定期获取远程配置，提供持久缓存和有界请求。"
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-remote-config
+# @tarness/dsh-remote-config
 
 [English](README.md) | 中文
 

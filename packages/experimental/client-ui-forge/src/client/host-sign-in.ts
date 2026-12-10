@@ -1,7 +1,7 @@
 /** Sign-in state of the hosts a provider row serves, read through `forgePanel.hostReadiness`. */
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ForgeReadiness } from '@deepseek-ai/dsh-experimental-forge/types'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import { createSnapshotStore, type SnapshotStore } from '@tarness/dsh-client-store'
+import type { ForgeReadiness } from '@tarness/dsh-experimental-forge/types'
+import type { RemoteResult } from '@tarness/dsh-typert-protocol'
 
 /** What the page knows of one host: its readiness once read, or that the first read is under way. */
 export type HostSignIn = ForgeReadiness | { readonly state: 'checking' }

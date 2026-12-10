@@ -1,0 +1,317 @@
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { BatchChain, type ChainItem } from "./BatchChain";
+import type { ToolView } from "./conversationViewModel";
+import { I18nProvider } from "../i18n";
+import { PreviewSurface } from "../preview/PreviewContext";
+import { getNativeToolGallery } from "../preview/nativeToolGallery";
+
+afterEach(cleanup);
+
+function bash(id: string, output: string): ToolView {
+  return { toolCallId: id, toolName: "bash", arguments: { command: "ls" }, status: "succeeded", output };
+}
+
+async function nextFrame(): Promise<void> {
+  await act(async () => {
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
+  });
+}
+
+describe("BatchChain expand", () => {
+  it("keeps all concurrent bodies live in invocation order and preserves per-call collapse when a sibling completes", () => {
+    const first = { ...bash("first", "first running"), status: "running" as const };
+    const second = { ...bash("second", "second running"), status: "running" as const, parentToolCallId: "parent-eval" };
+    const items: ChainItem[] = [{ kind: "tool", tool: first }, { kind: "tool", tool: second }];
+    const view = render(<BatchChain items={items} batchKey="parallel" />);
+    const cards = () => [...view.container.querySelectorAll<HTMLElement>(".tl-item")];
+    expect(cards().map(card => card.dataset.toolCallId)).toEqual(["first", "second"]);
+    expect(cards().map(card => card.querySelector(".tc-body")?.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("first running"), expect.stringContaining("second running")]));
+    const firstCard = cards()[0]!;
+    fireEvent.click(firstCard.querySelector(".tl-row")!);
+    expect(firstCard.querySelector(".tc-body")?.childElementCount).toBe(0);
+    view.rerender(<BatchChain items={[{ kind: "tool", tool: first }, { kind: "tool", tool: { ...second, status: "succeeded", output: "second done" } }]} batchKey="parallel" />);
+    expect(cards()[0]).toBe(firstCard);
+    expect(firstCard.querySelector(".tc-body")?.childElementCount).toBe(0);
+    expect(cards()[1]?.dataset.parentToolCallId).toBe("parent-eval");
+    expect(cards().map(card => card.dataset.toolCallId)).toEqual(["first", "second"]);
+  });
+
+  it("mounts a tool body on first open and only then starts the transition", async () => {
+    const items: ChainItem[] = [{ kind: "tool", tool: bash("b1", "first output") }, { kind: "tool", tool: bash("b2", "second output") }];
+    const { container } = render(<BatchChain items={items} batchKey="chain" />);
+    const item = container.querySelector<HTMLElement>('[data-tool-call-id="b1"]')!;
+    // Collapsed cards are hidden by CSS rather than unmounted, so a body that is
+    // rendered eagerly costs a full payload per card in the viewport.
+    expect(item.querySelector(".tc-body")!.childElementCount).toBe(0);
+    expect(item.className).not.toContain("open");
+
+    act(() => {
+      fireEvent.click(item.querySelector(".tl-row")!);
+    });
+    // The body lands first; the `open` class waits one frame so the 250ms
+    // transition is not spent laying the body out.
+    expect(item.querySelector(".tc-body")!.textContent).toContain("first output");
+    expect(item.className).not.toContain("open");
+
+    await nextFrame();
+    expect(item.className).toContain("open");
+  });
+
+  it("keeps the body mounted through a collapse so the animation has content", async () => {
+    const items: ChainItem[] = [{ kind: "tool", tool: bash("b1", "first output") }, { kind: "tool", tool: bash("b2", "second output") }];
+    const { container } = render(<BatchChain items={items} batchKey="chain" />);
+    const item = container.querySelector<HTMLElement>('[data-tool-call-id="b1"]')!;
+    act(() => {
+      fireEvent.click(item.querySelector(".tl-row")!);
+    });
+    await nextFrame();
+    act(() => {
+      fireEvent.click(item.querySelector(".tl-row")!);
+    });
+    expect(item.className).not.toContain("open");
+    expect(item.querySelector(".tc-body")!.textContent).toContain("first output");
+  });
+
+  it("drops the body once the collapse transition has finished", async () => {
+    // A collapsed card is invisible, so keeping its body mounted means a running
+    // tool keeps re-rendering thousands of output rows behind a closed card on
+    // every published frame.
+    vi.useFakeTimers();
+    try {
+      const items: ChainItem[] = [{ kind: "tool", tool: bash("b1", "first output") }, { kind: "tool", tool: bash("b2", "second output") }];
+      const { container } = render(<BatchChain items={items} batchKey="chain" />);
+      const item = container.querySelector<HTMLElement>('[data-tool-call-id="b1"]')!;
+      act(() => { fireEvent.click(item.querySelector(".tl-row")!); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+      expect(item.className).toContain("open");
+      act(() => { fireEvent.click(item.querySelector(".tl-row")!); });
+      expect(item.querySelector(".tc-body")!.textContent).toContain("first output");
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+      expect(item.querySelector(".tc-body")!.childElementCount).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("unmounts a running tool immediately when its card is collapsed", () => {
+    const running: ToolView = {
+      toolCallId: "live",
+      toolName: "bash",
+      arguments: { command: "npm test" },
+      status: "running",
+      output: "live output",
+    };
+    const items: ChainItem[] = [{ kind: "tool", tool: running }, { kind: "tool", tool: bash("done", "done") }];
+    const { container } = render(<BatchChain items={items} batchKey="live-chain" liveTail />);
+    const item = container.querySelector<HTMLElement>('[data-tool-call-id="live"]')!;
+    expect(item.querySelector(".tc-body")?.textContent).toContain("live output");
+    act(() => { fireEvent.click(item.querySelector(".tl-row")!); });
+    expect(item.querySelector(".tc-body")?.childElementCount).toBe(0);
+  });
+
+  it("animates the auto-expanded running tail card instead of jumping open", async () => {
+    const running: ToolView = {
+      toolCallId: "live",
+      toolName: "bash",
+      arguments: { command: "npm test" },
+      status: "running",
+      output: "live output",
+    };
+    const items: ChainItem[] = [{ kind: "tool", tool: bash("done", "done") }, { kind: "tool", tool: running }];
+    const { container } = render(<BatchChain items={items} batchKey="live-chain" liveTail />);
+    const item = container.querySelector<HTMLElement>('[data-tool-call-id="live"]')!;
+    // 正文同步挂载，但 `open` 类等下一帧：流式尾部的自动展开走 0fr→1fr 过渡而不是跳变。
+    expect(item.querySelector(".tc-body")?.textContent).toContain("live output");
+    expect(item.className).not.toContain("open");
+    await nextFrame();
+    expect(item.className).toContain("open");
+  });
+
+  it("keeps a completed card mounted through its collapse inside a live chain", async () => {
+    // 流式期间已完成的卡片正文已冻结：收起走完整过渡，不再随链级 instant 硬切卸载。
+    vi.useFakeTimers();
+    try {
+      const running: ToolView = {
+        toolCallId: "live",
+        toolName: "bash",
+        arguments: { command: "npm test" },
+        status: "running",
+        output: "live output",
+      };
+      const items: ChainItem[] = [{ kind: "tool", tool: bash("b1", "first output") }, { kind: "tool", tool: running }];
+      const { container } = render(<BatchChain items={items} batchKey="live-chain" liveTail />);
+      const item = container.querySelector<HTMLElement>('[data-tool-call-id="b1"]')!;
+      act(() => { fireEvent.click(item.querySelector(".tl-row")!); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+      expect(item.className).toContain("open");
+      act(() => { fireEvent.click(item.querySelector(".tl-row")!); });
+      expect(item.className).not.toContain("open");
+      expect(item.querySelector(".tc-body")!.textContent).toContain("first output");
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+      expect(item.querySelector(".tc-body")!.childElementCount).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the first card mounted through the handoff when a second tool arrives", async () => {
+    const first = bash("b1", "first output");
+    const live: ToolView = {
+      toolCallId: "live",
+      toolName: "bash",
+      arguments: { command: "npm test" },
+      status: "running",
+      output: "live output",
+    };
+    const { container, rerender } = render(<BatchChain items={[{ kind: "tool", tool: first }]} batchKey="chain" liveTail />);
+    const single = container.querySelector<HTMLElement>('[data-tool-call-id="b1"]')!;
+    expect(single.className).toContain("open");
+    expect(container.querySelector(".batch-sum")).toBeNull();
+
+    rerender(<BatchChain items={[{ kind: "tool", tool: first }, { kind: "tool", tool: live }]} batchKey="chain" liveTail />);
+
+    // 链条从一张卡长到两张卡时不再重挂载首张卡：元素身份保持、展开状态保留，
+    // 收起走完整过渡，过渡与延迟卸载期间正文仍挂着（不是瞬间消失）。
+    const handoff = container.querySelector<HTMLElement>('[data-tool-call-id="b1"]')!;
+    expect(handoff).toBe(single);
+    expect(handoff.className).not.toContain("open");
+    expect(handoff.querySelector(".tc-body")!.textContent).toContain("first output");
+    expect(container.querySelector(".batch-sum")).not.toBeNull();
+
+    // 新卡按两帧节奏进场：先挂正文，下一帧才加 open 类，过渡从已排好的布局起跳。
+    const next = container.querySelector<HTMLElement>('[data-tool-call-id="live"]')!;
+    expect(next.querySelector(".tc-body")?.textContent).toContain("live output");
+    expect(next.className).not.toContain("open");
+    await nextFrame();
+    expect(next.className).toContain("open");
+  });
+
+  it("keeps completed cards mounted when a live tail chain without running tools collapses", () => {
+    // 尾链只剩思考/正文在流式、工具都已结束时，整链收起同样走过渡：卡片留在 DOM 里，
+    // 由链条自己的 0fr 收起；不再像链级 instant 那样同步卸载整链卡片。
+    const items: ChainItem[] = [{ kind: "tool", tool: bash("b1", "first output") }, { kind: "tool", tool: bash("b2", "second output") }];
+    const { container } = render(<BatchChain items={items} batchKey="tail-chain" liveTail />);
+    const tail = container.querySelector<HTMLElement>('[data-tool-call-id="b2"]')!;
+    expect(tail.className).toContain("open");
+    act(() => { fireEvent.click(container.querySelector(".batch-sum")!); });
+    expect(container.querySelector(".batch-chain-inner")?.childElementCount).toBeGreaterThan(0);
+    expect(tail.querySelector(".tc-body")?.textContent).toContain("second output");
+  });
+
+  it("unmounts the whole running chain immediately when its summary is collapsed", () => {
+    const running: ToolView = {
+      toolCallId: "live",
+      toolName: "bash",
+      arguments: { command: "npm test" },
+      status: "running",
+      output: "live output",
+    };
+    const items: ChainItem[] = [{ kind: "tool", tool: running }, { kind: "tool", tool: bash("done", "done") }];
+    const { container } = render(<BatchChain items={items} batchKey="live-chain" liveTail />);
+    expect(container.querySelector(".batch-chain-inner")?.childElementCount).toBeGreaterThan(0);
+    act(() => { fireEvent.click(container.querySelector(".batch-sum")!); });
+    expect(container.querySelector(".batch-chain-inner")?.childElementCount).toBe(0);
+  });
+
+  it("renders native reasoning as Markdown while preserving the truncation notice", () => {
+    const text = "# Reasoning\n\nCheck **types** and `foo_bar_baz`.\n\n- First\n- Second\n\n```ts\nconst answer = 42;\n```\n\n| Step | State |\n| --- | --- |\n| Read | Ready |";
+    const { container } = render(
+      <BatchChain items={[{ kind: "think", think: { key: "t1", text, truncated: true } }]} batchKey="chain" expandAll />,
+    );
+    const scroll = container.querySelector<HTMLElement>(".think-scroll")!;
+    expect(scroll.classList.contains("convo-plain")).toBe(false);
+    expect(scroll.querySelector("h1")?.textContent).toBe("Reasoning");
+    expect(scroll.querySelector("strong")?.textContent).toBe("types");
+    expect(scroll.querySelector("code.chip-code")?.textContent).toBe("foo_bar_baz");
+    expect(scroll.querySelectorAll("li")).toHaveLength(2);
+    expect(scroll.querySelector("pre code")?.textContent).toContain("const answer = 42;");
+    expect(scroll.querySelector("table")?.textContent).toContain("Ready");
+    expect(scroll.querySelector('[role="note"]')).not.toBeNull();
+    expect(scroll.textContent).not.toMatch(/\*\*|`/);
+  });
+
+  it("uses injected ThinkTool thoughts before its placeholder output and streams by tool status", () => {
+    const tool: ToolView = { toolCallId: "injected", toolName: "think", status: "running", arguments: { thoughts: "## Check\n\n**types**" }, output: "------" };
+    const { container, rerender } = render(<BatchChain items={[{ kind: "tool", tool }]} batchKey="chain" expandAll />);
+    expect(container.querySelector(".think-scroll h2")?.textContent).toBe("Check");
+    expect(container.querySelector(".think-scroll strong")?.textContent).toBe("types");
+    expect(container.querySelector(".think-scroll")?.textContent).not.toContain("------");
+    expect(container.querySelector(".think-scroll .is-streaming")).not.toBeNull();
+    expect(container.querySelector(".think-scroll")?.getAttribute("data-live")).toBe("tail");
+    rerender(<BatchChain items={[{ kind: "tool", tool: { ...tool, status: "succeeded" } }]} batchKey="chain" expandAll />);
+    expect(container.querySelector(".think-scroll .is-streaming")).toBeNull();
+    expect(container.querySelector(".think-scroll")?.hasAttribute("data-live")).toBe(false);
+  });
+
+  it("cleans collapsed card and batch summaries without changing snake_case identifiers", () => {
+    const text = "<!-- -->\n# **Plan**\n> - `foo_bar_baz`\n1. [docs](https://example.com) ![diagram](diagram.png)\n~~~ts\nconst a_b = 1;\n~~~\n__ready__ ~~old~~ *next* _last_";
+    const { container } = render(<BatchChain items={[
+      { kind: "think", think: { key: "t1", text } },
+      { kind: "think", think: { key: "t2", text: "Next" } },
+    ]} batchKey="chain" />);
+    const expected = "Plan foo_bar_baz docs diagram const a_b = 1; ready old next last";
+    expect(container.querySelector(".tl-detail")?.textContent).toBe(expected);
+    expect(container.querySelector(".batch-text")?.textContent).toContain(expected.slice(0, 36));
+    expect(container.querySelector(".think-scroll .ev-body")).toBeNull();
+  });
+
+  it("keeps an explicit preview unchanged", () => {
+    const tool: ToolView = { toolCallId: "preview", toolName: "think", status: "succeeded", arguments: { preview: "Explicit **preview**", full: "# Body" } };
+    const { container } = render(<BatchChain items={[{ kind: "tool", tool }]} batchKey="chain" />);
+    expect(container.querySelector(".tl-detail")?.textContent).toBe("Explicit **preview**");
+  });
+
+  it("appends an open fence, settles to Markdown, and unloads after collapse", async () => {
+    vi.useFakeTimers();
+    try {
+      const reasoning = (text: string, liveTail = true) => <BatchChain items={[{ kind: "think", think: { key: "t1", text } }]} batchKey="chain" liveTail={liveTail} />;
+      const prefix = "## Plan\n\n**Check**\n\n```ts\nconst foo_bar =";
+      const { container, rerender } = render(reasoning(prefix));
+      const scroll = container.querySelector(".think-scroll")!;
+      expect(scroll.querySelector(".is-streaming")).not.toBeNull();
+      expect(scroll.querySelector("pre code")?.textContent).toBe("const foo_bar =");
+      rerender(reasoning(`${prefix} 42;\n`));
+      expect(scroll.querySelector("pre code")?.textContent).toBe("const foo_bar = 42;\n");
+      rerender(reasoning(prefix + " 42;\n```\n\n**Done**", false));
+      expect(scroll.querySelector(".is-streaming")).toBeNull();
+      expect(scroll.hasAttribute("data-live")).toBe(false);
+      expect(scroll.textContent).toContain("Done");
+      // Completing the turn collapses the automatic tail card; its transition retains the body.
+      expect(scroll.querySelector(".ev-body")).not.toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+      expect(scroll.querySelector(".ev-body")).toBeNull();
+      fireEvent.click(container.querySelector(".tl-row")!);
+      await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+      expect(scroll.querySelector("pre code")?.textContent).toContain("const foo_bar = 42;");
+      fireEvent.click(container.querySelector(".tl-row")!);
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+      expect(scroll.querySelector(".ev-body")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([false, true])("updates locale on a mounted thinking card while preserving expansion (preview=%s)", async (preview) => {
+    const card = (language: "zh" | "en") => {
+      const data = getNativeToolGallery(language === "zh")[0]!;
+      const items: ChainItem[] = preview
+        ? [{ kind: "tool", tool: { toolCallId: "gallery-think", toolName: "think", status: "succeeded", arguments: data } }]
+        : [{ kind: "think", think: { key: "real-think", text: "### User reasoning\n\n**Keep** `foo_bar`." } }];
+      return <PreviewSurface preview={preview}><I18nProvider forcedLanguage={language}><BatchChain items={items} batchKey="locale" /></I18nProvider></PreviewSurface>;
+    };
+    const view = render(card("zh"));
+    const toggle = view.container.querySelector(".tl-row")!;
+    fireEvent.click(toggle);
+    await nextFrame();
+    for (const language of ["en", "zh"] as const) {
+      view.rerender(card(language));
+      expect(view.container.querySelector(".tl-row")).toBe(toggle);
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+      expect(toggle.getAttribute("aria-label")).toContain(language === "zh" ? "收起" : "collapse");
+      expect(view.container.querySelector(".think-scroll h3")?.textContent).toBe(preview ? (language === "zh" ? "展示结构" : "Display structure") : "User reasoning");
+    }
+  });
+});

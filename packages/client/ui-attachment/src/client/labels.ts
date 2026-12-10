@@ -1,8 +1,8 @@
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { TranslateNS } from '@tarness/dsh-client-ui-slots/client'
 import type { AttachmentRailLabels } from '../AttachmentRail.tsx'
 import type { DropOverlayLabels } from '../DropOverlay.tsx'
 import type { FileCardLabels } from '../FileCard.tsx'
-import type { ImageLightboxLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { ImageLightboxLabels } from '@tarness/dsh-client-ui-primitives/client'
 import type { MessageImageLabels } from '../MessageImage.tsx'
 
 /**

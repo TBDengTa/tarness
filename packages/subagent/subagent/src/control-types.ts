@@ -2,17 +2,17 @@
  * Client-safe recursive catalog rows and browser continuation requests,
  * receipts, and failures.
  *
- * @module @deepseek-ai/dsh-subagent/control-types
+ * @module @tarness/dsh-subagent/control-types
  */
 
-import type { ModelSelection } from '@deepseek-ai/dsh-agent/types'
-import type { PromptContentPart } from '@deepseek-ai/dsh-attachment/types'
-import type { Branded } from '@deepseek-ai/dsh-brand'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { ModelSelection } from '@tarness/dsh-agent/types'
+import type { PromptContentPart } from '@tarness/dsh-attachment/types'
+import type { Branded } from '@tarness/dsh-brand'
+import type { MessageId } from '@tarness/dsh-llm/types'
+import type { SessionId } from '@tarness/dsh-session/types'
 import type { KnownSubagentCatalogFields } from './projection-types.ts'
 // Type-only: the Workspace registry's archive-admission family map this runtime merges `subagent` into.
-import type {} from '@deepseek-ai/dsh-workspace/types'
+import type {} from '@tarness/dsh-workspace/types'
 
 /**
  * Client-minted identity of one browser prompt, persisted on the exact accepted
@@ -118,14 +118,14 @@ export interface SubagentSelectModelReceipt {
 /**
  * Subagent activity reported to Workspace archive admission.
  */
-declare module '@deepseek-ai/dsh-workspace/types' {
+declare module '@tarness/dsh-workspace/types' {
   interface SessionActivityKindMap {
     /** A subagent session delegated from this session (at any depth) is inside a turn. */
     subagent: true
   }
 }
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@tarness/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** A browser-supplied zone is neither UTC nor a canonical IANA name. */
     'subagent/invalid-time-zone': { readonly value: string }

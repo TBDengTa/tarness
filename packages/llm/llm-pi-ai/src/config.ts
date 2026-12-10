@@ -14,16 +14,16 @@
  *
  * @module dsh-llm-pi-ai/config
  */
-import type { Volatile } from '@deepseek-ai/cordis'
+import type { Volatile } from '@tarness/cordis'
 
 import type { CacheRetention, ModelThinkingLevel, Provider, ThinkingBudgets, Transport } from '@earendil-works/pi-ai'
-import z from '@deepseek-ai/schemastery'
-import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import { resolveRetryPolicy, RetryPolicySchema } from '@deepseek-ai/dsh-llm'
-import type { ResolvedRetryPolicy, RetryPolicyConfig } from '@deepseek-ai/dsh-llm'
-import { deepEqualJson } from '@deepseek-ai/dsh-util-values'
+import z from '@tarness/schemastery'
+import { credentialRef } from '@tarness/dsh-credentials'
+import type { CredentialRef } from '@tarness/dsh-credentials'
+import { MAX_TIMER_DELAY_MS } from '@tarness/dsh-timeout'
+import { resolveRetryPolicy, RetryPolicySchema } from '@tarness/dsh-llm'
+import type { ResolvedRetryPolicy, RetryPolicyConfig } from '@tarness/dsh-llm'
+import { deepEqualJson } from '@tarness/dsh-util-values'
 import {
   CACHE_CONTROL_FORMATS,
   CHAT_TEMPLATE_VARS,

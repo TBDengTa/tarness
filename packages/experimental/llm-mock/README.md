@@ -3,7 +3,7 @@ description: "Keyless mock model route for demos and previews that must answer w
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-llm-mock
+# @tarness/dsh-llm-mock
 
 English | [中文](README.zh.md)
 
@@ -29,11 +29,11 @@ Mount the plugin beside `ctx.llm` and select provider `mock`, model `mock`:
 
 ```yaml
 - id: llm-mock
-  name: '@deepseek-ai/dsh-llm-mock'
+  name: '@tarness/dsh-llm-mock'
   config:
     reply: This is a mock model reply.
 - id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
+  name: '@tarness/dsh-agent-default-model'
   config:
     provider: mock
     model: mock

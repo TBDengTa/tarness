@@ -3,7 +3,7 @@ description: "面向模型的 read、read_image、write 与 edit 工具：供组
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-fs
+# @tarness/dsh-tool-fs
 
 [English](README.md) | 中文
 
@@ -34,9 +34,9 @@ kind: "package-reference"
 一个后端、策略插件，然后是工具；附件存储为可选，用于启用 `read_image`。
 
 ```yaml
-- name: '@deepseek-ai/dsh-fs-local'
-- name: '@deepseek-ai/dsh-fs-observation-policy'
-- name: '@deepseek-ai/dsh-tool-fs'
+- name: '@tarness/dsh-fs-local'
+- name: '@tarness/dsh-fs-observation-policy'
+- name: '@tarness/dsh-tool-fs'
 ```
 
 策略插件是可选的：省略时，工具直接使用裸提供方（无条件写入、覆盖、编辑与补丁，无已观察状态），随发行版交付的组合就是这样运行的——[`dsh-base`](../../bundle/base/cordis.patch.yml) 中的 `fs-observation-policy` 行写着 `disabled: true`；改为 `false` 即对所有修改工具要求先读并拒绝过期版本。`read_image` 只在持久 `ctx.attachments` 服务已挂载时注册；执行时还拒绝确切模型未声明图像输入的路由，因此文本路由的持久历史不会出现图像块。
@@ -81,7 +81,7 @@ kind: "package-reference"
 
 ### 工具环境
 
-`read`、`read_image`、`write`、`edit` 与 `apply_patch` 声明 `environment: 'bound'`。环境样式将其中某次调用绑定到非本地环境时，工具通过可选的 `ctx.environments` 服务（`@deepseek-ai/dsh-environment`，本包仅以类型导入的开发依赖，安装本包不会安装它）在该环境中执行每个文件操作，相对路径按调用目标指定的目录解析，未指定时按该环境的默认目录解析；不使用 `ctx.fs` 与 Session 目录。这些操作是 `@deepseek-ai/dsh-fs-env` 中的 [`EnvironmentFiles`](../fs-env/README.zh.md)：每个操作都在文件所在机器上运行 `LocalFileSystem` 在本地运行的同一函数，因此解析、版本令牌、原子发布、字面量编辑、CRLF 保留、二进制与 UTF-8 检查以及 `FsError` 错误码完全相同；`apply_patch` 在本进程中应用 hunk，前后分别是一次加载和一次以加载版本为防护的存储。目标键是环境句柄与远端 realpath 以 NUL 分隔的组合，因此仍在本进程中运行的 `fs/*` 观察与意图事件不会让一个环境中的观察授权另一个环境中的变更；结果报告远端 realpath。约束与本地路径一样随每次变更传递：变更工具把 `ctx.sandboxPolicy` 为该 Session 解析出的策略作为该次变更的 `sandboxPolicy` 传入，映射到那台机器自己的工作区根（调用目标的目录，否则是该环境的默认目录），由环境在发生任何文件效果之前用自己的路径施加。`read` 与 `read_image` 不传递策略，因为没有任何模式限制读取。与本地路径一致：挂载的 `ctx.fs` 不声明约束时不解析任何模式，没有挂载 `sandboxPolicy` 服务时同样不解析。变更工具的升权方式与本地调用相同：`sandbox_permissions` 与 `justification` 在该调用于那边运行之前经本机的 `ctx.approval` 请求审批，审批提示指明环境以及调用运行所在的目录，并且只有该次调用的运行携带获批的模式。环境中的拒绝报告与本地拒绝相同的 `[sandbox: …]` 标记与升级提示。环境本身的失败（不可达、连接断开）为 `FS_IO_ERROR`，取消为 `FS_ABORTED`；没有 `environments` 服务时，非本地调用以 `ENVIRONMENT_UNAVAILABLE` 失败。
+`read`、`read_image`、`write`、`edit` 与 `apply_patch` 声明 `environment: 'bound'`。环境样式将其中某次调用绑定到非本地环境时，工具通过可选的 `ctx.environments` 服务（`@tarness/dsh-environment`，本包仅以类型导入的开发依赖，安装本包不会安装它）在该环境中执行每个文件操作，相对路径按调用目标指定的目录解析，未指定时按该环境的默认目录解析；不使用 `ctx.fs` 与 Session 目录。这些操作是 `@tarness/dsh-fs-env` 中的 [`EnvironmentFiles`](../fs-env/README.zh.md)：每个操作都在文件所在机器上运行 `LocalFileSystem` 在本地运行的同一函数，因此解析、版本令牌、原子发布、字面量编辑、CRLF 保留、二进制与 UTF-8 检查以及 `FsError` 错误码完全相同；`apply_patch` 在本进程中应用 hunk，前后分别是一次加载和一次以加载版本为防护的存储。目标键是环境句柄与远端 realpath 以 NUL 分隔的组合，因此仍在本进程中运行的 `fs/*` 观察与意图事件不会让一个环境中的观察授权另一个环境中的变更；结果报告远端 realpath。约束与本地路径一样随每次变更传递：变更工具把 `ctx.sandboxPolicy` 为该 Session 解析出的策略作为该次变更的 `sandboxPolicy` 传入，映射到那台机器自己的工作区根（调用目标的目录，否则是该环境的默认目录），由环境在发生任何文件效果之前用自己的路径施加。`read` 与 `read_image` 不传递策略，因为没有任何模式限制读取。与本地路径一致：挂载的 `ctx.fs` 不声明约束时不解析任何模式，没有挂载 `sandboxPolicy` 服务时同样不解析。变更工具的升权方式与本地调用相同：`sandbox_permissions` 与 `justification` 在该调用于那边运行之前经本机的 `ctx.approval` 请求审批，审批提示指明环境以及调用运行所在的目录，并且只有该次调用的运行携带获批的模式。环境中的拒绝报告与本地拒绝相同的 `[sandbox: …]` 标记与升级提示。环境本身的失败（不可达、连接断开）为 `FS_IO_ERROR`，取消为 `FS_ABORTED`；没有 `environments` 服务时，非本地调用以 `ENVIRONMENT_UNAVAILABLE` 失败。
 
 ### 失败与恢复
 

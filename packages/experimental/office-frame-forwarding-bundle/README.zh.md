@@ -3,7 +3,7 @@ description: "面向 Desktop 的实验性原生 Office 只读预览。"
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-office-frame-forwarding-bundle
+# @tarness/dsh-office-frame-forwarding-bundle
 
 [English](README.md) | 中文
 

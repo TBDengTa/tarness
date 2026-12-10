@@ -1,5 +1,5 @@
 /**
- * Testkit exported through the `./testing` subpath of `@deepseek-ai/cordis-plugin-im-core`.
+ * Testkit exported through the `./testing` subpath of `@tarness/cordis-plugin-im-core`.
  *
  * - {@link FakeAdapter} — an in-memory platform implementing the whole `Adapter` contract: it records every
  *   `sendPayload` / `editPayload` / `deletePart` / `upload` / stream call, installs `editPayload`/`deletePart` per

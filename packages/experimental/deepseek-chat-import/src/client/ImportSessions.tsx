@@ -4,12 +4,12 @@ import clsx from 'clsx'
 import {
   Button, fileSizeText, IconChevronDownOutlineRegular, IconFolderCloseRegular, IconUploadOutlineMedium, IconUploadOutlineRegular,
   Modal, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { HocShare, InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, SlotMap } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import type {} from '@deepseek-ai/dsh-api-remote-access/client'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+} from '@tarness/dsh-client-ui-primitives/client'
+import type { HocShare, InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, SlotMap } from '@tarness/dsh-client-ui-slots/client'
+import type {} from '@tarness/dsh-client-ui-sidebar/client'
+import type {} from '@tarness/dsh-client-ui-workspace/client'
+import type {} from '@tarness/dsh-api-remote-access/client'
+import type { WorkspaceId } from '@tarness/dsh-workspace/types'
 import type { DeepseekChatImportFailureReason, DeepseekChatImportResult } from '../types.ts'
 import type { UploadProgress } from './upload.ts'
 import css from './ImportSessions.module.css'

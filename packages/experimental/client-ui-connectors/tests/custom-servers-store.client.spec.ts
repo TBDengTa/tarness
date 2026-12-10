@@ -2,8 +2,8 @@
  * The custom servers controller follows the server rows through the `connectors` Remote's stream and sends each change
  * to the Host as one call, reporting a refused change and opening the stream again after a conflicting one.
  */
-import { Context } from '@deepseek-ai/cordis'
-import { TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
+import { Context } from '@tarness/cordis'
+import { TestRemote } from '@tarness/dsh-client-test-runtime'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { CustomServersController } from '../src/client/custom-servers-store.ts'
 import { emptyDraft } from '../src/server-form.ts'

@@ -2,15 +2,15 @@
 
 English | [中文](shared-texture.zh.md)
 
-The shared-texture seam transfers GPU-backed frames from a Host process to its presentation document without copying pixels through JavaScript. [`@deepseek-ai/dsh-shared-texture`](../../packages/shared-texture/shared-texture/README.md) defines the abstract Host Cordis service `SharedTexture`, a Client plugin that provides the renderer export as `ctx.sharedTexture`, and the renderer types (`SharedTextureClientExport`, `SharedTextureHostExport`, `SharedTextureLease`).
+The shared-texture seam transfers GPU-backed frames from a Host process to its presentation document without copying pixels through JavaScript. [`@tarness/dsh-shared-texture`](../../packages/shared-texture/shared-texture/README.md) defines the abstract Host Cordis service `SharedTexture`, a Client plugin that provides the renderer export as `ctx.sharedTexture`, and the renderer types (`SharedTextureClientExport`, `SharedTextureHostExport`, `SharedTextureLease`).
 
 ## Host and Client entry points
 
 | Entry | Exports | Role |
 |---|---|---|
-| `@deepseek-ai/dsh-shared-texture` | `SharedTexture`, `SharedTextureClaim`, `SharedTextureService`, `SharedTextureCapabilities`, `SharedTextureNativeSink`, `apply` | Abstract Host `ctx.sharedTexture` service, which a presentation host such as Desktop Host subclasses; providers own exclusive-claim concurrency control and native transport, and the entry's `apply` does nothing. |
-| `@deepseek-ai/dsh-shared-texture/types` | `SharedTextureClientExport`, `SharedTextureHostExport`, `SharedTextureLease` | Cordis-free renderer types for preload and IPC modules, which compile in programs that must not see the Host service declaration. |
-| `@deepseek-ai/dsh-shared-texture/client` | `apply`, `SharedTextureClientExport`, `SharedTextureHostExport`, `SharedTextureLease` | Client plugin that web-app mounts; it provides Desktop's `dshDesktop.textures` as `ctx.sharedTexture` and provides nothing in other documents. |
+| `@tarness/dsh-shared-texture` | `SharedTexture`, `SharedTextureClaim`, `SharedTextureService`, `SharedTextureCapabilities`, `SharedTextureNativeSink`, `apply` | Abstract Host `ctx.sharedTexture` service, which a presentation host such as Desktop Host subclasses; providers own exclusive-claim concurrency control and native transport, and the entry's `apply` does nothing. |
+| `@tarness/dsh-shared-texture/types` | `SharedTextureClientExport`, `SharedTextureHostExport`, `SharedTextureLease` | Cordis-free renderer types for preload and IPC modules, which compile in programs that must not see the Host service declaration. |
+| `@tarness/dsh-shared-texture/client` | `apply`, `SharedTextureClientExport`, `SharedTextureHostExport`, `SharedTextureLease` | Client plugin that web-app mounts; it provides Desktop's `dshDesktop.textures` as `ctx.sharedTexture` and provides nothing in other documents. |
 
 The [Desktop application](../../apps/desktop/README.md) owns the Electron transport, native addons, and preload bridge. Desktop Main compiles against the control-message types the Desktop Host exports ([`apps/desktop-host/src/types.ts`](../../apps/desktop-host/src/types.ts)), so the published package carries only the seam; each side validates every message it receives at runtime. Outside a host that provides shared textures, `ctx.get('sharedTexture')` returns `undefined` on both Host and Client.
 

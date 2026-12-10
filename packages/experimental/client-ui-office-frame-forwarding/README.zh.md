@@ -3,7 +3,7 @@ description: "在 Desktop 中使用原生只读预览打开本地 DOCX、XLSX �
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-office-frame-forwarding
+# @tarness/dsh-client-ui-office-frame-forwarding
 
 [English](README.md) | 中文
 

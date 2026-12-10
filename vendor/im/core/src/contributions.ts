@@ -3,13 +3,13 @@
  *
  * A mode renders what its own registry holds; contributed handlers are the second source, so a plugin can teach every
  * adapter a tag it knows without any adapter naming it. A mode that registers the tag itself keeps its own handler —
- * a contribution only fills what no registry declares. `@deepseek-ai/cordis-plugin-im-markdown` contributes
+ * a contribution only fills what no registry declares. `@tarness/cordis-plugin-im-markdown` contributes
  * `<markdown>` this way.
  *
- * @module @deepseek-ai/cordis-plugin-im-core/contributions
+ * @module @tarness/cordis-plugin-im-core/contributions
  */
 
-import type { Element, Tag } from '@deepseek-ai/satori-element'
+import type { Element, Tag } from '@tarness/satori-element'
 import type { ModeTypes } from './mode.ts'
 import type { RegistryEntry, RenderContext } from './registry.ts'
 

@@ -7,19 +7,19 @@
  * ordering. Each provider owns its storage runtime; this suite pins the
  * equivalent observable behavior the seam requires.
  *
- * @module @deepseek-ai/dsh-session-persistence/tests/live-write-contract
+ * @module @tarness/dsh-session-persistence/tests/live-write-contract
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import type { Context } from '@deepseek-ai/cordis'
-import type { Session, SessionId } from '@deepseek-ai/dsh-session'
-import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
-import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import type { Context } from '@tarness/cordis'
+import type { Session, SessionId } from '@tarness/dsh-session'
+import { appendPluginRecord, pluginRecordOf } from '@tarness/dsh-session-store'
+import { createLiveSession } from '@tarness/dsh-agent-loop-testkit'
+import type { SessionEvent } from '@tarness/dsh-session'
 import type { SessionPersistence } from '../src/index.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandString } from '@tarness/dsh-brand'
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@tarness/dsh-session/types' {
   interface PluginRecordMap {
     'plugin:persistence-test/state': { count: number }
   }

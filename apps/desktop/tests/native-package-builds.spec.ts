@@ -58,7 +58,7 @@ async function runtime(options: { nested?: boolean; native?: unknown; failBuild?
   await writeFile(join(runtimeRoot, 'node_modules', 'plain', 'package.json'), JSON.stringify({ name: 'plain' }))
   await mkdir(join(runtimeRoot, 'node_modules', '.bin'), { recursive: true })
   const native = options.native ?? { build: 'native/build.mjs', addons: ['native/out/{platform}-{arch}/addon.node'] }
-  await writeFile(join(packageRoot, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-addon-package', dsh: { native } }))
+  await writeFile(join(packageRoot, 'package.json'), JSON.stringify({ name: '@tarness/dsh-addon-package', dsh: { native } }))
   await writeFile(join(packageRoot, 'native', 'build.mjs'), `
     import { createHash } from 'node:crypto'
     import { mkdirSync, writeFileSync } from 'node:fs'
@@ -89,7 +89,7 @@ describe('discovery', () => {
   it('finds declaring packages at the top level and nested under other packages, and skips the rest', async () => {
     const top = await runtime()
     expect(nativePackageBuilds(top.runtimeRoot)).toEqual([{
-      name: '@deepseek-ai/dsh-addon-package', root: top.packageRoot, build: 'native/build.mjs', addons: ['native/out/{platform}-{arch}/addon.node'],
+      name: '@tarness/dsh-addon-package', root: top.packageRoot, build: 'native/build.mjs', addons: ['native/out/{platform}-{arch}/addon.node'],
     }])
     const nested = await runtime({ nested: true })
     expect(nativePackageBuilds(nested.runtimeRoot).map(declaration => declaration.root)).toEqual([nested.packageRoot])
@@ -106,9 +106,9 @@ describe('discovery', () => {
     const scoped = join(f.runtimeRoot, 'node_modules', '@deepseek-ai', 'libreoffice-kit')
     await mkdir(scoped, { recursive: true })
     await writeFile(join(scoped, 'package.json'), JSON.stringify({ name: '@deepseek-ai/libreoffice-kit', dsh: { native: 'invalid' } }))
-    expect(nativePackageBuilds(f.runtimeRoot).map(declaration => declaration.name)).toEqual(['@deepseek-ai/dsh-addon-package'])
+    expect(nativePackageBuilds(f.runtimeRoot).map(declaration => declaration.name)).toEqual(['@tarness/dsh-addon-package'])
     toolchainFor('arm64')
-    expect(buildNativePackages(f.runtimeRoot, 'arm64')).toEqual(['@deepseek-ai/dsh-addon-package'])
+    expect(buildNativePackages(f.runtimeRoot, 'arm64')).toEqual(['@tarness/dsh-addon-package'])
     await expect(readFile(join(foreign, 'ran'))).rejects.toThrow('ENOENT')
   })
   it.each([
@@ -119,7 +119,7 @@ describe('discovery', () => {
     ['an addon that is not .node', { build: 'native/build.mjs', addons: ['native/a.dll'] }],
   ])('rejects a declaration with %s', async (_name, native) => {
     const f = await runtime({ native })
-    expect(() => nativePackageBuilds(f.runtimeRoot)).toThrow('@deepseek-ai/dsh-addon-package declares an invalid dsh.native')
+    expect(() => nativePackageBuilds(f.runtimeRoot)).toThrow('@tarness/dsh-addon-package declares an invalid dsh.native')
   })
 })
 
@@ -151,7 +151,7 @@ describe('build', () => {
   it('runs each declared build for the target architecture and leaves an addon packaging accepts', async () => {
     const f = await runtime({ nested: true })
     toolchainFor('x64')
-    expect(buildNativePackages(f.runtimeRoot, 'x64')).toEqual(['@deepseek-ai/dsh-addon-package'])
+    expect(buildNativePackages(f.runtimeRoot, 'x64')).toEqual(['@tarness/dsh-addon-package'])
     const record = JSON.parse(await readFile(join(f.packageRoot, 'native', 'out', 'darwin-x64', 'addon.json'), 'utf8')) as { platform: string }
     expect(record.platform).toBe('darwin-x64')
     expect(await readFile(join(f.packageRoot, 'native', 'out', 'darwin-x64', 'headers.txt'), 'utf8')).toMatch(/node-api-headers$/u)
@@ -160,7 +160,7 @@ describe('build', () => {
   it('names the package whose build fails', async () => {
     const f = await runtime({ failBuild: true })
     toolchainFor('arm64')
-    expect(() => buildNativePackages(f.runtimeRoot, 'arm64')).toThrow('@deepseek-ai/dsh-addon-package native build failed (3)')
+    expect(() => buildNativePackages(f.runtimeRoot, 'arm64')).toThrow('@tarness/dsh-addon-package native build failed (3)')
     expect(() => { buildNativePackage({ name: 'missing', root: f.runtimeRoot, build: 'nothing.mjs' }, 'arm64') }).toThrow('missing native build failed')
   })
 })
@@ -205,7 +205,7 @@ describe('verification', () => {
   it('requires the addon of the packaged target and names the package that builds it', async () => {
     const f = await runtime()
     await writeAddon(f.packageRoot, 'darwin-arm64')
-    expect(() => { verifyNativePackages(f.runtimeRoot, { platform: 'darwin', arch: 'x64' }) }).toThrow('prepare:dsh builds @deepseek-ai/dsh-addon-package')
+    expect(() => { verifyNativePackages(f.runtimeRoot, { platform: 'darwin', arch: 'x64' }) }).toThrow('prepare:dsh builds @tarness/dsh-addon-package')
   })
   it.each([
     ['a stale hash', { sha256: '0'.repeat(64) }],

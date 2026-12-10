@@ -4,11 +4,11 @@
  * is answered by a stubbed transport.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
-import { h, PlatformError, Satori, type MessageHandle, type SendContext, type SentPart, type Target } from '@deepseek-ai/cordis-plugin-im-core'
-import { normalize } from '@deepseek-ai/satori-element'
-import * as Markdown from '@deepseek-ai/cordis-plugin-im-markdown'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
+import { h, PlatformError, Satori, type MessageHandle, type SendContext, type SentPart, type Target } from '@tarness/cordis-plugin-im-core'
+import { normalize } from '@tarness/satori-element'
+import * as Markdown from '@tarness/cordis-plugin-im-markdown'
 import QQBot, {
   Config,
   DELETE_WINDOW_MS,
@@ -18,7 +18,7 @@ import QQBot, {
   sendMessagePayload,
   type QQConfig,
   type QQReferrer,
-} from '@deepseek-ai/cordis-plugin-im-adapter-qq'
+} from '@tarness/cordis-plugin-im-adapter-qq'
 
 const GROUP = 'group:FBB1D91204242AAB8B61A0179A6245B0'
 const DIRECT = 'user:DD8246C68EC19CAF8D2AA76941180EA4'

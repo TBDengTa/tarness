@@ -12,7 +12,7 @@
  * structural placeholder that mounts silently and reports the missing capability
  * when a call finally reaches it. External npm replacements live in
  * `./externals/`, named after the package they stand in for.
- * @module @deepseek-ai/dsh-experimental-webworker-runtime/src/module-proxies
+ * @module @tarness/dsh-experimental-webworker-runtime/src/module-proxies
  */
 
 /**
@@ -75,7 +75,7 @@ export const MODULE_PROXIES: Record<string, string> = {
   // External npm replacements, named after the package each stands in for.
   '@deepseek-ai/libreoffice-kit': './node/external_packages/libreoffice-kit.ts',
   '@deepseek-ai/libreoffice-kit/editor': './node/external_packages/libreoffice-kit-editor.ts',
-  '@deepseek-ai/node-addon-system/flock': './node/external_packages/node-addon-system-flock.ts',
+  '@tarness/node-addon-system/flock': './node/external_packages/node-addon-system-flock.ts',
   'koffi': './node/external_packages/koffi.ts',
   'sharp': './node/external_packages/sharp.ts',
   'node-pty': './node/external_packages/node-pty.ts',

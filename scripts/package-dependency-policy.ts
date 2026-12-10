@@ -5,40 +5,40 @@ const CLIENT_FACE_INCLUDE: readonly string[] = []
 
 /** Packages exempted from automatic Client/Host treatment despite declaring `dsh.client`. */
 const CLIENT_FACE_EXCLUDE: readonly string[] = [
-  '@deepseek-ai/dsh-api-session-controller',
-  '@deepseek-ai/dsh-api-workspace-controller',
+  '@tarness/dsh-api-session-controller',
+  '@tarness/dsh-api-workspace-controller',
 ]
 
 /** Host-only packages whose peer relays are deliberately flattened. */
 const HOST_DEPENDENCY_PACKAGES: readonly string[] = [
-  '@deepseek-ai/dsh-llm',
-  '@deepseek-ai/dsh-session',
-  '@deepseek-ai/dsh-session-store',
+  '@tarness/dsh-llm',
+  '@tarness/dsh-session',
+  '@tarness/dsh-session-store',
 ]
 
 /** Required peers whose Host imports are type-only: Cordis services, and packages whose types a published declaration exposes. */
 const REQUIRED_SERVICE_PEERS = {
-  '@deepseek-ai/dsh-api-terminal-controller': ['@deepseek-ai/dsh-subprocess'],
+  '@tarness/dsh-api-terminal-controller': ['@tarness/dsh-subprocess'],
   // Not a service: the published Session event types are built from dsh-llm message types, which must resolve
   // wherever dsh-session is installed.
-  '@deepseek-ai/dsh-session': ['@deepseek-ai/dsh-llm'],
+  '@tarness/dsh-session': ['@tarness/dsh-llm'],
   // The published Session construction signatures name Session data types, which must resolve wherever
   // session-store is installed.
-  '@deepseek-ai/dsh-session-store': ['@deepseek-ai/dsh-session-data'],
+  '@tarness/dsh-session-store': ['@tarness/dsh-session-data'],
 } as const satisfies Readonly<Record<string, readonly string[]>>
 
 /** Development-only package relationships not represented by source imports. */
 const CONFIGURATION_ONLY_DEV_DEPENDENCIES = {
-  '@deepseek-ai/dsh-client-locale': ['@deepseek-ai/dsh-api-remotes'],
-  '@deepseek-ai/dsh-client-ui-conversation': [
-    '@deepseek-ai/dsh-api-remotes',
-    '@deepseek-ai/dsh-client-ui-workspace',
+  '@tarness/dsh-client-locale': ['@tarness/dsh-api-remotes'],
+  '@tarness/dsh-client-ui-conversation': [
+    '@tarness/dsh-api-remotes',
+    '@tarness/dsh-client-ui-workspace',
   ],
-  '@deepseek-ai/dsh-client-ui-model-selection': ['@deepseek-ai/dsh-client-ui-input-trigger'],
-  '@deepseek-ai/dsh-client-ui-sidebar': ['@deepseek-ai/dsh-client-ui-workspace'],
-  '@deepseek-ai/dsh-client-ui-subagent': ['@deepseek-ai/dsh-client-ui-input-trigger'],
-  '@deepseek-ai/dsh-client-ui-theme': ['@deepseek-ai/dsh-api-remotes'],
-  '@deepseek-ai/dsh-client-ui-tool': ['@deepseek-ai/dsh-api-remotes'],
+  '@tarness/dsh-client-ui-model-selection': ['@tarness/dsh-client-ui-input-trigger'],
+  '@tarness/dsh-client-ui-sidebar': ['@tarness/dsh-client-ui-workspace'],
+  '@tarness/dsh-client-ui-subagent': ['@tarness/dsh-client-ui-input-trigger'],
+  '@tarness/dsh-client-ui-theme': ['@tarness/dsh-api-remotes'],
+  '@tarness/dsh-client-ui-tool': ['@tarness/dsh-api-remotes'],
 } as const satisfies Readonly<Record<string, readonly string[]>>
 
 /**
@@ -47,7 +47,7 @@ const CONFIGURATION_ONLY_DEV_DEPENDENCIES = {
  * presumes the package's tsdown configuration keeps inlining it.
  */
 const BUNDLED_HOST_IMPORTS = {
-  '@deepseek-ai/dsh-experimental-liveshare': [
+  '@tarness/dsh-experimental-liveshare': [
     'mdast-util-from-markdown',
     'mdast-util-gfm',
     'mdast-util-math',
@@ -58,13 +58,13 @@ const BUNDLED_HOST_IMPORTS = {
 
 /** Workspace packages whose complete runtime surface is safe across duplicate installations. */
 const DUPLICATE_SAFE_PACKAGES: readonly string[] = [
-  '@deepseek-ai/dsh-brand',
-  '@deepseek-ai/dsh-lazy-require',
-  '@deepseek-ai/dsh-typert-protocol',
-  '@deepseek-ai/dsh-util-code-language',
-  '@deepseek-ai/dsh-util-crypto',
-  '@deepseek-ai/dsh-util-text-search',
-  '@deepseek-ai/dsh-util-values',
+  '@tarness/dsh-brand',
+  '@tarness/dsh-lazy-require',
+  '@tarness/dsh-typert-protocol',
+  '@tarness/dsh-util-code-language',
+  '@tarness/dsh-util-crypto',
+  '@tarness/dsh-util-text-search',
+  '@tarness/dsh-util-values',
 ]
 
 /**
@@ -74,97 +74,97 @@ const DUPLICATE_SAFE_PACKAGES: readonly string[] = [
  * prominent heading in the pull request description.
  */
 const SAFE_HOST_DEPENDENCY_EXPORTS = {
-  '@deepseek-ai/dsh-atomic-write': ['withFileLock', 'writeFileAtomic'],
-  '@deepseek-ai/dsh-deque': ['Deque'],
+  '@tarness/dsh-atomic-write': ['withFileLock', 'writeFileAtomic'],
+  '@tarness/dsh-deque': ['Deque'],
   // Pure rendering of the caller's own value; no shared class identity or module state.
-  '@deepseek-ai/dsh-error': ['errorMessage'],
+  '@tarness/dsh-error': ['errorMessage'],
   // Each consumer defines its own file operations over its own registry instance; nothing shares identity.
-  '@deepseek-ai/dsh-fs-env': ['EnvironmentFiles'],
+  '@tarness/dsh-fs-env': ['EnvironmentFiles'],
   // Builds a dispatcher from the resolved proxy policy; the caller owns and closes it.
-  '@deepseek-ai/dsh-http-proxy': ['createRouteDispatcher'],
+  '@tarness/dsh-http-proxy': ['createRouteDispatcher'],
   // Only read the caller's Context or make structural calls on the caller's launch snapshot; the fallback creates a
   // plain object on the spot, and neither function checks class identity or keeps module state.
-  '@deepseek-ai/dsh-launch-environment': ['launchEnvironmentOf', 'launchedThroughSsh'],
+  '@tarness/dsh-launch-environment': ['launchEnvironmentOf', 'launchedThroughSsh'],
   // The Liveshare wire codec and identity helpers are stateless functions over caller-owned values.
-  '@deepseek-ai/dsh-experimental-liveshare-protocol': [
+  '@tarness/dsh-experimental-liveshare-protocol': [
     'LIVESHARE_CAPABILITIES', 'LIVESHARE_PROTOCOL_VERSION', 'parseRelayFrame', 'parseShareAccessState',
     'parseTunnelWorkerCommand', 'parseTunnelWorkerEvent', 'rawText', 'sendFrame', 'unsupportedFrameRefusal',
     'viewerRequestFields', 'identityFromKey', 'identityKeyOf',
   ],
   // The shipped profile templates are plain data; a consumer reads their bundle names only.
-  '@deepseek-ai/dsh-official-bundles': ['PROFILE_TEMPLATES'],
+  '@tarness/dsh-official-bundles': ['PROFILE_TEMPLATES'],
   // Messages and assembled blocks are plain data. Each caller owns its assembler.
-  '@deepseek-ai/dsh-llm': ['BlockAssembler', 'callConfigEquals', 'createUserMessage'],
-  '@deepseek-ai/dsh-session-format': ['sessionFormatLogFilename'],
-  '@deepseek-ai/dsh-storage-domain': ['defineDomain'],
-  '@deepseek-ai/dsh-timeout': ['MAX_TIMER_DELAY_MS'],
+  '@tarness/dsh-llm': ['BlockAssembler', 'callConfigEquals', 'createUserMessage'],
+  '@tarness/dsh-session-format': ['sessionFormatLogFilename'],
+  '@tarness/dsh-storage-domain': ['defineDomain'],
+  '@tarness/dsh-timeout': ['MAX_TIMER_DELAY_MS'],
   // Both operate only on the caller's subprocess service and handle; the module memoizes only the binary path.
-  '@deepseek-ai/dsh-util-ripgrep': ['readRipgrepLines', 'spawnRipgrep'],
-  '@deepseek-ai/schemastery': ['default'],
+  '@tarness/dsh-util-ripgrep': ['readRipgrepLines', 'spawnRipgrep'],
+  '@tarness/schemastery': ['default'],
 } as const satisfies HostDependencyExports
 
 /** Runtime exports that require every consumer to resolve the provider's shared peer instance. */
 const PEER_REQUIRED_HOST_EXPORTS = {
   // Agent notifications must use the installed Agent and scope dispatch implementation; a side conversation's
   // setup installs model selection into the installed Agent scope.
-  '@deepseek-ai/dsh-agent': ['emitAgentEvent', 'installModelSelection'],
+  '@tarness/dsh-agent': ['emitAgentEvent', 'installModelSelection'],
   // File queries and launches use the Host's installed desktop integration.
-  '@deepseek-ai/dsh-native-command': [
+  '@tarness/dsh-native-command': [
     'canOpenNativePath', 'nativeFileManager', 'nativeFileApplications', 'openNativeFileApplication',
     'openNativeAssociatedPath', 'revealNativePath',
   ],
   // Profile settings must match the installed Node provider's configuration schema.
-  '@deepseek-ai/dsh-ptc-runtime-node/configuration': ['resolvePersistentExecution'],
+  '@tarness/dsh-ptc-runtime-node/configuration': ['resolvePersistentExecution'],
   // CUA mounts the installed provider and shares registry error classes with PTC.
-  '@deepseek-ai/dsh-ptc-runtime-node': ['default'],
-  '@deepseek-ai/dsh-tool-registry-ptc': ['PtcToolRegistry'],
+  '@tarness/dsh-ptc-runtime-node': ['default'],
+  '@tarness/dsh-tool-registry-ptc': ['PtcToolRegistry'],
   // CUA checks UserQuestionError and preserves AttachmentError from image admission; longEdgeDimensions is pure
   // arithmetic that rides the same peer.
-  '@deepseek-ai/dsh-attachment': ['admitEncodedImages', 'longEdgeDimensions'],
-  '@deepseek-ai/dsh-user-questions': ['UserQuestionError'],
+  '@tarness/dsh-attachment': ['admitEncodedImages', 'longEdgeDimensions'],
+  '@tarness/dsh-user-questions': ['UserQuestionError'],
   // The tool registry and every subclass rely on `instanceof` against one HarnessError class.
-  '@deepseek-ai/dsh-error': ['HarnessError'],
+  '@tarness/dsh-error': ['HarnessError'],
   // The Remote plugin uses the injected credential service; its key helper follows that peer.
-  '@deepseek-ai/dsh-credentials': ['credentialKey'],
+  '@tarness/dsh-credentials': ['credentialKey'],
   // `instanceof` checks need the translator's own class instance.
-  '@deepseek-ai/dsh-experimental-translator': ['TranslationError'],
+  '@tarness/dsh-experimental-translator': ['TranslationError'],
   // Stateless; a safe classification would turn the forge panel's forge and worktree peers into dependencies.
-  '@deepseek-ai/dsh-experimental-forge': ['changeRequestKey'],
-  '@deepseek-ai/dsh-experimental-worktree': ['generatedWorktreeName', 'CREATED_RECORD', 'createdWorktreeSchema'],
+  '@tarness/dsh-experimental-forge': ['changeRequestKey'],
+  '@tarness/dsh-experimental-worktree': ['generatedWorktreeName', 'CREATED_RECORD', 'createdWorktreeSchema'],
   // Stateless; the injected WebServer remains a peer. The adaptive directory picker's boot resolution hands only a
   // scalar address text to isLoopbackHost, a pure predicate; it shares no WebServer instance through it.
-  '@deepseek-ai/dsh-host-webserver': ['isLoopbackHost', 'normalizeBindAddress'],
+  '@tarness/dsh-host-webserver': ['isLoopbackHost', 'normalizeBindAddress'],
   // A server saved from the Connectors form must match the installed MCP manager's server row schema.
-  '@deepseek-ai/dsh-mcp-manager/server': ['Config'],
+  '@tarness/dsh-mcp-manager/server': ['Config'],
   // The IM bot page maps connector failures with `instanceof ImConnectorError`; Status is a stateless constant of the
   // IM core peer the connector already requires.
-  '@deepseek-ai/dsh-im-connector': ['ImConnectorError'],
-  '@deepseek-ai/cordis-plugin-im-core': ['Status'],
+  '@tarness/dsh-im-connector': ['ImConnectorError'],
+  '@tarness/cordis-plugin-im-core': ['Status'],
   // The forge panel matches ctx.fs failures with `instanceof FsError`.
-  '@deepseek-ai/dsh-fs': ['FsError'],
-  '@deepseek-ai/dsh-scope': ['carrierKeyOf', 'createScope', 'scopeChainOf', 'scopeOf', 'scopeTarget'],
+  '@tarness/dsh-fs': ['FsError'],
+  '@tarness/dsh-scope': ['carrierKeyOf', 'createScope', 'scopeChainOf', 'scopeOf', 'scopeTarget'],
   // The DeepSeek chat importer writes its seed header with the installed Session format version.
   // The side conversation's fork seed and offsets follow the installed Session log's event validation.
   // The Session Store declares the definition package as a peer: it checks, folds, and forks logs with the installed copy.
-  '@deepseek-ai/dsh-session': [
+  '@tarness/dsh-session': [
     'SESSION_FORMAT_VERSION', 'SessionLogOffset', 'buildForkSeed',
     'MESSAGE_PROJECTION_EVENT_TYPES', 'SessionSeq', 'assertSourceEventReferences', 'checkSessionLog',
     'deriveEventMessage', 'needsInheritedSeedMarker', 'validateSessionEventData', 'validateSurfaceMetadata',
   ],
   // appendPluginRecord writes through the Session class's private log; pluginRecordOf is stateless.
   // The DeepSeek chat importer validates its seed with the installed Session log validation before storing it.
-  '@deepseek-ai/dsh-session-store': ['appendPluginRecord', 'pluginRecordOf', 'validateSessionLog'],
-  '@deepseek-ai/dsh-session-persistence': ['SessionPersistenceNotFoundError'],
+  '@tarness/dsh-session-store': ['appendPluginRecord', 'pluginRecordOf', 'validateSessionLog'],
+  '@tarness/dsh-session-persistence': ['SessionPersistenceNotFoundError'],
   // The side conversation's fork matches a missing source with `instanceof` against the installed query's error class.
-  '@deepseek-ai/dsh-session-query': ['SessionQueryError'],
+  '@tarness/dsh-session-query': ['SessionQueryError'],
   // Imported titles follow the installed title service's normalization.
-  '@deepseek-ai/dsh-session-title': ['normalizeSessionTitle'],
+  '@tarness/dsh-session-title': ['normalizeSessionTitle'],
   // Error classes have instance identity; CUA and Liveshare throw the registry's own copy so `instanceof` against it matches.
-  '@deepseek-ai/dsh-tools': ['defineTool', 'ToolArgsError', 'ToolContextUnavailableError', 'RUN_CODE_NAME'],
+  '@tarness/dsh-tools': ['defineTool', 'ToolArgsError', 'ToolContextUnavailableError', 'RUN_CODE_NAME'],
   // Readers recognize a deadline's TimeoutReason only by `instanceof` against their own copy.
-  '@deepseek-ai/dsh-timeout': ['deadline', 'timeoutOf'],
+  '@tarness/dsh-timeout': ['deadline', 'timeoutOf'],
   // Imported web tool results must render exactly like the installed web tools' results and cards.
-  '@deepseek-ai/dsh-tool-web': ['fetchMetaFromValue', 'formatFetchOutput', 'formatSearchOutput', 'searchMetaFromValue'],
+  '@tarness/dsh-tool-web': ['fetchMetaFromValue', 'formatFetchOutput', 'formatSearchOutput', 'searchMetaFromValue'],
 } as const satisfies HostDependencyExports
 
 /** Exact import specifier to reviewed runtime exports. */

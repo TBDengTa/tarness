@@ -16,9 +16,9 @@ Rules for model-visible text, such as [system prompt sections](../subsystems/sys
 ### Example, bad
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import type {} from '@deepseek-ai/dsh-system-prompt'
+import type { Context } from '@tarness/cordis'
+import type { ToolDefinition } from '@tarness/dsh-tools'
+import type {} from '@tarness/dsh-system-prompt'
 
 declare const lspTool: Omit<ToolDefinition, 'description'>
 
@@ -37,8 +37,8 @@ The section describes only the `lsp` tool. It needs its own name, order, and lif
 ### Example
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@tarness/cordis'
+import type { ToolDefinition } from '@tarness/dsh-tools'
 
 declare const lspTool: Omit<ToolDefinition, 'description'>
 

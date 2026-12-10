@@ -5,7 +5,7 @@
  */
 
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
-import type { FileSystem } from '@deepseek-ai/dsh-fs'
+import type { FileSystem } from '@tarness/dsh-fs'
 
 /** The `gitdir:` line of a linked worktree's `.git` file. */
 const GITDIR_POINTER = /^gitdir:[ \t]*(.+?)[ \t\r]*$/m

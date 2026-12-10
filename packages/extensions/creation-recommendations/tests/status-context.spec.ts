@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest'
-import { agentEvents, type Agent, type PreStepDecision } from '@deepseek-ai/dsh-agent'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { ActionCardId } from '@deepseek-ai/dsh-action-cards'
+import { agentEvents, type Agent, type PreStepDecision } from '@tarness/dsh-agent'
+import { brandString } from '@tarness/dsh-brand'
+import { createUserMessage } from '@tarness/dsh-llm'
+import type { ActionCardId } from '@tarness/dsh-action-cards'
 import { fixture, cardId, proposal, recordCard } from './fixture.ts'
 import * as CreationRecommendations from '../src/index.ts'
 

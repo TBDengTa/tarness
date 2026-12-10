@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   type Element, type ElementKey, h, keysOf, normalize, type VariantMap, variantKey, variantsOf, variantTable,
-} from '@deepseek-ai/satori-element'
+} from '@tarness/satori-element'
 
 interface Case { el: Element; ancestors?: Element[] }
 

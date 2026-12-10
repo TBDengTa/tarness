@@ -11,7 +11,7 @@
     # (and `im-core`'s `satori:` fetch hook) to the IM rows so the rest of the
     # profile keeps its own `http` defaults.
     - id: im-http
-      name: '@deepseek-ai/cordis-plugin-http'
+      name: '@tarness/cordis-plugin-http'
       isolate:
         http: im
       config:
@@ -19,7 +19,7 @@
 
     # The `satori` service: every bot adapter registers its bot here.
     - id: im-core
-      name: '@deepseek-ai/cordis-plugin-im-core'
+      name: '@tarness/cordis-plugin-im-core'
       isolate:
         http: im
 
@@ -28,13 +28,13 @@
     # elements and serializes them in its own dialect. Without this plugin an
     # answer reaches the chat as its literal markdown source.
     - id: im-markdown
-      name: '@deepseek-ai/cordis-plugin-im-markdown'
+      name: '@tarness/cordis-plugin-im-markdown'
 
     # Durable intake, the `im/message` waterfall, hosted sessions and outbound
     # publication; the IM tools (`im_read`, `im_send`, …) are mounted globally.
     # Each connector bot provides its own admission rule and dispatcher session.
     - id: im
-      name: '@deepseek-ai/dsh-im'
+      name: '@tarness/dsh-im'
       isolate:
         http: im
 
@@ -42,28 +42,28 @@
     # (`/compact`). First in the waterfall, so a command never reaches a
     # dispatcher session as model input.
     - id: im-session-commands
-      name: '@deepseek-ai/dsh-im-session-commands'
+      name: '@tarness/dsh-im-session-commands'
 
     # Bot records, secrets in the credential store, one adapter per enabled bot.
     - id: im-connector
-      name: '@deepseek-ai/dsh-im-connector'
+      name: '@tarness/dsh-im-connector'
       isolate:
         http: im
 
     # The plugin page of this bundle: create bots by scanning or from
     # credentials, edit their access and agent, check and remove them.
     - id: im-connector-ui
-      name: '@deepseek-ai/dsh-client-ui-im-connector'
+      name: '@tarness/dsh-client-ui-im-connector'
 
     # Platforms: Feishu / Lark applications created by scanning, and QQ bots
     # bound by scanning. Each runs no adapter until a bot of it exists. The
     # connector and both platforms share the IM `http` isolation, so their
     # registration requests and the adapters they start use `im-http`.
     - id: im-connector-lark
-      name: '@deepseek-ai/dsh-im-connector-lark'
+      name: '@tarness/dsh-im-connector-lark'
       isolate:
         http: im
     - id: im-connector-qq
-      name: '@deepseek-ai/dsh-im-connector-qq'
+      name: '@tarness/dsh-im-connector-qq'
       isolate:
         http: im

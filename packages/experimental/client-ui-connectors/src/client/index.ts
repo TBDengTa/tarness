@@ -3,8 +3,8 @@
  * the page's install dialog, and opens an installed one's page, with the section and the add action that edit the
  * custom MCP servers through the Host's `connectors` Remote.
  */
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import remote from '@deepseek-ai/dsh-client-ui-connectors/remote'
+import type { Context as ClientContext } from '@tarness/cordis'
+import remote from '@tarness/dsh-client-ui-connectors/remote'
 import type { ConnectorsActionOwnerProps } from './ConnectorsTab.tsx'
 import type { CustomServersOwnerProps } from './CustomServersSection.tsx'
 import type { ConnectorsLocaleKey } from './locales.ts'
@@ -12,7 +12,7 @@ import { mountConnectors } from './mount.ts'
 
 export { inject } from './mount.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Connectors tab copy. */
     connectors: ConnectorsLocaleKey

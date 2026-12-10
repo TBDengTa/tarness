@@ -7,13 +7,13 @@
 
 import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
 import {
   normalize, PlatformError, Satori, type MessageHandle, type SendContext, type SentPart, type Target,
-} from '@deepseek-ai/cordis-plugin-im-core'
-import LarkBot, { Config, LarkApiError, type LarkConfig, type LarkReferrer } from '@deepseek-ai/cordis-plugin-im-adapter-lark'
-import * as Markdown from '@deepseek-ai/cordis-plugin-im-markdown'
+} from '@tarness/cordis-plugin-im-core'
+import LarkBot, { Config, LarkApiError, type LarkConfig, type LarkReferrer } from '@tarness/cordis-plugin-im-adapter-lark'
+import * as Markdown from '@tarness/cordis-plugin-im-markdown'
 import {
   deleteSentPart, editMessagePayload, partKindOf, receiveIdTypeOf, replyPlan, sendMessagePayload, type LarkPayload,
 } from '../src/send.ts'

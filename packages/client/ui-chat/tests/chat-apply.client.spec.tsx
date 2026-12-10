@@ -1,33 +1,33 @@
 // @vitest-environment jsdom
-import { syncedConfig } from '@deepseek-ai/dsh-client-test-runtime'
-import { apply as applyMenus, inject as injectMenus } from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { syncedConfig } from '@tarness/dsh-client-test-runtime'
+import { apply as applyMenus, inject as injectMenus } from '@tarness/dsh-client-ui-context-menu/client'
+import { createSnapshotStore } from '@tarness/dsh-client-store'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act, fireEvent, render } from '@testing-library/react'
 import { useRef } from 'react'
 import {
   SlotTestRuntime, stubConfigForm, usePinnedBrowserLanguages,
-} from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+} from '@tarness/dsh-client-test-runtime'
+import { LocaleRuntime } from '@tarness/dsh-client-locale/client'
+import { resolveSlotLabel } from '@tarness/dsh-client-ui-slots/client'
+import type { ObservableSnapshot } from '@tarness/dsh-client-store'
+import type { SessionBinding } from '@tarness/dsh-api-session-controller/client'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { WorkspaceId } from '@tarness/dsh-workspace/types'
 import {
   apply as applyConversation, inject as injectConversation,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@tarness/dsh-client-ui-conversation/client'
 import type {
   ConversationLocationDataSource, ConversationLocationDataStore, ConversationTurnDataMap,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@tarness/dsh-client-ui-conversation/client'
 import {
   apply as applyChat, EMPTY_CHAT_SNAPSHOT, inject as injectChat,
-} from '@deepseek-ai/dsh-client-ui-chat/client'
+} from '@tarness/dsh-client-ui-chat/client'
 import type {
   ChatFlowInjected, ChatNodeHookContext, ChatNodeInjected, ChatSnapshot, TranscriptViewRowInjected, UseChatNodeTurnData,
   UseDisclosure, UsePresentation,
-} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { QuotaNoticeInjected } from '@deepseek-ai/dsh-client-ui-chat/client'
+} from '@tarness/dsh-client-ui-chat/client'
+import type { QuotaNoticeInjected } from '@tarness/dsh-client-ui-chat/client'
 import type { PerformanceUsageRowInjected } from '../src/client/settings/PerformanceUsageRow.tsx'
 import { CHAT_SETTINGS_NAMESPACE, type ChatSettings } from '../src/chat-settings.ts'
 import { ActivityPill, UsagePill } from '../src/client/chat/StatsPills.tsx'
@@ -36,7 +36,7 @@ import { CHAT_FLOW_INJECT, CHAT_NODE_INJECT } from '../src/client/apply.ts'
 import { presentationPolicyFor } from '../src/client/presentation-policy.ts'
 import { UserContent } from '../src/client/chat/UserContent.tsx'
 
-declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+declare module '@tarness/dsh-client-ui-conversation/client' {
   interface ConversationTurnDataMap {
     metric: number
   }
@@ -54,7 +54,7 @@ const UNUSED_NODE_HOOKS: Pick<ChatNodeHookContext, 'useGroupAction' | 'usePresen
 
 async function bench() {
   const runtime = await SlotTestRuntime.create()
-  runtime.ctx.provide('fileDrag', { actions: { prepare: async () => ({ start: () => true, release: () => {} }), reportFailure: () => {} }, read: () => undefined } satisfies import('@deepseek-ai/cordis').Context['fileDrag'])
+  runtime.ctx.provide('fileDrag', { actions: { prepare: async () => ({ start: () => true, release: () => {} }), reportFailure: () => {} }, read: () => undefined } satisfies import('@tarness/cordis').Context['fileDrag'])
   const chatSettings = stubConfigForm<ChatSettings>()
   runtime.ctx.provide('configForms', {
     developerTools: { enabled: createSnapshotStore(true) },
@@ -159,9 +159,9 @@ describe('Chat apply wiring', () => {
     expect(b.runtime.slots.spec('conversation.chat.markdown.fence')).toMatchObject({ kind: 'hoc', scope: 'session' })
     expect(b.runtime.slots.entries('conversation.chat.markdown.fence').map(row => [row.options.key, row.options.id]))
       .toEqual([
-        ['math', '@deepseek-ai/dsh-client-ui-chat/fence/math'],
-        ['diff', '@deepseek-ai/dsh-client-ui-chat/fence/diff'],
-        ['patch', '@deepseek-ai/dsh-client-ui-chat/fence/diff'],
+        ['math', '@tarness/dsh-client-ui-chat/fence/math'],
+        ['diff', '@tarness/dsh-client-ui-chat/fence/diff'],
+        ['patch', '@tarness/dsh-client-ui-chat/fence/diff'],
       ])
     await b.runtime.dispose()
   })

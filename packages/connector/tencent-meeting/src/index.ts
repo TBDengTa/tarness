@@ -3,13 +3,13 @@
  * upstream guide it indexes, and registers the managed tmeet and its account with `ctx.cliAccounts`, which tells the
  * model the CLI's absolute path once the guide is in place and shows the account on the Plugins page. The CLI's default
  * sign-in is shared with the user's own terminal.
- * @module @deepseek-ai/dsh-tencent-meeting
+ * @module @tarness/dsh-tencent-meeting
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type {} from '@deepseek-ai/dsh-cli-account'
-import type {} from '@deepseek-ai/dsh-upstream-skills'
+import type { Context } from '@tarness/cordis'
+import z from '@tarness/schemastery'
+import type {} from '@tarness/dsh-cli-account'
+import type {} from '@tarness/dsh-upstream-skills'
 import { perform } from './account.ts'
 import { PROGRAM, resolveCliExecutable } from './directory.ts'
 import { dictionaries, type TencentMeetingTextKey } from './locales.ts'

@@ -9,7 +9,7 @@ description: "`conversation.session.panel.indicator` 插槽已移除，会话面
 
 ## 变更
 
-在 0.2.3-alpha.3 中，插件可以注册到 `conversation.session.panel.indicator`，在会话面板开关的图标上绘制标记（例如圆点）。升级后开关不再声明该插槽：通过 `ctx.slots.inject` 的贡献会一直等待不会出现的声明，什么也不渲染，直接调用 `ctx.slots.register` 则在加载时失败；`@deepseek-ai/dsh-client-ui-session-panel/client` 也不再导出 `SessionPanelIndicatorOwnerProps` 类型。forge 套件的提醒点随之移除。
+在 0.2.3-alpha.3 中，插件可以注册到 `conversation.session.panel.indicator`，在会话面板开关的图标上绘制标记（例如圆点）。升级后开关不再声明该插槽：通过 `ctx.slots.inject` 的贡献会一直等待不会出现的声明，什么也不渲染，直接调用 `ctx.slots.register` 则在加载时失败；`@tarness/dsh-client-ui-session-panel/client` 也不再导出 `SessionPanelIndicatorOwnerProps` 类型。forge 套件的提醒点随之移除。
 
 ## 迁移
 

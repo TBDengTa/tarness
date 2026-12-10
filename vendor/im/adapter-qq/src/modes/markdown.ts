@@ -8,11 +8,11 @@
  * fence is escaped, collapsed or padded with `\u200B`. A table the core fallback can lay out as a monospace grid
  * therefore reaches the chat as a fenced grid, which is the only form QQ keeps aligned — its markdown has no tables.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/modes/markdown
+ * @module @tarness/cordis-plugin-im-adapter-qq/modes/markdown
  */
 
-import { type Element, isPhrasingContainer } from '@deepseek-ai/satori-element'
-import { defineMode, ElementRegistry, type Mode, type RenderContext } from '@deepseek-ai/cordis-plugin-im-core'
+import { type Element, isPhrasingContainer } from '@tarness/satori-element'
+import { defineMode, ElementRegistry, type Mode, type RenderContext } from '@tarness/cordis-plugin-im-core'
 import { buttonGroupNodes, buttonNode } from '../keyboard.ts'
 import {
   assemble, BLOCK, block, codeSpan, escapeMarkdown, fenceBlock, flattenRuns, mapRuns, markdownUrl, mediaNode, modeBase,

@@ -1,6 +1,6 @@
 /**
  * Build and verify native addons that runtime packages compile from shipped sources. A DeepSeek Harness package
- * (`@deepseek-ai/dsh-*`) opts in with `package.json` `dsh.native`; packaging ignores the declaration in any other
+ * (`@tarness/dsh-*`) opts in with `package.json` `dsh.native`; packaging ignores the declaration in any other
  * package, so no third-party build script runs. `build` names a Node script, relative to the package root, that the
  * packager runs on the target operating system as `node <build> --arch <arch>`, on Windows inside the MSVC developer
  * environment `vcvarsall.bat` sets up for the target, with `DSH_NODE_API_HEADERS` naming the root of Desktop's
@@ -16,7 +16,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
 /** Only packages with this name prefix may declare `dsh.native`. */
-const NATIVE_PACKAGE_PREFIX = '@deepseek-ai/dsh-'
+const NATIVE_PACKAGE_PREFIX = '@tarness/dsh-'
 /** Separates `vcvarsall.bat` output from the environment it leaves. */
 const ENVIRONMENT_MARKER = '--- dsh native build environment ---'
 

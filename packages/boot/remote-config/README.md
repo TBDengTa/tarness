@@ -3,7 +3,7 @@ description: "Retrieve remote settings with persistent fallback and bounded requ
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-remote-config
+# @tarness/dsh-remote-config
 
 English | [中文](README.zh.md)
 

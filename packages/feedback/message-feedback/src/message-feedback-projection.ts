@@ -5,15 +5,15 @@
  * The registry folds each committed event once through
  * {@link messageFeedbackProjection}; the owning service only reads the final
  * state. This module is intentionally not re-exported from the package root.
- * @module @deepseek-ai/dsh-message-feedback/projection
+ * @module @tarness/dsh-message-feedback/projection
  */
 
 import { z } from 'zod'
-import { FEEDBACK_CATEGORIES } from '@deepseek-ai/dsh-command-feedback'
-import { deriveEventMessage, isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
-import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session/types'
-import type { SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
+import { FEEDBACK_CATEGORIES } from '@tarness/dsh-command-feedback'
+import { deriveEventMessage, isAppendSurfaceEvent } from '@tarness/dsh-session/types'
+import type { SessionEvent, SessionHeader } from '@tarness/dsh-session/types'
+import type { SessionLogOffset } from '@tarness/dsh-session'
+import type { ProjectionDefinition } from '@tarness/dsh-session-projection'
 
 /** Item shape produced by the persisted-payload validator; brands are restored at the API boundary. */
 export type ProjectedItem = z.infer<typeof itemSchema>

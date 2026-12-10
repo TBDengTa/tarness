@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MemoryTelegramStore } from '@deepseek-ai/cordis-plugin-im-adapter-telegram'
+import { MemoryTelegramStore } from '@tarness/cordis-plugin-im-adapter-telegram'
 import { Long, tl } from '@mtcute/core'
 import { direct, message, mountTelegram, until } from './fixtures/fake.ts'
 
@@ -191,7 +191,7 @@ describe('button callbacks', () => {
     const { bot } = await mountTelegram({ richMessages: 'off' })
     const id = `long:${'q'.repeat(80)}`
     const clicked: string[] = []
-    const { h } = await import('@deepseek-ai/satori-element')
+    const { h } = await import('@tarness/satori-element')
     await bot.send(direct, [h('p', 'x'), h('button', { type: 'action', id, onClick: event => void clicked.push(event.id) }, 'Go')])
     const data = (bot.fake.of('sendText')[0]!.args[2] as { replyMarkup: { buttons: { data: string }[][] } }).replyMarkup.buttons[0]![0]!.data.slice('bytes:'.length)
     bot.fake.onCallbackQuery.emit(query(data))

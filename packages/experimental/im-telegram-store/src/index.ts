@@ -14,11 +14,11 @@
  * The entry mounts the plugin; the record shapes, the domain, the credential keys and the service object live in
  * [`./store.ts`](./store.ts), which the tests read directly.
  *
- * @module @deepseek-ai/dsh-im-telegram-store
+ * @module @tarness/dsh-im-telegram-store
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
+import type { Context } from '@tarness/cordis'
+import z from '@tarness/schemastery'
 import { createStore, PLUGIN_NAME, telegramDomain } from './store.ts'
 
 export type {

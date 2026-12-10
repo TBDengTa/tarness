@@ -1,22 +1,22 @@
 /** Recovery of the per-Session selection from the `environment` of `workspace-root/change` events. */
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { buildForkSeed, SessionLogOffset, type Session, type SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore, { appendPluginRecord } from '@deepseek-ai/dsh-session-store'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import type {} from '@deepseek-ai/dsh-experimental-worktree'
+import { Context } from '@tarness/cordis'
+import { brandString } from '@tarness/dsh-brand'
+import { buildForkSeed, SessionLogOffset, type Session, type SessionId } from '@tarness/dsh-session'
+import SessionStore, { appendPluginRecord } from '@tarness/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
+import type {} from '@tarness/dsh-experimental-worktree'
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@tarness/dsh-session/types' {
   interface PluginRecordMap {
     /** A record of another plugin, which the selection ignores. */
     'plugin:tool-environment-test/other': { readonly note: string }
   }
 }
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import WorkingDirectory from '@deepseek-ai/dsh-working-directory'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import LocalFileSystem from '@tarness/dsh-fs-local'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import WorkingDirectory from '@tarness/dsh-working-directory'
 import { EnvironmentSelection } from '../src/selection.ts'
 
 async function setup(): Promise<{ ctx: Context; session: Session }> {

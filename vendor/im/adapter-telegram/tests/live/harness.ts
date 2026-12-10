@@ -2,13 +2,13 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
-import { Satori, type Target } from '@deepseek-ai/cordis-plugin-im-core'
-import * as Markdown from '@deepseek-ai/cordis-plugin-im-markdown'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
+import { Satori, type Target } from '@tarness/cordis-plugin-im-core'
+import * as Markdown from '@tarness/cordis-plugin-im-markdown'
 import TelegramBot, {
   Config, type TelegramConfig, type TelegramGrant, type TelegramStateTable, type TelegramStateTables, type TelegramStore,
-} from '@deepseek-ai/cordis-plugin-im-adapter-telegram'
+} from '@tarness/cordis-plugin-im-adapter-telegram'
 
 /** Bot token and application credentials of the live account; the live suites skip without them. */
 export const token = process.env.DSH_TELEGRAM_BOT_TOKEN

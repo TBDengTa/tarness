@@ -3,8 +3,8 @@
  * tools the offered schemas name for the configured tool-environment style, and answers with the markers it read and
  * the sum of the files' `value:` lines.
  */
-import type { Context } from '@deepseek-ai/cordis'
-import { LlmAdapter, ToolCallId, type GenerateOptions, type StreamChunk, type ToolSchema } from '@deepseek-ai/dsh-llm'
+import type { Context } from '@tarness/cordis'
+import { LlmAdapter, ToolCallId, type GenerateOptions, type StreamChunk, type ToolSchema } from '@tarness/dsh-llm'
 
 const HOST = 'dev'
 const FILE = 'answer-source.txt'

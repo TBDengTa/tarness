@@ -10,10 +10,10 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { h, normalize, type Tag, tags, toText, variantTable } from '@deepseek-ai/satori-element'
+import { h, normalize, type Tag, tags, toText, variantTable } from '@tarness/satori-element'
 import {
   createRenderReport, ElementRegistry, type Mode, PlatformError, type Satori, Status, StreamLimitError,
-} from '@deepseek-ai/cordis-plugin-im-core'
+} from '@tarness/cordis-plugin-im-core'
 import {
   containsText, corpusCases, corpusInput, corpusKeys, createPlainMode, createTextMode,
   elementsText, expectGolden, expectedDegradations, FakeAdapter, type FakeAdapterConfig, goldenFile,
@@ -38,7 +38,7 @@ async function mount(config: Partial<FakeAdapterConfig> = {}) {
   return result
 }
 
-const handleOf = (bot: FakeAdapter, part: import('@deepseek-ai/cordis-plugin-im-core').SentPart) => ({
+const handleOf = (bot: FakeAdapter, part: import('@tarness/cordis-plugin-im-core').SentPart) => ({
   bot: bot.id, target, mode: 'text', parts: [part], createdAt: 0, edits: 0, content: normalize(h('p', 'x')),
 })
 
@@ -496,7 +496,7 @@ describe('testkit helpers', () => {
     async () => {
       const runtime = await import(runtimeUrl.href) as { PlatformError: typeof PlatformError; Satori: typeof Satori }
       const testing = await import(testingUrl.href) as { FakeAdapter: typeof FakeAdapter }
-      const { Context } = await import('@deepseek-ai/cordis')
+      const { Context } = await import('@tarness/cordis')
       const ctx = new Context()
       await ctx.plugin(runtime.Satori)
       const err = new runtime.PlatformError('permission', 'denied', { published: 'no' })

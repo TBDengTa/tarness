@@ -23,12 +23,12 @@
  * {@link WsClientBase} retry policy; `prepare()` runs again on every (re)connection, which is what makes `RESUME`
  * work after a transport failure. `transport: 'none'` never installs this client at all ({@link QQBot.isRestOnly}).
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/ws
+ * @module @tarness/cordis-plugin-im-adapter-qq/ws
  */
 
-import { type Context } from '@deepseek-ai/cordis'
-import { Status, WsClientBase, type WebSocket } from '@deepseek-ai/cordis-plugin-im-core'
-import {} from '@deepseek-ai/cordis-plugin-http'
+import { type Context } from '@tarness/cordis'
+import { Status, WsClientBase, type WebSocket } from '@tarness/cordis-plugin-im-core'
+import {} from '@tarness/cordis-plugin-http'
 import { type GatewayDispatch, type QQBot } from './bot.ts'
 
 /** Gateway op codes. */

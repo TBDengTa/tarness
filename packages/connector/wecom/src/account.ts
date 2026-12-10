@@ -3,8 +3,8 @@
  * runs; binding again replaces it.
  */
 
-import type { CliOperationControl } from '@deepseek-ai/dsh-cli-account/types'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
+import type { CliOperationControl } from '@tarness/dsh-cli-account/types'
+import { assertNever } from '@tarness/dsh-util-values'
 import type { WecomAccountState, WecomCommand, WecomOperationKind, WecomPhase } from './types.ts'
 
 const AUTHORIZATION_LINK = /^\s*(https:\/\/\S+)\s*$/u

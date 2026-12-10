@@ -33,12 +33,12 @@
  * `SentPart.kind` records the kind of the part as it was published (`post`, `text`, `card-inline`, `image`, `file`,
  * `audio`, `media`; {@link partKindOf}).
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark/send
+ * @module @tarness/cordis-plugin-im-adapter-lark/send
  */
 
 import {
   PlatformError, type MessageHandle, type SendContext, type SentPart, type Target,
-} from '@deepseek-ai/cordis-plugin-im-core'
+} from '@tarness/cordis-plugin-im-core'
 import { isDict, type LarkChatKind, type LarkReferrer } from './api/events.ts'
 import type { LarkReceiveIdType } from './api/client.ts'
 import type { LarkBot } from './bot.ts'

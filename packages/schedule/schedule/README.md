@@ -3,7 +3,7 @@ description: "Create and manage scheduled instructions, with delivery to existin
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-schedule
+# @tarness/dsh-schedule
 
 English | [中文](README.zh.md)
 
@@ -192,9 +192,9 @@ Plugins declare a `schedule` dependency and call `ctx.schedule.submit(id, candid
 Construct producers inside their owning `ctx.effect`. In this example, the integration's `start` begins observation and returns a disposer that stops production and drains its outstanding `publish` calls. The integration reports rejected background calls. Each instance captures the current Schedule service rather than looking up a replacement on each delivery.
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import type { AutomationCandidate } from '@deepseek-ai/dsh-schedule'
-import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
+import type { Context } from '@tarness/cordis'
+import type { AutomationCandidate } from '@tarness/dsh-schedule'
+import type { ScheduleId } from '@tarness/dsh-schedule/client'
 
 class ObservationSource {
   constructor(private readonly submit: (candidate: AutomationCandidate) => Promise<void>) {}
@@ -245,7 +245,7 @@ Target, provider, and persistence failures propagate to the source without deliv
 
 #### What the model sees
 
-The [generated tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-tool-schedule) contains the descriptions and schemas for `schedule_create`, `schedule_list`, `schedule_view`, and `schedule_edit`, which [`@deepseek-ai/dsh-tool-schedule`](../tool-schedule/README.md) contributes to the presets that mount it.
+The [generated tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-tool-schedule) contains the descriptions and schemas for `schedule_create`, `schedule_list`, `schedule_view`, and `schedule_edit`, which [`@tarness/dsh-tool-schedule`](../tool-schedule/README.md) contributes to the presets that mount it.
 
 #### Token effect
 

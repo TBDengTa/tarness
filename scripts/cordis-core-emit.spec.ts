@@ -1,5 +1,5 @@
 /** Cordis `ctx.emit()` isolates listener errors (backport of cordiverse/cordis#396). */
-import { Context, type Fiber } from '@deepseek-ai/cordis'
+import { Context, type Fiber } from '@tarness/cordis'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 function root() {

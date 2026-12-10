@@ -1,10 +1,10 @@
 /** Fixed source samples delivered through Schedule in the shipped headless profile. */
 import assert from 'node:assert/strict'
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-storage-domain'
-import ScheduleService, { ScheduleId, scheduleDomain } from '@deepseek-ai/dsh-schedule'
-import type { AutomationCandidate } from '@deepseek-ai/dsh-schedule'
+import type { Context } from '@tarness/cordis'
+import type {} from '@tarness/dsh-agent'
+import type {} from '@tarness/dsh-storage-domain'
+import ScheduleService, { ScheduleId, scheduleDomain } from '@tarness/dsh-schedule'
+import type { AutomationCandidate } from '@tarness/dsh-schedule'
 
 class SampleSource {
   private readonly submit: (candidate: AutomationCandidate) => Promise<void>

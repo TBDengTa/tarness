@@ -3,7 +3,7 @@ description: "面向 Host 插件的原生帧转发：可转交通道让 producer
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-frame-forwarding
+# @tarness/dsh-frame-forwarding
 
 [English](README.md) | 中文
 

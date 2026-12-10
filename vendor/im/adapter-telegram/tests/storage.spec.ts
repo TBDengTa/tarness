@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MemoryTelegramStore, type TelegramGrant, type TelegramStore, TelegramStorage } from '@deepseek-ai/cordis-plugin-im-adapter-telegram'
+import { MemoryTelegramStore, type TelegramGrant, type TelegramStore, TelegramStorage } from '@tarness/cordis-plugin-im-adapter-telegram'
 
 const limits = { peers: 2, callbacks: 2 }
 const int = (value: number) => {

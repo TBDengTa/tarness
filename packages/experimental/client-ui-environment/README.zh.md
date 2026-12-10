@@ -3,7 +3,7 @@ description: "让会话的工具调用在一个已注册的执行环境中运行
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-client-ui-environment
+# @tarness/dsh-client-ui-environment
 
 [English](README.md) | 中文
 
@@ -25,15 +25,15 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
-在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中，把 `@deepseek-ai/dsh-client-ui-environment` 加入 `dsh.profile.bundles`。**插件**页没有它的卡片，启用后也没有，因此配置是唯一的开关。
+在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中，把 `@tarness/dsh-client-ui-environment` 加入 `dsh.profile.bundles`。**插件**页没有它的卡片，启用后也没有，因此配置是唯一的开关。
 
 这个 bundle 插入四个插件行，每行都不带配置：
 
 | 行 id | 包 | 作用 |
 |---|---|---|
-| `environment` | [`@deepseek-ai/dsh-environment`](../environment/README.zh.md) | 执行环境注册表与远程执行 |
-| `environment-ssh-config` | [`@deepseek-ai/dsh-environment-ssh-config`](../environment-ssh-config/README.zh.md) | 为 `~/.ssh/config` 中每个具体 `Host` 别名提供一个以该别名命名的执行环境 |
-| `tool-environment` | [`@deepseek-ai/dsh-tool-environment`](../tool-environment/README.zh.md) | 会话已记录的选择，以及在默认 switch 风格下为支持执行环境的工具调用选择运行位置 |
+| `environment` | [`@tarness/dsh-environment`](../environment/README.zh.md) | 执行环境注册表与远程执行 |
+| `environment-ssh-config` | [`@tarness/dsh-environment-ssh-config`](../environment-ssh-config/README.zh.md) | 为 `~/.ssh/config` 中每个具体 `Host` 别名提供一个以该别名命名的执行环境 |
+| `tool-environment` | [`@tarness/dsh-tool-environment`](../tool-environment/README.zh.md) | 会话已记录的选择，以及在默认 switch 风格下为支持执行环境的工具调用选择运行位置 |
 | `client-ui-environment` | 本包 | 新建会话选项与会话面板中的一行 |
 
 `~/.ssh/config` 中有 `Host dev` 时，加入这个 bundle 就是全部设置：启动**新会话**，选择 `dev`，选择一个目录，会话的工具调用就在那里运行。SSH 连接在第一次读取目录时建立。每个目标机器需要 SSH 服务器、POSIX shell 和受支持的 Node，其主机密钥必须已在 `known_hosts` 中或已固定在 `ssh.hostKeys` 中；[SSH 配置提供方](../environment-ssh-config/README.zh.md#use-this-package)和[单个 SSH 提供方](../environment-ssh/README.zh.md)说明这些要求。profile patch 可以在 `environment-ssh-config` 行上调整发现方式，例如指定不在远程 `PATH` 上的 Node 可执行文件，或只列出部分别名：

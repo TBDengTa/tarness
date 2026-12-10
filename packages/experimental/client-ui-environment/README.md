@@ -3,7 +3,7 @@ description: "Run a Session's tool calls in one registered execution environment
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-client-ui-environment
+# @tarness/dsh-client-ui-environment
 
 English | [中文](README.zh.md)
 
@@ -25,15 +25,15 @@ Enable **Environment** to add an option to the New Session row that runs the Ses
 <a id="use-this-package"></a>
 ## Use this package
 
-Add `@deepseek-ai/dsh-client-ui-environment` to `dsh.profile.bundles` in the target [profile](../../boot/app-boot/README.md#profiles)'s `package.json`. **Plugins** has no card for it, also while it is enabled, so the configuration is the only switch.
+Add `@tarness/dsh-client-ui-environment` to `dsh.profile.bundles` in the target [profile](../../boot/app-boot/README.md#profiles)'s `package.json`. **Plugins** has no card for it, also while it is enabled, so the configuration is the only switch.
 
 The bundle inserts four plugin rows, each without configuration:
 
 | Row id | Package | Role |
 |---|---|---|
-| `environment` | [`@deepseek-ai/dsh-environment`](../environment/README.md) | Execution-environment registry and remote execution |
-| `environment-ssh-config` | [`@deepseek-ai/dsh-environment-ssh-config`](../environment-ssh-config/README.md) | One environment for each concrete `Host` alias in `~/.ssh/config`, named after the alias |
-| `tool-environment` | [`@deepseek-ai/dsh-tool-environment`](../tool-environment/README.md) | The Session's recorded selection, and routing of the tool calls that support environments, in the default switch style |
+| `environment` | [`@tarness/dsh-environment`](../environment/README.md) | Execution-environment registry and remote execution |
+| `environment-ssh-config` | [`@tarness/dsh-environment-ssh-config`](../environment-ssh-config/README.md) | One environment for each concrete `Host` alias in `~/.ssh/config`, named after the alias |
+| `tool-environment` | [`@tarness/dsh-tool-environment`](../tool-environment/README.md) | The Session's recorded selection, and routing of the tool calls that support environments, in the default switch style |
 | `client-ui-environment` | This package | The New Session option and the Session panel row |
 
 With `Host dev` in `~/.ssh/config`, adding the bundle is the whole setup: start a **New Session**, choose `dev`, choose a directory, and the Session's tool calls run there. The SSH connection starts at the first directory read. Each destination needs an SSH server, a POSIX shell, and a supported Node, and its host key must already be in `known_hosts` or pinned in `ssh.hostKeys`; the [SSH configuration provider](../environment-ssh-config/README.md#use-this-package) and the [single SSH provider](../environment-ssh/README.md) describe these requirements. A profile patch changes discovery on the `environment-ssh-config` row, for example to name a Node executable outside the remote `PATH` or to list only some aliases:

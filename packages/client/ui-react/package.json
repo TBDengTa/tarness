@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-react",
+  "name": "@tarness/dsh-client-ui-react",
   "description": "React, React DOM, and TanStack Virtual, provided to the browser module table by one replaceable row",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -38,10 +38,10 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
+    "@tarness/cordis": "workspace:~",
     "@tanstack/react-virtual": "3.14.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -3,24 +3,24 @@
  * Provider lifecycle controls tool registration and context-sensitive schema
  * wording. Every delegation starts a managed activation and returns its child
  * id; the subagent runtime owns result delivery and resource cleanup.
- * @module @deepseek-ai/dsh-tool-subagent
+ * @module @tarness/dsh-tool-subagent
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type {} from '@deepseek-ai/dsh-agent-preset-registry'
-import { defineTool, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import type { AgentOptions } from '@deepseek-ai/dsh-agent'
-import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm/types'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import type { Context } from '@tarness/cordis'
+import z from '@tarness/schemastery'
+import type {} from '@tarness/dsh-agent-preset-registry'
+import { defineTool, ToolContextUnavailableError } from '@tarness/dsh-tools'
+import type { ToolDefinition } from '@tarness/dsh-tools'
+import type { AgentOptions } from '@tarness/dsh-agent'
+import type { ReasoningEffortId } from '@tarness/dsh-llm/types'
+import type { ContentBlock } from '@tarness/dsh-llm'
 import {
   assertSubagentMaxDepth,
   delegationDepthOf,
   parentAgentOptionsForDelegation,
   SubagentError,
-} from '@deepseek-ai/dsh-subagent'
-import type { SubagentProvider } from '@deepseek-ai/dsh-subagent'
+} from '@tarness/dsh-subagent'
+import type { SubagentProvider } from '@tarness/dsh-subagent'
 import {
   delegationModelRequest,
   hasConfiguredLlmSelection,

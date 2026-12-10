@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-im-connector-lark",
+  "name": "@tarness/dsh-im-connector-lark",
   "description": "Feishu / Lark bots for the IM connector: the lark platform, QR-code app registration and readiness checks",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -32,25 +32,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-http": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-adapter-lark": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-core": "workspace:~",
-    "@deepseek-ai/dsh-im-connector": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-http": "workspace:~",
+    "@tarness/cordis-plugin-im-adapter-lark": "workspace:~",
+    "@tarness/cordis-plugin-im-core": "workspace:~",
+    "@tarness/dsh-im-connector": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-http": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-adapter-lark": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-core": "workspace:~",
-    "@deepseek-ai/dsh-authorization": "workspace:*",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-im": "workspace:*",
-    "@deepseek-ai/dsh-im-connector": "workspace:*",
-    "@deepseek-ai/dsh-storage-domain": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-http": "workspace:~",
+    "@tarness/cordis-plugin-im-adapter-lark": "workspace:~",
+    "@tarness/cordis-plugin-im-core": "workspace:~",
+    "@tarness/dsh-authorization": "workspace:*",
+    "@tarness/dsh-credentials": "workspace:*",
+    "@tarness/dsh-im": "workspace:*",
+    "@tarness/dsh-im-connector": "workspace:*",
+    "@tarness/dsh-storage-domain": "workspace:*"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/schemastery": "workspace:~",
     "zod": "4.6.6"
   }
 }

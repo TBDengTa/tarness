@@ -3,7 +3,7 @@ description: "通过托管的 Node 进程提供本地执行环境。"
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-environment-local
+# @tarness/dsh-environment-local
 
 [English](README.md) | 中文
 
@@ -28,8 +28,8 @@ kind: "package-reference"
 挂载注册表和提供方，然后将贡献的环境标识传给 `ctx.environments.define` 返回的运行器。多个提供方实例可以贡献不同的本地环境。
 
 ```yaml
-- name: '@deepseek-ai/dsh-environment'
-- name: '@deepseek-ai/dsh-environment-local'
+- name: '@tarness/dsh-environment'
+- name: '@tarness/dsh-environment-local'
   config:
     handle: local
     displayName: Local workspace

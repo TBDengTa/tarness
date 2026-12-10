@@ -3,18 +3,18 @@
  * stable wire failure vocabulary over the `ctx.directoryPicker` seam.
  */
 
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { z } from 'zod'
-import { errorMessage } from '@deepseek-ai/dsh-error'
-import { DirectoryPickerError } from '@deepseek-ai/dsh-host-directory-picker'
+import { errorMessage } from '@tarness/dsh-error'
+import { DirectoryPickerError } from '@tarness/dsh-host-directory-picker'
 import type {
   DirectoryPickerCapabilities, DirectoryPickerErrorCode,
-} from '@deepseek-ai/dsh-host-directory-picker'
+} from '@tarness/dsh-host-directory-picker'
 // The seam owns the listing declaration; the generator requires the reference
 // site to name that package rather than this package's re-export of it.
-import type { DirectoryListing } from '@deepseek-ai/dsh-host-directory-picker/types'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import type { RemoteErrorCode } from '@deepseek-ai/dsh-typert-protocol'
+import type { DirectoryListing } from '@tarness/dsh-host-directory-picker/types'
+import { Remote, RemoteError, TypertRemoteService } from '@tarness/dsh-typert-protocol'
+import type { RemoteErrorCode } from '@tarness/dsh-typert-protocol'
 
 const createDirectoryRequestSchema = z.object({
   path: z.string(),
@@ -25,7 +25,7 @@ const createDirectoryRequestSchema = z.object({
   { message: 'host.createDirectory requires a single non-blank path segment name' },
 )
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Host directory-picking Remote namespace owner. */
     directoryPickerController: DirectoryPickerController

@@ -1,5 +1,5 @@
 /** Cordis dispatch snapshots skip listeners removed before their turn (upstream #242). */
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 const event = Symbol('events-removal')

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/cordis-plugin-im-adapter-telegram",
+  "name": "@tarness/cordis-plugin-im-adapter-telegram",
   "description": "Telegram (bot and user account, MTProto) Adapter for the Satori IM plane",
   "version": "4.0.1-alpha.3",
   "type": "module",
@@ -33,19 +33,19 @@
     "chat"
   ],
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-http": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-core": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-markdown": "workspace:~",
-    "@deepseek-ai/satori-element": "workspace:~"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-http": "workspace:~",
+    "@tarness/cordis-plugin-im-core": "workspace:~",
+    "@tarness/cordis-plugin-im-markdown": "workspace:~",
+    "@tarness/satori-element": "workspace:~"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis-plugin-http": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-core": "workspace:~",
-    "@deepseek-ai/satori-element": "workspace:~"
+    "@tarness/cordis-plugin-http": "workspace:~",
+    "@tarness/cordis-plugin-im-core": "workspace:~",
+    "@tarness/satori-element": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~",
+    "@tarness/schemastery": "workspace:~",
     "@fuman/node": "0.0.23",
     "@mtcute/core": "^0.32.7",
     "@mtcute/wasm": "^0.32.6"

@@ -7,8 +7,8 @@
  * network.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
 import {
   PlatformError,
   Satori,
@@ -19,8 +19,8 @@ import {
   ResourceTooLargeError,
   type InboundMessage,
   type Target,
-} from '@deepseek-ai/cordis-plugin-im-core'
-import { h } from '@deepseek-ai/satori-element'
+} from '@tarness/cordis-plugin-im-core'
+import { h } from '@tarness/satori-element'
 import LarkBot, {
   AccessToken,
   Config,
@@ -30,7 +30,7 @@ import LarkBot, {
   resolveBaseUrl,
   WsClient,
   type LarkConfig,
-} from '@deepseek-ai/cordis-plugin-im-adapter-lark'
+} from '@tarness/cordis-plugin-im-adapter-lark'
 
 const contexts: Context[] = []
 

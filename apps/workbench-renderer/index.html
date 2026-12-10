@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/src/bootSplash.css" />
+    <script src="./boot-guard.js"></script>
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="any" />
+    <title>Tarness — Workbench</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="omp-boot-splash" role="status" aria-live="polite">
+      <div class="boot-stage" aria-hidden="true">
+        <span class="boot-halo"></span>
+        <span class="boot-dust"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+        <span class="boot-disk">
+          <span class="boot-swirl"></span>
+          <span class="boot-wave"></span>
+          <span class="boot-orbit"><span class="boot-trail"></span></span>
+          <span class="boot-orbit"><span class="boot-trail"></span></span>
+          <span class="boot-orbit"><span class="boot-trail"></span></span>
+          <span class="boot-orbit"><span class="boot-trail"></span></span>
+          <span class="boot-orbit"><span class="boot-trail"></span></span>
+        </span>
+        <span class="boot-core"></span>
+      </div>
+      <span class="boot-status" lang="zh">正在启动工作台…</span>
+      <span class="boot-status" lang="en">Starting workbench…</span>
+    </div>
+    <script type="module" src="/src/desktop-entry.ts"></script>
+  </body>
+</html>

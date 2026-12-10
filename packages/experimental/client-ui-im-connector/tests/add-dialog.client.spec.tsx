@@ -2,7 +2,7 @@
 /** The Add bot dialog as a user walks it: platform, basics and agent, scan or credentials, then the created bot's setup. */
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
+import { makeTranslate, RemoteError } from '@tarness/dsh-client-test-runtime'
 import { AddBotDialog } from '../src/client/AddBotDialog.tsx'
 import { en } from '../src/client/locales.ts'
 import type { DispatchChoices, ProvisionRun } from '../src/client/model.ts'

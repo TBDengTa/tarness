@@ -1,5 +1,5 @@
 /**
- * `@deepseek-ai/dsh-im-connector` — IM bots created at run time. Platform plugins register how a bot of
+ * `@tarness/dsh-im-connector` — IM bots created at run time. Platform plugins register how a bot of
  * their platform runs; the connector stores each bot's record and secret, runs every enabled bot as one adapter
  * instance in the context of its platform's plugin, and provides the bot's admission rule to `ctx.im.sources`.
  *
@@ -21,12 +21,12 @@
  *   Satori login of a stored bot is added, updated or removed; they reread the state themselves.
  */
 import { randomBytes } from 'node:crypto'
-import { type Context, type Fiber, Service } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/cordis-plugin-im-core'
-import type {} from '@deepseek-ai/dsh-credentials'
-import type { ImSourceInput } from '@deepseek-ai/dsh-im'
-import type {} from '@deepseek-ai/dsh-storage-domain'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { type Context, type Fiber, Service } from '@tarness/cordis'
+import type {} from '@tarness/cordis-plugin-im-core'
+import type {} from '@tarness/dsh-credentials'
+import type { ImSourceInput } from '@tarness/dsh-im'
+import type {} from '@tarness/dsh-storage-domain'
+import { brandString } from '@tarness/dsh-brand'
 import { ImConnectorError } from './error.ts'
 import { botCredentialKey, botSourceId } from './keys.ts'
 import { connectorDomain, type ConnectorDomain } from './state.ts'
@@ -37,7 +37,7 @@ import type {
 export * from './types.ts'
 export { ImConnectorError } from './error.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Run-time IM bots: platform registrations, bot records and secrets, adapters and admission rules. */
     imConnector: ImConnector

@@ -1,29 +1,29 @@
-import { PtcRuntime } from '@deepseek-ai/dsh-ptc-runtime'
-import * as PtcRegistry from '@deepseek-ai/dsh-tool-registry-ptc'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { type ToolCallId, createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
+import { PtcRuntime } from '@tarness/dsh-ptc-runtime'
+import * as PtcRegistry from '@tarness/dsh-tool-registry-ptc'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
+import { brandString } from '@tarness/dsh-brand'
+import { type ToolCallId, createMessage, createUserMessage } from '@tarness/dsh-llm'
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { appendFile, mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import { buildForkSeed, interruptedTurnClosers, SessionLogOffset, SessionSeq, type SessionId, TOOL_NOT_STARTED, TOOL_OUTCOME_UNKNOWN } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime, { ToolsService } from '@deepseek-ai/dsh-tools'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
-import { SessionAlreadyExistsError, type SessionHandle } from '@deepseek-ai/dsh-session-persistence'
+import LlmRuntime from '@tarness/dsh-llm'
+import type { ContextFormed } from '@tarness/dsh-llm'
+import { buildForkSeed, interruptedTurnClosers, SessionLogOffset, SessionSeq, type SessionId, TOOL_NOT_STARTED, TOOL_OUTCOME_UNKNOWN } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import type { SessionEvent } from '@tarness/dsh-session'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import ToolRuntime, { ToolsService } from '@tarness/dsh-tools'
+import { defineContentToolFixture } from '@tarness/dsh-tool-testkit'
+import AgentRegistry, { type Agent } from '@tarness/dsh-agent'
+import { SessionAlreadyExistsError, type SessionHandle } from '@tarness/dsh-session-persistence'
 
-import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import * as JsonlSessionPersistence from '@tarness/dsh-session-persistence-jsonl'
+import AgentLoop from '@tarness/dsh-agent-loop'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import { createUnpublishedSession, MemorySessionDataService } from '@tarness/dsh-agent-loop-testkit'
 import { MockAdapter, textResponse } from './mock-adapter.ts'
 
 /** An isolated child of `ctx` whose Memory-backed `sessionData` serves unpublished fixtures; `ctx`'s own provider is untouched. */
@@ -33,7 +33,7 @@ async function memoryFixtureContext(ctx: Context): Promise<Context> {
   return fixtureCtx
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@tarness/dsh-llm' {
   interface MessageSourceMap {
     'tool-bash': { kind: 'tool-bash' } & ContextFormed
   }

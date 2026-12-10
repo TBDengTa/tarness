@@ -19,14 +19,14 @@
  * live subagent tree root for authorization. It neither restores the prior budget
  * nor inherits the parent's current one; the resumed route's defaults apply instead.
  *
- * @module @deepseek-ai/dsh-subagent/descriptor
+ * @module @tarness/dsh-subagent/descriptor
  */
 
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import type { ToolRestriction } from '@deepseek-ai/dsh-tools'
+import type { SessionEvent } from '@tarness/dsh-session'
+import type { ReasoningEffortId } from '@tarness/dsh-llm'
+import type { ToolRestriction } from '@tarness/dsh-tools'
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@tarness/dsh-session/types' {
   interface SessionEventMap {
     /**
      * Durable identity and lifecycle mode of a session-backed subagent child,

@@ -1,23 +1,25 @@
-# Contributing
+# 贡献指南
 
-English | [中文](CONTRIBUTING.zh.md)
+感谢关注 Tarness！本项目由唐博科技维护，遵循 MIT 协议开源。
 
-Thank you for your interest in contributing to DeepSeek Harness!
+## 基本约定
 
-We deeply believe in the power of open source communities, and that belief has shaped this project from the very beginning.
+- 提交信息格式：`<type>: <summary>`，type 取 `feat` / `fix` / `docs` / `refactor` / `chore` / `bridge`；
+- 所有变更需通过 `pnpm typecheck` 与 `pnpm lint`；
+- 涉及 `packages/workbench/bridge` 的改动必须在 `docs/bridge.md` 同步更新契约映射表。
 
-DeepSeek Harness is still at an early stage and under active development. We are sorry that we cannot accept external pull requests at the moment. However, contributing code to this repository is far from the only way to help. There are many other ways to get involved:
+## 上游同步策略
 
-- Identify and report issues or bugs in GitHub Discussions:
-  - Upvote discussions that you would like to bring to the team's attention. We are a very small team and may not be able to reply to every post, but we monitor them and consider them when allocating resources.
-- Contribute to the ecosystem:
-  - Create a plugin that excites you and share it with others:
-    - Associate your GitHub project with the `dsh-plugin` topic to help others discover your plugin.
-  - Write blog posts and how-to guides about DeepSeek Harness.
-  - Answer questions and help other members of the community.
+Tarness 内核 fork 自 deepseek-harness（remote 名 `upstream`）。同步上游时：
 
-DeepSeek Harness is designed to be deeply customizable. We do not believe that packages in the official repository are inherently more important than packages created by the community. You may consider this repository an idea, an official showcase, and a source of inspiration, but not a mandate from us.
+```sh
+git fetch upstream
+git checkout tarness/main
+git merge upstream/main   # 冲突集中在品牌化文件与 packages/workbench/
+```
 
-We have already seen exciting projects emerge from the community, and we hope to see the ecosystem continue to grow in its own directions.
+品牌红线：不得在 README、包名、CLI 命令中重新引入 "DeepSeek" / "OMP Studio" 商标；外部依赖 `@deepseek-ai/libreoffice-kit*` 保持原名。
 
-Into the unknown.
+## 行为准则
+
+保持友善、尊重社区。上游社区行为准则同样适用于本项目。

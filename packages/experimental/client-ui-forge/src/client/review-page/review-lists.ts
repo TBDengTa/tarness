@@ -4,8 +4,8 @@
  * read failed.
  */
 
-import type { ChangeRequestSummary, ForgeFailure, ForgeViewerFilter } from '@deepseek-ai/dsh-experimental-forge/types'
-import type { SearchKeys } from '@deepseek-ai/dsh-util-text-search'
+import type { ChangeRequestSummary, ForgeFailure, ForgeViewerFilter } from '@tarness/dsh-experimental-forge/types'
+import type { SearchKeys } from '@tarness/dsh-util-text-search'
 import type { ForgeReviewFrame } from '../../types.ts'
 import type { ForgePanelKey } from '../locales.ts'
 import { toneOf, type ChangeRequestTone } from '../status.ts'

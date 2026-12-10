@@ -5,8 +5,8 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import clsx from 'clsx'
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
+import { Tooltip } from '@tarness/dsh-client-ui-primitives/client'
+import { pathPartsOf } from '@tarness/dsh-util-workspace-path'
 import css from './FileLabel.module.css'
 
 /** Characters of a directory that show before it gives up its place: a shorter stub tells nothing of the path. */

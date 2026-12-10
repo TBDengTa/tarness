@@ -2,9 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState, type ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
+import { bindSnapshotSelector } from '@tarness/dsh-client-test-runtime'
+import { createSnapshotStore } from '@tarness/dsh-client-store'
+import type { PluginTabProps } from '@tarness/dsh-client-ui-plugin-manager/client'
 import { ConnectorsTab, type ConnectorsActionOwnerProps, type ConnectorsTabProps } from '../src/client/ConnectorsTab.tsx'
 import type { ConnectorsState } from '../src/client/connectors-store.ts'
 import type { CustomServersOwnerProps } from '../src/client/CustomServersSection.tsx'
@@ -75,20 +75,20 @@ it('lists every official connector with its brand icon before its state is known
 
 it('installs a missing connector at the running release, and opens an installed one\'s page from its name', () => {
   const { actions } = renderTab({ status: 'ready', connectors: {
-    '@deepseek-ai/dsh-notion': 'enabled', '@deepseek-ai/dsh-tencent-docs': 'installed', '@deepseek-ai/dsh-linear': 'missing',
+    '@tarness/dsh-notion': 'enabled', '@tarness/dsh-tencent-docs': 'installed', '@tarness/dsh-linear': 'missing',
   } }, '1.2.3')
   fireEvent.click(within(row('linear')).getByRole('button', { name: 'Install Linear' }))
-  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@deepseek-ai/dsh-linear@1.2.3', title: 'Linear', version: '1.2.3' })
+  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@tarness/dsh-linear@1.2.3', title: 'Linear', version: '1.2.3' })
   expect(within(row('linear')).getAllByRole('button')).toHaveLength(1)
   expect(within(row('linear')).queryByRole('switch')).toBeNull()
   expect(within(row('notion')).getByRole('button', { name: 'Open Notion' }).textContent).toBe(en['notion.title'])
   fireEvent.click(within(row('tencent-docs')).getByRole('button', { name: 'Open Tencent Docs' }))
-  expect(actions.openPackage).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-tencent-docs')
+  expect(actions.openPackage).toHaveBeenCalledExactlyOnceWith('@tarness/dsh-tencent-docs')
   expect(within(row('tencent-docs')).getAllByRole('button')).toHaveLength(1)
 })
 
 it('shows an installed connector\'s switch on or off, switches it without opening its page, and locks it while busy', () => {
-  const connectors = { '@deepseek-ai/dsh-notion': 'enabled', '@deepseek-ai/dsh-tencent-docs': 'installed' } as const
+  const connectors = { '@tarness/dsh-notion': 'enabled', '@tarness/dsh-tencent-docs': 'installed' } as const
   const { actions, set } = renderTab({ status: 'ready', connectors }, '1.2.3')
   const notion = within(row('notion')).getByRole('switch', { name: en['notion.title'] })
   const tencentDocs = within(row('tencent-docs')).getByRole('switch', { name: en['tencent-docs.title'] })
@@ -96,23 +96,23 @@ it('shows an installed connector\'s switch on or off, switches it without openin
   expect(tencentDocs.getAttribute('aria-checked')).toBe('false')
   fireEvent.click(notion)
   fireEvent.click(tencentDocs)
-  expect(actions.setEnabled.mock.calls).toEqual([['@deepseek-ai/dsh-notion', false], ['@deepseek-ai/dsh-tencent-docs', true]])
+  expect(actions.setEnabled.mock.calls).toEqual([['@tarness/dsh-notion', false], ['@tarness/dsh-tencent-docs', true]])
   expect(actions.openPackage).not.toHaveBeenCalled()
-  set({ status: 'ready', connectors, busy: ['@deepseek-ai/dsh-notion'] })
+  set({ status: 'ready', connectors, busy: ['@tarness/dsh-notion'] })
   expect((notion as HTMLButtonElement).disabled).toBe(true)
   expect((tencentDocs as HTMLButtonElement).disabled).toBe(false)
 })
 
 it('names the connector whose switch did not take effect until the failure clears', () => {
-  const connectors = { '@deepseek-ai/dsh-notion': 'installed' } as const
-  const { set } = renderTab({ status: 'ready', connectors, failed: '@deepseek-ai/dsh-notion' }, '1.2.3')
+  const connectors = { '@tarness/dsh-notion': 'installed' } as const
+  const { set } = renderTab({ status: 'ready', connectors, failed: '@tarness/dsh-notion' }, '1.2.3')
   expect(screen.getByRole('alert').textContent).toBe('Couldn’t switch Notion on or off.')
   set({ status: 'ready', connectors })
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
 it('offers no Install when the build carries no version', () => {
-  renderTab({ status: 'ready', connectors: { '@deepseek-ai/dsh-linear': 'missing' } }, undefined)
+  renderTab({ status: 'ready', connectors: { '@tarness/dsh-linear': 'missing' } }, undefined)
   expect(within(row('linear')).queryByRole('button')).toBeNull()
 })
 

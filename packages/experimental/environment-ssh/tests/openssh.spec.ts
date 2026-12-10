@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
+import { Context } from '@tarness/cordis'
+import LocalSubprocessRuntime from '@tarness/dsh-subprocess-local'
 import { commandRunner, describeEnd, remoteCommand, shellQuote, sshOptionQuote } from '../src/openssh.ts'
 
 describe('OpenSSH quoting', () => {

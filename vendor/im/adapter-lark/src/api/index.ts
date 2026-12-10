@@ -1,7 +1,7 @@
 /**
  * Platform-facing half of the Lark adapter: the REST client, the tenant token and the inbound event envelopes.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark/api
+ * @module @tarness/cordis-plugin-im-adapter-lark/api
  */
 
 export * from './events.ts'

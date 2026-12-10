@@ -2,7 +2,7 @@
  * Lark / Feishu adapter: rich-text `post` and interactive `card` modes, the OpenAPI client, the tenant token, the
  * WebSocket long connection (including `card.action.trigger`), and the error taxonomy.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-lark
+ * @module @tarness/cordis-plugin-im-adapter-lark
  */
 
 import { LarkBot } from './bot.ts'

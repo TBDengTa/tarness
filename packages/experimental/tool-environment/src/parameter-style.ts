@@ -1,5 +1,5 @@
 /** Parameter style: each call names its environment in an optional argument. @module */
-import { ToolArgsError, ToolCompositionError, type ToolDefinition, type ToolEnvironmentTarget, type ToolExecutionInput } from '@deepseek-ai/dsh-tools'
+import { ToolArgsError, ToolCompositionError, type ToolDefinition, type ToolEnvironmentTarget, type ToolExecutionInput } from '@tarness/dsh-tools'
 import type { EnvironmentAliases } from './aliases.ts'
 import { copyDefinition, EntryStyle, type TargetIn } from './style.ts'
 

@@ -3,7 +3,7 @@
  * Remote request and value, the record a source Session keeps for each side
  * conversation, and the projection that lists them. Types only.
  */
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionId } from '@tarness/dsh-session/types'
 
 /** `sidechat.fork` request: the source conversation; the Host selects the cut. */
 export interface SidechatForkRequest {
@@ -30,14 +30,14 @@ export interface SidechatForkedRecord {
   readonly childCreatedAt: number
 }
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@tarness/dsh-session/types' {
   interface PluginRecordMap {
     /** A side conversation forked from the Session carrying the record. */
     'plugin:client-ui-sidechat/forked': SidechatForkedRecord
   }
 }
 
-declare module '@deepseek-ai/dsh-session-projection/types' {
+declare module '@tarness/dsh-session-projection/types' {
   interface SessionProjectionMap {
     /** The Session's own side conversations in creation order, excluding fork-inherited records. */
     sideConversations: SessionId[]

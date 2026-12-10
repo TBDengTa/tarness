@@ -17,7 +17,7 @@ Affected: plugin code that calls `ctx.emit()` and catches the listener's own err
 
 1. Where you caught a listener's error type, catch `AggregateError` and read `error.errors` instead:
    ```ts
-   import type { Context } from '@deepseek-ai/cordis'
+   import type { Context } from '@tarness/cordis'
 
    declare const ctx: Context
 

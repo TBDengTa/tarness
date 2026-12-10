@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-fs-env",
+  "name": "@tarness/dsh-fs-env",
   "description": "Filesystem operations of a registered execution environment for DeepSeek Harness — the ctx.fs rules applied where the file lives",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
@@ -30,19 +30,19 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@tarness/dsh-fs": "workspace:*",
+    "@tarness/cordis": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-util-file-operations": "workspace:*",
+    "@tarness/dsh-util-file-operations": "workspace:*",
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-environment": "workspace:*",
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-fs-local": "workspace:*",
-    "@deepseek-ai/dsh-fs-patch": "workspace:*",
-    "@deepseek-ai/dsh-sandbox": "workspace:*"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-environment": "workspace:*",
+    "@tarness/dsh-fs": "workspace:*",
+    "@tarness/dsh-fs-local": "workspace:*",
+    "@tarness/dsh-fs-patch": "workspace:*",
+    "@tarness/dsh-sandbox": "workspace:*"
   }
 }

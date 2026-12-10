@@ -3,15 +3,15 @@
  * that lets the core cache a `file_info` per chat. Every request is answered by a stubbed transport.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
-import { PlatformError, ResourceRef, Satori, type PrepareContext } from '@deepseek-ai/cordis-plugin-im-core'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
+import { PlatformError, ResourceRef, Satori, type PrepareContext } from '@tarness/cordis-plugin-im-core'
 import QQBot, {
   Config,
   uploadFileType,
   uploadResource,
   type QQConfig,
-} from '@deepseek-ai/cordis-plugin-im-adapter-qq'
+} from '@tarness/cordis-plugin-im-adapter-qq'
 
 const GROUP = 'group:FBB1D91204242AAB8B61A0179A6245B0'
 const DIRECT = 'user:DD8246C68EC19CAF8D2AA76941180EA4'

@@ -21,11 +21,11 @@
  * the stream: the next write stats again. One {@link ChangeFeed}
  * serves every open file of the Client.
  */
-import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
-import { parseFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
+import type { ResourceProvider } from '@tarness/dsh-client-resources/client'
+import type { SessionId } from '@tarness/dsh-session/types'
+import { RemoteError } from '@tarness/dsh-typert-protocol'
+import type { RemoteResult } from '@tarness/dsh-typert-protocol'
+import { parseFileAddress } from '@tarness/dsh-util-workspace-path'
 import type { WorkspaceFileStat } from '../types.ts'
 import type { ChangeFeed } from './change-feed.ts'
 import type { WorkspaceFilesRemote } from './remote.ts'

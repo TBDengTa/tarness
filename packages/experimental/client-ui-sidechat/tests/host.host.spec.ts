@@ -5,15 +5,15 @@
  * source is resumed through the Session Controller; a source that cannot be
  * resumed is logged.
  */
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent, SessionStartSource } from '@deepseek-ai/dsh-agent'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import SessionStore, { pluginRecordOf } from '@deepseek-ai/dsh-session-store'
-import { buildForkSeed, SessionLogOffset, type Session, type SessionId } from '@deepseek-ai/dsh-session'
-import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import AgentRegistry from '@tarness/dsh-agent'
+import type { Agent, SessionStartSource } from '@tarness/dsh-agent'
+import { brandString } from '@tarness/dsh-brand'
+import SessionStore, { pluginRecordOf } from '@tarness/dsh-session-store'
+import { buildForkSeed, SessionLogOffset, type Session, type SessionId } from '@tarness/dsh-session'
+import PersistedSessionDataService from '@tarness/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import { createLiveSession } from '@tarness/dsh-agent-loop-testkit'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import SidechatController from '../src/index.ts'
 import { FORKED_RECORD, sideConversationsProjection } from '../src/projection.ts'
@@ -128,7 +128,7 @@ describe('side conversation Host half', () => {
   it('skips a record naming another source, one an earlier build wrote differently, and a repeated child', async () => {
     const { ctx } = await harness()
     const main = await createLiveSession(ctx, { id: sid('odd-main'), meta: { cwd: '/proj' } })
-    const { appendPluginRecord } = await import('@deepseek-ai/dsh-session-store')
+    const { appendPluginRecord } = await import('@tarness/dsh-session-store')
     appendPluginRecord(main, FORKED_RECORD, { sourceId: main.id, childId: sid('twice'), childCreatedAt: 1 })
     appendPluginRecord(main, FORKED_RECORD, { sourceId: main.id, childId: sid('twice'), childCreatedAt: 1 })
     appendPluginRecord(main, FORKED_RECORD, { sourceId: sid('elsewhere'), childId: sid('foreign'), childCreatedAt: 1 })

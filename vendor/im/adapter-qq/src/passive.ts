@@ -24,10 +24,10 @@
  * implementation (`adapter-qq`'s `MSG_TIMEOUT = 5 min - 2 s`), so a reply is never attempted against an id the
  * platform has already forgotten (that would answer `304103` / `40034005` and be lost).
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/passive
+ * @module @tarness/cordis-plugin-im-adapter-qq/passive
  */
 
-import type { Target } from '@deepseek-ai/cordis-plugin-im-core'
+import type { Target } from '@tarness/cordis-plugin-im-core'
 import type { PassiveConfig } from './config.ts'
 import { passiveKey, readQQReferrer, type QQReferrer } from './decode.ts'
 

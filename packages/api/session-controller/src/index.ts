@@ -1,17 +1,17 @@
 /** Session Remote owner: cold reads, explicit Agent commands, and live control state. */
 
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { Context, Service } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { errorChain, type MessageSource } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-client-file-upload'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import type {} from '@deepseek-ai/dsh-session-projection-cache'
-import type { SessionObservation } from '@deepseek-ai/dsh-session-query'
-import { Remote, RemoteError, TypertRemoteService, principalOf } from '@deepseek-ai/dsh-typert-protocol'
-import { canonicalClientTimeZone } from '@deepseek-ai/dsh-util-time'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
-import type {} from '@deepseek-ai/dsh-api-remote-access'
+import type { Agent } from '@tarness/dsh-agent'
+import { Context, Service } from '@tarness/cordis'
+import z from '@tarness/schemastery'
+import { errorChain, type MessageSource } from '@tarness/dsh-llm'
+import type {} from '@tarness/dsh-client-file-upload'
+import type { SessionId } from '@tarness/dsh-session'
+import type {} from '@tarness/dsh-session-projection-cache'
+import type { SessionObservation } from '@tarness/dsh-session-query'
+import { Remote, RemoteError, TypertRemoteService, principalOf } from '@tarness/dsh-typert-protocol'
+import { canonicalClientTimeZone } from '@tarness/dsh-util-time'
+import { assertNever } from '@tarness/dsh-util-values'
+import type {} from '@tarness/dsh-api-remote-access'
 import {
   ApiSessionAgentController,
   type ApiSessionAgentResult,
@@ -60,7 +60,7 @@ export type * from './types.ts'
 export { ApiSessionNotFound } from './agent.ts'
 export { SessionSkillCatalog } from './skill-catalog.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Host Session business API and Remote namespace owner. */
     sessionController: SessionController

@@ -1,5 +1,5 @@
 /**
- * `@deepseek-ai/dsh-client-ui-im-connector` Host face: the `imConnector` Remote over `ctx.imConnector`,
+ * `@tarness/dsh-client-ui-im-connector` Host face: the `imConnector` Remote over `ctx.imConnector`,
  * which the IM bots page uses to follow, create, provision, edit, check and remove bots.
  *
  * Contract:
@@ -19,11 +19,11 @@
  */
 import { addAbortListener } from 'node:events'
 import { isAbsolute } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
-import { Status } from '@deepseek-ai/cordis-plugin-im-core'
-import type { ImSourceDispatchInput } from '@deepseek-ai/dsh-im'
-import { ImConnectorError, type ImBot, type ImBotAccess, type ImBotPatch } from '@deepseek-ai/dsh-im-connector'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type { Context } from '@tarness/cordis'
+import { Status } from '@tarness/cordis-plugin-im-core'
+import type { ImSourceDispatchInput } from '@tarness/dsh-im'
+import { ImConnectorError, type ImBot, type ImBotAccess, type ImBotPatch } from '@tarness/dsh-im-connector'
+import { Remote, RemoteError, TypertRemoteService } from '@tarness/dsh-typert-protocol'
 import type {
   ImBotAccessView, ImBotCreateRequest, ImBotId, ImBotOptions, ImBotReadinessView, ImBotStateView, ImBotStatus,
   ImBotUpdateRequest, ImBotView, ImConnectorSnapshot, ImProvisionFrame, ImProvisionStart,
@@ -32,7 +32,7 @@ import { isOpenablePage } from './links.ts'
 
 export type * from './types.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Remote of the IM bots page. */
     imConnectorController: ImConnectorController

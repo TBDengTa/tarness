@@ -3,14 +3,14 @@
  * forge-session runs, the `gh` commands that bind pull requests to a Session.
  */
 
-import type { Context, Volatile } from '@deepseek-ai/cordis'
+import type { Context, Volatile } from '@tarness/cordis'
 // Type-only: the Loader's `loader/volatile-update` event and the optional `settings` service.
-import type {} from '@deepseek-ai/cordis-plugin-loader'
-import z from '@deepseek-ai/schemastery'
-import type {} from '@deepseek-ai/dsh-experimental-forge'
-import type {} from '@deepseek-ai/dsh-experimental-forge-session'
-import type {} from '@deepseek-ai/dsh-settings'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
+import type {} from '@tarness/cordis-plugin-loader'
+import z from '@tarness/schemastery'
+import type {} from '@tarness/dsh-experimental-forge'
+import type {} from '@tarness/dsh-experimental-forge-session'
+import type {} from '@tarness/dsh-settings'
+import { MAX_TIMER_DELAY_MS } from '@tarness/dsh-timeout'
 import { GH_COMMANDS } from './commands.ts'
 import { ghRunner } from './gh.ts'
 import { GitHubProvider } from './provider.ts'

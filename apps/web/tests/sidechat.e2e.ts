@@ -14,7 +14,7 @@ const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/sessio
 const SIDECHAT = fileURLToPath(new URL('../../../packages/experimental/client-ui-sidechat', import.meta.url))
 const TITLE = 'Release checklist'
 const SIDE_TITLE = `${TITLE} (1)`
-const BUNDLE = '@deepseek-ai/dsh-client-ui-sidechat'
+const BUNDLE = '@tarness/dsh-client-ui-sidechat'
 const INHERITED_PROMPT = 'Use the read tool twice in one assistant message'
 const SIDE_FLOW = '[data-sidechat] [data-chat-flow]'
 

@@ -8,25 +8,25 @@ The Cordis framework and its foundation libraries are vendored under [`vendor/`]
 
 | Directory | Upstream name | Published name | Upstream version | Role |
 |---|---|---|---|---|
-| `vendor/cordis/` | `cordis` | `@deepseek-ai/cordis` | 4.0.0-rc.12 | Framework core: `Context`, `Service`, `Fiber`, events |
-| `vendor/cosmokit/` | `cosmokit` | `@deepseek-ai/cosmokit` | 1.8.1 | Shared utilities the framework and Schemastery build on |
-| `vendor/schemastery/` | `schemastery` | `@deepseek-ai/schemastery` | 3.18.0 | Config schemas (`Schema`) behind every plugin's `Config` |
-| `vendor/loader/` | `@cordisjs/plugin-loader` | `@deepseek-ai/cordis-plugin-loader` | 1.0.0-rc.8 | `cordis.yml` loading, plugin resolution, repository cache |
-| `vendor/include/` | `@cordisjs/plugin-include` | `@deepseek-ai/cordis-plugin-include` | 1.1.1 | Config includes and patch overlays |
-| `vendor/group/` | `@cordisjs/plugin-group` | `@deepseek-ai/cordis-plugin-group` | 1.0.0 | Nested plugin groups |
-| `vendor/timer/` | `@cordisjs/plugin-timer` | `@deepseek-ai/cordis-plugin-timer` | 1.1.4 | Disposal-aware timers on `ctx` |
-| `vendor/hmr/` | `@cordisjs/plugin-hmr` | `@deepseek-ai/cordis-plugin-hmr` | 1.0.15 | Hot module replacement for plugins and config |
-| `vendor/logger-console/` | `@cordisjs/plugin-logger-console` | `@deepseek-ai/cordis-plugin-logger-console` | 1.0.0 | Console logger exporter |
-| `vendor/element/` | `@cordisjs/element` | `@deepseek-ai/cordis-element` | 0.3.0 | Element parsing and serialization |
-| `vendor/fetch-file/` | `@cordisjs/fetch-file` | `@deepseek-ai/cordis-fetch-file` | 1.0.3 | File URL resource fetching |
-| `vendor/http/` | `@cordisjs/http` | `@deepseek-ai/cordis-plugin-http` | 1.6.0 | HTTP and WebSocket client |
-| `vendor/im/element/` | `@satorijs/element` | `@deepseek-ai/satori-element` | 4.0.0-alpha.0 | IM message elements |
-| `vendor/im/core/` | `@satorijs/core` | `@deepseek-ai/cordis-plugin-im-core` | 5.0.0-alpha.0 | Shared IM runtime |
-| `vendor/im/adapter-lark/` | `@satorijs/adapter-lark` | `@deepseek-ai/cordis-plugin-im-adapter-lark` | 4.0.0-alpha.0 | Feishu WebSocket adapter |
-| `vendor/im/adapter-qq/` | `@satorijs/adapter-qq` | `@deepseek-ai/cordis-plugin-im-adapter-qq` | 5.0.0-alpha.0 | QQ official bot adapter |
-| `vendor/im/markdown/` | `@satorijs/markdown` | `@deepseek-ai/cordis-plugin-im-markdown` | 4.0.0-alpha.0 | GFM-to-element conversion plugin |
+| `vendor/cordis/` | `cordis` | `@tarness/cordis` | 4.0.0-rc.12 | Framework core: `Context`, `Service`, `Fiber`, events |
+| `vendor/cosmokit/` | `cosmokit` | `@tarness/cosmokit` | 1.8.1 | Shared utilities the framework and Schemastery build on |
+| `vendor/schemastery/` | `schemastery` | `@tarness/schemastery` | 3.18.0 | Config schemas (`Schema`) behind every plugin's `Config` |
+| `vendor/loader/` | `@cordisjs/plugin-loader` | `@tarness/cordis-plugin-loader` | 1.0.0-rc.8 | `cordis.yml` loading, plugin resolution, repository cache |
+| `vendor/include/` | `@cordisjs/plugin-include` | `@tarness/cordis-plugin-include` | 1.1.1 | Config includes and patch overlays |
+| `vendor/group/` | `@cordisjs/plugin-group` | `@tarness/cordis-plugin-group` | 1.0.0 | Nested plugin groups |
+| `vendor/timer/` | `@cordisjs/plugin-timer` | `@tarness/cordis-plugin-timer` | 1.1.4 | Disposal-aware timers on `ctx` |
+| `vendor/hmr/` | `@cordisjs/plugin-hmr` | `@tarness/cordis-plugin-hmr` | 1.0.15 | Hot module replacement for plugins and config |
+| `vendor/logger-console/` | `@cordisjs/plugin-logger-console` | `@tarness/cordis-plugin-logger-console` | 1.0.0 | Console logger exporter |
+| `vendor/element/` | `@cordisjs/element` | `@tarness/cordis-element` | 0.3.0 | Element parsing and serialization |
+| `vendor/fetch-file/` | `@cordisjs/fetch-file` | `@tarness/cordis-fetch-file` | 1.0.3 | File URL resource fetching |
+| `vendor/http/` | `@cordisjs/http` | `@tarness/cordis-plugin-http` | 1.6.0 | HTTP and WebSocket client |
+| `vendor/im/element/` | `@satorijs/element` | `@tarness/satori-element` | 4.0.0-alpha.0 | IM message elements |
+| `vendor/im/core/` | `@satorijs/core` | `@tarness/cordis-plugin-im-core` | 5.0.0-alpha.0 | Shared IM runtime |
+| `vendor/im/adapter-lark/` | `@satorijs/adapter-lark` | `@tarness/cordis-plugin-im-adapter-lark` | 4.0.0-alpha.0 | Feishu WebSocket adapter |
+| `vendor/im/adapter-qq/` | `@satorijs/adapter-qq` | `@tarness/cordis-plugin-im-adapter-qq` | 5.0.0-alpha.0 | QQ official bot adapter |
+| `vendor/im/markdown/` | `@satorijs/markdown` | `@tarness/cordis-plugin-im-markdown` | 4.0.0-alpha.0 | GFM-to-element conversion plugin |
 
-Subpath exports keep their path: `@cordisjs/plugin-loader/repository` becomes `@deepseek-ai/cordis-plugin-loader/repository`.
+Subpath exports keep their path: `@cordisjs/plugin-loader/repository` becomes `@tarness/cordis-plugin-loader/repository`.
 
 ## What the rename does not touch
 
@@ -34,7 +34,7 @@ Subpath exports keep their path: `@cordisjs/plugin-loader/repository` becomes `@
 - **Dependency ranges.** Renaming changes dependency keys without changing ranges. Workspace manifests use the `workspace:` protocol; [repository rules](../AGENTS.md#conventions) distinguish exact DSH references from vendor/native tilde ranges.
 - **The Loader's `cordis:` builtin prefix.** `cordis:include` and `cordis:group` are a protocol prefix, not a package name.
 - **The `cordis.yml` configuration family**, including `*.cordis.yml`, `*.cordis.snapshot.yml`, and `cordis.patch.yml`.
-- **Harness packages whose own names contain the word**, such as `@deepseek-ai/dsh-tool-cordis`.
+- **Harness packages whose own names contain the word**, such as `@tarness/dsh-tool-cordis`.
 - **Upstream runtime identifiers**, such as Schemastery's `Symbol.for('schemastery')` and its `vendor:` metadata field.
 - **Product identifiers.** Files in `GENERIC_SKIPS` keep preset IDs, event names, directory group names, and locale or input-source keys for the listed upstream name. Source imports, exports, module declarations and JSDoc import types still change in both directions, including in JavaScript/TypeScript fences. YAML plugin `name:` values also change. Other string uses of the listed name stay intact; other library names remain checked.
 - **Rewrite fixtures.** `scripts/rescope-vendor.spec.ts` and `scripts/gen-third-party-notices.spec.ts` keep both package spellings as test data.
@@ -44,10 +44,10 @@ Subpath exports keep their path: `@cordisjs/plugin-loader/repository` becomes `@
 
 | Site | Before | After |
 |---|---|---|
-| Module import | `import { Context } from 'cordis'` | `import { Context } from '@deepseek-ai/cordis'` |
-| Typed-event merge | `declare module 'cordis'` | `declare module '@deepseek-ai/cordis'` |
-| `package.json` dependency key | `"@cordisjs/plugin-hmr": "^1.0.15"` | `"@deepseek-ai/cordis-plugin-hmr": "^1.0.15"` |
-| `cordis.yml` plugin entry | `name: '@cordisjs/plugin-include'` | `name: '@deepseek-ai/cordis-plugin-include'` |
+| Module import | `import { Context } from 'cordis'` | `import { Context } from '@tarness/cordis'` |
+| Typed-event merge | `declare module 'cordis'` | `declare module '@tarness/cordis'` |
+| `package.json` dependency key | `"@cordisjs/plugin-hmr": "^1.0.15"` | `"@tarness/cordis-plugin-hmr": "^1.0.15"` |
+| `cordis.yml` plugin entry | `name: '@cordisjs/plugin-include'` | `name: '@tarness/cordis-plugin-include'` |
 
 ## Applying, verifying, and reverting
 

@@ -12,7 +12,7 @@ export const REPLACED_EXTERNAL_PACKAGES: readonly string[] = [
   '@vscode/ripgrep',
   '@deepseek-ai/libreoffice-kit',
   '@deepseek-ai/libreoffice-kit/editor',
-  '@deepseek-ai/node-addon-system/flock',
+  '@tarness/node-addon-system/flock',
   'koffi',
   'node-pty',
   'execa',

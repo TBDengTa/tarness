@@ -1,16 +1,16 @@
 /** Right-Sidebar presentation of an existing subagent or dragged root Session Conversation. */
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@tarness/cordis'
 import type {
   ISessions, SessionReference, SessionTarget,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
-import type { ConversationViewsProps, WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { PaneId, SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+} from '@tarness/dsh-api-session-controller/client'
+import type { ResourceProvider } from '@tarness/dsh-client-resources/client'
+import type { ConversationViewsProps, WorkspaceSelectedHandler } from '@tarness/dsh-client-ui-conversation/client'
+import type { PaneId, SidebarRightTabDefinition } from '@tarness/dsh-client-ui-sidebar-right/client'
 import type {
   HostObservable, PropsRenderFactories, PropsRenderSlots, PropsRuntime, TranslateNS,
-} from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
+} from '@tarness/dsh-client-ui-slots/client'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { SubagentAddress } from '@tarness/dsh-subagent/client'
 import { NS } from '../locales.ts'
 import css from './SidebarChat.module.css'
 import {
@@ -18,7 +18,7 @@ import {
 } from './SessionDropZone.tsx'
 
 /** Stable implementation identity for the Sidebar tab body. */
-export const SUBAGENT_CHAT_ID = '@deepseek-ai/dsh-client-ui-subagent'
+export const SUBAGENT_CHAT_ID = '@tarness/dsh-client-ui-subagent'
 
 /** Resource-address prefix for an embedded Session chat. */
 export const SUBAGENT_CHAT_ADDRESS = 'dsh-resource://subagentchat/session/'
@@ -29,13 +29,13 @@ export interface SubagentChatResource {
   readonly reference: SessionReference
 }
 
-declare module '@deepseek-ai/dsh-api-session-controller/client' {
+declare module '@tarness/dsh-api-session-controller/client' {
   interface SessionReferenceSourceMap {
     sidebarChat: unknown
   }
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@tarness/dsh-client-ui-slots/client' {
   interface ResourceProtocolMap {
     subagentchat: SubagentChatResource
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { h, normalize, normalizeChildren, NormalizeError, parse, reservedTags, tags } from '@deepseek-ai/satori-element'
+import { h, normalize, normalizeChildren, NormalizeError, parse, reservedTags, tags } from '@tarness/satori-element'
 
 const xml = (content: Parameters<typeof normalize>[0]) => normalize(content).toString()
 

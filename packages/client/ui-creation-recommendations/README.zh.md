@@ -3,7 +3,7 @@ description: "在完整回答末尾显示支持位置选择、撤销和恢复的
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-creation-recommendations
+# @tarness/dsh-client-ui-creation-recommendations
 
 [English](README.md) | 中文
 

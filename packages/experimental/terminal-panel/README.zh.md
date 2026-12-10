@@ -3,7 +3,7 @@ description: "在 Web 侧栏中显示 Agent 的持久终端，人可以旁观并
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-terminal-panel
+# @tarness/dsh-terminal-panel
 
 [English](README.md) | 中文
 
@@ -33,9 +33,9 @@ kind: "package-reference"
   isolate:
     terminals: true
   config:
-    - name: '@deepseek-ai/dsh-terminal'
-    - name: '@deepseek-ai/dsh-terminal-panel'
-    - name: '@deepseek-ai/dsh-tool-terminal'
+    - name: '@tarness/dsh-terminal'
+    - name: '@tarness/dsh-terminal-panel'
+    - name: '@tarness/dsh-tool-terminal'
 ```
 
 ### Agent 终端

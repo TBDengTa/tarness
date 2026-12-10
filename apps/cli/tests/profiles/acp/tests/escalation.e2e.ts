@@ -12,8 +12,8 @@ import {
   launchAcpTestAgent,
   type AgentUnderTest,
   type LaunchedAcpTestAgent,
-} from '@deepseek-ai/dsh-session-snapshot'
-import { bwrapProfileArgs } from '@deepseek-ai/dsh-util-bwrap'
+} from '@tarness/dsh-session-snapshot'
+import { bwrapProfileArgs } from '@tarness/dsh-util-bwrap'
 import { cleanupAcpExampleTest } from './cleanup.ts'
 
 /**

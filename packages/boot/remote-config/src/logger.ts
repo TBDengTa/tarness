@@ -1,5 +1,5 @@
 /** Module-owned diagnostic vocabulary and a replaceable host logger bridge. */
-import type { Logger } from '@deepseek-ai/cordis'
+import type { Logger } from '@tarness/cordis'
 import type { RequestFailure } from './request.ts'
 
 /** Structured diagnostics never include full configurations, URLs, or raw errors. */

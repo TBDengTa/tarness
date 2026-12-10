@@ -8,15 +8,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { format } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import {  } from '@deepseek-ai/dsh-environment'
-import { daemonSourceHook } from '@deepseek-ai/dsh-environment-local/src/launch.ts'
-import { Context } from '@deepseek-ai/cordis'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import EnvironmentRegistry from '@deepseek-ai/dsh-environment'
-import LocalSandbox from '@deepseek-ai/dsh-sandbox-local'
-import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
-import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
+import {  } from '@tarness/dsh-environment'
+import { daemonSourceHook } from '@tarness/dsh-environment-local/src/launch.ts'
+import { Context } from '@tarness/cordis'
+import Include from '@tarness/cordis-plugin-include'
+import Loader from '@tarness/cordis-plugin-loader'
+import EnvironmentRegistry from '@tarness/dsh-environment'
+import LocalSandbox from '@tarness/dsh-sandbox-local'
+import SandboxPolicyService from '@tarness/dsh-sandbox-policy'
+import LocalSubprocessRuntime from '@tarness/dsh-subprocess-local'
 import * as SshTransport from '../src/index.ts'
 import { SshHostKeyUntrustedError } from '../src/index.ts'
 import * as Bootstrap from '../src/bootstrap.ts'
@@ -70,11 +70,11 @@ async function boot(setup: Setup = {}): Promise<{ ctx: Context; knownHosts: stri
   await writeFile(statePath, JSON.stringify({ hostname: 'box.example', port: '22', userKnownHosts, keyType: 'ssh-ed25519', keyBase64, ...setup.state }))
   if (setup.userKnownHosts !== undefined) await writeFile(userKnownHosts, setup.userKnownHosts)
   const modules = new Map<string, unknown>([
-    ['@deepseek-ai/dsh-subprocess-local', LocalSubprocessRuntime],
-    ['@deepseek-ai/dsh-sandbox-local', LocalSandbox],
-    ['@deepseek-ai/dsh-sandbox-policy', SandboxPolicyService],
-    ['@deepseek-ai/dsh-environment', EnvironmentRegistry],
-    ['@deepseek-ai/dsh-environment-ssh', SshTransport],
+    ['@tarness/dsh-subprocess-local', LocalSubprocessRuntime],
+    ['@tarness/dsh-sandbox-local', LocalSandbox],
+    ['@tarness/dsh-sandbox-policy', SandboxPolicyService],
+    ['@tarness/dsh-environment', EnvironmentRegistry],
+    ['@tarness/dsh-environment-ssh', SshTransport],
   ])
   const transport = {
     handle: 'box', host: 'box', daemonPath: join(root, "remote directory's", 'daemon.mjs'), node, knownHostsFile: knownHosts,
@@ -83,8 +83,8 @@ async function boot(setup: Setup = {}): Promise<{ ctx: Context; knownHosts: stri
   }
   const lines = [...modules.keys()].flatMap(name => [
     `- name: 'cordis:${name}'`,
-    ...name === '@deepseek-ai/dsh-sandbox-policy' ? ['  config:', '    mode: danger-full-access'] : [],
-    ...name === '@deepseek-ai/dsh-environment-ssh' ? ['  config:', `    ${JSON.stringify(transport)}`] : [],
+    ...name === '@tarness/dsh-sandbox-policy' ? ['  config:', '    mode: danger-full-access'] : [],
+    ...name === '@tarness/dsh-environment-ssh' ? ['  config:', `    ${JSON.stringify(transport)}`] : [],
   ])
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, lines.join('\n') + '\n')

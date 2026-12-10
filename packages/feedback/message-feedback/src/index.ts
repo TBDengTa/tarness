@@ -1,19 +1,19 @@
 /**
  * Canonical Session-log feedback for finalized assistant messages.
- * @module @deepseek-ai/dsh-message-feedback
+ * @module @tarness/dsh-message-feedback
  */
 
 import { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'
-import { Context, Service } from '@deepseek-ai/cordis'
-import s from '@deepseek-ai/schemastery'
-import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session/types'
-import type { Session } from '@deepseek-ai/dsh-session'
-import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
+import { Context, Service } from '@tarness/cordis'
+import s from '@tarness/schemastery'
+import type { SessionEvent, SessionId } from '@tarness/dsh-session/types'
+import type { Session } from '@tarness/dsh-session'
+import type { ProjectionHandle } from '@tarness/dsh-session-projection'
 import { messageFeedbackProjection, type MessageFeedbackState, type ProjectedItem } from './message-feedback-projection.ts'
-import { RemoteError, TypertRemoteService, Remote } from '@deepseek-ai/dsh-typert-protocol'
+import { RemoteError, TypertRemoteService, Remote } from '@tarness/dsh-typert-protocol'
 // Type-only: pulls the Session controller's Context merge (`resolveAgent`).
-import type {} from '@deepseek-ai/dsh-api-session-controller'
+import type {} from '@tarness/dsh-api-session-controller'
 import type {
   MessageFeedbackDeleteRequest,
   MessageFeedbackDeleteResult,
@@ -30,7 +30,7 @@ import type {
   MessageFeedbackVersion,
   MessageFeedbackVersionConflict,
 } from './types.ts'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { MessageId } from '@tarness/dsh-llm/types'
 
 export type * from './types.ts'
 
@@ -40,7 +40,7 @@ export interface Config {
   readonly maxNoteBytes: number
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     messageFeedback: MessageFeedbackService
   }

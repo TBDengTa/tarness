@@ -1,16 +1,16 @@
 /** Recovery facts survive JSON checkpoints while positional prices are rebuilt independently. */
-import { Context } from '@deepseek-ai/cordis'
-import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { type Session, type SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import type { ProjectionCheckpoint } from '@deepseek-ai/dsh-session-projection'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
+import { Context } from '@tarness/cordis'
+import { createAssistantMessage, createUserMessage } from '@tarness/dsh-llm'
+import { type Session, type SessionId, SessionLogOffset } from '@tarness/dsh-session'
+import SessionStore from '@tarness/dsh-session-store'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
+import type { SessionEvent } from '@tarness/dsh-session'
+import type { ProjectionCheckpoint } from '@tarness/dsh-session-projection'
+import TokenMeter from '@tarness/dsh-token-meter'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { measurementProjectionDefinition } from '../src/measurement-projection.ts'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { MemorySessionDataService, createLiveSession, createUnpublishedSession, replaySessionFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { brandString } from '@tarness/dsh-brand'
+import { MemorySessionDataService, createLiveSession, createUnpublishedSession, replaySessionFixture } from '@tarness/dsh-agent-loop-testkit'
 
 async function harness() {
   const ctx = new Context()

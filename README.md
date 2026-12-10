@@ -1,77 +1,58 @@
-# DeepSeek Harness
+# Tarness
 
-English | [中文](README.zh.md)
+**Tarness** 是由 [唐博科技](https://github.com/tangbo-tech) 研发并开源的一体化 AI Agent 工作台：以「一切皆插件」的插件化 Agent 运行时为内核，配备 Electron 桌面工作台（多窗口对话、Git/Worktree、终端、浏览器、电脑操作、MCP、SSH）。
 
-DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+> **Tarness = T(ang) + Harness** ｜ 协议：MIT ｜ 平台：Windows · macOS · Linux
 
-It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+## 项目来源（Upstream）
 
-Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
+Tarness 是以下两个 MIT 协议开源项目的融合衍生作品，感谢上游作者：
 
-## Developer preview
+| 上游 | 角色 | 说明 |
+|---|---|---|
+| [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | Agent 运行时内核 | Cordis 插件内核，模型/工具/技能/会话/沙箱/存储/调度/UI 全部插件化 |
+| [the-snowpear/omp-studio](https://github.com/the-snowpear/omp-studio) | 桌面工作台 | Electron 多窗口工作台 UI 与类型化桥接协议（`packages/workbench/`） |
 
-DeepSeek Harness is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+⚠️ **声明**：Tarness 由唐博科技独立维护，不是 DeepSeek AI 或 OMP Studio 的官方产品，与上游无隶属或背书关系。上游版权声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
-Review the [safety notice](SAFETY.md) before running the project.
+## 仓库结构
 
-## Run
-
-### Run from `npm`
-
-Install `Node.js`, then run:
-
-```sh
-npx @deepseek-ai/dsh web
+```
+tarness/
+├─ apps/
+│  ├─ cli/                  # tarness 命令行（别名 tsh / 兼容 dsh）
+│  ├─ workbench/            # 桌面工作台（Electron 主进程，源自 omp-studio）
+│  ├─ workbench-renderer/   # 工作台 React UI（源自 omp-studio）
+│  ├─ web/                  # Web UI
+│  └─ desktop/              # 内核自带桌面端（过渡期保留）
+├─ packages/                # 插件化内核（60+ 包，@tarness/*）
+├─ packages/workbench/      # 工作台协议与桥接层
+│  ├─ studio-protocol/      # 类型化工作台协议（帧编解码 + 契约校验）
+│  ├─ bridge/               # [P2] studio-protocol ↔ 内核 Host API 桥接
+│  ├─ runtime-installer/    # [P2 重写] 运行时安装器
+│  └─ ...                   # client / transport / platform 等
+└─ docs/bridge.md           # 桥接契约映射表
 ```
 
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
+## 快速开始（开发）
 
-### Run from source
-
-To run from a repository checkout:
+要求：Node.js ^24.22.3 或 ≥26.13.1，pnpm 11（`corepack enable` 自动启用）。
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+git clone https://github.com/tangbo-tech/tarness.git
+cd tarness
 pnpm install
-pnpm run build
-pnpm dsh web
+pnpm build
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
+## 路线图
 
-## Community and support
+- [x] P0 仓库基座：dsh 内核 + omp-studio 工作台模块移植 + 品牌化
+- [ ] P1 内核跑通：`tarness` CLI 三平台冒烟
+- [ ] P2 桥接闭环：`@tarness/bridge` 打通工作台 ↔ 内核
+- [ ] P3 全能力对齐与品牌化
+- [ ] P4 v0.1.0 开源发布
 
-- Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/4MrtZUhpxg">DeepSeek Harness Discord community</a>.
+## 许可
 
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Development
-
-Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
-
-`pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop; the guide's application commands section owns the full table.
-
-For agents, follow [AGENTS.md](AGENTS.md).
-
-## Citation
-
-```bibtex
-@misc{deepseek-harness2026,
-  title={DeepSeek Harness: Everything is a Plugin},
-  author={DeepSeek-AI},
-  year={2026},
-  publisher={GitHub},
-  howpublished={\url{https://github.com/deepseek-ai/deepseek-harness}},
-}
-```
-
-## License
-
-[MIT](LICENSE)
-
-Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE) © 2026 河北唐博科技有限公司。第三方版权声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

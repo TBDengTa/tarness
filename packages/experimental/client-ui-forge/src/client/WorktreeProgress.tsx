@@ -7,10 +7,10 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import {
   Button, IconBranchOutlineRegular, IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconCloseOutlineRegular, StateDot,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
+} from '@tarness/dsh-client-ui-primitives/client'
+import type { HostObservable, InjectFace, PropsLocale } from '@tarness/dsh-client-ui-slots/client'
+import type {} from '@tarness/dsh-client-ui-conversation/client'
+import { assertNever } from '@tarness/dsh-util-values'
 import { branchLabel } from '../branch-name.ts'
 import type { ForgeMissingWorktree, ForgePanelWorktree, ForgeSessionWorktree, ForgeWorktreeRestoration } from '../types.ts'
 import type { ForgePanelKey, NS } from './locales.ts'

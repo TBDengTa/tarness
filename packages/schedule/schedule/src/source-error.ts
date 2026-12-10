@@ -1,5 +1,5 @@
 /** Structured failures for observation submission and automation-task delivery. */
-import { HarnessError } from '@deepseek-ai/dsh-error'
+import { HarnessError } from '@tarness/dsh-error'
 import type { SourceErrorCode } from './source-types.ts'
 
 /** A task-delivery or cleanup failure with its original cause. */

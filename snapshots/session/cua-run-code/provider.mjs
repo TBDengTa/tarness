@@ -1,20 +1,20 @@
 /** Real CUA registration with an isolated fixture at the native byte-stream boundary. */
-import { CuaConfig, installCua } from '@deepseek-ai/dsh-cua'
-import { COMMON_GUIDANCE, PLATFORM_INPUT_NOTES } from '@deepseek-ai/dsh-cua/guidance'
+import { CuaConfig, installCua } from '@tarness/dsh-cua'
+import { COMMON_GUIDANCE, PLATFORM_INPUT_NOTES } from '@tarness/dsh-cua/guidance'
 import { createNativeFixture } from './native-channel.mjs'
 
 export const name = 'cua-run-code-fixture'
 export const inject = ['computerUse', 'tools', 'systemPrompt', 'subprocess', 'agents']
 export const Config = CuaConfig
 
-/** @param {import('@deepseek-ai/cordis').Context} ctx @param {import('@deepseek-ai/dsh-cua').CuaConfig} config */
+/** @param {import('@tarness/cordis').Context} ctx @param {import('@tarness/dsh-cua').CuaConfig} config */
 export function apply(ctx, config) {
   installFixture(ctx, config, createNativeFixture())
 }
 
 /**
- * @param {import('@deepseek-ai/cordis').Context} ctx - Provider scope.
- * @param {import('@deepseek-ai/dsh-cua').CuaConfig} config - CUA provider options.
+ * @param {import('@tarness/cordis').Context} ctx - Provider scope.
+ * @param {import('@tarness/dsh-cua').CuaConfig} config - CUA provider options.
  * @param {ReturnType<typeof createNativeFixture>} fixture - Native request receiver for this scenario.
  */
 export function installFixture(ctx, config, fixture) {

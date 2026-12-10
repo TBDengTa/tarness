@@ -16,10 +16,10 @@
  * Temporary auth keys and future salts stay in memory. A stored state is only loaded together with the grant it was
  * written under: without a grant the cursors belong to an authorization that no longer exists and are discarded.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-telegram/storage
+ * @module @tarness/cordis-plugin-im-adapter-telegram/storage
  */
 
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@tarness/cordis'
 import {
   type IPeersRepository, type ITelegramStorageProvider, MemoryAuthKeysRepository, MemoryKeyValueRepository,
   MemoryPeersRepository, MemoryRefMessagesRepository, MemoryStorageDriver,
@@ -105,7 +105,7 @@ export interface TelegramStore {
   writeState<T extends TelegramStateTable>(account: string, table: T, value: TelegramStateTables[T]): Promise<void>
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     'telegram-store': TelegramStore
   }

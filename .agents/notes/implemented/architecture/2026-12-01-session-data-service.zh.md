@@ -6,7 +6,7 @@ Status: implemented
 
 ## 问题
 
-[Session Store 拆分](2026-12-01-session-definitions-and-session-store.zh.md)之后，`@deepseek-ai/dsh-session` 只剩定义，`Session` 与 `SessionStore` 迁入提供 `ctx.sessions` 的 `@deepseek-ai/dsh-session-store`。但这个类仍同时承担三件事：它拥有一个 Session 的持久日志与写句柄，折叠消息面，并维护请求态的两份手写增量缓存（`headerFold` 与 `contextFold`）。
+[Session Store 拆分](2026-12-01-session-definitions-and-session-store.zh.md)之后，`@tarness/dsh-session` 只剩定义，`Session` 与 `SessionStore` 迁入提供 `ctx.sessions` 的 `@tarness/dsh-session-store`。但这个类仍同时承担三件事：它拥有一个 Session 的持久日志与写句柄，折叠消息面，并维护请求态的两份手写增量缓存（`headerFold` 与 `contextFold`）。
 
 - **数据没有独立的存在形态。** 创建一个 Session 要在一步之内校验种子、打开存储、构造对象。恢复在同一条路径里读取已存日志、修补被中断的最后一轮并把 closers 写入磁盘。分叉从父会话的私有日志构造子种子。没有任何东西能把可写数据交给 agent 工厂，也没有哪个测试能在不启动 store 的情况下验证数据行为。
 - **存储不可替换。** 唯一的实现嵌在类里。
@@ -17,9 +17,9 @@ Status: implemented
 
 一个 Session 的数据成为一等的服务缝，Session Store 是它的第一个消费者。
 
-- **`@deepseek-ai/dsh-session-data`**（新增，`packages/core/session-data`）是位于实现栈底部的库。它拥有数据类型、抽象类 `SessionDataService`（`ctx.sessionData`）、内存数组实现、分叉构造与错误码。它对投影、zod、存储后端一无所知，也不依赖 `dsh-llm`。
-- **`@deepseek-ai/dsh-session-data-persisted`**（新增插件，`packages/session/session-data-persisted`）是 provider，通过已挂载的 `ctx.sessionPersistence` 存储事件。它生来就是薄的：没有 `inject`、没有启动工作、不依赖 zod 或投影包。
-- **`@deepseek-ai/dsh-session-store`** 保留 `Session`、`SessionStore` 与 surface 折叠，并把它们全部构建在数据服务之上。它声明新的依赖；`dsh-session` 与所有领域插件不变。
+- **`@tarness/dsh-session-data`**（新增，`packages/core/session-data`）是位于实现栈底部的库。它拥有数据类型、抽象类 `SessionDataService`（`ctx.sessionData`）、内存数组实现、分叉构造与错误码。它对投影、zod、存储后端一无所知，也不依赖 `dsh-llm`。
+- **`@tarness/dsh-session-data-persisted`**（新增插件，`packages/session/session-data-persisted`）是 provider，通过已挂载的 `ctx.sessionPersistence` 存储事件。它生来就是薄的：没有 `inject`、没有启动工作、不依赖 zod 或投影包。
+- **`@tarness/dsh-session-store`** 保留 `Session`、`SessionStore` 与 surface 折叠，并把它们全部构建在数据服务之上。它声明新的依赖；`dsh-session` 与所有领域插件不变。
 - **依赖只有一个方向：** store → data → definitions。`agent` 与 `agent-loop` 也通过仅类型的导入引用数据类型，位于 Agent → AgentLoop → 用户应用这条消费者链上。投影注册表与投影缓存依赖 definitions 与 data，对后者只导入 `ReadonlySessionData` 类型。持久化 provider 运行期依赖 data、definitions 与 `dsh-session-persistence`，并且也依赖 store：分叉子日志的整份校验与冷读校验都使用 Store 的 `validateSessionLog`，后者以 `ctx.get('sessions')?.messageProjections` 提供的消息解释器重放 surface。这是目前唯一在库内被接受的例外，依赖关系仍然无环。
 
 ### 会话数据对象
@@ -46,7 +46,7 @@ surface 重放从日志校验中移出：定义包里的 `checkSessionLog` 独�
 
 ### 由模块增强贡献的成员
 
-数据包通过增强 `@deepseek-ai/dsh-session` 声明 `Session.readonlyView(): ReadonlySessionData` 与 `SessionStore.prepare(data, options): Session`。Session Store 中的类实现这两个接口，`Session.fromData(data, options)` 是作用于相同数据与 mode 的类级构造入口；`SessionConstructionOptions` 携带共享的 `{ mode: 'create' | 'restore' }`。[构造决策](2026-12-04-session-construction-over-data.zh.md)拥有所有权、失败、fork 与 mode 边界。
+数据包通过增强 `@tarness/dsh-session` 声明 `Session.readonlyView(): ReadonlySessionData` 与 `SessionStore.prepare(data, options): Session`。Session Store 中的类实现这两个接口，`Session.fromData(data, options)` 是作用于相同数据与 mode 的类级构造入口；`SessionConstructionOptions` 携带共享的 `{ mode: 'create' | 'restore' }`。[构造决策](2026-12-04-session-construction-over-data.zh.md)拥有所有权、失败、fork 与 mode 边界。
 
 ### 请求态即定义
 

@@ -1,17 +1,17 @@
 /**
  * Model-authored messages to ordinary Web Sessions with runtime-owned sender attribution.
- * @module @deepseek-ai/dsh-tool-session-control
+ * @module @tarness/dsh-tool-session-control
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-api-session-controller'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { HarnessError } from '@deepseek-ai/dsh-error'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import type {} from '@deepseek-ai/dsh-subagent'
-import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
-import type {} from '@deepseek-ai/dsh-workspace'
+import type { Context } from '@tarness/cordis'
+import type {} from '@tarness/dsh-api-session-controller'
+import { brandString } from '@tarness/dsh-brand'
+import { HarnessError } from '@tarness/dsh-error'
+import { createUserMessage } from '@tarness/dsh-llm'
+import type { SessionId } from '@tarness/dsh-session'
+import type {} from '@tarness/dsh-subagent'
+import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@tarness/dsh-tools'
+import type {} from '@tarness/dsh-workspace'
 
 /** Cordis plugin name. */
 export const name = 'tool-session-control'

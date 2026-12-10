@@ -1,7 +1,7 @@
-import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { scopeChainOf, scopeOf, scopeTarget } from '@deepseek-ai/dsh-scope'
-import type { ScopeKey, Scoped } from '@deepseek-ai/dsh-scope'
+import type { Context } from '@tarness/cordis'
+import type { Agent } from '@tarness/dsh-agent'
+import { scopeChainOf, scopeOf, scopeTarget } from '@tarness/dsh-scope'
+import type { ScopeKey, Scoped } from '@tarness/dsh-scope'
 import type { TimelineStorage } from './storage.ts'
 
 const planningTools = ['timeline_tree', 'timeline_tasks', 'timeline_pull', 'timeline_read', 'timeline_reply']
@@ -23,13 +23,13 @@ export interface TimelineInstallation {
   readonly scope: ScopeKey | undefined
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Events {
     /**
      * Collect the Timeline installations that can manage one Agent; the
      * nearest one in the Agent's scope chain owns its planning tools. Each
      * installation answers with its own record.
-     * Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): an installation in a preset or Agent scope answers only for Agents in that scope.
+     * Scope-filtered dispatch (`@tarness/dsh-scope`): an installation in a preset or Agent scope answers only for Agents in that scope.
      * @param installations - receives each answering installation's record.
      * @mode emit
      */

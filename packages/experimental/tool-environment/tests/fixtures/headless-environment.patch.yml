@@ -16,6 +16,6 @@
     - id: host-reader-llm
       name: './host-reader-llm.ts'
     - id: environment
-      name: '@deepseek-ai/dsh-environment'
+      name: '@tarness/dsh-environment'
     - id: environment-local
       name: './dev-environment.ts'

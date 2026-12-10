@@ -3,7 +3,7 @@ description: "为开发和配置已安装 Harness 插件的 agent 提供只读�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-cordis
+# @tarness/dsh-tool-cordis
 
 [English](README.md) | 中文
 
@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-Desktop 标准模式、创造模式和 SDK profile 包含这个工具。其他组合需要在宿主组合里挂载一次 `@deepseek-ai/dsh-cordis-host-runner`，它提供 `cordisInspect` 并注册 [Host provider](../cordis-host-runner/README.zh.md#host-inspect-providers)；再在每个要暴露这个工具的 agent preset 里挂载 `@deepseek-ai/dsh-tool-cordis`。调用 `cordis_inspect` 时省略 `query` 以发现 provider，再传入包含 `platform`、`provider`、`method` 及可选 `input` 的 `query` 对象，读取 provider 的具体方法和类型。没有 Agent 的查询以 `ToolContextUnavailableError` 失败。通过 [Plugin Manager](../../boot/plugin-manager/README.zh.md) 安装包含插件代码或 MCP 配置的组合包。
+Desktop 标准模式、创造模式和 SDK profile 包含这个工具。其他组合需要在宿主组合里挂载一次 `@tarness/dsh-cordis-host-runner`，它提供 `cordisInspect` 并注册 [Host provider](../cordis-host-runner/README.zh.md#host-inspect-providers)；再在每个要暴露这个工具的 agent preset 里挂载 `@tarness/dsh-tool-cordis`。调用 `cordis_inspect` 时省略 `query` 以发现 provider，再传入包含 `platform`、`provider`、`method` 及可选 `input` 的 `query` 对象，读取 provider 的具体方法和类型。没有 Agent 的查询以 `ToolContextUnavailableError` 失败。通过 [Plugin Manager](../../boot/plugin-manager/README.zh.md) 安装包含插件代码或 MCP 配置的组合包。
 
 -----
 

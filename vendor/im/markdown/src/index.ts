@@ -1,5 +1,5 @@
 /**
- * `@deepseek-ai/cordis-plugin-im-markdown`: the `<markdown>` element of the IM plane.
+ * `@tarness/cordis-plugin-im-markdown`: the `<markdown>` element of the IM plane.
  *
  * The element is a plugin contribution, not a core concept: this plugin registers its handler on the `satori` service
  * ({@link ElementContributions}) and every mode that does not render the tag itself converts and renders it. A mode
@@ -14,12 +14,12 @@
  * the message, the only one that can still grow. Final states and the other strategies, which can rewrite what they
  * show, render the whole source.
  *
- * @module @deepseek-ai/cordis-plugin-im-markdown
+ * @module @tarness/cordis-plugin-im-markdown
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { ModeTypes, RenderContext } from '@deepseek-ai/cordis-plugin-im-core'
-import { type Element, h, isPhrasingContainer } from '@deepseek-ai/satori-element'
+import type { Context } from '@tarness/cordis'
+import type { ModeTypes, RenderContext } from '@tarness/cordis-plugin-im-core'
+import { type Element, h, isPhrasingContainer } from '@tarness/satori-element'
 import { fromMarkdown, settledMarkdown } from './convert.ts'
 
 export { fromMarkdown, settledMarkdown } from './convert.ts'

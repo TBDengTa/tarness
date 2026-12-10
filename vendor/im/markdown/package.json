@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/cordis-plugin-im-markdown",
+  "name": "@tarness/cordis-plugin-im-markdown",
   "description": "The <markdown> element of the Satori IM plane: a plugin contribution every mode renders as its own markup",
   "version": "4.0.1-alpha.3",
   "type": "module",
@@ -34,14 +34,14 @@
     "cordis"
   ],
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-core": "workspace:~",
-    "@deepseek-ai/satori-element": "workspace:~"
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-im-core": "workspace:~",
+    "@tarness/satori-element": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/cordis-plugin-im-core": "workspace:~",
-    "@deepseek-ai/satori-element": "workspace:~",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/cordis-plugin-im-core": "workspace:~",
+    "@tarness/satori-element": "workspace:~",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4"
   },

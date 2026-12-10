@@ -1,4 +1,4 @@
-# @deepseek-ai/cordis-plugin-im-adapter-qq
+# @tarness/cordis-plugin-im-adapter-qq
 
 QQ official-bot adapter for [Satori](https://github.com/satorijs/satori): group (群聊) and C2C (单聊) chats only, publishing `msg_type` text or markdown messages through `plugin-im-core` modes, with passive replies and the v2 gateway.
 

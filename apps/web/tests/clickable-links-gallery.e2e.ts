@@ -21,12 +21,12 @@ import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { type ToolCallId, createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { brandString } from '@tarness/dsh-brand'
+import { type ToolCallId, createAssistantMessage, createToolResultMessage, createUserMessage } from '@tarness/dsh-llm'
+import { SESSION_FORMAT_VERSION } from '@tarness/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import type {} from '@deepseek-ai/dsh-session-title'
+import type { JsonValue } from '@tarness/dsh-util-values'
+import type {} from '@tarness/dsh-session-title'
 import {
   assertFixtureInventory,
   captureStableAria,

@@ -7,17 +7,17 @@
  * imports no provider.
  *
  * Namespace plugin (named exports, no default export).
- * @module @deepseek-ai/dsh-tool-lsp
+ * @module @tarness/dsh-tool-lsp
  */
 
-import type {} from '@deepseek-ai/dsh-working-directory'
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import { LspError } from '@deepseek-ai/dsh-lsp'
-import type {} from '@deepseek-ai/dsh-lsp'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
+import type {} from '@tarness/dsh-working-directory'
+import type { Context } from '@tarness/cordis'
+import z from '@tarness/schemastery'
+import { defineTool } from '@tarness/dsh-tools'
+import { LspError } from '@tarness/dsh-lsp'
+import type {} from '@tarness/dsh-lsp'
+import { MAX_TIMER_DELAY_MS } from '@tarness/dsh-timeout'
+import { assertNever } from '@tarness/dsh-util-values'
 import {
   DEFAULT_MAX_LOCATIONS,
   DEFAULT_MAX_RESULT_CHARS,

@@ -3,7 +3,7 @@ description: "Session data layer for package authors: the read-only and writable
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-session-data
+# @tarness/dsh-session-data
 
 English | [中文](README.zh.md)
 
@@ -31,8 +31,8 @@ Reach for this package when code implements Session storage or reads Session dat
 ### Entry point
 
 ```ts
-import { ArraySessionData, SessionDataService, SESSION_DATA_READONLY } from '@deepseek-ai/dsh-session-data'
-import type { ReadonlySessionData, SessionData, SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
+import { ArraySessionData, SessionDataService, SESSION_DATA_READONLY } from '@tarness/dsh-session-data'
+import type { ReadonlySessionData, SessionData, SessionStateDefinition } from '@tarness/dsh-session-data'
 ```
 
 `ctx.sessionData.create(id, meta?, options?)` builds and validates a new Session's header and seed; `create(header, options?)` accepts a complete header instead and returns writable `SessionData` that no Session has been built from yet. `ctx.sessionData.open(id, { mode: 'write' })` returns writable data for a stored Session resumed for writing; `open(id, { mode: 'read' })` returns a `ReadonlySessionData` snapshot whose `persistedEventCount` counts only stored events.
@@ -48,7 +48,7 @@ import type { ReadonlySessionData, SessionData, SessionStateDefinition } from '@
 A `SessionStateDefinition` is a key, the state of the empty log, and a pure transition. `evaluateState(definition)` returns the state at the current log end: the first call for a definition object starts from `definition.init(header, inheritedEventCount)` and applies every committed event in order; later calls with the same object apply only the events appended since. Each data object keeps its own folds, keyed by the definition object, and a view shares its source's folds.
 
 ```ts
-import type { ReadonlySessionData, SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
+import type { ReadonlySessionData, SessionStateDefinition } from '@tarness/dsh-session-data'
 
 declare const session: { readonlyView(): ReadonlySessionData }
 

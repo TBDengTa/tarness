@@ -8,30 +8,30 @@
  * The owner's own turns keep the deployment's tools until the layer is released.
  */
 
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import SessionProjectionRegistry from '@tarness/dsh-session-projection'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { MemorySessionDataService, createUnpublishedSession, provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { Context } from '@deepseek-ai/cordis'
-import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
-import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
-import type { FsTarget } from '@deepseek-ai/dsh-fs'
+import { MemorySessionDataService, createUnpublishedSession, provideWorkingDirectoryFixture } from '@tarness/dsh-agent-loop-testkit'
+import { Context } from '@tarness/cordis'
+import { createScope, type Scope } from '@tarness/dsh-scope'
+import type { Agent } from '@tarness/dsh-agent'
+import { SESSION_FORMAT_VERSION, type SessionId } from '@tarness/dsh-session'
+import { brandString } from '@tarness/dsh-brand'
+import type { ToolCallId } from '@tarness/dsh-llm'
+import SystemPrompt from '@tarness/dsh-system-prompt'
+import ToolRuntime from '@tarness/dsh-tools'
+import LocalFileSystem from '@tarness/dsh-fs-local'
+import * as ToolFs from '@tarness/dsh-tool-fs'
+import type { FsTarget } from '@tarness/dsh-fs'
 import {
   installSourceSessionAccess,
   type SourceSessionAccessInstallation,
 } from '../src/host/fork-enforcement.ts'
 import type { ForkToolExecution } from '../src/host/fork-tool-guard.ts'
 import { executeOneTool } from './tool-call.ts'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import * as NativeToolRegistry from '@tarness/dsh-tool-registry-native'
 
 const testToolSignal = new AbortController().signal
 const session = 'session-shared'

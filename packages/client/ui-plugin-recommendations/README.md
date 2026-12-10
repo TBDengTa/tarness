@@ -3,7 +3,7 @@ description: "Show official plugin and connector recommendation cards after comp
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-plugin-recommendations
+# @tarness/dsh-client-ui-plugin-recommendations
 
 English | [中文](README.zh.md)
 

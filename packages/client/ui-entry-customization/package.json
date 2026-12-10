@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-entry-customization",
+  "name": "@tarness/dsh-client-ui-entry-customization",
   "version": "0.2.3-alpha.4",
   "description": "Customize plugin entries in the left sidebar, conversation views, and right sidebar, and quickly create new plugins.",
   "publishConfig": { "access": "public" },
@@ -28,21 +28,21 @@
     "src"
   ],
   "license": "MIT",
-  "peerDependencies": { "@deepseek-ai/cordis": "workspace:~" },
+  "peerDependencies": { "@tarness/cordis": "workspace:~" },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-client-locale": "workspace:*",
-    "@deepseek-ai/dsh-client-product-analytics": "workspace:*",
-    "@deepseek-ai/dsh-client-store": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-sidebar-right": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-plugin-manager": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-workspace": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-renderer": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:*",
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-client-locale": "workspace:*",
+    "@tarness/dsh-client-product-analytics": "workspace:*",
+    "@tarness/dsh-client-store": "workspace:*",
+    "@tarness/dsh-client-ui-sidebar": "workspace:*",
+    "@tarness/dsh-client-ui-conversation": "workspace:*",
+    "@tarness/dsh-client-ui-sidebar-right": "workspace:*",
+    "@tarness/dsh-client-ui-plugin-manager": "workspace:*",
+    "@tarness/dsh-client-ui-workspace": "workspace:*",
+    "@tarness/dsh-client-ui-primitives": "workspace:*",
+    "@tarness/dsh-client-ui-renderer": "workspace:*",
+    "@tarness/dsh-client-ui-slots": "workspace:*",
+    "@tarness/dsh-client-test-runtime": "workspace:*",
     "clsx": "^2.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -52,9 +52,9 @@
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-plugin-manager",
-        "@deepseek-ai/dsh-client-ui-workspace"
+        "@tarness/dsh-client-locale",
+        "@tarness/dsh-client-ui-plugin-manager",
+        "@tarness/dsh-client-ui-workspace"
       ]
     }
   },

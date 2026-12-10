@@ -3,7 +3,7 @@ description: "面向模型的 glob 与 grep 发现工具：供组合或排查 ag
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-fs-search
+# @tarness/dsh-tool-fs-search
 
 [English](README.md) | 中文
 
@@ -34,11 +34,11 @@ kind: "package-reference"
 一个子进程后端，然后是工具；spill 后端为可选，使达到上限的结果可完整恢复。
 
 ```yaml
-- name: '@deepseek-ai/dsh-subprocess-local'
-- name: '@deepseek-ai/dsh-tool-fs-search'
+- name: '@tarness/dsh-subprocess-local'
+- name: '@tarness/dsh-tool-fs-search'
   config:
     sampleOverCapGlobResults: false
-- name: '@deepseek-ai/dsh-spill-local'
+- name: '@tarness/dsh-spill-local'
 ```
 
 `sampleOverCapGlobResults` 是必填项且没有回退值：部署必须显式选择超过上限时的排序约定。格式化 spill 成功时，两种模式都会在 spill 产物中保留完整排序列表。
@@ -74,7 +74,7 @@ kind: "package-reference"
 
 ### 执行环境
 
-两个工具都声明 `environment: 'bound'`。当调用的 `exec.environment` 指向非本地环境时，工具在该机器上运行相同的 ripgrep 参数：一个自包含函数通过可选的 `ctx.environments` 服务（`@deepseek-ai/dsh-environment`，仅以类型导入的开发依赖）运行，经 `env.exec` 启动环境提供方安装的 ripgrep 可执行文件（`env.ripgrep`），附带 `--no-config` 且不带沙箱策略，因为 ripgrep 只读取文件。随后发起调用的 dsh 按与本地搜索相同的规则解释退出状态并解析输出，再执行渲染、采样、展示元数据与格式化结果 spill。相对路径与显示结果基于目标的 `cwd` 解析；目标未指定时使用环境自身的工作目录。未加载 `ctx.environments` 时调用以工具运行时的 `ENVIRONMENT_UNAVAILABLE` 失败；在未安装 ripgrep 的机器上以 `SEARCH_FAILED` 失败，并指出该机器的平台。环境最多保留 ripgrep 输出的 `floor((maxMessageBytes - 4096) / 4)` 字节，在注册表默认配置下约为 16 MiB；被丢弃的输出与超过 `rawOutputMaxBytes` 的原始输出一样，在解析之前以 `SEARCH_RAW_OUTPUT_OVERFLOW` 失败。
+两个工具都声明 `environment: 'bound'`。当调用的 `exec.environment` 指向非本地环境时，工具在该机器上运行相同的 ripgrep 参数：一个自包含函数通过可选的 `ctx.environments` 服务（`@tarness/dsh-environment`，仅以类型导入的开发依赖）运行，经 `env.exec` 启动环境提供方安装的 ripgrep 可执行文件（`env.ripgrep`），附带 `--no-config` 且不带沙箱策略，因为 ripgrep 只读取文件。随后发起调用的 dsh 按与本地搜索相同的规则解释退出状态并解析输出，再执行渲染、采样、展示元数据与格式化结果 spill。相对路径与显示结果基于目标的 `cwd` 解析；目标未指定时使用环境自身的工作目录。未加载 `ctx.environments` 时调用以工具运行时的 `ENVIRONMENT_UNAVAILABLE` 失败；在未安装 ripgrep 的机器上以 `SEARCH_FAILED` 失败，并指出该机器的平台。环境最多保留 ripgrep 输出的 `floor((maxMessageBytes - 4096) / 4)` 字节，在注册表默认配置下约为 16 MiB；被丢弃的输出与超过 `rawOutputMaxBytes` 的原始输出一样，在解析之前以 `SEARCH_RAW_OUTPUT_OVERFLOW` 失败。
 
 ### 部署要求
 

@@ -7,14 +7,14 @@
  * copies of the tools. Tools declaring `environment: 'bound'` run on the chosen host, and other tools fail there,
  * except `'explicit'` and `'independent'` tools. The registry offers whichever root the scope selects,
  * including one that loads or reloads later.
- * @module @deepseek-ai/dsh-tool-environment
+ * @module @tarness/dsh-tool-environment
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-environment'
-import type {} from '@deepseek-ai/dsh-session-projection'
-import type {} from '@deepseek-ai/dsh-system-prompt'
-import z from '@deepseek-ai/schemastery'
+import type { Context } from '@tarness/cordis'
+import type {} from '@tarness/dsh-environment'
+import type {} from '@tarness/dsh-session-projection'
+import type {} from '@tarness/dsh-system-prompt'
+import z from '@tarness/schemastery'
 import { EnvironmentAliases } from './aliases.ts'
 import { changeHostTool, directorySchema, resolveDirectory } from './change-host.ts'
 import { EnvironmentToolRegistry, type EnvironmentStyle, type TargetIn } from './style.ts'

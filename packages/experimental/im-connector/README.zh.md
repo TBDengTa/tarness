@@ -3,13 +3,13 @@ description: "在运行时创建 IM 机器人：平台插件注册机器人的�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-im-connector
+# @tarness/dsh-im-connector
 
 [English](README.md) | 中文
 
 ## 概述
 
-运行任意数量、属于一个或多个平台的 IM 机器人，无需为每个机器人编写 profile 条目或环境变量。平台插件注册其平台机器人的运行方式。接入服务（`ctx.imConnector`）把每个机器人及其密钥保存到凭据存储中，在平台插件下把每个已启用的机器人作为一个适配器实例运行，并向 [`@deepseek-ai/dsh-im`](../im/README.zh.md) 提供该机器人的接纳规则。没有机器人使用的平台不运行任何内容。
+运行任意数量、属于一个或多个平台的 IM 机器人，无需为每个机器人编写 profile 条目或环境变量。平台插件注册其平台机器人的运行方式。接入服务（`ctx.imConnector`）把每个机器人及其密钥保存到凭据存储中，在平台插件下把每个已启用的机器人作为一个适配器实例运行，并向 [`@tarness/dsh-im`](../im/README.zh.md) 提供该机器人的接纳规则。没有机器人使用的平台不运行任何内容。
 
 ## 目录
 
@@ -25,11 +25,11 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用方式
 
-在 `@deepseek-ai/dsh-im` 之后挂载 `@deepseek-ai/dsh-im-connector`，同时挂载凭据存储以及要提供的平台插件。接入服务没有配置项。
+在 `@tarness/dsh-im` 之后挂载 `@tarness/dsh-im-connector`，同时挂载凭据存储以及要提供的平台插件。接入服务没有配置项。
 
 ```yaml
 - id: im-connector
-  name: '@deepseek-ai/dsh-im-connector'
+  name: '@tarness/dsh-im-connector'
 ```
 
 ### 注册平台
@@ -37,8 +37,8 @@ kind: "package-reference"
 平台插件注入 `imConnector`，并以 effect 的形式注册一个 `ImConnectorPlatform`，因此撤下该插件即撤下该平台并停止其机器人。注册项指定一个机器人运行的 Satori 适配器、机器人平台选项的 schema、某个应用的 Satori 机器人 id，以及单个机器人的适配器配置。
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import type { ImConnectorPlatform } from '@deepseek-ai/dsh-im-connector'
+import type { Context } from '@tarness/cordis'
+import type { ImConnectorPlatform } from '@tarness/dsh-im-connector'
 
 declare const platform: ImConnectorPlatform<{ domain: 'feishu' | 'lark' }>
 
@@ -52,7 +52,7 @@ export function apply(ctx: Context): void {
 
 该平台的每个已启用机器人都在注册插件的上下文中以 `ctx.plugin(platform.adapter, platform.adapterConfig(bot, options, secret))` 运行。平台 id 在当前生效的注册之间唯一。
 
-另有两个可选钩子。`provision(session)` 通过与用户的对话在平台上创建应用，并返回其凭据、创建者的用户 id 以及它得知的选项；`session` 携带解析后的选项、机器人名称、中止信号，以及与[授权流程](../../credentials/authorization/README.zh.md)相同的 `notify` / `prompt` 回调。`check(bot, options, secret, signal)` 报告应用是否已配置好以运行其机器人。[`@deepseek-ai/dsh-im-connector-lark`](../im-connector-lark/README.zh.md) 与 [`@deepseek-ai/dsh-im-connector-qq`](../im-connector-qq/README.zh.md) 实现了这两个钩子。第三个可选钩子 `userAvatar(bot, userId)` 无需请求即可得出应用所见的平台用户头像 URL；QQ 平台实现了它。
+另有两个可选钩子。`provision(session)` 通过与用户的对话在平台上创建应用，并返回其凭据、创建者的用户 id 以及它得知的选项；`session` 携带解析后的选项、机器人名称、中止信号，以及与[授权流程](../../credentials/authorization/README.zh.md)相同的 `notify` / `prompt` 回调。`check(bot, options, secret, signal)` 报告应用是否已配置好以运行其机器人。[`@tarness/dsh-im-connector-lark`](../im-connector-lark/README.zh.md) 与 [`@tarness/dsh-im-connector-qq`](../im-connector-qq/README.zh.md) 实现了这两个钩子。第三个可选钩子 `userAvatar(bot, userId)` 无需请求即可得出应用所见的平台用户头像 URL；QQ 平台实现了它。
 
 ### 管理机器人
 
@@ -128,7 +128,7 @@ IM 接入服务与 [connector 插件](../../connector/README.zh.md)是互不依�
 
 <a id="known-limitations-and-deferred-work"></a>
 
-以下约束适用于 `@deepseek-ai/dsh-im-connector`：
+以下约束适用于 `@tarness/dsh-im-connector`：
 
 - **单进程独占** — 共用同一 `$DSH_HOME` 的两个进程都会运行每个已启用的机器人，平台会把事件分散到它们的连接上。
 - **冲突只在启动时检查** — 若某个静态适配器条目在接入服务的机器人启动之后才挂载相同的 Satori id，不会被检测到。

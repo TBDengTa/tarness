@@ -4,8 +4,8 @@
  */
 import { createServer, type IncomingHttpHeaders } from 'node:http'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Http from '@deepseek-ai/cordis-plugin-http'
+import { Context } from '@tarness/cordis'
+import Http from '@tarness/cordis-plugin-http'
 
 const contexts: Context[] = []
 afterEach(async () => {

@@ -2,18 +2,18 @@
  * `glob` and `grep` in a non-local tool environment: one self-contained function, run through `ctx.environments`,
  * starts the ripgrep executable the environment's provider installed (`env.ripgrep`) through `env.exec`, with the
  * argv the local search builds. This host then interprets the outcome with {@link interpretRipgrep}, as the local
- * search does. The `@deepseek-ai/dsh-environment` package is a development dependency imported only for types; the
+ * search does. The `@tarness/dsh-environment` package is a development dependency imported only for types; the
  * service is read with `ctx.get('environments')`.
  *
  * A search carries no sandbox policy: ripgrep started with `--no-config` only reads, so a policy would confine nothing
  * a search does.
- * @module @deepseek-ai/dsh-tool-fs-search/environment
+ * @module @tarness/dsh-tool-fs-search/environment
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { EnvironmentContext, EnvironmentExecResult, EnvironmentRegistry, EnvironmentRemoteFailure, EnvironmentRunner } from '@deepseek-ai/dsh-environment'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
-import { EnvironmentUnavailableError, type ToolEnvironmentTarget, type ToolExecution } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@tarness/cordis'
+import type { EnvironmentContext, EnvironmentExecResult, EnvironmentRegistry, EnvironmentRemoteFailure, EnvironmentRunner } from '@tarness/dsh-environment'
+import { HarnessError } from '@tarness/dsh-llm'
+import { EnvironmentUnavailableError, type ToolEnvironmentTarget, type ToolExecution } from '@tarness/dsh-tools'
 import { z } from 'zod'
 import { SearchError, interpretRipgrep, type RipgrepRun } from './search-core.ts'
 

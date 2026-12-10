@@ -6,10 +6,10 @@
  * a transport failure, or an abort into the `PlatformError` the core retries by, together with `published`, which
  * tells dsh-im whether the platform definitively did not publish anything.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/errors
+ * @module @tarness/cordis-plugin-im-adapter-qq/errors
  */
 
-import { PlatformError, type PlatformErrorKind } from '@deepseek-ai/cordis-plugin-im-core'
+import { PlatformError, type PlatformErrorKind } from '@tarness/cordis-plugin-im-core'
 
 const SECOND = 1000
 

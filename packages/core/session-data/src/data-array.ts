@@ -1,12 +1,12 @@
 /**
  * Array-backed Session data and its read-only forwarding view.
- * @module @deepseek-ai/dsh-session-data/data-array
+ * @module @tarness/dsh-session-data/data-array
  */
 
-import { HarnessError } from '@deepseek-ai/dsh-error'
-import { deepFreeze } from '@deepseek-ai/dsh-util-values'
-import { needsInheritedSeedMarker, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { CheckSessionLogResult, SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
+import { HarnessError } from '@tarness/dsh-error'
+import { deepFreeze } from '@tarness/dsh-util-values'
+import { needsInheritedSeedMarker, SessionLogOffset, SessionSeq } from '@tarness/dsh-session'
+import type { CheckSessionLogResult, SessionEvent, SessionHeader, SessionId } from '@tarness/dsh-session'
 import { SESSION_DATA_READONLY, SESSION_DATA_SERVICE_UNAVAILABLE } from './data.ts'
 import type { ReadonlySessionData, SessionData, SessionForkOptions, SessionStateDefinition } from './data.ts'
 

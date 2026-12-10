@@ -1,8 +1,8 @@
 /** Delegation-limit fields inside the shared Subagent settings card. */
 
 import { useCallback } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { SettingsValueField } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@tarness/dsh-client-ui-slots/client'
+import { SettingsValueField } from '@tarness/dsh-client-ui-primitives/client'
 import type { SubagentLimitsCardFace, SubagentLimitsCardState } from './subagent-limits-card-controller.ts'
 import css from './SubagentLimitsFields.module.css'
 

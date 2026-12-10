@@ -6,7 +6,7 @@ Status: implemented
 
 ## 问题
 
-`@deepseek-ai/dsh-session` 曾同时承担两种角色：它既是几乎所有其他包都要导入的包，也是提供 `ctx.sessions` 的插件。同一个根入口既导出事件类型、品牌构造器、事件类型守卫和校验器，也导出 `Session` 类、`SessionStore` 服务，以及 `session.surface` 背后的增量折叠。
+`@tarness/dsh-session` 曾同时承担两种角色：它既是几乎所有其他包都要导入的包，也是提供 `ctx.sessions` 的插件。同一个根入口既导出事件类型、品牌构造器、事件类型守卫和校验器，也导出 `Session` 类、`SessionStore` 服务，以及 `session.surface` 背后的增量折叠。
 
 拆分时共有 487 个生产源文件导入该包。它们使用的内容如下：
 
@@ -26,14 +26,14 @@ Status: implemented
 
 该包分为两个包。
 
-- **[`@deepseek-ai/dsh-session`](../../../../packages/core/session/README.zh.md)** 保留原名和原位置 `packages/core/session`。它承载定义：所有类型、三处声明合并、常量、错误类型、类型守卫、校验器，以及供其他包调用的纯函数。它是一个库，不作为插件加载。
-- **[`@deepseek-ai/dsh-session-store`](../../../../packages/core/session-store/README.zh.md)** 位于 `packages/core/session-store`。它是提供 `ctx.sessions` 的插件，承载 `Session`、`SessionStore`、`SurfaceManager`，以及只有这三者使用的逻辑。
+- **[`@tarness/dsh-session`](../../../../packages/core/session/README.zh.md)** 保留原名和原位置 `packages/core/session`。它承载定义：所有类型、三处声明合并、常量、错误类型、类型守卫、校验器，以及供其他包调用的纯函数。它是一个库，不作为插件加载。
+- **[`@tarness/dsh-session-store`](../../../../packages/core/session-store/README.zh.md)** 位于 `packages/core/session-store`。它是提供 `ctx.sessions` 的插件，承载 `Session`、`SessionStore`、`SurfaceManager`，以及只有这三者使用的逻辑。
 
 Session Store 导入定义包。定义包无论在运行时还是在类型位置，都从不导入 Session Store。
 
 `Session` 和 `SessionStore` 各自以同一个名称存在两份。定义包声明 `interface Session` 和 `interface SessionStore`；Session Store 声明实现前者的 `class Session` 和实现后者的 `class SessionStore`。`Context.sessions`、每个事件载荷和每个消费方签名引用的都是接口。
 
-id 为 `session` 的组合行指定 `@deepseek-ai/dsh-session-store`。
+id 为 `session` 的组合行指定 `@tarness/dsh-session-store`。
 
 <a id="placement-rules"></a>
 ## 放置规则
@@ -125,8 +125,8 @@ Session Store 导出一个仅类型名称 `SessionPreparationOptions`，即 `Ses
 
 | 声明 | 类别 | 文件 | 使用方 | 随同放置 |
 |---|---|---|---|---|
-| `declare module '@deepseek-ai/cordis'` | 声明合并 | `index.ts` | — | 根入口：它为 Host 声明 `Context.sessions` 以及 `session/created`、`session/disposed`、`session/event` 和 `session/flush` 事件的类型 |
-| `declare module '@deepseek-ai/dsh-typert-protocol'` | 声明合并 | `index.ts` | — | 根入口：`TypertLookupMap.session` 引用 `interface Session`，而 `/types` 不导出该接口 |
+| `declare module '@tarness/cordis'` | 声明合并 | `index.ts` | — | 根入口：它为 Host 声明 `Context.sessions` 以及 `session/created`、`session/disposed`、`session/event` 和 `session/flush` 事件的类型 |
+| `declare module '@tarness/dsh-typert-protocol'` | 声明合并 | `index.ts` | — | 根入口：`TypertLookupMap.session` 引用 `interface Session`，而 `/types` 不导出该接口 |
 | `OpenTurnCloseCause` | 类型，文件导出 | `repair.ts` | `openTurnClosers`、`ToolCallRecovery` | `buildForkSeed`、`ToolCallRecovery`（规则 4）；`interruptedTurnClosers`（规则 6） |
 | `CLOSER_TEXT` | 常量 | `repair.ts` | `ToolCallRecovery` | `ToolCallRecovery`（规则 4） |
 | `openTurnClosers` | 函数，文件导出 | `repair.ts` | `buildForkSeed`、`interruptedTurnClosers` | `buildForkSeed`（规则 4）；`interruptedTurnClosers`（规则 6） |
@@ -138,7 +138,7 @@ Session Store 导出一个仅类型名称 `SessionPreparationOptions`，即 `Ses
 | `isEventSeq` | 函数 | `surface.ts` | `validateSessionEventData`、`assertSourceEventReferences`、`isReplaceOp` | `validateSessionEventData`、`assertSourceEventReferences`、`validateSurfaceMetadata`（规则 3） |
 | `isReplaceOp` | 函数 | `surface.ts` | `surfaceOpOf` | `validateSurfaceMetadata`（规则 3） |
 | `surfaceOpOf` | 函数 | `surface.ts` | `validateSurfaceMetadata` | `validateSurfaceMetadata`（规则 3） |
-| `declare module '@deepseek-ai/dsh-typert-protocol'` | 声明合并 | `types.ts` | — | `/types`：`TypertResourceMap.session` 和 `RemoteErrorDetailsMap['session/not-found']` 只引用 `SessionId`，Client 代码针对它们编译 |
+| `declare module '@tarness/dsh-typert-protocol'` | 声明合并 | `types.ts` | — | `/types`：`TypertResourceMap.session` 和 `RemoteErrorDetailsMap['session/not-found']` 只引用 `SessionId`，Client 代码针对它们编译 |
 | `validateSessionHeader` | 函数 | `validation.ts` | `validateRestoredSessionHeader`、`snapshotSessionHeader` | `checkSessionLog`（规则 3） |
 | `validateRestoredSessionHeader` | 函数，文件导出 | `validation.ts` | `checkSessionLog` | `checkSessionLog`（规则 3） |
 | `snapshotSessionHeader` | 函数，文件导出 | `validation.ts` | `checkSessionLog` | `checkSessionLog`（规则 3） |
@@ -215,7 +215,7 @@ Vitest 运行 24 个 `.spec.ts` 文件。两个 `.type-test.ts` 文件不包含�
 |---|---|---|
 | `append.type-test.ts` | 定义包 | `interface Session` 上单个与多个 `append` 输入的类型 |
 | `gen-persistence-catalog.spec.ts` | 定义包 | [gen-persistence-catalog.ts](../../../../scripts/gen-persistence-catalog.ts) 的失败路径，该脚本写入 `known-event-types.ts` |
-| `json.spec.ts` | 定义包 | 来自 `@deepseek-ai/dsh-util-values` 的 `snapshotJsonValue` 和 `isJsonValue` |
+| `json.spec.ts` | 定义包 | 来自 `@tarness/dsh-util-values` 的 `snapshotJsonValue` 和 `isJsonValue` |
 | `repair.spec.ts` | 定义包 | `ToolCallRecovery`、`openTurnClosers` 和 `interruptedTurnClosers` |
 | `seq-ranges.spec.ts` | 定义包 | `encodeSeqRanges` 和 `decodeSeqRanges` |
 | `append.spec.ts` | Session Store | 一次追加多个事件的 `Session.append` |
@@ -248,10 +248,10 @@ Vitest 运行 24 个 `.spec.ts` 文件。两个 `.type-test.ts` 文件不包含�
 
 | 入口 | 导出内容 | 导入方 |
 |---|---|---|
-| `@deepseek-ai/dsh-session` | `/types` 导出的全部内容；两个接口以及 `src/index.ts` 的其他类型导出；声明合并；以及[每个导出的位置](#where-each-export-lives)下第一张表中的其他所有运行时导出 | Host 代码 |
-| `@deepseek-ai/dsh-session/types` | `types.ts` 声明的全部内容，以及 `surface.ts` 导出的全部内容：类型守卫、`validateSessionEventData`、`validateSurfaceMetadata`、`assertSourceEventReferences`、`deriveEventMessage`，以及消息序列的公共类型 | Client 代码，以及只需要这些内容的任何包 |
+| `@tarness/dsh-session` | `/types` 导出的全部内容；两个接口以及 `src/index.ts` 的其他类型导出；声明合并；以及[每个导出的位置](#where-each-export-lives)下第一张表中的其他所有运行时导出 | Host 代码 |
+| `@tarness/dsh-session/types` | `types.ts` 声明的全部内容，以及 `surface.ts` 导出的全部内容：类型守卫、`validateSessionEventData`、`validateSurfaceMetadata`、`assertSourceEventReferences`、`deriveEventMessage`，以及消息序列的公共类型 | Client 代码，以及只需要这些内容的任何包 |
 
-根入口携带 `declare module '@deepseek-ai/cordis'`，其中声明 Host 侧的 `Context.sessions` 类型。Client 在 [session-controller](../../../../packages/api/session-controller/src/client/index.ts) 中用自己的类型声明 `Context.sessions`，而同一属性的两个不同类型的声明不能进入同一次编译。因此 Client 代码导入 `/types`，从不导入根入口。
+根入口携带 `declare module '@tarness/cordis'`，其中声明 Host 侧的 `Context.sessions` 类型。Client 在 [session-controller](../../../../packages/api/session-controller/src/client/index.ts) 中用自己的类型声明 `Context.sessions`，而同一属性的两个不同类型的声明不能进入同一次编译。因此 Client 代码导入 `/types`，从不导入根入口。
 
 `/types` 是 Client 代码唯一可以导入的入口。`packages/AGENTS.md` 要求 `src/types.ts` 只包含类型。这个文件是该规则的例外，此前它因品牌构造器就已是例外：它重新导出 `surface.ts` 中的函数。
 
@@ -261,7 +261,7 @@ Session Store 只有一个入口，即它的根入口。它与服务包的惯例
 
 ## 从两个包导入
 
-表中*根入口*指 `@deepseek-ai/dsh-session`，`/types` 指 `@deepseek-ai/dsh-session/types`，*Session Store* 指 `@deepseek-ai/dsh-session-store`。Client 代码只从 `/types` 导入。根入口和 `/types` 都导出的名称是同一个声明。
+表中*根入口*指 `@tarness/dsh-session`，`/types` 指 `@tarness/dsh-session/types`，*Session Store* 指 `@tarness/dsh-session-store`。Client 代码只从 `/types` 导入。根入口和 `/types` 都导出的名称是同一个声明。
 
 根入口导出 72 个名称，其中 27 个是运行时导出。`/types` 导出其中 45 个名称，其中 12 个是运行时导出。Session Store 导出 12 个名称，其中 11 个是运行时导出，而这 11 个中的 `default` 和 `SessionStore` 是同一个类。
 
@@ -316,25 +316,25 @@ Session Store 只有一个入口，即它的根入口。它与服务包的惯例
 | `SessionMessageProjection`、`SessionMessageProjectionContext` | 消息投影类型 | 根入口、`/types` |
 | `Session`、`SessionStore` | 两个接口 | 根入口 |
 | `SessionForkErrorCode`、`SessionSeedMode`、`SurfaceTransitionValidator`、`CheckSessionLogResult` | 错误码与校验器类型 | 根入口 |
-| `AssistantMessage`、`DeveloperMessage`、`SystemMessage`、`ToolResultMessage`、`UserMessage` | 从 `@deepseek-ai/dsh-llm` 重新导出的消息类型 | 根入口 |
+| `AssistantMessage`、`DeveloperMessage`、`SystemMessage`、`ToolResultMessage`、`UserMessage` | 从 `@tarness/dsh-llm` 重新导出的消息类型 | 根入口 |
 | `SessionPreparationOptions` | `SessionPreparation` 的选项 | Session Store |
 
 每个 manifest（元数据清单）的 `exports` 字段把这些说明符映射到文件：
 
 | 说明符 | 解析到 |
 |---|---|
-| `@deepseek-ai/dsh-session` | `lib/index.js`，即编译后的 `src/index.ts` 的 tsdown 打包产物；类型来自 `lib/types/index.d.ts` |
-| `@deepseek-ai/dsh-session/types` | `lib/types/types.js`，即 `src/types.ts` 未经打包的编译器输出；类型来自 `lib/types/types.d.ts` |
-| `@deepseek-ai/dsh-session-store` | `lib/index.js`，即编译后的 `src/index.ts` 的 tsdown 打包产物；类型来自 `lib/types/index.d.ts` |
-| `@deepseek-ai/dsh-session-store/locale/*.json` | `locale/` 中的插件元数据 |
-| `@deepseek-ai/dsh-session/src/*`、`@deepseek-ai/dsh-session-store/src/*` | 源文件。没有任何生产文件通过它们导入；`session-format-catalog` 的一个测试从 `@deepseek-ai/dsh-session/src/known-event-types.ts` 导入 `MESSAGE_PROJECTION_EVENT_TYPES`。 |
+| `@tarness/dsh-session` | `lib/index.js`，即编译后的 `src/index.ts` 的 tsdown 打包产物；类型来自 `lib/types/index.d.ts` |
+| `@tarness/dsh-session/types` | `lib/types/types.js`，即 `src/types.ts` 未经打包的编译器输出；类型来自 `lib/types/types.d.ts` |
+| `@tarness/dsh-session-store` | `lib/index.js`，即编译后的 `src/index.ts` 的 tsdown 打包产物；类型来自 `lib/types/index.d.ts` |
+| `@tarness/dsh-session-store/locale/*.json` | `locale/` 中的插件元数据 |
+| `@tarness/dsh-session/src/*`、`@tarness/dsh-session-store/src/*` | 源文件。没有任何生产文件通过它们导入；`session-format-catalog` 的一个测试从 `@tarness/dsh-session/src/known-event-types.ts` 导入 `MESSAGE_PROJECTION_EVENT_TYPES`。 |
 
 <a id="interfaces-and-classes"></a>
 ## 接口与类
 
 `interface Session` 列出该类的公共实例成员。`Session.fromData` 是类的静态成员，不属于该接口。`interface SessionStore` 列出服务的公共方法，包括模块增强贡献的 `prepare` 数据方法。每个成员的文档写在接口上。
 
-数据层包 `dsh-session-data` 还通过模块增强为这两个接口贡献成员：`Session.readonlyView` 与 `SessionStore.prepare`。增强的目标是本包的入口 `@deepseek-ai/dsh-session`；调用这些成员的程序必须加载 `@deepseek-ai/dsh-session-data` 并声明该依赖。
+数据层包 `dsh-session-data` 还通过模块增强为这两个接口贡献成员：`Session.readonlyView` 与 `SessionStore.prepare`。增强的目标是本包的入口 `@tarness/dsh-session`；调用这些成员的程序必须加载 `@tarness/dsh-session-data` 并声明该依赖。
 
 类的类型是名义类型：`class Session` 有私有成员，因此以接口为类型的值不能赋给以类为类型的参数。由此形成四条惯例。
 
@@ -348,7 +348,7 @@ Session Store 只有一个入口，即它的根入口。它与服务包的惯例
 - **`@typert object` 位于接口上。** `TypertLookupMap.session` 和每个 Remote 签名引用的都是接口，因此接口是 Typert 对象，类不带该标签。
 - **三个已弃用的读取方法写了两处文档。** `eventAt`、`snapshotEvents` 和 `ownEvents` 在接口成员和类成员上都带有 `@deprecated`。lint 规则和编辑器从值的声明类型读取该标签，而类成员不会从它实现的接口继承该标签。
 
-`ctx.typert` 加载后，`SessionStore` 注册 `session` Typert 查找。该注册把接口 `@deepseek-ai/dsh-session#Session` 指定为 Host 类型，把 `@deepseek-ai/dsh-session/types#SessionId` 指定为协议类型，并通过 `ctx.sessions.get` 解析 id。
+`ctx.typert` 加载后，`SessionStore` 注册 `session` Typert 查找。该注册把接口 `@tarness/dsh-session#Session` 指定为 Host 类型，把 `@tarness/dsh-session/types#SessionId` 指定为协议类型，并通过 `ctx.sessions.get` 解析 id。
 
 `ctx.sessions` 的类型是一个接口，而不是抽象的 Cordis `Service`。[术语表](../../../../docs/glossary.zh.md)要求能力 seam 的 Service Definition 是一个类；能力 seam 指拥有可互换提供方的能力。`ctx.sessions` 只有一个提供方。若在定义包中放一个类，该包就会在运行时依赖 Cordis，并承载一个它并不提供的服务的身份。
 
@@ -367,25 +367,25 @@ Session Store 导入定义包的以下运行时导出，以及它需要的所有
 
 [verify-package-dependencies](../../../../scripts/verify-package-dependencies.ts) 根据两个 manifest 各自的导入推导出它们的依赖字段并加以检查，因为 [package-dependency-policy.ts](../../../../scripts/package-dependency-policy.ts) 中的 `HOST_DEPENDENCY_PACKAGES` 把这两个包连同 `dsh-llm` 列为仅限 Host 的包。仅类型导入和来自测试的导入需要 `devDependencies`，除非 `REQUIRED_SERVICE_PEERS` 为导入方的包列出了被导入的包，此时需要 `peerDependencies` 和 `devDependencies`。Host 源码中的运行时导入，在 `PEER_REQUIRED_HOST_EXPORTS` 列出该导出时需要 `peerDependencies` 和 `devDependencies`，在 `SAFE_HOST_DEPENDENCY_EXPORTS` 列出该导出或 `DUPLICATE_SAFE_PACKAGES` 列出该包时需要 `dependencies`。下表列出两个 manifest 的全部依赖。
 
-| 包 | `@deepseek-ai/dsh-session` | `@deepseek-ai/dsh-session-store` | 原因 |
+| 包 | `@tarness/dsh-session` | `@tarness/dsh-session-store` | 原因 |
 |---|---|---|---|
 | 另一个包 | 未声明 | `peerDependencies`、`devDependencies` | 定义包从不导入 Session Store。Session Store 导入 [Session Store 导入的内容](#what-the-session-store-imports)中列出的运行时导出，`PEER_REQUIRED_HOST_EXPORTS` 列出了其中每一项，因为 Session Store 使用已安装的那份副本检查、折叠和 fork 日志。 |
-| `@deepseek-ai/cordis` | `peerDependencies`、`devDependencies` | `peerDependencies`、`devDependencies` | `verify-package-dependencies` 要求它检查的每个包都在这两个字段中声明 Cordis。定义包只在一个 `declare module` 中引用 Cordis；Session Store 继承 `Service`。 |
-| `@deepseek-ai/dsh-scope` | `devDependencies` | `peerDependencies`、`devDependencies` | 定义包导入 `Scoped` 类型。Session Store 调用 `scopeOf` 和 `scopeTarget`，`PEER_REQUIRED_HOST_EXPORTS` 列出了这两者。 |
-| `@deepseek-ai/dsh-llm` | `peerDependencies`、`devDependencies` | `dependencies` | 定义包导入并重新导出消息类型，它的测试会创建消息。它发布的 Session 事件类型由这些消息类型构成，因此 `REQUIRED_SERVICE_PEERS` 为定义包列出了 `dsh-llm`，定义包安装在哪里，这些类型就能在哪里解析。Session Store 调用 `callConfigEquals`，`SAFE_HOST_DEPENDENCY_EXPORTS` 列出了它，因为消息是普通数据。 |
-| `@deepseek-ai/dsh-brand` | `dependencies` | `dependencies` | 两者都在运行时调用 `brandString`，定义包还调用 `brandNumber`。`DUPLICATE_SAFE_PACKAGES` 列出了该包。 |
-| `@deepseek-ai/dsh-util-values` | `dependencies` | `dependencies` | 两者都在运行时调用 `deepFreeze` 和 `snapshotJsonValue`。`DUPLICATE_SAFE_PACKAGES` 列出了该包。 |
-| `@deepseek-ai/dsh-typert-protocol` | `devDependencies` | 未声明 | 定义包在其声明合并中引用 `TypertLookup` 和 `TypertResource`。Session Store 不导入该包。 |
-| `@deepseek-ai/dsh-typert-registry` | 未声明 | `devDependencies` | Session Store 的 `tests/typert.spec.ts` 加载 `TypertRegistry`。 |
+| `@tarness/cordis` | `peerDependencies`、`devDependencies` | `peerDependencies`、`devDependencies` | `verify-package-dependencies` 要求它检查的每个包都在这两个字段中声明 Cordis。定义包只在一个 `declare module` 中引用 Cordis；Session Store 继承 `Service`。 |
+| `@tarness/dsh-scope` | `devDependencies` | `peerDependencies`、`devDependencies` | 定义包导入 `Scoped` 类型。Session Store 调用 `scopeOf` 和 `scopeTarget`，`PEER_REQUIRED_HOST_EXPORTS` 列出了这两者。 |
+| `@tarness/dsh-llm` | `peerDependencies`、`devDependencies` | `dependencies` | 定义包导入并重新导出消息类型，它的测试会创建消息。它发布的 Session 事件类型由这些消息类型构成，因此 `REQUIRED_SERVICE_PEERS` 为定义包列出了 `dsh-llm`，定义包安装在哪里，这些类型就能在哪里解析。Session Store 调用 `callConfigEquals`，`SAFE_HOST_DEPENDENCY_EXPORTS` 列出了它，因为消息是普通数据。 |
+| `@tarness/dsh-brand` | `dependencies` | `dependencies` | 两者都在运行时调用 `brandString`，定义包还调用 `brandNumber`。`DUPLICATE_SAFE_PACKAGES` 列出了该包。 |
+| `@tarness/dsh-util-values` | `dependencies` | `dependencies` | 两者都在运行时调用 `deepFreeze` 和 `snapshotJsonValue`。`DUPLICATE_SAFE_PACKAGES` 列出了该包。 |
+| `@tarness/dsh-typert-protocol` | `devDependencies` | 未声明 | 定义包在其声明合并中引用 `TypertLookup` 和 `TypertResource`。Session Store 不导入该包。 |
+| `@tarness/dsh-typert-registry` | 未声明 | `devDependencies` | Session Store 的 `tests/typert.spec.ts` 加载 `TypertRegistry`。 |
 
 两个 `tsconfig.json` 文件都引用 cosmokit、Cordis、brand、values、llm、scope 和 Typert 协议的项目，Session Store 的那一份还引用 `../session`。
 
 <a id="composition"></a>
 ## 组合
 
-`@deepseek-ai/dsh-session` 没有默认导出，也没有 `apply` 函数。组合在 id 为 `session` 的行中指定 `@deepseek-ai/dsh-session-store`。该行保留原 id，因此按 id 定位该行的 overlay 照常生效。
+`@tarness/dsh-session` 没有默认导出，也没有 `apply` 函数。组合在 id 为 `session` 的行中指定 `@tarness/dsh-session-store`。该行保留原 id，因此按 id 定位该行的 overlay 照常生效。
 
-仍指定 `@deepseek-ai/dsh-session` 的行会在 Loader 启动它时失败：Cordis 把既没有默认导出也没有 `apply` 的模块作为无效插件拒绝，Loader 为该行记录这个错误。若在定义包中放一个空的 `apply`，这样的行就能加载，却什么也不做。组合随后会在没有 `ctx.sessions`、也没有任何错误的情况下启动，每个注入 `sessions` 的插件都会等待。
+仍指定 `@tarness/dsh-session` 的行会在 Loader 启动它时失败：Cordis 把既没有默认导出也没有 `apply` 的模块作为无效插件拒绝，Loader 为该行记录这个错误。若在定义包中放一个空的 `apply`，这样的行就能加载，却什么也不做。组合随后会在没有 `ctx.sessions`、也没有任何错误的情况下启动，每个注入 `sessions` 的插件都会等待。
 
 `locale/` 下的插件元数据属于插件，位于 Session Store 包中。
 
@@ -401,11 +401,11 @@ Session Store 导入定义包的以下运行时导出，以及它需要的所有
 
 两个 test-support 源文件也做了同样的修改：`test-support/agent-loop-testkit/src/index.ts` 导入 Session Store，`test-support/session-snapshot/src/suite.ts` 在原先导入 `/surface` 的位置改为导入 `/types`。
 
-在生产代码中导入 Session Store 的包把它声明为对等依赖（peer dependency），与此前各包声明 `@deepseek-ai/dsh-session` 的方式相同：`appendPluginRecord` 通过已安装的 `Session` 类的私有日志写入，而 `validateSessionLog` 必须是已安装的存储所执行的校验。列出组合行的 bundle 或运行时 manifest 把 Session Store 声明为依赖；如果它此前只是为了组合行才列出定义包，则由 Session Store 取代定义包。
+在生产代码中导入 Session Store 的包把它声明为对等依赖（peer dependency），与此前各包声明 `@tarness/dsh-session` 的方式相同：`appendPluginRecord` 通过已安装的 `Session` 类的私有日志写入，而 `validateSessionLog` 必须是已安装的存储所执行的校验。列出组合行的 bundle 或运行时 manifest 把 Session Store 声明为依赖；如果它此前只是为了组合行才列出定义包，则由 Session Store 取代定义包。
 
 工作区中的 manifest 在以下字段中声明这两个包：
 
-| 字段 | `@deepseek-ai/dsh-session` | `@deepseek-ai/dsh-session-store` |
+| 字段 | `@tarness/dsh-session` | `@tarness/dsh-session-store` |
 |---|---|---|
 | `peerDependencies` 和 `devDependencies` | 117 | 15 |
 | `dependencies` | 3 | 4 |

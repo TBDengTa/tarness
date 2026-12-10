@@ -13,7 +13,7 @@
  *   text has no callback to register; the core fallback reports it as `dropped`).
  */
 
-import type { Element } from '@deepseek-ai/satori-element'
+import type { Element } from '@tarness/satori-element'
 import type { Bot } from './bot.ts'
 import { createRenderReport } from './fallback.ts'
 import type { Envelope, Mode, ModeTypes, TransformResult } from './mode.ts'

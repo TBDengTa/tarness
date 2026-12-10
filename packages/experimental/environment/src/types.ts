@@ -3,7 +3,7 @@
 import type * as fs from 'node:fs/promises'
 import type * as path from 'node:path'
 import type { Readable, Writable } from 'node:stream'
-import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
+import type { SandboxMode } from '@tarness/dsh-sandbox'
 import type { EnvironmentHandle } from './handle.ts'
 
 /**

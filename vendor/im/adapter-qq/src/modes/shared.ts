@@ -9,12 +9,12 @@
  * Media drafts carry a `ResourceRef` that the adapter's `upload` resolved; `serialize` writes its key as
  * `media.file_info`.
  *
- * @module @deepseek-ai/cordis-plugin-im-adapter-qq/modes/shared
+ * @module @tarness/cordis-plugin-im-adapter-qq/modes/shared
  */
 
-import { type Element, isPhrasingContainer } from '@deepseek-ai/satori-element'
-import type { LimitViolation, Mode, Prepared, RenderContext, ResolvedResource, ResourceKind, ResourceRef } from '@deepseek-ai/cordis-plugin-im-core'
-import { COST_PLAIN } from '@deepseek-ai/cordis-plugin-im-core'
+import { type Element, isPhrasingContainer } from '@tarness/satori-element'
+import type { LimitViolation, Mode, Prepared, RenderContext, ResolvedResource, ResourceKind, ResourceRef } from '@tarness/cordis-plugin-im-core'
+import { COST_PLAIN } from '@tarness/cordis-plugin-im-core'
 import type { QqKeyboard, QqKeyboardButton, QqMessageRequest } from '../api.ts'
 import type { QQConfig } from '../config.ts'
 import { layoutKeyboard } from '../keyboard.ts'

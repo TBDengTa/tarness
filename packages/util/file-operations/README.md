@@ -3,7 +3,7 @@ description: "The ctx.fs file rules shared by filesystem providers: realpath res
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-util-file-operations
+# @tarness/dsh-util-file-operations
 
 English | [中文](README.zh.md)
 
@@ -41,7 +41,7 @@ import * as path from 'node:path'
 import {
   fileOperation, fileOperationError, fileOperations,
   type FileOperationRequest, type FileOperationResults,
-} from '@deepseek-ai/dsh-util-file-operations'
+} from '@tarness/dsh-util-file-operations'
 
 async function run<R extends FileOperationRequest>(request: R, signal?: AbortSignal): Promise<FileOperationResults[R['op']]> {
   try {

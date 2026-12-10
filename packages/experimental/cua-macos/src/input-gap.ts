@@ -1,5 +1,5 @@
 /** Cordis defaults for the macOS actions that wait for desktop input to pause. */
-import Schema from '@deepseek-ai/schemastery'
+import Schema from '@tarness/schemastery'
 
 function inputGapSchema(quietForMs: number, maxWaitMs: number, events: 'keyboard' | 'all') {
   const milliseconds = () => Schema.number().step(1).min(1).max(2 ** 31 - 1)

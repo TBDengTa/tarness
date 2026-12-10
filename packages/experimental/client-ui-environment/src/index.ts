@@ -3,24 +3,24 @@
  * environments, browses one environment's directories, and records the environment and directory a Session's tool calls
  * run in. It records no `workspace-root/change` itself: `ctx.toolEnvironments` owns that event, so the model's
  * `change_host` and this option commit the same record.
- * @module @deepseek-ai/dsh-client-ui-environment
+ * @module @tarness/dsh-client-ui-environment
  */
 
 import { posix, win32 } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
-import type { EnvironmentRegistry } from '@deepseek-ai/dsh-environment'
-import { HarnessError } from '@deepseek-ai/dsh-error'
-import { EnvironmentFiles } from '@deepseek-ai/dsh-fs-env'
-import type { Session } from '@deepseek-ai/dsh-session'
-import type { ToolEnvironmentService } from '@deepseek-ai/dsh-tool-environment'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type { Context } from '@tarness/cordis'
+import type { EnvironmentRegistry } from '@tarness/dsh-environment'
+import { HarnessError } from '@tarness/dsh-error'
+import { EnvironmentFiles } from '@tarness/dsh-fs-env'
+import type { Session } from '@tarness/dsh-session'
+import type { ToolEnvironmentService } from '@tarness/dsh-tool-environment'
+import { Remote, RemoteError, TypertRemoteService } from '@tarness/dsh-typert-protocol'
 import type {
   EnvironmentDirectory, EnvironmentHost, EnvironmentListing, EnvironmentSelection, EnvironmentState,
 } from './types.ts'
 
 export type * from './types.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Host half of the execution-environment option; present while this bundle is enabled. */
     environmentOption: EnvironmentOptionService

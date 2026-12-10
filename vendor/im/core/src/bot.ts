@@ -53,8 +53,8 @@
  * 9. **`render`** is the dry run (`skipUpload: true`, no event, no callback registration, no cache writes).
  */
 
-import { type Context, Service } from '@deepseek-ai/cordis'
-import { type Element, type Fragment, normalize } from '@deepseek-ai/satori-element'
+import { type Context, Service } from '@tarness/cordis'
+import { type Element, type Fragment, normalize } from '@tarness/satori-element'
 import { type ExtractParams } from 'path-to-regexp-typed'
 import { PartialSendError, PlatformError, StrictRenderError } from './errors.ts'
 import { type ContentDirectives, readDirectives, splitDirectives } from './directives.ts'

@@ -3,7 +3,7 @@ description: "Resume the Sessions a Host restart interrupted: continue them afte
 kind: "package-bundle"
 ---
 
-# @deepseek-ai/dsh-session-auto-resume
+# @tarness/dsh-session-auto-resume
 
 English | [中文](README.zh.md)
 
@@ -29,7 +29,7 @@ The bundle inserts one Host row, which an explicit composition can also mount:
 
 ```yaml
 - id: session-auto-resume
-  name: '@deepseek-ai/dsh-session-auto-resume'
+  name: '@tarness/dsh-session-auto-resume'
 ```
 
 The Host half injects `agents`, `sessions`, `storageDomain`, `sessionController`, `sessionProjections`, and `typert`. The browser half injects `remote`, `remoteAccess`, `slots`, `locale`, and `uiWorkspace`, and registers the card in the frame-wide `shell.overlay` list slot only while the Peer may call `sessionAutoResume/watch`; only the owner may, unless a Remote access policy grants it.

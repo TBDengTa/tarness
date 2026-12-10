@@ -1,17 +1,17 @@
 /** Plugin removal releases every contribution and the `sidechat` Remote, and the `/side` command runs the control. */
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@tarness/cordis'
 import { expect, it, onTestFinished, vi } from 'vitest'
-import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
-import { RemoteError, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
-import type { CommandContribution } from '@deepseek-ai/dsh-client-ui-commands/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
+import type { ResourceProvider } from '@tarness/dsh-client-resources/client'
+import { RemoteError, TestRemote } from '@tarness/dsh-client-test-runtime'
+import type { CommandContribution } from '@tarness/dsh-client-ui-commands/client'
+import type { SessionId } from '@tarness/dsh-session/types'
+import type { TypertRemoteContribution } from '@tarness/dsh-typert-protocol'
 import { inject, mountSidechat } from '../src/client/mount.ts'
 import { sidechatAddress } from '../src/client/resource.ts'
 import type { SidechatNoticeInjected } from '../src/client/views.tsx'
 import type { SidechatSectionInjected } from '../src/client/section.tsx'
 
-const contribution: TypertRemoteContribution = { package: '@deepseek-ai/dsh-client-ui-sidechat', descriptors: [] }
+const contribution: TypertRemoteContribution = { package: '@tarness/dsh-client-ui-sidechat', descriptors: [] }
 
 /** The Remote double, accepting the generated `sidechat` contribution as the Client Remote service would. */
 class MountingRemote extends TestRemote {
@@ -115,8 +115,8 @@ it('mounts the Remote, registers contributions through effects, and removes all 
 })
 
 it('loads the browser entry through its generated Remote contribution', async () => {
-  vi.doMock('@deepseek-ai/dsh-client-ui-sidechat/remote', () => ({ default: contribution }))
-  onTestFinished(() => { vi.doUnmock('@deepseek-ai/dsh-client-ui-sidechat/remote') })
+  vi.doMock('@tarness/dsh-client-ui-sidechat/remote', () => ({ default: contribution }))
+  onTestFinished(() => { vi.doUnmock('@tarness/dsh-client-ui-sidechat/remote') })
   const browser = await import('../src/client/index.ts')
   expect(browser.inject).toEqual(inject)
   const ctx = new Context()

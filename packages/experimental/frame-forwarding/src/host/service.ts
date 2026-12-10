@@ -1,5 +1,5 @@
 /** The `frameForwarding` Host service operations, its Host-only channel values, and their Cordis Context declaration. */
-import type { Branded } from '@deepseek-ai/dsh-brand'
+import type { Branded } from '@tarness/dsh-brand'
 import type { FrameForwardingCapabilities, FrameRxId } from '../types.ts'
 
 /**
@@ -47,7 +47,7 @@ export interface FrameForwardingService {
   close(rx: FrameRxId): Promise<void>
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@tarness/cordis' {
   interface Context {
     /** Native frame forwarding; absent unless it is loaded, and unsupported in a Host that cannot present frames. */
     frameForwarding: FrameForwardingService
