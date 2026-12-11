@@ -95,7 +95,7 @@
     "@tarness/dsh-web-app": "workspace:*",
     "@tarness/dsh-workflow-ptc": "workspace:*",
     "@tarness/schemastery": "workspace:~",
-    "commander": "^15.0.0",
+    "commander": "^15.1.0",
     "js-yaml": "^4.3.2",
     "node-addon-require-builtin": "^0.1.10",
     "@tarness/dsh-http-proxy": "workspace:*",
