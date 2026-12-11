@@ -4,7 +4,7 @@ import { FAVICON_DATA_LIMIT, FAVICON_FETCH_LIMIT, faviconDataUrl, loadFavicon } 
 
 const svg = new TextEncoder().encode('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg>');
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
-const response = (body: Uint8Array, headers: Record<string, string> = {}) => new Response(body, { headers });
+const response = (body: Uint8Array, headers: Record<string, string> = {}) => new Response(body as unknown as BodyInit, { headers });
 
 test("tab icons accept small images and drop pages, oversized files and failed requests", async () => {
   assert.match(faviconDataUrl(svg) ?? "", /^data:image\/svg\+xml;base64,/);

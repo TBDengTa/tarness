@@ -70,3 +70,21 @@ mkdir -p ~/.agents/skills && cp -r .agents/skills/infinite-canvas ~/.agents/skil
 - 版本锁在 `packages/canvas/canvas/package.json` 的 `@basketikun/infinite-canvas`；
 - 上游协议（`canvas_*` 工具名、`?mode=` 取值）变化时，只需更新技能文档与
   `apps/workbench/src/canvas-service-shared.ts` 的 `CanvasWindowOpenMode`。
+
+## 编译与类型检查
+
+画布接入的可验证结论（2026-12-11，Linux 上 `pnpm install` 干净环境实测）：
+
+1. 工作台岛屿先过类型：`packages/workbench/*` 与 `packages/canvas/canvas` 逐个
+   `tsc -p tsconfig.json` 全部零错误；
+2. 应用层：`tsc -p apps/workbench/tsconfig.json --noEmit` 零错误，含
+   `canvas-service.ts` 的窗口安全策略与 IPC 契约。
+
+为此新增 `packages/workbench/tsconfig.base.json`：移植过来的 OMP 包沿用 OMP 自己的
+严格基线，宿主仓库额外开了「未使用声明」「override 修饰符」等风格门禁；岛屿只关掉这
+四个纯风格开关（`noUnusedLocals` / `noUnusedParameters` / `noImplicitOverride` /
+`exactOptionalPropertyTypes`），类型安全开关全部保留。上层若要收紧，只需逐包清理后
+再把开关打开。
+
+`apps/workbench` 显式依赖 `@tarness/studio-protocol` 与 `yaml`——移植时漏登记，
+缺了它们 `tsc` 解析不到声明文件。

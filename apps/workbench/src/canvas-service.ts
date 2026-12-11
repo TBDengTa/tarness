@@ -44,7 +44,9 @@ export class CanvasDesktopService {
     this.#runtime = new CanvasRuntime({
       dataDir: options.dataDir,
       execPath: options.execPath,
-      log: (line) => options.log?.(`[canvas] ${line}`),
+      log: (line) => {
+        options.log?.(`[canvas] ${line}`);
+      },
     });
   }
 
@@ -114,11 +116,12 @@ export class CanvasDesktopService {
     });
     const contents = window.webContents;
     const local = (target: string): boolean => URL.canParse(target) && new URL(target).origin === origin;
-    for (const event of ["will-navigate", "will-redirect"] as const) {
-      contents.on(event, (details) => {
-        if (details.isMainFrame && !local(details.url)) details.preventDefault();
-      });
-    }
+    contents.on("will-navigate", (details) => {
+      if (details.isMainFrame && !local(details.url)) details.preventDefault();
+    });
+    contents.on("will-redirect", (details) => {
+      if (details.isMainFrame && !local(details.url)) details.preventDefault();
+    });
     contents.setWindowOpenHandler(({ url }) => {
       if (URL.canParse(url) && ["https:", "http:"].includes(new URL(url).protocol) && !local(url)) {
         void shell.openExternal(url).catch(() => undefined);

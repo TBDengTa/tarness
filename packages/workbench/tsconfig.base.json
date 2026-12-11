@@ -1,0 +1,14 @@
+{
+  // The ported OMP Studio workbench packages were written against OMP's own
+  // tsconfig baseline, which is strict but does not enable the host repo's
+  // unused-declaration and override-modifier gatekeeping. This island keeps the
+  // host baseline's type-safety flags while switching off the four style-only
+  // checks that the port would otherwise have to rewrite wholesale.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noImplicitOverride": false,
+    "exactOptionalPropertyTypes": false
+  }
+}

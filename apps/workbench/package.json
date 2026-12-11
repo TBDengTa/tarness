@@ -24,6 +24,7 @@
     "@tarness/platform-win32": "workspace:*",
     "@tarness/runtime-installer": "workspace:*",
     "@tarness/studio-host": "workspace:*",
+    "@tarness/studio-protocol": "workspace:*",
     "@tarness/transport-desktop": "workspace:*",
     "@tarness/transport-web": "workspace:*",
     "@peculiar/asn1-schema": "^3.0.0",
@@ -35,7 +36,8 @@
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
     "socks": "2.8.7",
-    "ws": "^8.23.0"
+    "ws": "^8.23.0",
+    "yaml": "^2.9.0"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.0",

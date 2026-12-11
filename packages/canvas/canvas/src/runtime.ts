@@ -52,7 +52,7 @@ export interface CanvasRuntimeOptions {
   /** 覆盖 CLI 入口（测试用）；省略时从 `@basketikun/infinite-canvas` 解析。 */
   readonly entry?: string
   /** 覆盖子进程可执行文件；Electron 下传 `process.execPath` 并配合 `ELECTRON_RUN_AS_NODE=1`。 */
-  readonly execPath?: string
+  readonly execPath?: string | undefined
   /** 追加到子进程的环境变量。 */
   readonly env?: Readonly<Record<string, string | undefined>>
   /** 跳过第三方插件启动，数据与启用选择保留。 */

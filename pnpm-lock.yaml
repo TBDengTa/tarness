@@ -1331,6 +1331,9 @@ importers:
       '@tarness/studio-host':
         specifier: workspace:*
         version: link:../../packages/workbench/studio-host
+      '@tarness/studio-protocol':
+        specifier: workspace:*
+        version: link:../../packages/workbench/studio-protocol
       '@tarness/transport-desktop':
         specifier: workspace:*
         version: link:../../packages/workbench/transport-desktop
@@ -1361,6 +1364,9 @@ importers:
       ws:
         specifier: ^8.23.0
         version: 8.23.1
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.0
     devDependencies:
       '@electron/rebuild':
         specifier: ^4.2.0

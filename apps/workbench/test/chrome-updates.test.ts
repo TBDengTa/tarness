@@ -297,8 +297,8 @@ async function createAppUpdateHarness(extra: Partial<ChromeUpdatesIpcOptions> = 
       const text = String(url);
       if (text.endsWith("update-index.json")) return new Response(indexText);
       if (text.endsWith("update-index.sig.json")) return new Response(signature);
-      if (text.endsWith("setup.exe")) return new Response(setupBytes);
-      return new Response(asset.tarGz);
+      if (text.endsWith("setup.exe")) return new Response(setupBytes as unknown as BodyInit);
+      return new Response(asset.tarGz as unknown as BodyInit);
     },
     appVersion: "0.1.3", runtime: { electron: "43.4.0", modules: "143", nodePty: "1.1.0" }, appPayloadInstaller: installer,
     ...extra,
@@ -1195,7 +1195,7 @@ describe("registerChromeUpdatesIpc: importLocal runtime", () => {
         return new Response(JSON.stringify(indexSig), { status: 200 });
       }
       if (url.endsWith("payload.tar.gz")) {
-        return new Response(appAsset.tarGz, {
+        return new Response(appAsset.tarGz as unknown as BodyInit, {
           status: 200,
           headers: { "content-length": String(appAsset.size) },
         });

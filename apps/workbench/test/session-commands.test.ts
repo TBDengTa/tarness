@@ -69,7 +69,7 @@ for (const operation of [
 ] as const satisfies readonly StudioOperation[]) {
   test(`${operation.kind} ${"mode" in operation ? operation.mode : "compat"} preserves the source stream and complete clone receipt`, async () => {
     let snapshot = { sessionId: "source", runtimeEpoch: 1, stateVersion: 7, isStreaming: true };
-    const result: SessionForkResult = { forked: true, sourceSessionId: "source", newSessionId: "clone", mode: "mode" in operation ? operation.mode : "before-user", hasMessages: false,
+    const result: SessionForkResult = { forked: true, sourceSessionId: "source", newSessionId: "clone", mode: "mode" in operation ? (operation.mode ?? "before-user") : "before-user", hasMessages: false,
       title: "Clone", keptItemIds: [], ...editorRestore };
     const requests: StudioRequest[] = [];
     let rebound = 0, bound = 0, reset = 0;
