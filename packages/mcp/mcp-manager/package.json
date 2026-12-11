@@ -71,7 +71,7 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.2.0",
+    "@modelcontextprotocol/client": "2.4.0",
     "@tarness/dsh-credentials": "workspace:*",
     "@tarness/dsh-mcp-client": "workspace:*",
     "@tarness/dsh-settings": "workspace:*",
