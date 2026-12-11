@@ -48,7 +48,7 @@
     "@tarness/dsh-sdk-jsonrpc-server": "workspace:*",
     "@tarness/dsh-tool-document": "workspace:*",
     "@tarness/schemastery": "workspace:~",
-    "commander": "^15.0.0",
+    "commander": "^15.1.0",
     "@tarness/dsh-skill-office": "workspace:*",
     "@tarness/dsh-tool-workspace-dependencies": "workspace:*",
     "@tarness/dsh-client-connection": "workspace:*",
