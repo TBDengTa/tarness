@@ -36,7 +36,7 @@
     "@tarness/cordis": "workspace:~"
   },
   "dependencies": {
-    "chokidar": "5.0.0",
+    "chokidar": "6.0.0",
     "koffi": "3.1.1",
     "@tarness/schemastery": "workspace:~",
     "@tarness/dsh-fs-patch": "workspace:*",
