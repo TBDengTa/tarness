@@ -1,0 +1,443 @@
+/**
+ * The workbench-facing state machine of the Tarness bridge.
+ *
+ * One hub owns exactly one live kernel session and turns `StudioOperation`s into
+ * kernel work plus the frames the workbench renders. Everything the protocol
+ * freezes is enforced here:
+ *
+ * - `eventSeq` is monotonic per runtime epoch and advances on every emitted event;
+ * - `stateVersion` advances only when persisted or operator-visible state changes,
+ *   never on a pure `conversation.message.delta`;
+ * - a `state.changed` event carries a snapshot whose epoch and version equal the
+ *   envelope that carries it;
+ * - a prompt answers with `accepted` first and a terminal status only once the
+ *   kernel finished its turn.
+ *
+ * Operations outside the P2 subset answer `CAPABILITY_UNAVAILABLE` rather than
+ * pretending, and the capability manifest published at hello says the same thing.
+ *
+ * @module @tarness/bridge
+ */
+
+import { randomUUID } from 'node:crypto'
+import type {
+  CommandId,
+  ConversationItem,
+  ConversationRuntimeEvent,
+  ConversationTranscriptPage,
+  EventSeq,
+  OpaqueCursor,
+  OperatorStateSnapshot,
+  RequestId,
+  RuntimeEpoch,
+  SessionId,
+  SessionTelemetrySnapshot,
+  StateVersion,
+  StudioBridgeEvent,
+  StudioEventEnvelope,
+  StudioProtocolError,
+  StudioReceipt,
+  StudioRequest,
+  StudioSnapshotResponse,
+} from '@tarness/studio-protocol'
+import {
+  CONVERSATION_LIMITS,
+  conversationRedactKey,
+} from '@tarness/studio-protocol'
+import { buildCommandManifest, buildCapabilityManifest } from './capabilities.js'
+import type { KernelPort, KernelPromptResult } from './kernel-port.js'
+
+/** Frames the hub may write back to the workbench. */
+export interface BridgeSink {
+  event(envelope: StudioEventEnvelope): void
+  receipt(receipt: StudioReceipt): void
+  snapshot(response: StudioSnapshotResponse): void
+}
+
+/** Construction inputs for one hub. */
+export interface BridgeSessionHubOptions {
+  readonly kernel: KernelPort
+  /** Opaque runtime identity the handshake publishes; never a path or pid. */
+  readonly instanceId: string
+  /** Session to adopt; omitted means the kernel mints one on first use. */
+  readonly sessionId?: SessionId
+  /** Injectable clock so tests can pin `occurredAt`. */
+  readonly now?: () => Date
+}
+
+/** Receipts retained for `runtime.snapshot`, newest last. */
+const TERMINAL_RECEIPT_LIMIT = 32
+
+/** Operations the P2 bridge implements. */
+const SUPPORTED_OPERATIONS = new Set<string>([
+  'core.prompt',
+  'core.followUp',
+  'runtime.snapshot',
+  'session.transcript.read',
+])
+
+export class BridgeSessionHub {
+  readonly #kernel: KernelPort
+  readonly #now: () => Date
+  readonly #instanceId: string
+  #sessionId: SessionId
+  #stateVersion: StateVersion = 0 as StateVersion
+  #eventSeq: EventSeq = 0 as EventSeq
+  #runtimeEpoch: RuntimeEpoch = 1 as RuntimeEpoch
+  #streaming = false
+  #pendingMessages = 0
+  #sessionTitle: string | undefined
+  #telemetry: SessionTelemetrySnapshot | undefined
+  #items: ConversationItem[] = []
+  #activeCommands = new Set<CommandId>()
+  #terminalReceipts: StudioReceipt[] = []
+
+  constructor(options: BridgeSessionHubOptions) {
+    this.#kernel = options.kernel
+    this.#now = options.now ?? (() => new Date())
+    this.#instanceId = options.instanceId
+    this.#sessionId = options.sessionId ?? ('' as SessionId)
+  }
+
+  /** The live session identity after `start`, for wiring the window title. */
+  get sessionId(): SessionId {
+    return this.#sessionId
+  }
+
+  /** Open the kernel session once; safe to call twice. */
+  async start(): Promise<void> {
+    const handle = await this.#kernel.ensureSession(this.#sessionId)
+    this.#sessionId = handle.sessionId
+  }
+
+  /** Current operator state; `stateVersion` is this hub's authority. */
+  snapshot(): OperatorStateSnapshot {
+    return {
+      runtimeId: this.#instanceId as unknown as OperatorStateSnapshot['runtimeId'],
+      runtimeEpoch: this.#runtimeEpoch,
+      stateVersion: this.#stateVersion,
+      sessionId: this.#sessionId,
+      isStreaming: this.#streaming,
+      isCompacting: false,
+      activeMode: 'normal',
+      approvalMode: 'always-ask',
+      pendingMessages: this.#pendingMessages,
+      activeCommandIds: [...this.#activeCommands],
+      agentsRevision: 0,
+      jobsRevision: 0,
+      agents: [],
+      jobs: [],
+      ...(this.#sessionTitle === undefined ? {} : { sessionTitle: this.#sessionTitle }),
+      ...(this.#telemetry === undefined ? {} : { telemetry: this.#telemetry }),
+    }
+  }
+
+  /** `studio.snapshot` response for one `runtime.snapshot` request. */
+  snapshotResponse(requestId: RequestId): StudioSnapshotResponse {
+    return {
+      type: 'studio.snapshot',
+      requestId,
+      snapshot: this.snapshot(),
+      commandManifestHash: buildCommandManifest(this.#kernel.identity.upstreamCommit).hash,
+      capabilityHash: buildCapabilityManifest().hash,
+      lastEventSeq: this.#eventSeq,
+      terminalReceipts: [...this.#terminalReceipts],
+    }
+  }
+
+  /** Dispatch one request; every frame it produces goes through `sink`. */
+  async execute(request: StudioRequest, sink: BridgeSink): Promise<void> {
+    const operation = request.operation
+    if (operation.kind === 'runtime.snapshot') {
+      sink.snapshot(this.snapshotResponse(request.requestId))
+      return
+    }
+    if (operation.kind === 'session.transcript.read') {
+      this.#readTranscript(request, operation.cursor, operation.limit, sink)
+      return
+    }
+    if (operation.kind === 'core.prompt' || operation.kind === 'core.followUp') {
+      await this.#prompt(request, operation.text, operation.kind, sink)
+      return
+    }
+    this.#reject(
+      request.requestId,
+      'CAPABILITY_UNAVAILABLE',
+      `${operation.kind} is not implemented by the Tarness bridge yet`,
+      sink,
+    )
+  }
+
+  /** Release the kernel port; a closed hub serves nothing. */
+  async dispose(): Promise<void> {
+    await this.#kernel.close?.()
+  }
+
+  /** Whether the operation kind is in the P2 subset (and advertised as such). */
+  static supports(kind: string): boolean {
+    return SUPPORTED_OPERATIONS.has(kind)
+  }
+
+  async #prompt(
+    request: StudioRequest,
+    text: string,
+    kind: 'core.prompt' | 'core.followUp',
+    sink: BridgeSink,
+  ): Promise<void> {
+    if (kind === 'core.prompt' && this.#streaming) {
+      this.#reject(
+        request.requestId,
+        'BUSY_STREAMING',
+        'A turn is already streaming; use a follow-up or wait for it to end',
+        sink,
+        true,
+      )
+      return
+    }
+    if (text.trim().length === 0) {
+      this.#reject(request.requestId, 'INVALID_ARGUMENT', 'Prompt text is empty', sink)
+      return
+    }
+    if (this.#sessionId === ('' as SessionId)) await this.start()
+
+    const commandId = `cmd-${randomUUID()}` as CommandId
+    this.#activeCommands.add(commandId)
+    this.#pendingMessages += 1
+    sink.receipt(this.#receipt(request.requestId, 'accepted', commandId))
+    this.#emitLifecycle({ kind: 'command.started', commandId, operationKind: kind }, sink)
+    this.#streaming = true
+    this.#emitStateChanged(sink)
+
+    let result: KernelPromptResult
+    try {
+      result = await this.#kernel.prompt({ sessionId: this.#sessionId, text }, event => {
+        this.#emitConversation(event, sink)
+      })
+    } catch (error) {
+      this.#streaming = false
+      this.#pendingMessages = Math.max(0, this.#pendingMessages - 1)
+      this.#activeCommands.delete(commandId)
+      const message = error instanceof Error ? error.message : String(error)
+      this.#emitLifecycle(
+        {
+          kind: 'command.failed',
+          commandId,
+          error: { code: 'INTERNAL_ERROR', message, retryable: false },
+        },
+        sink,
+      )
+      this.#emitStateChanged(sink)
+      sink.receipt(this.#receipt(request.requestId, 'failed', commandId, {
+        error: { code: 'INTERNAL_ERROR', message, retryable: false, details: { operationKind: kind } },
+      }))
+      return
+    } finally {
+      this.#streaming = false
+    }
+
+    if (result.telemetry !== undefined) {
+      this.#telemetry = result.telemetry
+      this.#emitConversation(
+        { kind: 'session.telemetry.changed', sessionId: this.#sessionId, telemetry: result.telemetry },
+        sink,
+      )
+    }
+    this.#pendingMessages = Math.max(0, this.#pendingMessages - 1)
+    this.#activeCommands.delete(commandId)
+
+    if (result.turnEnded === 'failed') {
+      const message = result.error ?? 'Kernel turn failed'
+      this.#emitLifecycle(
+        { kind: 'command.failed', commandId, error: { code: 'INTERNAL_ERROR', message, retryable: false } },
+        sink,
+      )
+      this.#emitStateChanged(sink)
+      sink.receipt(this.#receipt(request.requestId, 'failed', commandId, {
+        error: { code: 'INTERNAL_ERROR', message, retryable: false, details: { operationKind: kind } },
+      }))
+      return
+    }
+
+    this.#emitLifecycle({ kind: 'command.completed', commandId }, sink)
+    this.#emitStateChanged(sink)
+    sink.receipt(this.#receipt(request.requestId, 'completed', commandId, {
+      result: { turnEnded: result.turnEnded, finalText: result.finalText },
+    }))
+  }
+
+  #readTranscript(
+    request: StudioRequest,
+    cursor: OpaqueCursor | undefined,
+    limit: number | undefined,
+    sink: BridgeSink,
+  ): void {
+    const pageSize = Math.min(
+      CONVERSATION_LIMITS.TRANSCRIPT_LIMIT_MAX,
+      Math.max(CONVERSATION_LIMITS.TRANSCRIPT_LIMIT_MIN, limit ?? CONVERSATION_LIMITS.TRANSCRIPT_LIMIT_DEFAULT),
+    )
+    const total = this.#items.length
+    // The cursor counts items already returned from the newest end, so a
+    // transcript stays stable while new turns append behind the reader.
+    let skip = 0
+    if (cursor !== undefined) {
+      const decoded = decodeCursor(cursor)
+      if (decoded === undefined) {
+        this.#reject(request.requestId, 'CURSOR_STALE', 'Transcript cursor is not one this bridge minted', sink)
+        return
+      }
+      skip = decoded.skip
+      if (skip > total) {
+        this.#reject(request.requestId, 'CURSOR_STALE', 'Transcript cursor points past the retained history', sink)
+        return
+      }
+    }
+    const end = total - skip
+    const start = Math.max(0, end - pageSize)
+    const items = sanitizeItems(this.#items.slice(start, end))
+    const page: ConversationTranscriptPage = {
+      runtimeEpoch: this.#runtimeEpoch,
+      sessionId: this.#sessionId,
+      branchLeafId: null,
+      items,
+      ...(start > 0 ? { olderCursor: encodeCursor(total - start) as OpaqueCursor } : {}),
+      headCursor: encodeCursor(0) as OpaqueCursor,
+      hasMoreBefore: start > 0,
+    }
+    sink.receipt(this.#receipt(request.requestId, 'completed', undefined, { result: page }))
+  }
+
+  #emitConversation(event: ConversationRuntimeEvent, sink: BridgeSink): void {
+    if (event.kind === 'conversation.message.completed') {
+      this.#items.push(event.item)
+      if (event.item.role === 'assistant' && this.#sessionTitle === undefined) {
+        const text = firstText(event.item)
+        if (text !== undefined) this.#sessionTitle = truncateTitle(text)
+      }
+    }
+    if (event.kind === 'conversation.message.started' && event.role === 'assistant') {
+      this.#streaming = true
+    }
+    if (event.kind === 'conversation.turn.completed' || event.kind === 'conversation.turn.aborted') {
+      this.#streaming = false
+    }
+    // A pure delta is not a persisted change: it advances eventSeq, never stateVersion.
+    sink.event(this.#envelope(event, event.kind !== 'conversation.message.delta'))
+  }
+
+  #emitLifecycle(event: StudioBridgeEvent, sink: BridgeSink): void {
+    sink.event(this.#envelope(event, true))
+  }
+
+  #emitStateChanged(sink: BridgeSink): void {
+    this.#stateVersion = (this.#stateVersion + 1) as StateVersion
+    this.#eventSeq = (this.#eventSeq + 1) as EventSeq
+    sink.event({
+      type: 'studio.event',
+      runtimeEpoch: this.#runtimeEpoch,
+      eventSeq: this.#eventSeq,
+      stateVersion: this.#stateVersion,
+      occurredAt: this.#now().toISOString(),
+      event: { kind: 'state.changed', snapshot: this.snapshot() },
+    })
+  }
+
+  #envelope(event: StudioBridgeEvent, bumpState: boolean): StudioEventEnvelope {
+    if (bumpState) this.#stateVersion = (this.#stateVersion + 1) as StateVersion
+    this.#eventSeq = (this.#eventSeq + 1) as EventSeq
+    return {
+      type: 'studio.event',
+      runtimeEpoch: this.#runtimeEpoch,
+      eventSeq: this.#eventSeq,
+      stateVersion: this.#stateVersion,
+      occurredAt: this.#now().toISOString(),
+      event,
+    }
+  }
+
+  #receipt(
+    requestId: RequestId,
+    status: StudioReceipt['status'],
+    commandId?: CommandId,
+    extra: { result?: unknown; error?: StudioProtocolError } = {},
+  ): StudioReceipt {
+    const receipt: StudioReceipt = {
+      type: 'studio.receipt',
+      requestId,
+      ...(commandId === undefined ? {} : { commandId }),
+      runtimeEpoch: this.#runtimeEpoch,
+      stateVersion: this.#stateVersion,
+      status,
+      ...(extra.result === undefined ? {} : { result: extra.result }),
+      ...(extra.error === undefined ? {} : { error: extra.error }),
+    }
+    if (status !== 'accepted') {
+      this.#terminalReceipts.push(receipt)
+      if (this.#terminalReceipts.length > TERMINAL_RECEIPT_LIMIT) this.#terminalReceipts.shift()
+    }
+    return receipt
+  }
+
+  #reject(
+    requestId: RequestId,
+    code: StudioProtocolError['code'],
+    message: string,
+    sink: BridgeSink,
+    retryable = false,
+  ): void {
+    const error: StudioProtocolError = { code, message, retryable }
+    this.#emitLifecycle({ kind: 'command.failed', commandId: `cmd-${randomUUID()}` as CommandId, error }, sink)
+    sink.receipt(this.#receipt(requestId, 'rejected', undefined, { error }))
+  }
+}
+
+/** Read one text run from an assistant item, for the session title. */
+function firstText(item: ConversationItem): string | undefined {
+  if (item.kind !== 'message') return undefined
+  const block = item.content.find(candidate => candidate.type === 'text')
+  return block?.type === 'text' ? block.text.trim() : undefined
+}
+
+function truncateTitle(text: string): string {
+  const line = text.split('\n')[0]?.trim() ?? ''
+  return line.length <= 80 ? line : `${line.slice(0, 79)}…`
+}
+
+/** Drop secret-shaped keys the kernel may have leaked into arguments or data. */
+function sanitizeItems(items: readonly ConversationItem[]): ConversationItem[] {
+  return items.map(item => redactJson(item) as ConversationItem)
+}
+
+function redactJson(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactJson)
+  if (value === null || typeof value !== 'object') return value
+  const input = value as Record<string, unknown>
+  const output: Record<string, unknown> = {}
+  for (const [key, entry] of Object.entries(input)) {
+    output[key] = conversationRedactKey(key) ? '[redacted]' : redactJson(entry)
+  }
+  return output
+}
+
+interface CursorPayload {
+  readonly v: 1
+  readonly skip: number
+}
+
+function encodeCursor(skip: number): string {
+  const payload: CursorPayload = { v: 1, skip }
+  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')
+}
+
+function decodeCursor(cursor: string): CursorPayload | undefined {
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'))
+    if (typeof parsed !== 'object' || parsed === null) return undefined
+    const payload = parsed as Record<string, unknown>
+    if (payload.v !== 1 || typeof payload.skip !== 'number' || !Number.isInteger(payload.skip) || payload.skip < 0) {
+      return undefined
+    }
+    return { v: 1, skip: payload.skip }
+  } catch {
+    return undefined
+  }
+}

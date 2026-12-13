@@ -1,6 +1,6 @@
 {
   "name": "@tarness/bridge",
-  "description": "Tarness Bridge — maps the workbench protocol (studio-protocol) onto the Tarness kernel Host/SDK API",
+  "description": "Tarness Bridge — maps the workbench protocol (studio-protocol) onto the Tarness kernel Session/SDK API",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
@@ -28,5 +28,13 @@
     "lib/**/*.js.map",
     "src"
   ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test \"dist/test/*.spec.js\""
+  },
+  "dependencies": {
+    "@tarness/studio-protocol": "workspace:*"
+  },
   "license": "MIT"
 }

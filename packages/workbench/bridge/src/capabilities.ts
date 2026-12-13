@@ -1,0 +1,138 @@
+/**
+ * Capability and command manifests the bridge publishes in its
+ * `studio.hello` handshake.
+ *
+ * The workbench gates every operation on the hello manifest: it looks for an
+ * entry whose `id` equals the operation kind and whose grade is not
+ * `unavailable`. Publishing the whole truth here — including what P2 does not
+ * implement yet — is what lets the UI hide dead panels instead of sending
+ * commands that would fail.
+ *
+ * @module @tarness/bridge
+ */
+
+import { createHash } from 'node:crypto'
+import { canonicalJson } from '@tarness/studio-protocol'
+import type {
+  CapabilityManifest,
+  CapabilityManifestEntry,
+  OperatorCommandManifest,
+} from '@tarness/studio-protocol'
+
+/** Version of this slice of the bridge contract. */
+export const BRIDGE_VERSION = '0.2.3-alpha.4' as const
+
+/** Profile the bridge honestly claims: the P2 subset, never full parity. */
+export const BRIDGE_PROFILE = 'limited' as const
+
+/** Operations and surfaces the P2 bridge implements, plus the gaps it declares. */
+export const BRIDGE_CAPABILITIES: readonly CapabilityManifestEntry[] = [
+  {
+    id: 'core.prompt',
+    grade: 'stable',
+    version: 1,
+    evidence: 'bridge/core: core.prompt -> KernelPort.prompt, receipt accepted -> completed',
+  },
+  {
+    id: 'core.followUp',
+    grade: 'stable',
+    version: 1,
+    evidence: 'bridge/core: follow-up queues on the kernel while a turn is in flight',
+    limitations: ['ordering is kernel-owned; the bridge does not reorder queued prompts'],
+  },
+  {
+    id: 'core.stream',
+    grade: 'stable',
+    version: 1,
+    evidence: 'bridge/core: kernel conversation events re-emitted as studio.event frames',
+    limitations: [
+      'deltas are replayed from the kernel stream record when the step settles, not forwarded chunk-by-chunk',
+    ],
+  },
+  {
+    id: 'session.state',
+    grade: 'limited',
+    version: 1,
+    evidence: 'bridge/core: runtime.snapshot projects one live session',
+    limitations: ['single session per bridge instance; no session list or handoff'],
+  },
+  {
+    id: 'session.history',
+    grade: 'limited',
+    version: 1,
+    evidence: 'bridge/core: session.transcript.read serves the items this bridge projected',
+    limitations: [
+      'process-local: history starts empty for a resumed kernel session',
+      'cursor paginates this projection only; it is not a kernel-side reader',
+    ],
+  },
+  {
+    id: 'runtime.snapshot',
+    grade: 'stable',
+    version: 1,
+    evidence: 'bridge/core: operator state snapshot with terminal receipts',
+  },
+  {
+    id: 'studio.locale',
+    grade: 'stable',
+    version: 1,
+    evidence: 'bridge/core: bridge speaks the workbench locale-neutral frame vocabulary',
+  },
+  { id: 'core.steer', grade: 'unavailable', version: 1, evidence: 'P3: kernel SDK has no mid-turn steering channel yet' },
+  { id: 'core.abort', grade: 'unavailable', version: 1, evidence: 'P3: kernel SDK exposes no per-turn abort; closing the bridge stops the runtime' },
+  { id: 'session.fork', grade: 'unavailable', version: 1, evidence: 'P3: fork needs kernel-side branch seeding' },
+  { id: 'session.drop', grade: 'unavailable', version: 1, evidence: 'P3: kernel SDK has no session drop' },
+  { id: 'session.model.set', grade: 'unavailable', version: 1, evidence: 'P3: model routing is fixed at kernel launch in P2' },
+  { id: 'session.thinking.set', grade: 'unavailable', version: 1, evidence: 'P3: thinking level is fixed at kernel launch in P2' },
+  { id: 'runtime.pause', grade: 'unavailable', version: 1, evidence: 'P3: no pause seam in the kernel SDK' },
+  { id: 'runtime.resume', grade: 'unavailable', version: 1, evidence: 'P3: no pause seam in the kernel SDK' },
+  { id: 'permissions.mode.set', grade: 'unavailable', version: 1, evidence: 'P3: approval mode is a kernel launch option' },
+  { id: 'operator.manifest', grade: 'unavailable', version: 1, evidence: 'P3: native command catalogue port not started' },
+  { id: 'operator.invoke', grade: 'unavailable', version: 1, evidence: 'P3: native command catalogue port not started' },
+  { id: 'agent.list', grade: 'unavailable', version: 1, evidence: 'P3: subagent panels' },
+  { id: 'job.list', grade: 'unavailable', version: 1, evidence: 'P3: job panels' },
+] as const
+
+/** Hash of the canonical capability list; the hello `capabilityManifest.hash`. */
+export function hashCapabilities(capabilities: readonly CapabilityManifestEntry[]): string {
+  return createHash('sha256')
+    .update(canonicalJson(capabilities.map(entry => ({ id: entry.id, grade: entry.grade, version: entry.version }))))
+    .digest('hex')
+}
+
+/** Build the manifest the bridge publishes at hello time. */
+export function buildCapabilityManifest(
+  capabilities: readonly CapabilityManifestEntry[] = BRIDGE_CAPABILITIES,
+  generatedAt: string = new Date().toISOString(),
+): CapabilityManifest {
+  return {
+    profile: BRIDGE_PROFILE,
+    generatedAt,
+    hash: hashCapabilities(capabilities),
+    capabilities: [...capabilities],
+  }
+}
+
+/**
+ * The P2 command catalogue is empty on purpose: native commands belong to the
+ * kernel TUI, and the bridge does not yet invoke them. An empty catalogue with
+ * a stable hash lets the handshake stay well-formed without promising
+ * `/`-commands the bridge cannot run.
+ */
+export function buildCommandManifest(
+  upstreamCommit: string,
+  generatedAt: string = new Date().toISOString(),
+): OperatorCommandManifest {
+  return {
+    generatedAt,
+    upstreamCommit,
+    hash: hashCommandManifest([]),
+    commands: [],
+    unclassifiedBuiltins: [],
+  }
+}
+
+/** Hash of the canonical command list; the hello `commandManifestHash`. */
+export function hashCommandManifest(commands: OperatorCommandManifest['commands']): string {
+  return createHash('sha256').update(canonicalJson(commands)).digest('hex')
+}
