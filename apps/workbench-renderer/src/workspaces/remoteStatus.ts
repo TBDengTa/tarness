@@ -1,4 +1,4 @@
-import type { RemoteConnectionStatus } from "../../../desktop/src/remote/shared";
+import type { RemoteConnectionStatus } from "../../../workbench/src/remote/shared";
 import { isZh } from "../i18n";
 
 export function executionTargetLabel(kind: "local" | "ssh" | "wsl", name: string): string {

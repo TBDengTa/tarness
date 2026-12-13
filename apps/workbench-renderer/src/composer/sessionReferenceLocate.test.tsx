@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { StudioClientImpl } from "@tarness/client";
 import type { ClientQueryRequest, StudioClient, WorkspaceId } from "@tarness/client-contract";
 import { createContractFixtureApi } from "@tarness/testkit";
-import type { RemoteApi } from "../../../desktop/src/remote/shared";
+import type { RemoteApi } from "../../../workbench/src/remote/shared";
 import { I18nProvider } from "../i18n";
 import { PreviewModeProvider } from "../preview/PreviewContext";
 import { ExecutionTargets } from "../workspaces/ExecutionTargets";

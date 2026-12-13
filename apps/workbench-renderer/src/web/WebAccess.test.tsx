@@ -18,7 +18,7 @@ import { WebAccess } from "./WebAccess";
 import { WebAccessProvider } from "./WebAccessContext";
 import { WebAccessSettings } from "./WebAccessSettings";
 import { updateControlState, useHostControl } from "./controlState";
-import type { WebAccessApi } from "../../../desktop/src/web/shared";
+import type { WebAccessApi } from "../../../workbench/src/web/shared";
 
 function ControlProbe() {
   return <output aria-label="Writable">{String(useHostControl())}</output>;

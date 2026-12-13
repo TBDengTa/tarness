@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { ControlState } from "../../../desktop/src/web/control";
+import type { ControlState } from "../../../workbench/src/web/control";
 
 let writable = true;
 const listeners = new Set<() => void>();

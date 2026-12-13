@@ -1,11 +1,11 @@
 import type { BrowserWebClientTransport } from "@tarness/transport-web/browser";
-import type { WebDevice, WebStatus } from "../../../desktop/src/web/shared";
-import type { ControlState } from "../../../desktop/src/web/control";
-import type { SharedTerminal } from "../../../desktop/src/web/terminals";
+import type { WebDevice, WebStatus } from "../../../workbench/src/web/shared";
+import type { ControlState } from "../../../workbench/src/web/control";
+import type { SharedTerminal } from "../../../workbench/src/web/terminals";
 import type {
   TerminalDataEvent,
   TerminalExitEvent,
-} from "../../../desktop/src/terminal-shared";
+} from "../../../workbench/src/terminal-shared";
 import { activeLanguage } from "../i18n";
 import { updateControlState } from "./controlState";
 

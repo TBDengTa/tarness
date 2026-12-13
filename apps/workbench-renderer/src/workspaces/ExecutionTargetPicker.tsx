@@ -11,7 +11,7 @@ import { SshPasswordDialog } from "./SshPasswordDialog";
 import { SshPreparationDialog } from "./SshPreparationDialog";
 import { executionTargetLabel, remoteConnectionPending, remoteStatusLabel } from "./remoteStatus";
 import { SshDialogHead, SshField, SshSegmented } from "./sshParts";
-import type { RemoteConnectionProfile, RemoteConnectionStatus, RemoteDirectoryList, RemoteNetworkMode } from "../../../desktop/src/remote/shared";
+import type { RemoteConnectionProfile, RemoteConnectionStatus, RemoteDirectoryList, RemoteNetworkMode } from "../../../workbench/src/remote/shared";
 
 /** Preview only: the steps an approved demo preparation walks through, one per tick. */
 const DEMO_TOTAL = 48_550_000;

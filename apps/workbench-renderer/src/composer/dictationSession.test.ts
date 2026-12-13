@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StudioClient } from "@tarness/client-contract";
 import type { DictationCaptureState, DictationConfiguration, DictationInput } from "@tarness/studio-protocol";
-import type { DictationAudioApi, DictationDesktopEvent, DictationOwner, DictationRecovery } from "../../../desktop/src/dictation-audio-shared";
+import type { DictationAudioApi, DictationDesktopEvent, DictationOwner, DictationRecovery } from "../../../workbench/src/dictation-audio-shared";
 import type { ComposerDictationHandle } from "./dictationTypes";
 import { DictationSession } from "./dictationSession";
 import type { PcmCaptureOptions } from "../media/liveCapture";

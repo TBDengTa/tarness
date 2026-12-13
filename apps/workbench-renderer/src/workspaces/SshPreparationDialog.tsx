@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "../icons";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
-import type { RemoteConnectionProfile, RemoteConnectionStatus } from "../../../desktop/src/remote/shared";
+import type { RemoteConnectionProfile, RemoteConnectionStatus } from "../../../workbench/src/remote/shared";
 import { SshDialogHead } from "./sshParts";
 import "./ssh.css";
 

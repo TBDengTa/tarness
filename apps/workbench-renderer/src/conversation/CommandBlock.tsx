@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { TerminalCommand } from "../../../desktop/src/terminal-shared";
+import type { TerminalCommand } from "../../../workbench/src/terminal-shared";
 import { Icon } from "../icons";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";

@@ -7,7 +7,7 @@ import { TerminalPane } from "./TerminalPane";
 import { PENDING_MAX_BYTES, TerminalSessionsProvider, useTerminalSessions } from "./terminalSessions";
 import { PreviewModeProvider } from "./preview/PreviewContext";
 import { I18nProvider } from "./i18n";
-import type { TmuxTopology } from "../../desktop/src/tmux/tmux-shared";
+import type { TmuxTopology } from "../../workbench/src/tmux/tmux-shared";
 
 const mocks = vi.hoisted(() => ({ targetId: null as string | null, terminals: [] as { options: Record<string, unknown>; write: ReturnType<typeof vi.fn>; focus: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> }[] }));
 vi.mock("./workspaces/ExecutionTargets", async importOriginal => ({ ...await importOriginal<typeof import("./workspaces/ExecutionTargets")>(), useExecutionTarget: () => ({ id: mocks.targetId, inventory: { profiles: [], statuses: mocks.targetId ? [{ id: mocks.targetId, state: "connected" }] : [] } }) }));
@@ -32,8 +32,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); mocks.targetId = null; mocks
 
 it("waits for retained Host terminals before automatically starting a new Shell", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
-  let restore!: (rows: import("../../desktop/src/web/terminals").SharedTerminal[]) => void;
-  const retained = new Promise<import("../../desktop/src/web/terminals").SharedTerminal[]>(resolve => { restore = resolve; });
+  let restore!: (rows: import("../../workbench/src/web/terminals").SharedTerminal[]) => void;
+  const retained = new Promise<import("../../workbench/src/web/terminals").SharedTerminal[]>(resolve => { restore = resolve; });
   const create = vi.fn(async () => ({ id: "new-shell", name: "Shell", cwd: "/work" }));
   vi.stubGlobal("ompStudioTerminal", {
     persistent: true, list: () => retained, create,

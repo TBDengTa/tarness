@@ -19,7 +19,7 @@ import type {
   DesktopNotificationRecordPayload,
   DesktopNotificationTarget,
   DesktopShellAction,
-} from "../../../desktop/src/chrome-notify-shared";
+} from "../../../workbench/src/chrome-notify-shared";
 
 export type {
   DesktopAttentionSession,

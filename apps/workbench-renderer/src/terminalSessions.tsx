@@ -4,8 +4,8 @@ import type { FitAddon } from "@xterm/addon-fit";
 import { utf8ByteLength } from "@tarness/client-contract";
 import { TerminalGraphicsDecoder, type TerminalGraphic } from "./terminalGraphics";
 import { isZh } from "./i18n";
-import type { TerminalCommand } from "../../desktop/src/terminal-shared";
-import type { TmuxAction, TmuxTopology } from "../../desktop/src/tmux/tmux-shared";
+import type { TerminalCommand } from "../../workbench/src/terminal-shared";
+import type { TmuxAction, TmuxTopology } from "../../workbench/src/tmux/tmux-shared";
 
 type Api = NonNullable<typeof globalThis.ompStudioTerminal>;
 export interface TerminalSession {
@@ -171,7 +171,7 @@ export class TerminalSessions {
   restore(): () => void {
     if (!this.api?.list) return () => {};
     this.#listen();
-    const apply = (rows: import("../../desktop/src/web/terminals").SharedTerminal[]) => {
+    const apply = (rows: import("../../workbench/src/web/terminals").SharedTerminal[]) => {
       if (this.#closed) return;
       for (const row of rows) {
         const previous = this.#sharedSequences.get(row.id);

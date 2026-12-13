@@ -1,7 +1,7 @@
 import { previewFile, previewFileBlob, previewOfficeState, subscribePreviewOffice } from "../preview/filesPreview";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useI18n } from "../i18n";
-import type { FileResource, OfficeComponentState } from "../../../desktop/src/file-viewer-shared";
+import type { FileResource, OfficeComponentState } from "../../../workbench/src/file-viewer-shared";
 const PdfPane = lazy(() => import("./PdfPane"));
 export function OfficePane({ resource, preview, onSettings, initialPage, onPage }: { resource: FileResource | null; preview: boolean; onSettings: () => void; initialPage?: number | undefined; onPage: (page: number) => void }) {
   const { resolvedLanguage } = useI18n();

@@ -5,7 +5,7 @@ import { useI18n } from "../i18n";
 import { SettingRow, SettingSection } from "../settings/SettingRow";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { readFileScope, saveFileScope, type FileScope } from "./filePreferences";
-import type { OfficeComponentState } from "../../../desktop/src/file-viewer-shared";
+import type { OfficeComponentState } from "../../../workbench/src/file-viewer-shared";
 
 export function FileViewerSettings() {
   const { resolvedLanguage } = useI18n();

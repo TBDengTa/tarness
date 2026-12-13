@@ -10,8 +10,8 @@ import {
   utf8Length,
 } from "./terminalSessions";
 import type { Terminal } from "@xterm/xterm";
-import type { TmuxTopology } from "../../desktop/src/tmux/tmux-shared";
-import type { SharedTerminal } from "../../desktop/src/web/terminals";
+import type { TmuxTopology } from "../../workbench/src/tmux/tmux-shared";
+import type { SharedTerminal } from "../../workbench/src/web/terminals";
 
 it("keeps the same screen through delayed scope snapshots and respects a subsequent peer handoff", async () => {
   const runtime = harness(), rebind = vi.fn(async () => {});

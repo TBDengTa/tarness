@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { OfficeComponentState } from "../../../desktop/src/file-viewer-shared";
+import type { OfficeComponentState } from "../../../workbench/src/file-viewer-shared";
 import { I18nProvider } from "../i18n";
 import { PreviewModeProvider } from "../preview/PreviewContext";
 import { OfficePane } from "./OfficePane";

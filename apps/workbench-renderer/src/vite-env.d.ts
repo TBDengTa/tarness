@@ -6,7 +6,7 @@ import type { OmpStudioDesktopApi, MobileAccessApi } from "@tarness/transport-de
 declare global {
   var ompWebControlVersion: string | undefined;
   var OMP_STUDIO_WEB_ENTRY: boolean | undefined;
-  var ompStudioWebAccess: import("../../desktop/src/web/shared").WebAccessApi | undefined;
+  var ompStudioWebAccess: import("../../workbench/src/web/shared").WebAccessApi | undefined;
   var ompStudioMobileAccess: MobileAccessApi | undefined;
   /**
    * Semantic client injected by the hosting shell (local WebUI bridge or a
@@ -24,14 +24,14 @@ declare global {
    * in a desktop transport + `StudioClientImpl` itself.
    */
   var ompStudio: OmpStudioDesktopApi | undefined;
-  var ompStudioRemote: import("../../desktop/src/remote/shared").RemoteApi | undefined;
+  var ompStudioRemote: import("../../workbench/src/remote/shared").RemoteApi | undefined;
 
   /**
    * Read-only GPU / low-spec performance profile (P0-6). Absent in a browser
    * and in harnesses, so every reader tolerates `undefined`; the renderer
    * entry then degrades to L0 instead of guessing a machine class.
    */
-  var ompStudioPerf: import("../../desktop/src/perf-profile-shared").OmpStudioPerfApi | undefined;
+  var ompStudioPerf: import("../../workbench/src/perf-profile-shared").OmpStudioPerfApi | undefined;
 
   /**
    * Window-chrome helpers (not the Host transport). Theme sync talks to the
@@ -61,11 +61,11 @@ declare global {
   type StudioArtifactFileResult = { ok: true; cancelled: boolean; artifact?: import("@tarness/studio-protocol").ArtifactRecord; storage?: import("@tarness/studio-protocol").ArtifactStorageState } | { ok: false; message: string };
 
   var ompStudioChrome:
-    | (Partial<import("../../desktop/src/dictation-audio-shared").DictationAudioApi> & {
-        files?: import("../../desktop/src/file-viewer-shared").FileViewerDesktopApi;
-        prepareFloatWindow?(input: import("../../desktop/src/floating-windows-shared").FloatWindowPrepare): Promise<import("../../desktop/src/floating-windows-shared").FloatWindowTicket>;
-        controlFloatWindow?(input: import("../../desktop/src/floating-windows-shared").FloatWindowControl): Promise<void>;
-        onFloatWindow?(listener: (event: import("../../desktop/src/floating-windows-shared").FloatWindowEvent) => void): () => void;
+    | (Partial<import("../../workbench/src/dictation-audio-shared").DictationAudioApi> & {
+        files?: import("../../workbench/src/file-viewer-shared").FileViewerDesktopApi;
+        prepareFloatWindow?(input: import("../../workbench/src/floating-windows-shared").FloatWindowPrepare): Promise<import("../../workbench/src/floating-windows-shared").FloatWindowTicket>;
+        controlFloatWindow?(input: import("../../workbench/src/floating-windows-shared").FloatWindowControl): Promise<void>;
+        onFloatWindow?(listener: (event: import("../../workbench/src/floating-windows-shared").FloatWindowEvent) => void): () => void;
         revealSkillshareToken?(input: { secretId: string; sessionId: string }): Promise<{ ok: boolean; token?: string; name?: string; message?: string }>;
         attachLiveAudio?(input: { audioId: string; sessionId: string }): Promise<{ ok: boolean; message?: string }>;
         attachPrediction?(input: import("@tarness/studio-protocol").PredictionChannel): Promise<{ok:boolean;message?:string;channelLost?:true}>;
@@ -88,9 +88,9 @@ declare global {
         finishMediaUpload?(input: { uploadId: string }): Promise<{ ok: boolean; artifact?: import("@tarness/studio-protocol").ArtifactRecord; message?: string }>;
         abortMediaUpload?(input: { uploadId: string }): Promise<{ ok: boolean; message?: string }>;
         listServiceDefinitions?(input: StudioServiceDefinitionsInput): Promise<StudioServiceDefinitionResult>;
-        memoryCredentialStatus?(input: import("../../desktop/src/memory-credentials-shared").MemoryCredentialInput): Promise<import("../../desktop/src/memory-credentials-shared").MemoryCredentialResult>;
-        setMemoryCredential?(input: import("../../desktop/src/memory-credentials-shared").MemoryCredentialInput & { token: string }): Promise<import("../../desktop/src/memory-credentials-shared").MemoryCredentialResult>;
-        removeMemoryCredential?(input: import("../../desktop/src/memory-credentials-shared").MemoryCredentialInput): Promise<import("../../desktop/src/memory-credentials-shared").MemoryCredentialResult>;
+        memoryCredentialStatus?(input: import("../../workbench/src/memory-credentials-shared").MemoryCredentialInput): Promise<import("../../workbench/src/memory-credentials-shared").MemoryCredentialResult>;
+        setMemoryCredential?(input: import("../../workbench/src/memory-credentials-shared").MemoryCredentialInput & { token: string }): Promise<import("../../workbench/src/memory-credentials-shared").MemoryCredentialResult>;
+        removeMemoryCredential?(input: import("../../workbench/src/memory-credentials-shared").MemoryCredentialInput): Promise<import("../../workbench/src/memory-credentials-shared").MemoryCredentialResult>;
         saveServiceDefinition?(input: StudioServiceDefinitionsInput): Promise<StudioServiceDefinitionResult>;
         removeServiceDefinition?(input: StudioServiceDefinitionsInput): Promise<StudioServiceDefinitionResult>;
         chooseArtifactDirectory?(): Promise<StudioArtifactFileResult>;
@@ -111,15 +111,15 @@ declare global {
         /** Opens System Settings › Privacy & Security › Microphone (macOS only). */
         openMicrophoneSettings?(): Promise<boolean>;
         /** App 级系统通知（统一走 Main 通知服务，含聚焦策略、去重与点击回跳；非 Host / Studio Bridge 面）。 */
-        notify(payload: import("../../desktop/src/chrome-notify-shared").ChromeNotifyInput): Promise<void | boolean>;
+        notify(payload: import("../../workbench/src/chrome-notify-shared").ChromeNotifyInput): Promise<void | boolean>;
         /** 同步聚合后的全局活动态到 Main（驱动任务栏角标/进度条/闪烁与系统托盘摘要）。 */
-        syncAttention?(snapshot: import("../../desktop/src/chrome-notify-shared").DesktopAttentionSnapshot): Promise<void>;
+        syncAttention?(snapshot: import("../../workbench/src/chrome-notify-shared").DesktopAttentionSnapshot): Promise<void>;
         /** 读取 Main 持久化的桌面壳/托盘/通知偏好。 */
-        getShellPrefs?(): Promise<import("../../desktop/src/chrome-notify-shared").DesktopShellPrefs>;
+        getShellPrefs?(): Promise<import("../../workbench/src/chrome-notify-shared").DesktopShellPrefs>;
         /** 更新并持久化桌面壳/托盘/通知偏好。 */
-        setShellPrefs?(patch: Partial<import("../../desktop/src/chrome-notify-shared").DesktopShellPrefs>): Promise<import("../../desktop/src/chrome-notify-shared").DesktopShellPrefs>;
+        setShellPrefs?(patch: Partial<import("../../workbench/src/chrome-notify-shared").DesktopShellPrefs>): Promise<import("../../workbench/src/chrome-notify-shared").DesktopShellPrefs>;
         /** 订阅 Main 发回的通知点击 / 托盘快捷动作 / Main 自发通知记录。 */
-        onShellAction?(listener: (action: import("../../desktop/src/chrome-notify-shared").DesktopShellAction) => void): () => void;
+        onShellAction?(listener: (action: import("../../workbench/src/chrome-notify-shared").DesktopShellAction) => void): () => void;
         /** 用系统默认浏览器打开 https 链接（Main `shell.openExternal`，不是 Electron 窗）。 */
         openUrl(payload: { url: string }): Promise<void>;
         /** 供应商站点图标（Main 抓取，返回小 data: URL）；旧版安装没有。 */
@@ -324,8 +324,8 @@ declare global {
    * when the Electron preload exposed `ompStudioTerminal`.
    */
   var ompStudioTerminal:
-    | (Omit<import("../../desktop/src/terminal-shared").OmpStudioTerminalApi, "recordingStart" | "recordingStop" | "recordingStatus">
-      & Partial<Pick<import("../../desktop/src/terminal-shared").OmpStudioTerminalApi, "recordingStart" | "recordingStop" | "recordingStatus">>)
+    | (Omit<import("../../workbench/src/terminal-shared").OmpStudioTerminalApi, "recordingStart" | "recordingStop" | "recordingStatus">
+      & Partial<Pick<import("../../workbench/src/terminal-shared").OmpStudioTerminalApi, "recordingStart" | "recordingStop" | "recordingStatus">>)
     | undefined;
 
   /**

@@ -1,7 +1,7 @@
 import type { ClientTransport } from "@tarness/client-contract";
 import { eventMatchesScope } from "@tarness/client";
 import { pickLocale } from "../i18n";
-import type { RemoteApi } from "../../../desktop/src/remote/shared";
+import type { RemoteApi } from "../../../workbench/src/remote/shared";
 
 export interface RemoteTransportState {
   available: boolean;

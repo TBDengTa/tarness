@@ -13,7 +13,7 @@ import type { LedgerCommandRow } from "../panels/types";
 import type { CommandName, EventCursor, WorkspaceListReadModel, WorkspaceId } from "@tarness/client-contract";
 
 export const PREVIEW_WSL_DIRECTORY = "/home/dev/project";
-export const PREVIEW_WSL_DISTROS: import("../../../desktop/src/remote/shared").WslDistribution[] = [
+export const PREVIEW_WSL_DISTROS: import("../../../workbench/src/remote/shared").WslDistribution[] = [
   { name: "Ubuntu-24.04", version: 2, running: true, isDefault: true },
   { name: "Debian", version: 2, running: false, isDefault: false },
 ];

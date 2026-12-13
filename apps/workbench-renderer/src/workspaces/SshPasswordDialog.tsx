@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { RemoteConnectionProfile } from "../../../desktop/src/remote/shared";
+import type { RemoteConnectionProfile } from "../../../workbench/src/remote/shared";
 import { Icon } from "../icons";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";

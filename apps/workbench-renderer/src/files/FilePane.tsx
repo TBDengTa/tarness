@@ -3,7 +3,7 @@ import { useSurfaceDocument } from "../dock/SurfaceContext";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { WorkspaceId } from "@tarness/client-contract";
 import type { FilePanelDescriptor, FileViewMode } from "../dock/types";
-import type { FileResource } from "../../../desktop/src/file-viewer-shared";
+import type { FileResource } from "../../../workbench/src/file-viewer-shared";
 import { MarkdownText } from "../conversation/markdown";
 import { GitPatch } from "../git/GitPatch";
 import { repositoryPathForWorkspaceFile } from "../git/workspacePaths";

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
-import type { WebStatus } from "../../../desktop/src/web/shared";
+import type { WebStatus } from "../../../workbench/src/web/shared";
 import { webAccessPreview } from "../preview/webAccessPreview";
 import { updateControlState } from "./controlState";
 import { useWebAccessUi } from "./WebAccessContext";

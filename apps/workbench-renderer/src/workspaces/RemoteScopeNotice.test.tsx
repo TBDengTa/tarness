@@ -3,7 +3,7 @@ import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ClientBootstrap, StudioClient } from "@tarness/client-contract";
-import type { RemoteApi, RemoteConnectionStatus, RemoteInventory } from "../../../desktop/src/remote/shared";
+import type { RemoteApi, RemoteConnectionStatus, RemoteInventory } from "../../../workbench/src/remote/shared";
 import { I18nProvider } from "../i18n";
 import { PreviewModeProvider, usePreviewMode } from "../preview/PreviewContext";
 import { ExecutionTargets, useExecutionTarget } from "./ExecutionTargets";

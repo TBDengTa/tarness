@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import type { ClientBootstrap, ClientEvent } from "@tarness/client-contract";
-import type { RemoteApi } from "../../../desktop/src/remote/shared";
+import type { RemoteApi } from "../../../workbench/src/remote/shared";
 import { createRemoteTransport, type RemoteTransportState } from "./remoteTransport";
 import type { WorkspaceId } from "@tarness/client-contract";
 

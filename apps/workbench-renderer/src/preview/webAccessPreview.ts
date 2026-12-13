@@ -1,4 +1,4 @@
-import type { WebStatus } from "../../../desktop/src/web/shared";
+import type { WebStatus } from "../../../workbench/src/web/shared";
 
 export function webAccessPreview(zh: boolean): WebStatus {
   return {

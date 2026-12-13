@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, expect, it, vi } from "vitest";
 import { useState } from "react";
 import type { ClientBootstrap, StudioClient } from "@tarness/client-contract";
-import type { RemoteApi, RemoteInventory } from "../../../desktop/src/remote/shared";
+import type { RemoteApi, RemoteInventory } from "../../../workbench/src/remote/shared";
 import { RemoteScopeNotice } from "./RemoteScopeNotice";
 import { ExecutionTargets, useExecutionTarget, useTargetMemory } from "./ExecutionTargets";
 import { ExecutionTargetPicker } from "./ExecutionTargetPicker";

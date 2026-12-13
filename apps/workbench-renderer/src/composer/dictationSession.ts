@@ -1,6 +1,6 @@
 import type { StudioClient } from "@tarness/client-contract";
 import type { DictationCaptureState, DictationConfiguration, DictationInputMode } from "@tarness/studio-protocol";
-import type { DictationAudioApi, DictationAudioResult, DictationDesktopEvent, DictationOwner, DictationRecovery } from "../../../desktop/src/dictation-audio-shared";
+import type { DictationAudioApi, DictationAudioResult, DictationDesktopEvent, DictationOwner, DictationRecovery } from "../../../workbench/src/dictation-audio-shared";
 import type { ComposerDictationHandle } from "./dictationTypes";
 import { acceptDictationConsent, dictationCommand, needsDictationConsent } from "./dictationClient";
 import { openPcmCapture, type PcmCapture, type PcmCaptureOptions } from "../media/liveCapture";

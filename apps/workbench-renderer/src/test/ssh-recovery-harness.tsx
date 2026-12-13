@@ -4,7 +4,7 @@ import { useState } from "react";
 import { StudioClientImpl } from "@tarness/client";
 import type { ClientTransport } from "@tarness/client-contract";
 import { createContractFixtureApi } from "@tarness/testkit";
-import type { RemoteApi, RemoteConnectionStatus, RemoteInventory } from "../../../desktop/src/remote/shared";
+import type { RemoteApi, RemoteConnectionStatus, RemoteInventory } from "../../../workbench/src/remote/shared";
 import { ExecutionTargets, useExecutionTarget } from "../workspaces/ExecutionTargets";
 import { ExecutionTargetPicker } from "../workspaces/ExecutionTargetPicker";
 import { RemoteScopeNotice } from "../workspaces/RemoteScopeNotice";

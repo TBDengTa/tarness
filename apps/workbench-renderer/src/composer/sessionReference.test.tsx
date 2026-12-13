@@ -4,7 +4,7 @@ import { createRef, type ReactNode } from "react";
 import type { ClientQueryRequest, StudioClient, WorkspaceId } from "@tarness/client-contract";
 import { StudioClientImpl } from "@tarness/client";
 import { createContractFixtureApi, contractFixtures } from "@tarness/testkit";
-import type { RemoteApi, RemoteInventory } from "../../../desktop/src/remote/shared";
+import type { RemoteApi, RemoteInventory } from "../../../workbench/src/remote/shared";
 import { ExecutionTargets } from "../workspaces/ExecutionTargets";
 import { PreviewModeProvider } from "../preview/PreviewContext";
 import { previewSessionId } from "../preview/fixtures";
