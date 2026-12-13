@@ -82,7 +82,7 @@ export function createSessionSwitchRecorder(options: {
 
 export const sessionSwitchPerformance = createSessionSwitchRecorder({
   resources: collectRendererResources,
-  memory: () => {
+  memory: (): Readonly<Record<string, number>> => {
     const heap = (performance as Performance & { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
     return heap ? { heapUsedBytes: heap.usedJSHeapSize, heapTotalBytes: heap.totalJSHeapSize } : {};
   },

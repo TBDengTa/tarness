@@ -1,9 +1,16 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "../../packages/workbench/tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2022"],
+    "lib": [
+      "ES2024"
+    ],
     "noEmit": true,
     "tsBuildInfoFile": "node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
-  "include": ["vite.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "graphic-vendor-plugin.ts",
+    "vendor-primitives-plugin.ts",
+    "file-viewer-vendor-plugin.ts"
+  ]
 }

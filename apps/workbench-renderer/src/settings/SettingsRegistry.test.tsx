@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { StudioClient } from "@tarness/client-contract";
-import { GUI_SETTING_DEFINITIONS, type SettingsRegistryItem } from "@tarness/studio-protocol";
+import { GUI_SETTING_DEFINITIONS, type SettingsRegistryItem, type SettingsRegistryValue } from "@tarness/studio-protocol";
 import { I18nProvider } from "../i18n";
 import { PreviewModeProvider } from "../preview/PreviewContext";
 import { PREVIEW_MODE_STORAGE_KEY } from "../preview/mode";
@@ -109,7 +109,7 @@ it.each([false, true])("hot-switches Runtime-only enum copy without losing its s
 });
 
 it("edits authored Bash layers without promoting effective project rules", async () => {
-  const global = [{ match: "git status*", approval: "prompt" }, { path: "/workspace/a", patterns: [{ match: "scoped*", approval: "allow" }] }];
+  const global: SettingsRegistryValue[] = [{ match: "git status*", approval: "prompt" }, { path: "/workspace/a", patterns: [{ match: "scoped*", approval: "allow" }] }];
   const { client, command } = clientFor([item("bash.patterns", { type: "array", tab: "shell", effectiveValue: [{ match: "project-only*", approval: "allow" }], configuredValue: [], defaultValue: [], source: "project", editableLayers: { global, session: null } })]);
   localStorage.setItem(PREVIEW_MODE_STORAGE_KEY, "0");
   render(surface(client, "permissions"));

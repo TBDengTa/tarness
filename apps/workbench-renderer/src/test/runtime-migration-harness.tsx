@@ -179,12 +179,12 @@ function M3M4Harness() {
     return () => { for (const url of urls.values()) URL.revokeObjectURL(url); window.ompStudioChrome = previous; };
   }, []);
   const tools = useMemo<ToolView[]>(() => ["bash", "eval"].map(toolName => ({
-    toolCallId: `m4-${toolName}`, parentToolCallId: "m4-parent", toolName, status: "failed", result: {
+    toolCallId: `m4-${toolName}`, parentToolCallId: "m4-parent", toolName, status: "failed" as const, result: {
       type: "toolResult", toolCallId: `m4-${toolName}`, isError: true, data: { changes: [
         { tool: "write", mode: "execute", exitCode: 0, args: { path: `src/${toolName}.ts`, content: "landed content" }, inner: { resolvedPath: `src/${toolName}.ts` } },
         { tool: "edit", mode: "execute", exitCode: 0, args: { path: "src/gone.ts", op: "delete" }, inner: { path: "src/gone.ts", op: "delete", diff: "", diffOmitted: true } },
       ] },
-    },
+    } as unknown as ToolView["result"],
   })), []);
   return <main style={{ maxWidth: 1200, margin: "24px auto", padding: 24, display: "grid", gap: 24 }}>
     <header><h1>{zh ? "M3 / M4 设置与富文本验收" : "M3 / M4 settings and rich text checks"}</h1>

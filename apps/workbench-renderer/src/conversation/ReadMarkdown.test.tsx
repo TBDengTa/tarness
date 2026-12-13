@@ -1,5 +1,6 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import type { JsonValue } from "@tarness/studio-protocol";
 import { ToolBody } from "./ToolBody";
 
 afterEach(cleanup);
@@ -16,7 +17,7 @@ it("renders native Markdown read previews while keeping untagged reads as source
 
 it.each(["preview", "displayContent", "output"])("renders skill Markdown from %s without MIME metadata", (source) => {
   const markdown = "# Skill guide\n\nHello **world**\n\n- First step\n\n| Name | Status |\n| --- | --- |\n| Design | Ready |";
-  const data = source === "preview" ? { preview: markdown.split("\n") }
+  const data: JsonValue = source === "preview" ? { preview: markdown.split("\n") }
     : source === "displayContent" ? { displayContent: { text: markdown, startLine: 1 } } : {};
   const view = render(<ToolBody tool={{
     toolCallId: "skill-read", toolName: "read", status: "succeeded",

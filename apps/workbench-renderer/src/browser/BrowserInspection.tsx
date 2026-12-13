@@ -1,4 +1,4 @@
-import type { BrowserDownloadWarnings, BrowserPageInspection } from "@tarness/studio-protocol";
+import type { BrowserDownloadWarnings as BrowserDownloadRow, BrowserPageInspection } from "@tarness/studio-protocol";
 import { useI18n } from "../i18n";
 import type { Copy } from "./BrowserToolbar";
 import "./browserInspection.css";
@@ -14,7 +14,7 @@ export function browserDownloadState(state: string, copy: Copy): string {
   return labels[state] ? copy(...labels[state]) : state;
 }
 
-export function BrowserDownloadWarnings({ download }: { download: BrowserDownloadWarnings }) {
+export function BrowserDownloadWarnings({ download }: { download: BrowserDownloadRow }) {
   const zh = useI18n().resolvedLanguage === "zh";
   return <div className="browser-download-warnings">
     {browserDownloadDangerous(download.danger) ? <span className="chip amber xs">{zh ? "危险下载" : "Dangerous download"} · {download.danger}</span> : null}

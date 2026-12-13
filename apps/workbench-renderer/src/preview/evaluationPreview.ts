@@ -10,6 +10,9 @@ import { PREVIEW_RATCHET } from "./ratchetPreview";
 import { getPreviewJudgmentSpec, PREVIEW_JUDGMENT_SPEC } from "./judgmentsPreview";
 import { PREVIEW_BENCHMARK } from "./benchmarksPreview";
 
+/** Metric maps are plain records in the protocol; keep the literal narrowed. */
+const metricRecord = (values: Record<string, number>): Record<string, number> => values;
+
 export function previewEvaluationPlan(spec: EvaluationSpec): EvaluationPlan {
   if (spec.kind === "benchmark") {
     const runs =
@@ -190,9 +193,9 @@ export function previewEvaluation(
       completed: completed * spec.models.length,
       metrics: spec.models.map((model, i) => ({
         id: model, label: model, state: "completed", completed, total: perModel, failed: 0,
-        metrics: spec.kind === "wm-bench"
+        metrics: metricRecord(spec.kind === "wm-bench"
           ? { span: 46 - i * 8, lowerBound: 40 - i * 8, upperBound: 54 - i * 8, cost: 0.008 }
-          : { totalB: 81 - i * 15, pi90LowB: 36 - i * 7, pi90HighB: 182 - i * 20, cost: 0.012 },
+          : { totalB: 81 - i * 15, pi90LowB: 36 - i * 7, pi90HighB: 182 - i * 20, cost: 0.012 }),
       })),
     };
   }
