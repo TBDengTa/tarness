@@ -52,7 +52,7 @@ pnpm build
 - [x] P0 仓库基座：dsh 内核 + omp-studio 工作台模块移植 + 品牌化
 - [x] P1 无限画布：桌面端接入 `basketikun/infinite-canvas`（不构建 Web 版）
 - [ ] P1 内核跑通：`tarness` CLI 三平台冒烟
-- [ ] P2 桥接闭环：`@tarness/bridge` 打通工作台 ↔ 内核
+- [x] P2 桥接闭环：`@tarness/bridge` 打通 studio-protocol ↔ 内核（库 + socket 端点 + 10 项测试；桌面内嵌启动属 P3 安装器）
 - [ ] P3 全能力对齐与品牌化
 - [ ] P4 v0.1.0 开源发布
 

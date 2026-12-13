@@ -22,6 +22,8 @@ export { SessionEventMapper, SdkKernelPort } from './sdk-kernel-port.js'
 export type { HarnessClientLike, HarnessLike, HarnessNotificationLike, HarnessSessionLike, HarnessSubscriptionLike, MappedTurnEnd, SdkKernelPortOptions } from './sdk-kernel-port.js'
 export { BridgeSessionHub } from './session-hub.js'
 export type { BridgeSessionHubOptions, BridgeSink } from './session-hub.js'
+export { serveStudioBridge } from './host.js'
+export type { BridgeHost, ServeStudioBridgeOptions } from './host.js'
 export { StudioBridgeServer, attachStudioBridge, createChallengeProof, verifyChallengeProof } from './studio-server.js'
 export type { StudioBridgeHandle, StudioBridgeServerOptions } from './studio-server.js'
 

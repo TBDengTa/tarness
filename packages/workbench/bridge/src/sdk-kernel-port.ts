@@ -14,6 +14,7 @@
 
 import type {
   ConversationContentBlock,
+  JsonValue,
   ConversationMessageItem,
   ConversationRuntimeEvent,
   ConversationRole,
@@ -398,13 +399,14 @@ function textOf(raw: unknown): string | undefined {
 }
 
 /** Tool arguments arrive as a JSON string; keep the raw string when it is not JSON. */
-function parseArguments(raw: unknown): unknown {
-  if (typeof raw !== 'string') return raw === undefined ? undefined : raw
+function parseArguments(raw: unknown): JsonValue | undefined {
+  if (typeof raw !== 'string') return undefined
   const trimmed = raw.trim()
   if (trimmed.length === 0) return undefined
   try {
-    return JSON.parse(trimmed) as unknown
+    return JSON.parse(trimmed) as JsonValue
   } catch {
+    // Not JSON: keep the raw text so the card still shows what the model sent.
     return trimmed
   }
 }

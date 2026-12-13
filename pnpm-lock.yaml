@@ -23833,7 +23833,11 @@ importers:
         specifier: workspace:*
         version: link:../web
 
-  packages/workbench/bridge: {}
+  packages/workbench/bridge:
+    dependencies:
+      '@tarness/studio-protocol':
+        specifier: workspace:*
+        version: link:../studio-protocol
 
   packages/workbench/client:
     dependencies:

@@ -257,7 +257,7 @@ describe('studio bridge loop', () => {
     assert.deepEqual((receipts[1]?.result as { finalText?: string } | undefined)?.finalText, 'pong')
 
     const events = harness.frames.filter((frame): frame is StudioEventEnvelope => (frame as { type?: string }).type === 'studio.event').map(asEvent)
-    assert.equal(events.length, 11)
+    assert.equal(events.length, 12)
     let lastSeq = 0
     let lastState = 0
     for (const event of events) {
@@ -373,8 +373,10 @@ describe('studio bridge loop', () => {
     await waitFor(6) // accepted + command.started + state.changed + user/assistant starts
 
     clientSide.write(encodeFrame('request:p2', 1 as RuntimeEpoch, { type: 'studio.request', requestId: 'p2' as RequestId, runtimeEpoch: 1 as RuntimeEpoch, operation: { kind: 'core.prompt', text: 'second' } }))
-    // The second prompt is queued behind the blocked first turn, so nothing new
-    // arrives until the queue drains; inspect the hub state directly instead.
+    // A prompt that arrives mid-turn is answered at once instead of being queued.
+    await waitFor(7)
+    const busyEarly = frames.map(frame => frame as StudioReceipt).find(frame => frame.type === 'studio.receipt' && frame.status === 'rejected')
+    assert.equal(busyEarly?.error?.code, 'BUSY_STREAMING')
     assert.equal(hub.snapshot().isStreaming, true)
     assert.equal(hub.snapshot().pendingMessages, 1)
 

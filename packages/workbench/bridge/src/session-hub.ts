@@ -23,14 +23,17 @@ import { randomUUID } from 'node:crypto'
 import type {
   CommandId,
   ConversationItem,
+  ConversationMessageItem,
   ConversationRuntimeEvent,
   ConversationTranscriptPage,
   EventSeq,
+  JsonValue,
   OpaqueCursor,
   OperatorStateSnapshot,
   RequestId,
   RuntimeEpoch,
   SessionId,
+  SessionTelemetryEvent,
   SessionTelemetrySnapshot,
   StateVersion,
   StudioBridgeEvent,
@@ -106,7 +109,8 @@ export class BridgeSessionHub {
 
   /** Open the kernel session once; safe to call twice. */
   async start(): Promise<void> {
-    const handle = await this.#kernel.ensureSession(this.#sessionId)
+    const adopted = this.#sessionId === ('' as SessionId) ? undefined : this.#sessionId
+    const handle = await this.#kernel.ensureSession(adopted)
     this.#sessionId = handle.sessionId
   }
 
@@ -306,7 +310,10 @@ export class BridgeSessionHub {
     sink.receipt(this.#receipt(request.requestId, 'completed', undefined, { result: page }))
   }
 
-  #emitConversation(event: ConversationRuntimeEvent, sink: BridgeSink): void {
+  #emitConversation(raw: ConversationRuntimeEvent | SessionTelemetryEvent, sink: BridgeSink): void {
+    // Secret-shaped keys are redacted before anything leaves the bridge, so the
+    // live card and the transcript page show the same sanitized payload.
+    const event = redactEvent(raw)
     if (event.kind === 'conversation.message.completed') {
       this.#items.push(event.item)
       if (event.item.role === 'assistant' && this.#sessionTitle === undefined) {
@@ -388,6 +395,19 @@ export class BridgeSessionHub {
     this.#emitLifecycle({ kind: 'command.failed', commandId: `cmd-${randomUUID()}` as CommandId, error }, sink)
     sink.receipt(this.#receipt(requestId, 'rejected', undefined, { error }))
   }
+}
+
+/** Apply the conversation redaction rule to the payloads that may carry secrets. */
+function redactEvent(event: ConversationRuntimeEvent | SessionTelemetryEvent): ConversationRuntimeEvent | SessionTelemetryEvent {
+  if (event.kind === 'conversation.tool.started') {
+    const redacted = { ...event }
+    if (event.arguments !== undefined) redacted.arguments = redactJson(event.arguments) as JsonValue
+    return redacted
+  }
+  if (event.kind === 'conversation.message.completed') {
+    return { ...event, item: redactJson(event.item) as ConversationMessageItem }
+  }
+  return event
 }
 
 /** Read one text run from an assistant item, for the session title. */

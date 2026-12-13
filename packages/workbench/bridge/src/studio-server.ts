@@ -127,23 +127,30 @@ export class StudioBridgeServer implements StudioBridgeHandle {
       throw error
     }
     for (const frame of frames) {
-      const body = frame.body as { type?: unknown }
-      // Frames are handled strictly in arrival order so a prompt cannot overtake
-      // the snapshot that preceded it.
-      this.#queue = this.#queue.then(async () => {
-        if (this.#closed) return
-        try {
-          await this.#dispatch(frame.body, frame.header.frameId)
-        } catch {
-          this.#writeReceipt({
-            type: 'studio.receipt',
-            requestId: (body as { requestId?: RequestId }).requestId ?? ('unknown' as RequestId),
-            runtimeEpoch: this.#epoch,
-            stateVersion: this.#hub.snapshot().stateVersion,
-            status: 'failed',
-            error: { code: 'INTERNAL_ERROR', message: 'Bridge failed to dispatch the frame', retryable: false },
-          })
-        }
+      // Prompts dispatch immediately: a second prompt that arrives mid-turn must
+      // be refused as BUSY_STREAMING, not silently queued behind the first. Every
+      // other frame stays ordered behind the last one, so a snapshot or a
+      // transcript read never overtakes the work it describes.
+      if (isPromptRequest(frame.body)) {
+        void this.#run(frame.body, frame.header.frameId)
+        continue
+      }
+      this.#queue = this.#queue.then(() => this.#run(frame.body, frame.header.frameId))
+    }
+  }
+
+  async #run(body: unknown, frameId: string): Promise<void> {
+    if (this.#closed) return
+    try {
+      await this.#dispatch(body, frameId)
+    } catch {
+      this.#writeReceipt({
+        type: 'studio.receipt',
+        requestId: (body as { requestId?: RequestId }).requestId ?? ('unknown' as RequestId),
+        runtimeEpoch: this.#epoch,
+        stateVersion: this.#hub.snapshot().stateVersion,
+        status: 'failed',
+        error: { code: 'INTERNAL_ERROR', message: 'Bridge failed to dispatch the frame', retryable: false },
       })
     }
   }
@@ -247,6 +254,12 @@ export class StudioBridgeServer implements StudioBridgeHandle {
       // error; dropping it keeps the socket usable for the next frame.
     }
   }
+}
+
+/** Whether the frame is a prompt that must be answered while the turn is live. */
+function isPromptRequest(body: unknown): boolean {
+  const frame = body as { type?: unknown; operation?: { kind?: unknown } }
+  return frame.type === 'studio.request' && frame.operation?.kind === 'core.prompt'
 }
 
 /** Attach a bridge to an open duplex stream (a socket, a pipe, a pair in tests). */
