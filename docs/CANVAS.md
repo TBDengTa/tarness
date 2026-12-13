@@ -28,6 +28,8 @@ Tarness 复用它的本地服务，把画布放进自己的应用窗口，因此
 - 应用启动后画布服务自动常驻在 `127.0.0.1` 的随机空闲端口，数据目录是
   `<userData>/infinite-canvas`；设置 `TARNESS_CANVAS_AUTOSTART=0` 可关闭常驻。
 - 打开画布：托盘菜单「无限画布」；macOS 另有「显示 → 无限画布」（⇧⌘I）。
+- 工作台导航里的「无限画布」页签现在是**启动器页**（`apps/workbench-renderer/src/canvas/InfiniteCanvasPage.tsx`）：
+  显示服务状态并提供「打开画布 / 新建画布 / 选择已有画布」三个按钮，不再渲染移植自 OMP Studio 的 React 画布编辑器。
 - 渲染层如需按钮入口，调用 `window.ompStudioCanvas.open()`（返回状态），
   `status()` 只暴露 `state / ready / error`，不含端口与 PID。
 - 画布服务运行后，主进程把 `{ "type": "http", "url": "http://127.0.0.1:<port>/mcp" }`

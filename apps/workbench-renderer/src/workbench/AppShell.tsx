@@ -126,7 +126,7 @@ const StatisticsPage = lazyPanel(() => import("../StatisticsPage").then(module =
 
 const EvaluationPage = lazyPanel(() => import("../evaluation/EvaluationPage").then(module => ({ default: module.EvaluationPage })));
 
-const CanvasWorkspace = lazyPanel(() => import("../canvas/CanvasWorkspace"));
+const InfiniteCanvasPage = lazyPanel(() => import("../canvas/InfiniteCanvasPage"));
 const MediaPage = lazyPanel(() => import("../MediaPage").then(module => ({ default: module.MediaPage })));
 
 const AgentHubPage = lazyPanel(() => import("../AgentHub").then(module => ({ default: module.AgentHubPage })));
@@ -3790,7 +3790,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
               onOpenMain={() => go("workbench")}
             />
           ) : pageRoute === "canvas" ? (
-            <CanvasWorkspace key={executionTarget.id ?? "local"} client={fileTargets.client(executionTarget.id)} runtimeAvailable={hubRuntimeConnected || runtime?.classification === "managed"} theme={theme} onToggleTheme={chrome.onToggleTheme} onHome={() => go("home")} />
+            <InfiniteCanvasPage />
           ) : pageRoute === "media" ? (
             <MediaPage remote={!!executionTarget.id} capabilities={capabilities} client={client} workspaceId={hubWorkspaceId} sessionId={snapshot?.sessionId} runtimeAvailable={hubRuntimeConnected} onInsert={insertPreparedPrompt} onRoute={go} />
           ) : pageRoute === "evaluation" ? (

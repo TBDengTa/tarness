@@ -327,6 +327,24 @@ declare global {
     | (Omit<import("../../desktop/src/terminal-shared").OmpStudioTerminalApi, "recordingStart" | "recordingStop" | "recordingStatus">
       & Partial<Pick<import("../../desktop/src/terminal-shared").OmpStudioTerminalApi, "recordingStart" | "recordingStop" | "recordingStatus">>)
     | undefined;
+
+  /**
+   * Desktop infinite-canvas window (Tarness-only, not part of the studio
+   * protocol). Present only when the Electron preload exposed it; the canvas
+   * route renders a launcher instead of the ported canvas editor.
+   */
+  var ompStudioCanvas:
+    | {
+        status(): Promise<
+          | { readonly state: "stopped" | "starting" | "running" | "failed"; readonly ready: boolean; readonly error?: string }
+          | undefined
+        >;
+        open(mode?: "new" | "recent" | "choose"): Promise<
+          | { readonly state: "stopped" | "starting" | "running" | "failed"; readonly ready: boolean; readonly error?: string }
+          | undefined
+        >;
+      }
+    | undefined;
 }
 
 export {};
