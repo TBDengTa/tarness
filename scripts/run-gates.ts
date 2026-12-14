@@ -457,6 +457,7 @@ function sharedHygieneGates(): Gate[] {
     pnpmScript('no-nested-ternary', 'verify-no-nested-ternary', { label: 'no new nested conditionals' }),
     pnpmScript('empty-catch', 'verify-empty-catch', { label: 'no new silent catches' }),
     pnpmScript('css-selectors', 'verify-css-selectors', { label: 'bucketed CSS selectors' }),
+    pnpmScript('design-tokens', 'verify-design-tokens', { label: 'design token layer' }),
     pnpmScript('theme-attributes', 'verify-theme-attributes', { label: 'no theme attributes in feature plugins' }),
     pnpmScript('cordis-root', 'verify-cordis-root', { label: 'no new Cordis root reads' }),
     pnpmScript('no-top-level-await', 'verify-no-top-level-await', { label: 'no module-scope await' }),

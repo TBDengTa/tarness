@@ -101,6 +101,7 @@
     "verify-no-nested-ternary": "tsx scripts/verify-no-nested-ternary.ts",
     "verify-empty-catch": "tsx scripts/verify-empty-catch.ts",
     "verify-css-selectors": "tsx scripts/verify-css-selectors.ts",
+    "verify-design-tokens": "tsx scripts/verify-design-tokens.ts",
     "verify-theme-attributes": "tsx scripts/verify-theme-attributes.ts",
     "verify-cordis-root": "tsx scripts/verify-cordis-root.ts",
     "verify-doc-refs": "tsx scripts/verify-doc-refs.ts",

@@ -63,20 +63,27 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 
 统一到四层，禁止第五种写法：
 
-1. **Token 层**：`--tarness-space-{1..8}`、`--tarness-radius-{sm,md,lg}`、
-   `--tarness-color-{bg,surface,border,text,muted,accent,danger}`、`--tarness-font-{ui,mono}`。
-   只允许 `:root` 定义，组件里只读。
+1. **Token 层**：**已经有了，就是 `styles/tokens.css`**（590 行 / 368 个属性：`--sp-*`、`--r-*`、
+   `--fs-*`、`--bg`/`--surface`/`--text`/`--border`/`--accent`，浅色块 + `[data-theme="dark"]`
+   块 + 一段旧名别名）。所以这一层不是新建，是**加锁**：`verify-design-tokens` 门禁三条 ——
+   `tokens.css` 内不许有悬空的 `var()`、颜色字面量必须深浅成对、调色板文件之外的字面量按文件
+   记账只减不增（当前 439 处 / 50 个文件，见 `docs/P3-13.md`）。新增 `--tarness-*` 命名空间
+   会直接违反「禁止第五种写法」。
 2. **原子层**：`Button`、`IconButton`、`Field`、`Select`、`Toggle`、`Tabs`、`Dialog`、
    `Toast`、`Table`、`Badge`、`EmptyState`、`Split`。新面板只用这些，不新写按钮样式。
+   未开工：要先定放在 `packages/client/ui/` 还是 Renderer 内部（`packages/client/ui-theme`
+   已存在但 Renderer 不消费它），这个决定需要看界面才能拍。
 3. **面板层**：`PanelFrame`（标题栏 + 工具栏 + 内容区 + 空态）、`PanelToolbar`、
    `PanelList`。Git / 能力 / 历史 / 评审 / Bots 全部套同一个 frame，保证左侧导航切换时
    骨架不动。
 4. **Diff 层**：`DiffViewer` 由 `@tarness/review` 的行地址驱动，批注气泡挂在行上而不是
    浮层里；行高、等宽字体、增删底色三处固定，不随面板变。
 
-迁移顺序：先 token（纯 CSS 变量，零风险），再 `PanelFrame`（一次覆盖五个面板），最后
-`DiffViewer`（等 `@tarness/review` 接上宿主）。每步把新选择器 keyed，keyed 一批就从
+迁移顺序：**token 层已用门禁锁住**（`docs/P3-13.md`），接下来是原子层 → `PanelFrame`
+（一次覆盖五个面板）→ `DiffViewer`（等 `@tarness/review` 接上宿主）。`PanelFrame` 与
+`DiffViewer` 都要开窗口逐屏对照。每步把新选择器 keyed，keyed 一批就从
 `verify-css-selectors` 的豁免名单里收回一批，直到 `apps/workbench-renderer/` 整个回到扫描范围。
+颜色侧并行推进的是那 439 处字面量，按 baseline 头部（`styles/workbench.css` 92 处起）逐文件还。
 
 ## 下一步
 
