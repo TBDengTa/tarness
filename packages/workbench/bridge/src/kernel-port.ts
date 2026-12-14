@@ -31,6 +31,16 @@ export interface KernelIdentity {
   readonly model?: string
 }
 
+/** Provider/model route a session uses for its next model request. */
+export interface KernelModelRoute {
+  /** Provider adapter id, as the kernel spells it. */
+  readonly provider: string
+  /** Provider-owned model id. */
+  readonly model: string
+  /** Pinned reasoning effort; omitted means the adapter default. */
+  readonly reasoningEffort?: string
+}
+
 /** One kernel-owned session; the id is the only identity the bridge stores. */
 export interface KernelSessionHandle {
   readonly sessionId: SessionId
@@ -76,6 +86,12 @@ export interface KernelPort {
   ensureSession(sessionId?: SessionId): Promise<KernelSessionHandle>
   /** Run one prompt to turn completion, streaming conversation events into `sink`. */
   prompt(request: KernelPromptRequest, sink: KernelEventSink): Promise<KernelPromptResult>
+  /**
+   * Select the route a session uses next. Optional: a port that cannot switch
+   * models omits it and the bridge keeps advertising `session.model.set` as
+   * unavailable, rather than accepting a request it would drop.
+   */
+  setModel?(sessionId: SessionId, route: KernelModelRoute): Promise<KernelModelRoute>
   /** Release kernel resources; safe to call when nothing started. */
   close?(): Promise<void>
 }

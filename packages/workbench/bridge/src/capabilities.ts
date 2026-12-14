@@ -89,7 +89,16 @@ export const BRIDGE_CAPABILITIES: readonly CapabilityManifestEntry[] = [
   { id: 'core.abort', grade: 'unavailable', version: 1, evidence: 'P3: kernel SDK exposes no per-turn abort; closing the bridge stops the runtime' },
   { id: 'session.fork', grade: 'unavailable', version: 1, evidence: 'P3: fork needs kernel-side branch seeding' },
   { id: 'session.drop', grade: 'unavailable', version: 1, evidence: 'P3: kernel SDK has no session drop' },
-  { id: 'session.model.set', grade: 'unavailable', version: 1, evidence: 'P3: model routing is fixed at kernel launch in P2' },
+  {
+    id: 'session.model.set',
+    grade: 'limited',
+    version: 1,
+    evidence: 'bridge/core: session.model.set -> KernelPort.setModel -> kernel session/model/set records a durable model/selection event',
+    limitations: [
+      'the kernel must serve session/model/set; a build without it refuses this operation instead of dropping the switch',
+      'switching does not rewrite installation configuration: the choice belongs to the session and survives resume, not a new session',
+    ],
+  },
   { id: 'session.thinking.set', grade: 'unavailable', version: 1, evidence: 'P3: thinking level is fixed at kernel launch in P2' },
   { id: 'runtime.pause', grade: 'unavailable', version: 1, evidence: 'P3: no pause seam in the kernel SDK' },
   { id: 'runtime.resume', grade: 'unavailable', version: 1, evidence: 'P3: no pause seam in the kernel SDK' },

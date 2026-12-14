@@ -34,6 +34,7 @@ import type {
   RuntimeEpoch,
   SessionId,
   SessionTelemetryEvent,
+  SessionThinkingSelector,
   SessionTelemetrySnapshot,
   StateVersion,
   StudioBridgeEvent,
@@ -78,6 +79,7 @@ const SUPPORTED_OPERATIONS = new Set<string>([
   'runtime.snapshot',
   'runtime.capabilities',
   'session.transcript.read',
+  'session.model.set',
 ])
 
 export class BridgeSessionHub {
@@ -161,6 +163,10 @@ export class BridgeSessionHub {
       sink.receipt(this.#receipt(request.requestId, 'completed', undefined, { result: buildCapabilityManifest() }))
       return
     }
+    if (operation.kind === 'session.model.set') {
+      await this.#setModel(request, operation.selector, operation.thinking, sink)
+      return
+    }
     if (operation.kind === 'session.transcript.read') {
       this.#readTranscript(request, operation.cursor, operation.limit, sink)
       return
@@ -175,6 +181,56 @@ export class BridgeSessionHub {
       `${operation.kind} is not implemented by the Tarness bridge yet`,
       sink,
     )
+  }
+
+  /**
+   * Select the route the live session uses next.
+   *
+   * The workbench speaks one selector string (`provider/id`), which is also how
+   * the kernel labels a route, so the split happens once here. A kernel that
+   * cannot switch mid-session keeps advertising the capability as unavailable
+   * and this refuses instead of pretending the switch landed.
+   */
+  async #setModel(
+    request: StudioRequest,
+    selector: string,
+    thinking: SessionThinkingSelector | undefined,
+    sink: BridgeSink,
+  ): Promise<void> {
+    const port = this.#kernel
+    if (port.setModel === undefined) {
+      this.#reject(request.requestId, 'CAPABILITY_UNAVAILABLE', 'this kernel build cannot switch models at runtime', sink)
+      return
+    }
+    // Provider ids never contain a slash but model ids can (`qwen/qwen3`), so
+    // the first slash is the separator.
+    const separator = selector.indexOf('/')
+    const provider = separator > 0 ? selector.slice(0, separator) : ''
+    const model = separator > 0 ? selector.slice(separator + 1) : ''
+    if (provider.length === 0 || model.length === 0) {
+      this.#reject(request.requestId, 'INVALID_ARGUMENT', `model selector "${selector}" must read provider/model`, sink)
+      return
+    }
+    try {
+      const route = await port.setModel(this.#sessionId, {
+        provider,
+        model,
+        ...thinking === undefined || thinking === 'auto' ? {} : { reasoningEffort: thinking },
+      })
+      sink.receipt(this.#receipt(request.requestId, 'completed', undefined, {
+        result: {
+          selector: `${route.provider}/${route.model}`,
+          provider: route.provider,
+          model: route.model,
+          thinking: route.reasoningEffort ?? 'auto',
+        },
+      }))
+      // The switch changes what the next turn costs; panels holding a stale
+      // route must re-read rather than keep showing the old one.
+      this.#emitStateChanged(sink)
+    } catch (error) {
+      this.#reject(request.requestId, 'COMMAND_BLOCKED', error instanceof Error ? error.message : 'the kernel refused the model switch', sink)
+    }
   }
 
   /** Release the kernel port; a closed hub serves nothing. */

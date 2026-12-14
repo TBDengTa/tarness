@@ -23,6 +23,7 @@ import type {
 import type {
   KernelEventSink,
   KernelIdentity,
+  KernelModelRoute,
   KernelPort,
   KernelPromptRequest,
   KernelPromptResult,
@@ -46,6 +47,8 @@ export interface HarnessSubscriptionLike {
 export interface HarnessClientLike {
   subscribeSessionTree(sessionId: string): HarnessSubscriptionLike
   prompt(sessionId: string, blocks: ReadonlyArray<{ readonly type: 'text'; readonly text: string }>): Promise<string>
+  /** Present once the kernel serves `session/model/set`; older kernels omit it. */
+  setModel?(sessionId: string, selection: KernelModelRoute): Promise<{ readonly provider: string; readonly model: string; readonly reasoningEffort?: string }>
 }
 
 /** The subset of the kernel session handle the bridge needs. */
@@ -113,6 +116,20 @@ export class SdkKernelPort implements KernelPort {
       return { turnEnded: outcome.turnEnded, finalText: outcome.finalText, ...(outcome.error === undefined ? {} : { error: outcome.error }) }
     } finally {
       subscription.close()
+    }
+  }
+
+  async setModel(sessionId: SessionId, route: KernelModelRoute): Promise<KernelModelRoute> {
+    const client = this.#harness.client
+    if (client.setModel === undefined) {
+      throw new Error('this kernel build does not serve session/model/set')
+    }
+    await this.#ensureStarted()
+    const selected = await client.setModel(sessionId, route)
+    return {
+      provider: selected.provider,
+      model: selected.model,
+      ...selected.reasoningEffort === undefined ? {} : { reasoningEffort: selected.reasoningEffort },
     }
   }
 

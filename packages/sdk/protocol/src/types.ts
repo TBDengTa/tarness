@@ -145,6 +145,28 @@ export interface SessionWorkingDirectorySetParams extends SessionWorkingDirector
   path: string
 }
 
+/** Select the provider/model route one Session uses for its next model request. */
+export interface SessionModelSetParams {
+  /** SDK-side Session identity; an unknown id creates the session. */
+  sessionId: string
+  /** Provider route that must already have an adapter in this runtime. */
+  provider: string
+  /** Provider-owned model id. */
+  model: string
+  /** Explicit reasoning effort; omission keeps the adapter default. */
+  reasoningEffort?: string
+}
+
+/** Route a Session will use for its next model request. */
+export interface SessionModelResult {
+  /** Provider route now selected for the Session. */
+  provider: string
+  /** Provider-owned model id now selected. */
+  model: string
+  /** Effort now pinned for the Session; absent when the adapter default applies. */
+  reasoningEffort?: string
+}
+
 /** Validated effective directory after a read, change, or missing-directory recovery. */
 export interface SessionWorkingDirectoryResult {
   /** Absolute directory used by future independent operations and new processes. */
@@ -221,6 +243,7 @@ export interface HarnessSdkRequestMap {
   'session/wait': { params: SessionWaitParams; result: Record<string, never> }
   'session/working-directory/get': { params: SessionWorkingDirectoryParams; result: SessionWorkingDirectoryResult }
   'session/working-directory/set': { params: SessionWorkingDirectorySetParams; result: SessionWorkingDirectoryResult }
+  'session/model/set': { params: SessionModelSetParams; result: SessionModelResult }
   'shutdown': { params: undefined; result: Record<string, never> }
 }
 

@@ -19,6 +19,8 @@ import {
   type CommandExecution,
   type InitializeParams,
   type InitializeResult,
+  type SessionModelResult,
+  type SessionModelSetParams,
   type SessionPromptParams,
   type SessionResumeParams,
   type SessionQueryParams,
@@ -28,6 +30,9 @@ import {
 } from '@tarness/dsh-sdk-protocol'
 import { brandString } from '@tarness/dsh-brand'
 import { type SessionId, SessionSeq } from '@tarness/dsh-session/types'
+
+/** Provider/model route to select for a Session, without the Session itself. */
+export type SessionModelSelection = Omit<SessionModelSetParams, 'sessionId'>
 import { errorMessage } from '@tarness/dsh-error'
 import { disposeRuntimeProcess } from './dispose.ts'
 import { resolveDshLaunch, type RuntimeProcessOptions } from './launch.ts'
@@ -393,6 +398,28 @@ export class HarnessClient {
    */
   setWorkingDirectory(sessionId: string, path: string): Promise<string> {
     return this.workingDirectoryRequest('session/working-directory/set', { sessionId, path })
+  }
+
+  /**
+   * Select the provider/model route a Session uses for its next request.
+   *
+   * The choice is durable in the session log and does not rewrite installation
+   * configuration, so a resume keeps it and a `/model` switch behaves the same.
+   * @param sessionId - target Session; an unknown id creates it.
+   * @param selection - provider route, model id and optional pinned effort.
+   * @returns the route the Session will now use.
+   */
+  async setModel(sessionId: string, selection: SessionModelSelection): Promise<SessionModelResult & { sessionId: string }> {
+    const result = await this.request('session/model/set', { sessionId, ...selection })
+    if (!isRecord(result) || typeof result.provider !== 'string' || typeof result.model !== 'string') {
+      throw new SdkProtocolError(`session/model/set returned no route: ${JSON.stringify(result)}`)
+    }
+    return {
+      sessionId,
+      provider: result.provider,
+      model: result.model,
+      ...typeof result.reasoningEffort === 'string' ? { reasoningEffort: result.reasoningEffort } : {},
+    }
   }
 
   private async workingDirectoryRequest(method: string, params: object): Promise<string> {

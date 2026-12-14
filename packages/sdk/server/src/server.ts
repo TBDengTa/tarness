@@ -41,6 +41,8 @@ import type {
   SessionPromptResult,
   SessionResumeParams,
   SessionWaitParams,
+  SessionModelResult,
+  SessionModelSetParams,
   SessionWorkingDirectoryParams,
   SessionWorkingDirectorySetParams,
   SessionWorkingDirectoryResult,
@@ -552,6 +554,43 @@ export class HarnessSdkJsonRpcServer {
    * @param params - target Session and absolute or current-directory-relative path.
    * @returns the validated absolute directory; the origin is unchanged and the workspace-write boundary follows the directory.
    */
+  /**
+   * Select the provider/model route one Session uses for its next request.
+   *
+   * The kernel records the choice as a durable `model/selection` event, so a
+   * later resume keeps it and the transcript gets the same "model changed"
+   * notice a `/model` switch produces. Nothing here rewrites configuration on
+   * disk: a switch is a property of the session, not of the installation.
+   *
+   * @param params - Session identity plus the route to select.
+   * @returns the route the Session will now use.
+   */
+  async setModel(params: SessionModelSetParams): Promise<SessionModelResult> {
+    const agent = await this.modelAgent(params.sessionId)
+    if (!this.hasAdapterFor(params.provider)) {
+      throw new Error(`session/model/set provider "${params.provider}" has no adapter in this runtime`)
+    }
+    agent.model.select({
+      provider: params.provider,
+      model: params.model,
+      ...params.reasoningEffort === undefined ? {} : { reasoningEffort: brandString<ReasoningEffortId>(params.reasoningEffort) },
+    })
+    const current = agent.model.current()
+    if (current === undefined) throw new Error(`session/model/set left session "${params.sessionId}" without a route`)
+    return {
+      provider: current.provider,
+      model: current.model,
+      ...current.reasoningEffort === undefined ? {} : { reasoningEffort: current.reasoningEffort },
+    }
+  }
+
+  private async modelAgent(sessionId: string): Promise<Agent> {
+    if (!this.initialized) throw new Error('SDK server is not initialized')
+    const rec = await this.getOrCreateSession(sessionId)
+    this.assertLiveAgent(rec, sessionId)
+    return rec.handle.agent
+  }
+
   async setWorkingDirectory(params: SessionWorkingDirectorySetParams): Promise<SessionWorkingDirectoryResult> {
     const agent = await this.workingDirectoryAgent(params.sessionId)
     return { cwd: await this.ctx.workingDirectory.set(agent, params.path) }
@@ -677,6 +716,26 @@ export class HarnessSdkJsonRpcServer {
         }
         if (typeof params.path !== 'string') throw new TypeError('working-directory set requires a path string')
         return this.setWorkingDirectory({ sessionId: params.sessionId, path: params.path })
+      }
+      case 'session/model/set': {
+        if (typeof params?.sessionId !== 'string' || params.sessionId.length === 0) {
+          throw new TypeError('session/model/set requires a non-empty sessionId string')
+        }
+        const allowed = new Set(['sessionId', 'provider', 'model', 'reasoningEffort'])
+        const unknownKey = Object.keys(params).find(key => !allowed.has(key))
+        if (unknownKey !== undefined) {
+          throw new TypeError(`unknown session/model/set parameter ${JSON.stringify(unknownKey)}; expected sessionId, provider, model and optional reasoningEffort`)
+        }
+        if (typeof params.provider !== 'string' || params.provider.length === 0) {
+          throw new TypeError('session/model/set provider must be a non-empty string')
+        }
+        if (typeof params.model !== 'string' || params.model.length === 0) {
+          throw new TypeError('session/model/set model must be a non-empty string')
+        }
+        if (params.reasoningEffort !== undefined && (typeof params.reasoningEffort !== 'string' || params.reasoningEffort.length === 0)) {
+          throw new TypeError('session/model/set reasoningEffort must be a non-empty string')
+        }
+        return this.setModel(params as unknown as SessionModelSetParams)
       }
       case 'shutdown':
         return this.shutdown()
