@@ -1,0 +1,30 @@
+export {
+  GitFailure,
+  runGit,
+  resolveRepositoryRoot,
+  type GitOutput,
+  type GitRunOptions,
+} from './git.js'
+
+export {
+  addWorktree,
+  commit,
+  discardPaths,
+  listBranches,
+  listWorktrees,
+  readDiff,
+  readLog,
+  readStatus,
+  removeWorktree,
+  stagePaths,
+  unstagePaths,
+  type BranchInfo,
+  type ChangeState,
+  type CommitOptions,
+  type FileDiff,
+  type LogEntry,
+  type StatusEntry,
+  type StatusReport,
+  type WorktreeAddOptions,
+  type WorktreeInfo,
+} from './ops.js'
