@@ -69,10 +69,12 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
    `tokens.css` 内不许有悬空的 `var()`、颜色字面量必须深浅成对、调色板文件之外的字面量按文件
    记账只减不增（当前 439 处 / 50 个文件，见 `docs/P3-13.md`）。新增 `--tarness-*` 命名空间
    会直接违反「禁止第五种写法」。
-2. **原子层**：`Button`、`IconButton`、`Field`、`Select`、`Toggle`、`Tabs`、`Dialog`、
-   `Toast`、`Table`、`Badge`、`EmptyState`、`Split`。新面板只用这些，不新写按钮样式。
-   未开工：要先定放在 `packages/client/ui/` 还是 Renderer 内部（`packages/client/ui-theme`
-   已存在但 Renderer 不消费它），这个决定需要看界面才能拍。
+2. **原子层**：`Button`、`Field`、`Badge`、`EmptyState` 已落地（`apps/workbench-renderer/src/ui/`，
+   见 `docs/P3-14.md`）—— 位置定在 Renderer 内部而非新包，因为加依赖边要动 lockfile 与
+   `pnpm install`，Windows 那份 `node_modules` 是空的，加了就彻底构建不了。样式一律写在
+   `styles/components.css`，不新增 CSS 入口。剩下八个（`IconButton`、`Select`、`Toggle`、
+   `Tabs`、`Dialog`、`Toast`、`Table`、`Split`）未开工；`Select` 要先和已有的自绘
+   `AppSelect.tsx` 合并，属于「看界面才能定」的一类。
 3. **面板层**：`PanelFrame`（标题栏 + 工具栏 + 内容区 + 空态）、`PanelToolbar`、
    `PanelList`。Git / 能力 / 历史 / 评审 / Bots 全部套同一个 frame，保证左侧导航切换时
    骨架不动。
