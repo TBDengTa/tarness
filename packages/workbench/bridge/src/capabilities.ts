@@ -73,6 +73,13 @@ export const BRIDGE_CAPABILITIES: readonly CapabilityManifestEntry[] = [
     evidence: 'bridge/core: operator state snapshot with terminal receipts',
   },
   {
+    id: 'runtime.capabilities',
+    grade: 'stable',
+    version: 1,
+    evidence: 'bridge/core: re-serves the manifest hello published, so a panel can refresh without reconnecting',
+    limitations: ['the manifest is a build-time constant; a refresh cannot reveal operations the bridge binary lacks'],
+  },
+  {
     id: 'studio.locale',
     grade: 'stable',
     version: 1,

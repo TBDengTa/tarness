@@ -21,6 +21,7 @@ import {
   parseStudioSnapshotResponse,
 } from '@tarness/studio-protocol'
 import type {
+  CapabilityManifest,
   ConversationRuntimeEvent,
   RequestId,
   RuntimeEpoch,
@@ -228,6 +229,40 @@ describe('studio bridge loop', () => {
     assert.equal(byId.get('runtime.snapshot'), 'stable')
     assert.equal(byId.get('core.abort'), 'unavailable')
     assert.equal(byId.get('core.steer'), 'unavailable')
+    await harness.server.close()
+  })
+
+  it('re-serves the capability manifest on demand so a panel can refresh without reconnecting', async () => {
+    const harness = await boot()
+    harness.send(
+      { type: 'studio.hello', requestId: 'req-hello', supportedProtocolVersions: [STUDIO_PROTOCOL_VERSION], requiredProfile: 'full-parity-v1', challenge: 'c' },
+      'hello:req-hello',
+    )
+    await harness.waitForFrames(1)
+    const hello = parseStudioHelloResponse(harness.frames[0])
+
+    harness.send(
+      {
+        type: 'studio.request',
+        requestId: 'req-caps',
+        runtimeEpoch: 1 as RuntimeEpoch,
+        operation: { kind: 'runtime.capabilities' },
+      },
+      'request:req-caps',
+    )
+    await harness.waitForFrames(2)
+
+    const receipt = asReceipt(harness.frames[1])
+    assert.equal(receipt.status, 'completed')
+    const manifest = receipt.result as unknown as CapabilityManifest
+    // The query must agree with the handshake: a panel that refreshes cannot
+    // start showing a different capability set than the one it connected under.
+    assert.equal(manifest.hash, hello.capabilityManifest.hash)
+    assert.deepEqual(manifest.profile, hello.capabilityManifest.profile)
+    assert.ok(
+      manifest.capabilities.some(entry => entry.id === 'runtime.capabilities' && entry.grade === 'stable'),
+      'the refresh operation must describe itself as available',
+    )
     await harness.server.close()
   })
 

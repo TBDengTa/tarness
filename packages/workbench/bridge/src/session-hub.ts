@@ -76,6 +76,7 @@ const SUPPORTED_OPERATIONS = new Set<string>([
   'core.prompt',
   'core.followUp',
   'runtime.snapshot',
+  'runtime.capabilities',
   'session.transcript.read',
 ])
 
@@ -154,6 +155,10 @@ export class BridgeSessionHub {
     const operation = request.operation
     if (operation.kind === 'runtime.snapshot') {
       sink.snapshot(this.snapshotResponse(request.requestId))
+      return
+    }
+    if (operation.kind === 'runtime.capabilities') {
+      sink.receipt(this.#receipt(request.requestId, 'completed', undefined, { result: buildCapabilityManifest() }))
       return
     }
     if (operation.kind === 'session.transcript.read') {

@@ -28,6 +28,8 @@ export type CoreOperation =
   | { kind: "core.followUp"; text: string; images?: unknown[] }
   | { kind: "core.abort" }
   | { kind: "runtime.snapshot"; timeTravelCapture?: boolean }
+  /** Re-read the capability manifest without reconnecting. */
+  | { kind: "runtime.capabilities" }
   | { kind: "runtime.pause" }
   | { kind: "runtime.resume"; expectedPauseEpoch: number }
   | { kind: "runtime.settings.get"; keys?: readonly StudioRuntimeSettingKey[]; checkHindsight?: boolean }
