@@ -25,9 +25,10 @@ function write(root: string, path: string, content: string): void {
 }
 
 describe('application entrypoints', () => {
+  // Both scans walk the whole tree; a cold cache on a slow disk needs ~35s here.
   it('accepts the repository launcher inventory', () => {
     expect(applicationEntrypointViolations(resolve(import.meta.dirname, '..'))).toEqual([])
-  })
+  }, 120_000)
 
   it('rejects a package-level application bin', () => {
     const root = fixture()

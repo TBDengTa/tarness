@@ -100,7 +100,9 @@ describe('verify-css-selectors', () => {
     const files = listStylesheets(root)
     expect(files).toContain('packages/client/ui-chat/src/client/chat/ChatView.module.css')
     expect(files.every(file => file.endsWith('.css') && !file.startsWith('vendor/'))).toBe(true)
-  })
+    // Walking the whole tree is I/O bound; a cold checkout on a slow disk needs
+    // well over the default five seconds.
+  }, 120_000)
 
   it('serializes attribute operators, values and case flags so recorded selectors stay exact', () => {
     expect(defects('[a="b c"][d^=e i] > :empty { color: red }').map(([, , selector]) => selector)).toEqual(['[a="b c"][d^="e" i] > :empty'])

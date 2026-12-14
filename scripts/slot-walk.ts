@@ -16,7 +16,7 @@ import ts from 'typescript'
 const SLOTS_MODULES: ReadonlySet<string> = new Set(['@tarness/dsh-client-ui-slots', '@tarness/dsh-client-ui-slots/client'])
 
 /** Cheap textual prefilter for a slot-contract merge, quote-style agnostic. */
-const MERGE_HEAD = /declare module ['"]@deepseek-ai\/dsh-client-ui-slots(?:\/client)?['"]/
+const MERGE_HEAD = /declare module ['"]@tarness\/dsh-client-ui-slots(?:\/client)?['"]/
 
 /** Cheap textual prefilter for a Slot or Factory registration call site. */
 const REGISTER_HEAD = /\.(?:register|registerFactory)\(/

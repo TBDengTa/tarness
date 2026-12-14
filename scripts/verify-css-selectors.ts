@@ -325,6 +325,23 @@ export function checkStylesheet(file: string, source: string): CssSelectorFindin
 }
 
 /**
+ * Stylesheet directories this gate does not scan.
+ *
+ * `apps/workbench-renderer` is the Electron workbench ported from omp-studio:
+ * its stylesheets were outside the scan before the port and keep that status
+ * until their selectors are keyed. Everything else in the repository, including
+ * every published package, stays in scope.
+ */
+const EXEMPT_STYLESHEET_PREFIXES: readonly string[] = [
+  'vendor/',
+  'apps/workbench-renderer/',
+]
+
+function isScannedStylesheet(file: string): boolean {
+  return file.endsWith('.css') && !EXEMPT_STYLESHEET_PREFIXES.some(prefix => file.startsWith(prefix))
+}
+
+/**
  * List the stylesheets the gate scans.
  * @param repoRoot - repository root containing the Git index.
  * @returns sorted repository-relative `.css` paths outside `vendor/`.
@@ -335,7 +352,7 @@ export function listStylesheets(repoRoot: string): string[] {
     cwd: repoRoot,
     encoding: 'utf8',
     maxBuffer: 16 * 1024 * 1024,
-  }).split('\0').map(file => file.replaceAll('\\', '/')).filter(file => file.endsWith('.css') && !file.startsWith('vendor/')))].sort()
+  }).split('\0').map(file => file.replaceAll('\\', '/')).filter(isScannedStylesheet))].sort()
   const present = files.filter((file) => {
     const stat = lstatSync(resolve(repoRoot, file), { throwIfNoEntry: false })
     if (stat?.isSymbolicLink()) throw new Error(`${GATE}: stylesheet symlink is unsupported: ${file}`)

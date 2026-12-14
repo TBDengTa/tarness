@@ -2,9 +2,7 @@
   "name": "@tarness/git",
   "description": "Git reads and writes for the Tarness workbench — the renderer never gets a shell",
   "version": "0.1.0",
-  "publishConfig": {
-    "access": "public"
-  },
+  "private": true,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/TBDengTa/tarness.git",

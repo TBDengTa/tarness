@@ -73,12 +73,29 @@ const publishedRepositoryUrl = 'git+https://github.com/deepseek-ai/deepseek-harn
 const experimentalPackageDirectory = /^packages\/experimental\/[^/]+$/
 /** Private reference tool run from the repository; it publishes no files. */
 const pluginMarketGeneratorDirectory = 'apps/plugin-market-generator'
+
+/**
+ * Applications that ship as installers instead of npm releases: the Electron
+ * shell and its renderer, plus the build-time market generator. Their manifests
+ * stay private and carry no publication payload policy, so the release-member
+ * rules and the app payload list below do not apply to them.
+ */
+const privateApplicationDirectories: ReadonlySet<string> = new Set([
+  pluginMarketGeneratorDirectory,
+  'apps/workbench',
+  'apps/workbench-renderer',
+])
+
+/** Alternation of the private application directory names, regex-escaped. */
+const privateApplicationNames = [...privateApplicationDirectories]
+  .map(directory => directory.slice('apps/'.length).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  .join('|')
 /**
  * Ordinary directories whose packages this repository publishes: one release member each. The reference plugin
  * market generator is a private repository tool, not a published application.
  */
 const standardReleaseMemberDirectory = new RegExp(
-  `^(?:packages/(?!experimental/)[^/]+/[^/]+|apps/(?!${pluginMarketGeneratorDirectory.slice('apps/'.length)}$)[^/]+|vendor/(?:im/)?[^/]+)$`,
+  `^(?:packages/(?!experimental/)[^/]+/[^/]+|apps/(?!${privateApplicationNames}$)[^/]+|vendor/(?:im/)?[^/]+)$`,
   'u',
 )
 const localArtifactDirs = new Set(['node_modules'])
@@ -489,9 +506,23 @@ export function checkExperimentalNameExceptions(manifests: readonly WorkspaceMan
   return errors
 }
 
+/**
+ * Ported workbench sources that ship inside the desktop bundle.
+ *
+ * `packages/workbench` and `packages/canvas` hold the workbench client, its
+ * protocol, the bridge and the canvas host. They are consumed only by the
+ * Electron apps in this repository, never installed from npm, so they stay
+ * private and carry no publishable-package metadata.
+ */
+const bundledApplicationSourcePrefixes: readonly string[] = [
+  'packages/workbench/',
+  'packages/canvas/',
+]
+
 function isReleaseMemberDirectory(dir: string): boolean {
   // The SSH carrier is distributed as executable archives, never as an npm application.
   if (dir === 'packages/ssh/ssh-helper-runtime') return false
+  if (bundledApplicationSourcePrefixes.some(prefix => dir.startsWith(prefix))) return false
   return standardReleaseMemberDirectory.test(dir) || isPublicExperimentalPackageDirectory(dir)
 }
 
@@ -574,7 +605,7 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     return errors
   }
 
-  if (dir.startsWith('apps/') && dir !== pluginMarketGeneratorDirectory && manifest.name?.startsWith('@deepseek-ai/')) {
+  if (dir.startsWith('apps/') && !privateApplicationDirectories.has(dir) && manifest.name?.startsWith('@tarness/')) {
     const expectedFiles = appPackageFiles[manifest.name]
     if (expectedFiles === undefined) {
       errors.push(`${label}: app package has no publication files policy`)

@@ -2,9 +2,7 @@
   "name": "@tarness/bridge",
   "description": "Tarness Bridge — maps the workbench protocol (studio-protocol) onto the Tarness kernel Session/SDK API",
   "version": "0.2.3-alpha.4",
-  "publishConfig": {
-    "access": "public"
-  },
+  "private": true,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/TBDengTa/tarness.git",
