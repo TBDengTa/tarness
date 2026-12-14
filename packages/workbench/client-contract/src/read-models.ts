@@ -250,6 +250,11 @@ export interface SessionHistoryMatch {
 export interface SessionHistoryReadModel {
   readonly entries: ReadonlyArray<SessionHistoryEntry>;
   readonly total: number;
+  /**
+   * Pass back as `cursor` to read the next page. Absent on the last page, and
+   * absent for Hosts that predate keyset paging — those pages are offset-based.
+   */
+  readonly nextCursor?: string;
 }
 
 /** Why a resident session is waiting for the operator, when it is waiting. */

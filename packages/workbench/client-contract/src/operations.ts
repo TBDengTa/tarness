@@ -147,6 +147,8 @@ export interface QueryInputMap extends SecretsQueryMap, RuntimeViewQueryMap, Con
   "history.list": {
     readonly limit?: number;
     readonly offset?: number;
+    /** Opaque keyset cursor from a previous page; mutually exclusive with `offset`. */
+    readonly cursor?: string;
     readonly sessionId?: SessionId;
     readonly status?: SessionHistoryStatus;
     readonly workspaceId?: WorkspaceId;

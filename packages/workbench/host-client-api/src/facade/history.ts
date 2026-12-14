@@ -26,6 +26,14 @@ import { parseSessionTelemetrySnapshot } from "@tarness/studio-protocol";
 import { environmentIdFor, historyIdFor, sanitizeDisplayText, threadIdFor } from "../read-models.js";
 import { toClientError, type HostCatalogEntry } from "../services.js";
 import { clientError, unavailableError, isThreadCommandInput, type FacadeContext } from "./shared.js";
+import {
+  HistoryCursorError,
+  compareHistoryCursorKeys,
+  decodeHistoryCursor,
+  encodeHistoryCursor,
+  firstIndexAfter,
+  type HistoryCursorKey,
+} from "../history-cursor.js";
 
 const HISTORY_DEFAULT_LIMIT = 20;
 
@@ -192,6 +200,11 @@ export class HistoryFacade {
       throw clientError("INVALID_ARGUMENT", "history status must be active, archived or closed");
     }
     const limit = Math.min(requested, HISTORY_MAX_LIMIT);
+    // A keyset cursor and an offset describe the same window two different
+    // ways; accepting both would leave the page boundary ambiguous.
+    if (input.cursor !== undefined && input.offset !== undefined) {
+      throw clientError("INVALID_ARGUMENT", "history cursor and offset are mutually exclusive");
+    }
     const catalog = await this.#context.options.catalog.list(
       input.workspaceId === undefined ? undefined : { workspaceId: input.workspaceId },
     );
@@ -220,13 +233,29 @@ export class HistoryFacade {
       !this.#context.options.evaluations?.sessionIds().has(entry.sessionId),
     );
     const filtered = input.status === undefined ? visible : visible.filter((entry) => entry.status === input.status);
-    const sorted = [...filtered].sort(
-      (left, right) =>
-        Number(right.pinned === true) - Number(left.pinned === true) ||
-        (right.lastActivityAt ?? right.modifiedAt).localeCompare(left.lastActivityAt ?? left.modifiedAt) ||
-        left.sessionId.localeCompare(right.sessionId),
+    const sorted = [...filtered].sort((left, right) =>
+      compareHistoryCursorKeys(historyKeyOf(left), historyKeyOf(right)),
     );
-    return { entries: sorted.slice(offset, offset + limit).map(entry => this.#mapHistoryEntry(entry)), total: sorted.length };
+    let start = offset;
+    if (input.cursor !== undefined) {
+      let key: HistoryCursorKey;
+      try {
+        key = decodeHistoryCursor(input.cursor);
+      } catch (error) {
+        if (error instanceof HistoryCursorError) throw clientError("INVALID_ARGUMENT", error.message);
+        throw error;
+      }
+      start = firstIndexAfter(sorted, key, historyKeyOf);
+    }
+    const page = sorted.slice(start, start + limit);
+    const hasMore = start + page.length < sorted.length;
+    const last = page.at(-1);
+    return {
+      entries: page.map(entry => this.#mapHistoryEntry(entry)),
+      total: sorted.length,
+      // Only meaningful together with the same filter set the caller repeats.
+      ...(hasMore && last !== undefined ? { nextCursor: encodeHistoryCursor(historyKeyOf(last)) } : {}),
+    };
   }
 
   #mapHistoryEntry(entry: HostCatalogEntry): SessionHistoryEntry {
@@ -595,4 +624,13 @@ export class HistoryFacade {
     }
     return this.#context.commandLocalTask(request, () => service.openDashboard());
   }
+}
+
+/**
+ * Sort key the history list orders by, and therefore the key a cursor encodes.
+ * @param entry - one catalog row.
+ * @returns its position in the history order.
+ */
+function historyKeyOf(entry: HostCatalogEntry): HistoryCursorKey {
+  return { pinned: entry.pinned === true, at: entry.lastActivityAt ?? entry.modifiedAt, id: entry.sessionId };
 }
