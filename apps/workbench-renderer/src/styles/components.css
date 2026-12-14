@@ -1090,3 +1090,157 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
   overflow: auto;
   padding: var(--sp-12);
 }
+
+/* ---------- Diff viewer (diff layer) ----------
+   One row height, one monospace face, three fixed backgrounds. The gutters are
+   sized in `ch` so a 9 and a 1000 do not shift the code they sit next to, and the
+   note is drawn in the flow under its line rather than floating over the diff —
+   a note that can drift away from its code is the failure the line addressing
+   exists to prevent. */
+.tarness-diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  min-height: 0;
+}
+.tarness-diff-file {
+  border: 1px solid var(--border);
+  border-radius: var(--r-8);
+  overflow: hidden;
+  background: var(--surface);
+}
+.tarness-diff-file-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  padding: var(--sp-6) var(--sp-12);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-11);
+  color: var(--text-2);
+}
+.tarness-diff-path {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.tarness-diff-from {
+  color: var(--text-3);
+}
+.tarness-diff-status {
+  padding: 0 var(--sp-6);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tarness-diff-status[data-status="added"] {
+  border-color: var(--tint-green-border);
+  background: var(--tint-green-soft);
+  color: var(--tint-green);
+}
+.tarness-diff-status[data-status="deleted"] {
+  border-color: color-mix(in srgb, var(--red) 35%, transparent);
+  background: var(--red-soft);
+  color: var(--red);
+}
+.tarness-diff-count {
+  margin-left: auto;
+  color: var(--text-3);
+}
+.tarness-diff-hunk + .tarness-diff-hunk {
+  border-top: 1px solid var(--border);
+}
+.tarness-diff-hunk-head {
+  padding: var(--sp-2) var(--sp-12);
+  background: var(--tint-blue-soft);
+  font-family: var(--font-mono);
+  font-size: var(--fs-11);
+  color: var(--tint-blue);
+  white-space: pre;
+  overflow-x: auto;
+}
+.tarness-diff-row {
+  display: flex;
+  flex-direction: column;
+}
+.tarness-diff-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-8);
+  min-height: 20px;
+  padding: 0 var(--sp-12);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  line-height: 20px;
+  color: var(--text-2);
+}
+.tarness-diff-line[data-kind="add"] {
+  background: var(--tint-green-soft);
+}
+.tarness-diff-line[data-kind="del"] {
+  background: var(--red-soft);
+}
+.tarness-diff-gutter {
+  flex: none;
+  width: 4ch;
+  text-align: right;
+  color: var(--text-faint);
+  user-select: none;
+}
+.tarness-diff-marker {
+  flex: none;
+  width: 1ch;
+  text-align: center;
+  color: var(--text-3);
+  user-select: none;
+}
+.tarness-diff-line[data-kind="add"] .tarness-diff-marker {
+  color: var(--tint-green);
+}
+.tarness-diff-line[data-kind="del"] .tarness-diff-marker {
+  color: var(--red);
+}
+.tarness-diff-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tarness-diff-annotate {
+  margin-left: auto;
+  flex: none;
+  opacity: 0;
+}
+.tarness-diff-line:hover .tarness-diff-annotate,
+.tarness-diff-annotate:focus-visible {
+  opacity: 1;
+}
+.tarness-diff-annotation {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  margin: 0 var(--sp-12) var(--sp-4) calc(9ch + var(--sp-12));
+  padding: var(--sp-6) var(--sp-8);
+  border-left: 2px solid var(--tint-orange-border);
+  border-radius: 0 var(--r-4) var(--r-4) 0;
+  background: var(--tint-orange-soft);
+  font-size: var(--fs-12);
+  color: var(--text);
+}
+.tarness-diff-annotation-pin {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-11);
+  color: var(--tint-orange);
+}
+.tarness-diff-annotation-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tarness-diff-orphans {
+  margin: 0;
+  font-size: var(--fs-11);
+  color: var(--text-3);
+}

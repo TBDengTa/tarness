@@ -25,6 +25,7 @@
     "@lezer/highlight": "^1.2.3",
     "@tarness/client": "workspace:*",
     "@tarness/client-contract": "workspace:*",
+    "@tarness/review": "workspace:*",
     "@tarness/studio-protocol": "workspace:*",
     "@tarness/transport-desktop": "workspace:*",
     "@tarness/transport-web": "workspace:*",

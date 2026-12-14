@@ -1160,6 +1160,9 @@ importers:
       '@tarness/client-contract':
         specifier: workspace:*
         version: link:../../packages/workbench/client-contract
+      '@tarness/review':
+        specifier: workspace:*
+        version: link:../../packages/workbench/review
       '@tarness/studio-protocol':
         specifier: workspace:*
         version: link:../../packages/workbench/studio-protocol

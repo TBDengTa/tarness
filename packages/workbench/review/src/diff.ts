@@ -133,7 +133,16 @@ export function parseUnifiedDiff(text: string): DiffReport {
     current = null
   }
 
-  for (const raw of text.split('\n')) {
+  // `git diff` ends with a newline, and `split` turns that terminator into a
+  // final empty string. That string is not a context line: counting it makes
+  // every real patch overrun its own hunk header, which silently ruled out the
+  // only input this parser is ever handed. A blank line *inside* a hunk is
+  // written by git as a single space, so dropping exactly the final empty
+  // element cannot swallow a real line.
+  const lines = text.split('\n')
+  if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop()
+
+  for (const raw of lines) {
     const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw
 
     if (line.startsWith('diff --git ')) {

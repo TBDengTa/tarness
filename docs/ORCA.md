@@ -81,10 +81,11 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 4. **Diff 层**：`DiffViewer` 由 `@tarness/review` 的行地址驱动，批注气泡挂在行上而不是
    浮层里；行高、等宽字体、增删底色三处固定，不随面板变。
 
-迁移顺序：**token 层已用门禁锁住**（`docs/P3-13.md`），接下来是原子层 → `PanelFrame`
-（一次覆盖五个面板）→ `DiffViewer`（等 `@tarness/review` 接上宿主）。`PanelFrame` 与
-`DiffViewer` 都要开窗口逐屏对照。每步把新选择器 keyed，keyed 一批就从
-`verify-css-selectors` 的豁免名单里收回一批，直到 `apps/workbench-renderer/` 整个回到扫描范围。
+迁移顺序：**token 层已用门禁锁住**（`docs/P3-13.md`），原子层与 `PanelFrame` 已就位
+（`docs/P3-14.md`、`docs/P3-15.md`），`DiffViewer` 已落地（`docs/P3-16.md`）——四层都有代码与
+测试，缺的是把五个既有面板搬进 `PanelFrame`、把 `GitPatch.tsx` 换成 `DiffViewer`，两件都要
+开窗口逐屏对照。每步把新选择器 keyed，keyed 一批就从 `verify-css-selectors` 的豁免名单里
+收回一批，直到 `apps/workbench-renderer/` 整个回到扫描范围。
 颜色侧并行推进的是那 439 处字面量，按 baseline 头部（`styles/workbench.css` 92 处起）逐文件还。
 
 ## 下一步
@@ -94,8 +95,11 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
    两轮各修掉一个真 bug：`sshArgv` 把 `--` 放在 destination 之后（所有远端命令必失败）；
    `git worktree list -z` 需要 Git ≥ 2.36（Ubuntu 22.04 的 2.34 上整个 worktree 读取抛错）。
    下一步是接到 `SessionWorktreesPane`（那里有真输入框），并补 `worktree.removeRemote`。
-2. `review` 接渲染层：`GitPatch.tsx` 的行改为从 `parseUnifiedDiff` 取地址，批注写回
-   `client.command("review.annotate")`。
+2. `review` 接渲染层：**DiffViewer 已落地**（`docs/P3-16.md`）——`apps/workbench-renderer/src/ui/DiffViewer.tsx`
+   由 `parseUnifiedDiff` 的行地址驱动，批注画在行下面而不是浮层里，地址失效的批注计数而不是挪位。
+   两处上游 bug 顺手修掉：六个包 `main: lib/index.js` 从来没被生成过（`outDir` 是 `lib/types`），
+   `parseUnifiedDiff` 读不了以换行结尾的真实补丁（每个真补丁都会 overrun）。剩的是把
+   `GitPatch.tsx` 换成它、并把批注写回 `client.command("review.annotate")`。
 3. `bot` 接调度：`packages/schedule` 已有定时能力，`webhook` 触发直接复用；
    GitHub 触发复用 `github-service.ts` 的事件流。
 4. Linear：**只读部分已落地**（`@tarness/linear`，见 `docs/P3-7.md`）；还差宿主

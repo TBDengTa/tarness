@@ -35,6 +35,17 @@ const PATCH = [
 ].join('\n')
 
 describe('parseUnifiedDiff', () => {
+  it('accepts the trailing newline git always writes', () => {
+    // Every sample above ends without a newline, which is why this was missed:
+    // `split('\n')` on a terminated patch yields one extra empty element, and
+    // counting it as a context line made real output overrun its own header.
+    const report = parseUnifiedDiff(`${PATCH}\n`)
+    assert.equal(report.files.length, 2)
+    assert.equal(report.added, 4)
+    assert.equal(report.removed, 1)
+    assert.equal(findLine(report, 'src/adder.ts', 'new', 3)?.text, '  return a + b')
+  })
+
   it('addresses both sides of every hunk', () => {
     const report = parseUnifiedDiff(PATCH)
     assert.equal(report.files.length, 2)
