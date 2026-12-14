@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { readWebRouting, writeWebRouting, WEB_PRIORITY_1880 } from "../src/web-routing.js";
 import { migrateModelRoleConfig, MODEL_ROLE_PRIORITIES } from "../src/model-role-migration.js";
@@ -29,9 +30,16 @@ test("judge, media and local lightweight roles follow the upstream migration", (
   assert.equal(roles.dictation, "local/whisper-large-v3-turbo"); assert.equal(roles.tiny, "local/mini,remote/title");
   assert.equal(root.providers, undefined);
 });
-test("mirrored default candidates remain aligned with the pinned Runtime", async () => {
+// Tarness vendored the OMP catalog only while the port was being lifted; the
+// tree is gone, so the mirror can only be checked where it still exists. The
+// skip is deliberate: a silent pass here would claim an alignment nobody verified.
+const UPSTREAM_KDL = new URL("../../../../omp-patch/vendor/oh-my-pi/packages/catalog/src/compat/rules/runtime/behavior.kdl", import.meta.url);
+
+test("mirrored default candidates remain aligned with the pinned Runtime", {
+  skip: existsSync(UPSTREAM_KDL) ? false : "the vendored OMP catalog is not part of Tarness, so there is nothing to mirror",
+}, async () => {
   // Since OMP 18.12 the default role chains live in the catalog's KDL rules (`role-defaults "<role>" { model "…" }`).
-  const kdl = await readFile(new URL("../../../../omp-patch/vendor/oh-my-pi/packages/catalog/src/compat/rules/runtime/behavior.kdl", import.meta.url), "utf8");
+  const kdl = await readFile(UPSTREAM_KDL, "utf8");
   const chain = (role: string) => {
     const block = new RegExp(`role-defaults "${role}" \\{([^}]*)\\}`, "u").exec(kdl)?.[1] ?? "";
     return [...block.matchAll(/model "([^"]+)"/gu)].map((match) => match[1]);
