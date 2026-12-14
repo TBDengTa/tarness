@@ -13,7 +13,7 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 | orca 能力 | Tarness 现状 | 本轮动作 |
 | --- | --- | --- |
 | 并行 worktree（一任务一 worktree） | 已有：`@tarness/git` 的 `addWorktree` / `listWorktrees` / `removeWorktree`，宿主侧 `apps/workbench/src/git-service.ts` 已注入 | 无 |
-| **SSH Worktree**（Agent 跑在远端） | 执行链 + 宿主方法已落地：`@tarness/ssh.runArgv`、`@tarness/git` 的 `RemoteWorktrees` / `resolveRemoteTarget`、`DesktopGitService.remoteWorktree`（19 条应用内测试） | 待做：`client-contract` 操作 + facade 分发 + 面板入口（需开窗口验） |
+| **SSH Worktree**（Agent 跑在远端） | **已打通到面板**：`worktree.createRemote` 协议操作 + `DesktopGitService.execute` 分发 + Git 面板菜单项（不依赖 prompt，用 confirm 说清目标机 / 基线 / 新分支），14 条 `git-service` 测试、19 条模块测试 | 待做：窗口内实点验证、`SessionWorktreesPane` 里的「在远端」开关、远端 worktree 的移除入口 |
 | **标注 AI Diff**（按行批注 → 回灌 Agent） | 无（全库 `annotation` 命中 0） | **已补**：新包 `@tarness/review` |
 | **Bots**（Slack / GitHub / Linear / 定时触发） | 无独立包 | **已补**：新包 `@tarness/bot` |
 | GitHub 原生集成 | 已有：`github-service.ts` + `GitHubPanel.tsx`，另有 `GitLabPipelines` | 无 |
@@ -80,17 +80,18 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 
 ## 下一步
 
-1. 宿主接线：**已完成**（见 `docs/P3-11.md`）—— `DesktopGitService.remoteWorktree` 已经能读
-   `remote -v`、推导目标、经 ssh 建 worktree，失败翻译成 `ClientError`。剩下 `client-contract`
-   一个操作 + facade 分发 + 面板入口，都要开窗口验。顺手修掉一个真 bug：`sshArgv` 的 `--`
-   放错位置，导致所有远端命令都会以 `--` 作为首词执行。
+1. SSH Worktree：**已打通到面板**（`docs/P3-11.md` + `docs/P3-12.md`）—— 协议操作
+   `worktree.createRemote`、宿主分发、Git 面板入口都有了，剩下只有「开窗口实点一次」。
+   两轮各修掉一个真 bug：`sshArgv` 把 `--` 放在 destination 之后（所有远端命令必失败）；
+   `git worktree list -z` 需要 Git ≥ 2.36（Ubuntu 22.04 的 2.34 上整个 worktree 读取抛错）。
+   下一步是接到 `SessionWorktreesPane`（那里有真输入框），并补 `worktree.removeRemote`。
 2. `review` 接渲染层：`GitPatch.tsx` 的行改为从 `parseUnifiedDiff` 取地址，批注写回
    `client.command("review.annotate")`。
 3. `bot` 接调度：`packages/schedule` 已有定时能力，`webhook` 触发直接复用；
    GitHub 触发复用 `github-service.ts` 的事件流。
 4. Linear：**只读部分已落地**（`@tarness/linear`，见 `docs/P3-7.md`）；还差宿主
-   `linear-service.ts`、渲染层 issue 选择器，以及「从 issue 开 worktree」——后者卡在
-   `git-service.ts` 的 `remoteWorktree` 分支上。
+   `linear-service.ts` 与渲染层 issue 选择器。「从 issue 开 worktree」不再被卡住：
+   `worktree.createRemote` 现在能直接吃 issue 的分支名，缺的只是那个选择器。
 5. 设计模式：**逻辑层已落地**（`@tarness/design-mode`，见 `docs/P3-8.md`：校验、选择器、
    裁剪 CSS、清洗 HTML、prompt 块）；还差渲染层的内嵌 `WebContentsView` + 拾取遮罩 +
    `capturePage` 截图，以及把四元组送进 composer。

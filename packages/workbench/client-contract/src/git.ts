@@ -183,6 +183,26 @@ export interface GitCommitDiffReadModel {
   readonly truncated: boolean;
 }
 
+/**
+ * Where a worktree was created on a machine reached over ssh.
+ *
+ * The worktree is not a local workspace, so there is no `createdWorkspaceId`:
+ * these are the coordinates the Renderer needs to display, link or explain it.
+ */
+export interface GitRemoteWorktreeRecord {
+  /** Remote whose URL the target was derived from, e.g. `origin`. */
+  readonly remote: string;
+  readonly host: string;
+  readonly user?: string;
+  readonly port?: number;
+  /** Absolute path of the repository on the remote machine. */
+  readonly repoPath: string;
+  /** Absolute path of the created worktree, as the remote git resolved it. */
+  readonly path: string;
+  readonly branch: string | null;
+  readonly head: string | null;
+}
+
 export interface GitOperationResult {
   readonly operation: GitOperation["kind"];
   readonly message: string;
@@ -190,6 +210,8 @@ export interface GitOperationResult {
   readonly workspaceId?: WorkspaceId;
   readonly createdWorkspaceId?: WorkspaceId;
   readonly url?: string;
+  /** Set by `worktree.createRemote`. */
+  readonly remoteWorktree?: GitRemoteWorktreeRecord;
 }
 
 export type GitOperation =
@@ -209,6 +231,17 @@ export type GitOperation =
   | { readonly kind: "worktree.unlock"; readonly worktreeId: GitWorktreeId }
   | { readonly kind: "worktree.remove"; readonly worktreeId: GitWorktreeId; readonly force?: boolean; readonly expectedRevision?: string }
   | { readonly kind: "worktree.prune"; readonly dryRun?: boolean }
+  | {
+      readonly kind: "worktree.createRemote";
+      /** Branch to check out there; created from `base` when `base` is given. */
+      readonly branch: string;
+      /** Absolute, or relative to the remote repository root. Defaults to `<repoPath>-wt/<branch>`. */
+      readonly path?: string;
+      /** Start point for a new branch. */
+      readonly base?: string;
+      /** Remote to derive the ssh target from; defaults to `origin`, then any ssh remote. */
+      readonly remote?: string;
+    }
   | { readonly kind: "remote.add"; readonly name: string; readonly url: string }
   | { readonly kind: "remote.setUrl"; readonly name: string; readonly url: string; readonly push?: boolean }
   | { readonly kind: "remote.remove"; readonly name: string }

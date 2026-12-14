@@ -33,6 +33,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   "branch.delete": "git.actionBranchDelete",
   "worktree.root": "git.actionWorktreeRoot",
   "worktree.create": "git.actionWorktreeCreate",
+  "worktree.remote": "git.actionWorktreeRemote",
   "worktree.lock": "git.actionWorktreeLock",
   "worktree.unlock": "git.actionWorktreeUnlock",
   "worktree.remove": "git.actionWorktreeRemove",
@@ -81,6 +82,7 @@ export const RAW_GIT_MORE_ACTION_GROUPS = [
     items: [
       { value: "worktree.root", defaultLabel: "Select worktree root" },
       { value: "worktree.create", defaultLabel: "Create worktree" },
+      { value: "worktree.remote", defaultLabel: "Create worktree on remote host" },
       { value: "worktree.lock", defaultLabel: "Lock worktree" },
       { value: "worktree.unlock", defaultLabel: "Unlock worktree" },
       { value: "worktree.remove", defaultLabel: "Remove worktree" },

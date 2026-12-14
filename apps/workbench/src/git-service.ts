@@ -34,7 +34,7 @@ import type { StoredWorkspace, WorkspaceRegistry } from "@tarness/studio-host";
 import { GitWriteQueue, HostProcessError, HostProcessRunner } from "./git-process.js";
 import { LOG_PRETTY_FORMAT, parseLogRecords, parseNameStatus, sanitizeLogText } from "./git-log.js";
 import { parseRemoteList, resolveRemoteTarget } from "./remote-target.js";
-import { RemoteWorktreeFailure, RemoteWorktrees, spawnRemoteRunner } from "./remote-worktree.js";
+import { RemoteWorktreeFailure, RemoteWorktrees, spawnRemoteRunner, type RemoteCommandRunner } from "./remote-worktree.js";
 
 const DIFF_LIMIT = 2 * 1024 * 1024;
 const READ_TIMEOUT = 60_000;
@@ -84,6 +84,8 @@ interface GitServiceOptions {
   readonly preferencesPath: string;
   readonly runner?: HostProcessRunner;
   readonly queue?: GitWriteQueue;
+  /** Runs one remote command; tests replace it so nothing leaves the machine. */
+  readonly remoteRunner?: RemoteCommandRunner;
 }
 
 function clientError(code: ClientError["code"], message: string): ClientError {
@@ -803,8 +805,13 @@ export class DesktopGitService implements HostGitService {
   }
 
   async #worktreeEntries(identity: RepositoryIdentity): Promise<Array<GitWorktreeRecord & { internalPath: string }>> {
-    const result = await this.#git(identity.cwd, ["worktree", "list", "--porcelain", "-z"], { readOnly: true });
-    const records = result.stdout.split("\0");
+    // No `-z`: `git worktree list -z` only exists since Git 2.36, and Ubuntu
+    // 22.04 — a plausible host for this app — ships 2.34, where the switch makes
+    // the command fail outright. Line-separated porcelain has been there since
+    // 2.7. The cost is that a path containing a newline cannot be represented,
+    // which the blank-line separator cannot carry either way.
+    const result = await this.#git(identity.cwd, ["worktree", "list", "--porcelain"], { readOnly: true });
+    const records = result.stdout.split(/\r?\n/u);
     const parsedEntries: Array<Record<string, string | true>> = [];
     let current: Record<string, string | true> = {};
     const collectEntry = () => {
@@ -875,7 +882,7 @@ export class DesktopGitService implements HostGitService {
         "no ssh remote to derive a host from; add one with `git remote add` or pass a remote name",
       );
     }
-    const client = new RemoteWorktrees(resolved.target, spawnRemoteRunner());
+    const client = new RemoteWorktrees(resolved.target, this.options.remoteRunner ?? spawnRemoteRunner());
     try {
       const created = await client.add({
         branch: input.branch,
@@ -1017,6 +1024,23 @@ export class DesktopGitService implements HostGitService {
     try {
       if (operation.kind === "clone") return await this.#clone(operation, requestId);
       if (input.workspaceId === undefined) throw clientError("INVALID_ARGUMENT", "workspaceId is required for this Git operation");
+      // Remote worktrees live on another machine, so they skip the local write
+      // queue: there is no shared repository state for two of them to race on.
+      if (operation.kind === "worktree.createRemote") {
+        const created = await this.remoteWorktree({
+          workspaceId: input.workspaceId,
+          branch: operation.branch,
+          ...(operation.path === undefined ? {} : { path: operation.path }),
+          ...(operation.base === undefined ? {} : { base: operation.base }),
+          ...(operation.remote === undefined ? {} : { remote: operation.remote }),
+        });
+        return {
+          operation: operation.kind,
+          message: `Worktree created on ${created.host}:${created.path}`,
+          workspaceId: input.workspaceId,
+          remoteWorktree: created,
+        };
+      }
       if (operation.kind === "init") {
         const workspace = this.#workspace(input.workspaceId);
         await this.#git(workspace.canonicalPath, ["init"], { requestId, timeoutMs: WRITE_TIMEOUT, phase: "initializing" });

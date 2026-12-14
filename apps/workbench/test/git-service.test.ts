@@ -381,16 +381,28 @@ test("workspace identity eviction closes native Git watchers and a revisit recre
     syncBuiltinESMExports();
     service = createDesktopGitService({ registry, pickDirectory: async () => undefined, preferencesPath: join(root, "preferences.json") });
     const workspaces: WorkspaceId[] = [];
+    // Native handles per repository are not 3 everywhere: on Linux a recursive
+    // fs.watch is itself backed by one inotify watch per subdirectory, so the
+    // same code opens more handles there. Measure the platform instead of
+    // asserting a number that only holds on Windows and macOS.
+    let perRepository = 0;
     for (let index = 0; index < 40; index++) {
       const path = join(project, `workspace-${index}`); await mkdir(path);
       const workspaceId = (await registry.upsertByPath(path)).workspaceId as WorkspaceId; workspaces.push(workspaceId);
+      const before = created;
       await service.repository({ workspaceId });
+      if (index === 0) perRepository = created - before;
     }
-    assert.equal(created, 120); assert.equal(created - closed, 48); assert.equal(peak, 48);
+    assert.ok(perRepository >= 3, `a repository watch should hold at least HEAD, refs and packed-refs (saw ${perRepository})`);
+    const limit = 16; // IDENTITY_CACHE_LIMIT
+    assert.equal(created, perRepository * 40);
+    assert.equal(created - closed, perRepository * limit);
+    assert.equal(peak, perRepository * limit);
     await service.repository({ workspaceId: workspaces[39]! });
-    assert.equal(created, 120);
+    assert.equal(created, perRepository * 40, "a cached identity must not be re-watched");
     await service.repository({ workspaceId: workspaces[0]! });
-    assert.equal(created, 123); assert.equal(created - closed, 48);
+    assert.equal(created, perRepository * 41, "an evicted identity must be watched again");
+    assert.equal(created - closed, perRepository * limit);
     service.dispose(); assert.equal(closed, created);
   } finally { service?.dispose(); context.mock.restoreAll(); syncBuiltinESMExports(); await removeGitFixture(root); }
 });
@@ -580,5 +592,107 @@ test("DesktopGitService lists a merge graph, commit files, and detaches checkout
   } finally {
     service?.dispose();
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("DesktopGitService creates worktrees on the host its ssh remote points at", async (context) => {
+  if (!(await hasGit())) { context.skip("system Git is unavailable"); return; }
+  const root = await mkdtemp(join(tmpdir(), "omp-git-remote-"));
+  const project = join(root, "project");
+  const registry = new WorkspaceRegistry(join(root, "registry.json"));
+  const calls: string[][] = [];
+  let service: ReturnType<typeof createDesktopGitService> | undefined;
+  try {
+    await mkdir(project);
+    const stored = await registry.upsertByPath(project);
+    const workspaceId = stored.workspaceId as WorkspaceId;
+    const git = (...args: string[]) => execFileAsync("git", args, { cwd: project });
+    await git("init", "--quiet");
+    await git("config", "user.name", "OMP Test");
+    await git("config", "user.email", "omp@example.invalid");
+    await writeFile(join(project, "README.md"), "first\n", "utf8");
+    await git("add", ".");
+    await git("commit", "--quiet", "-m", "initial");
+    await git("remote", "add", "origin", "git@box.example:srv/app.git");
+
+    const runner = async (argv: readonly string[]) => {
+      calls.push([...argv]);
+      // Everything after the destination is the remote command line.
+      const command = argv.slice(argv.indexOf("--") + 2).join(" ");
+      if (command.includes("worktree list")) {
+        return {
+          code: 0,
+          stdout: [
+            "worktree /srv/app",
+            "HEAD 1111111111111111111111111111111111111111",
+            "branch refs/heads/main",
+            "",
+            "worktree /srv/app-wt/tarness-feat",
+            "HEAD 2222222222222222222222222222222222222222",
+            "branch refs/heads/tarness/feat",
+            "",
+          ].join("\n"),
+          stderr: "",
+        };
+      }
+      // A successful `worktree add` writes progress to stderr; proving that is
+      // ignored is the point of returning it here.
+      return { code: 0, stdout: "", stderr: "Preparing worktree (new branch 'tarness/feat')\n" };
+    };
+    service = createDesktopGitService({
+      registry,
+      pickDirectory: async () => undefined,
+      preferencesPath: join(root, "preferences.json"),
+      remoteRunner: runner,
+    });
+
+    const result = await service.execute(
+      { workspaceId, operation: { kind: "worktree.createRemote", branch: "tarness/feat", base: "main" } },
+      "remote-worktree" as CommandRequestId,
+    );
+    assert.equal(result.operation, "worktree.createRemote");
+    assert.equal(result.remoteWorktree?.remote, "origin");
+    assert.equal(result.remoteWorktree?.host, "box.example");
+    assert.equal(result.remoteWorktree?.repoPath, "/srv/app");
+    // The default path is the repository path plus -wt/ plus the branch with
+    // separators folded, so `tarness/feat` lands in `tarness-feat`.
+    assert.equal(result.remoteWorktree?.path, "/srv/app-wt/tarness-feat");
+    assert.equal(result.remoteWorktree?.branch, "tarness/feat");
+    assert.equal(result.remoteWorktree?.head, "2222222222222222222222222222222222222222");
+
+    const add = calls[0]!;
+    // `--` must precede the destination: everything after it is the remote
+    // command, so a `--` placed after would be the first word the remote shell runs.
+    assert.equal(add[add.indexOf("--") + 1], "git@box.example");
+    assert.deepEqual(add.slice(add.indexOf("--") + 2), [
+      "git", "-C", "/srv/app", "worktree", "add", "-b", "tarness/feat", "/srv/app-wt/tarness-feat", "main",
+    ]);
+    assert.equal(calls.length, 2, "add, then list to resolve the absolute path");
+
+    await git("remote", "set-url", "origin", "https://box.example/srv/app.git");
+    await assert.rejects(
+      service.execute({ workspaceId, operation: { kind: "worktree.createRemote", branch: "tarness/feat" } }, "no-ssh" as CommandRequestId),
+      (error: unknown) => (error as ClientError).code === "UNAVAILABLE" && /ssh remote/u.test((error as ClientError).message),
+    );
+
+    await git("remote", "set-url", "origin", "git@box.example:srv/app.git");
+    calls.length = 0;
+    const unreachable = createDesktopGitService({
+      registry,
+      pickDirectory: async () => undefined,
+      preferencesPath: join(root, "preferences.json"),
+      remoteRunner: async (argv: readonly string[]) => {
+        calls.push([...argv]);
+        return { code: 255, stdout: "", stderr: "ssh: connect to host box.example port 22: Connection refused\n" };
+      },
+    });
+    await assert.rejects(
+      unreachable.execute({ workspaceId, operation: { kind: "worktree.createRemote", branch: "tarness/feat" } }, "unreachable" as CommandRequestId),
+      (error: unknown) => (error as ClientError).code === "UNAVAILABLE" && /could not reach box\.example/u.test((error as ClientError).message),
+    );
+    unreachable.dispose();
+  } finally {
+    service?.dispose();
+    await removeGitFixture(root);
   }
 });

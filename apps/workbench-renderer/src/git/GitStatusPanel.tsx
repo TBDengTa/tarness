@@ -297,6 +297,19 @@ export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, fo
       case "branch.delete": { const name = ask(zh ? "删除本地分支" : "Delete local branch"); if (name && window.confirm(zh ? `确认删除分支 ${name}？` : `Delete branch ${name}?`)) void execute({ kind: "branch.delete", name, ...(repository.revision === undefined ? {} : { expectedRevision: repository.revision }) }); break; }
       case "worktree.root": void execute({ kind: "worktree.pickRoot" }); break;
       case "worktree.create": { const branch = ask(zh ? "Worktree 分支名" : "Worktree branch name"); if (branch) void execute({ kind: "worktree.create", branch, createBranch: true }); break; }
+      // No prompt: Electron does not implement window.prompt, and everything in
+      // PENDING_INPUT_PAIRS is therefore dead in the desktop build. The branch is
+      // derived from the one that is checked out, and confirm() (which does work)
+      // states both names before anything runs on another machine.
+      case "worktree.remote": {
+        const base = repository.branch;
+        if (base === undefined || repository.detached) { setNotice(zh ? "先切换到一个分支，再创建远端 Worktree" : "Switch to a branch before creating a remote worktree"); break; }
+        const host = remotes?.remotes.find((item) => item.host !== undefined)?.host;
+        const branch = base.startsWith("tarness/") ? `${base}-remote` : `tarness/${base}`;
+        const where = host ?? (zh ? "远端主机" : "the remote host");
+        if (window.confirm(zh ? `在 ${where} 上基于 ${base} 创建 Worktree，新分支 ${branch}？` : `Create a worktree on ${where} from ${base} as branch ${branch}?`)) void execute({ kind: "worktree.createRemote", branch, base });
+        break;
+      }
       case "worktree.lock": { const name = ask(zh ? "锁定哪个 Worktree？" : "Lock which worktree?", worktrees?.worktrees.find((item) => !item.current)?.name); const target = worktrees?.worktrees.find((item) => item.name === name); if (target) void execute({ kind: "worktree.lock", worktreeId: target.worktreeId }); else if (name) setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }
       case "worktree.unlock": { const name = ask(zh ? "解锁哪个 Worktree？" : "Unlock which worktree?", worktrees?.worktrees.find((item) => item.locked)?.name); const target = worktrees?.worktrees.find((item) => item.name === name); if (target) void execute({ kind: "worktree.unlock", worktreeId: target.worktreeId }); else if (name) setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }
       case "worktree.remove": { const name = ask(zh ? "移除哪个 Worktree？" : "Remove which worktree?", worktrees?.worktrees.find((item) => !item.current)?.name); const target = worktrees?.worktrees.find((item) => item.name === name); if (target && window.confirm(zh ? `确认移除 Worktree ${target.name}？` : `Remove worktree ${target.name}?`)) void execute({ kind: "worktree.remove", worktreeId: target.worktreeId }); else if (name && !target) setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }

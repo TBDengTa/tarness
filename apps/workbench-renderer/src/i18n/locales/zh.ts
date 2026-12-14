@@ -3393,6 +3393,7 @@ const zhRaw = {
     "actionBranchDelete": "删除分支",
     "actionWorktreeRoot": "选择 Worktree 根目录",
     "actionWorktreeCreate": "新建 Worktree",
+    "actionWorktreeRemote": "在远端主机创建 Worktree",
     "actionWorktreeLock": "锁定 Worktree",
     "actionWorktreeUnlock": "解锁 Worktree",
     "actionWorktreeRemove": "移除 Worktree",
