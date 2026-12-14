@@ -89,3 +89,22 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 4. Linear：新增 `linear-service.ts`，先做只读列表 + 从 issue 开 worktree。
 5. 设计模式：内嵌视图 + 元素拾取，产物就是 `{selector, html, css, screenshot}` 四元组，
    拼进 prompt 的那一段可以直接复用 `@tarness/bot` 的 prompt 组装风格。
+## 复核补充：协议里已经有标注与 worktree 契约
+
+写完上面三节后核对 `packages/workbench/studio-protocol/src/contracts/`，发现两件事必须先说明，
+否则会重复造轮子：
+
+- `annotations.ts` 已定义 `AnnotationSource` / `AnnotationNote` / `AnnotationBundle`，以及
+  `annotations.capture`（抓取 message / quote / file / diff）与 `annotations.prepare`
+  （把 sources + notes 变成 `{ prompt, staleSources }`）。也就是说「标注 → 回灌 Agent」的
+  协议层本来就有，`@tarness/review` 与它是重叠的。正确做法是让 `review` 只承担
+  **行地址解析**（`parseUnifiedDiff` 给出的 `oldLine` / `newLine`），把注记交给
+  `annotations.prepare` 生成 prompt，而不是自己再拼一套 prompt 文案。
+- `session-worktrees.ts` 已有 session 级 worktree 契约。SSH worktree 应当作为该契约的
+  一个 transport 变体接入（本地 / `ssh`），而不是另开一条命令通道；`remote.ts` 只是
+  这个变体的 argv 构造器。
+
+因此当前状态应理解为：**能力有了，接线还没做**。`review` 与 `bot` 目前是独立包，
+测试齐（35 个用例全绿），但还没有消费者；接线的第一步是上面第 2、3 条。这与
+`@tarness/git` 的处境一致——移植过来的宿主实现比预想的完整，新包只有在被真正引用后
+才算落地，否则应当在一次清理提交里删掉，避免同一份能力维护两遍。
