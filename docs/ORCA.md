@@ -18,7 +18,7 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 | **Bots**（Slack / GitHub / Linear / 定时触发） | 无独立包 | **已补**：新包 `@tarness/bot` |
 | GitHub 原生集成 | 已有：`github-service.ts` + `GitHubPanel.tsx`，另有 `GitLabPipelines` | 无 |
 | Linear 原生集成 | 只读层已落地：`@tarness/linear`（`client` + `prompt`，33/33），无消费者 | 待做：`linear-service.ts` + 渲染层 issue 选择器 + 从 issue 开 worktree |
-| 设计模式（点元素取 HTML/CSS/截图进 prompt） | 无（`design-mode` 命中 0），但有 `browser-use` / `computer-use` 底座 | 待做：渲染层需内嵌 Chromium 视图 + 元素拾取 |
+| 设计模式（点元素取 HTML/CSS/截图进 prompt） | 逻辑层已落地：`@tarness/design-mode`（校验 + 选择器 + 裁 CSS + 洗 HTML，39/39），无消费者 | 待做：渲染层内嵌 `WebContentsView` + 拾取遮罩 + `capturePage` 截图 |
 | 终端分屏（WebGL、滚动保留） | 有 `packages/terminal` | 无 |
 | 统一 UI 组件 | 渲染层样式仍沿用 omp-studio 历史选择器，未 keyed | 待做，见下节 |
 | 移动端伴随 App | 明确不做 | — |
@@ -89,8 +89,9 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 4. Linear：**只读部分已落地**（`@tarness/linear`，见 `docs/P3-7.md`）；还差宿主
    `linear-service.ts`、渲染层 issue 选择器，以及「从 issue 开 worktree」——后者卡在
    `git-service.ts` 的 `remoteWorktree` 分支上。
-5. 设计模式：内嵌视图 + 元素拾取，产物就是 `{selector, html, css, screenshot}` 四元组，
-   拼进 prompt 的那一段可以直接复用 `@tarness/bot` 的 prompt 组装风格。
+5. 设计模式：**逻辑层已落地**（`@tarness/design-mode`，见 `docs/P3-8.md`：校验、选择器、
+   裁剪 CSS、清洗 HTML、prompt 块）；还差渲染层的内嵌 `WebContentsView` + 拾取遮罩 +
+   `capturePage` 截图，以及把四元组送进 composer。
 ## 复核补充：协议里已经有标注与 worktree 契约
 
 写完上面三节后核对 `packages/workbench/studio-protocol/src/contracts/`，发现两件事必须先说明，
