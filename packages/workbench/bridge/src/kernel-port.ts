@@ -31,6 +31,33 @@ export interface KernelIdentity {
   readonly model?: string
 }
 
+/**
+ * One subagent lifecycle event the kernel reported.
+ *
+ * Only lifecycle, never the child's transcript: the read-only view in P3 needs
+ * to show that a child exists, who its parent is and how it ended, and the
+ * bridge must not start copying other sessions' conversation into its own.
+ */
+export type KernelSubagentEvent =
+  | {
+    readonly kind: 'started'
+    readonly parentSessionId: string
+    readonly childSessionId: string
+  }
+  | {
+    readonly kind: 'finished'
+    readonly provider: string
+    readonly agentId: string
+    readonly parentSessionId: string
+    readonly childSessionId: string
+    /** Kernel-mapped outcome of the run. */
+    readonly status: 'ok' | 'error'
+    /** Provider-reported stop reason, kept verbatim. */
+    readonly stopReason: string
+    /** Last assistant text of the child, when it produced any. */
+    readonly summary?: string
+  }
+
 /** Provider/model route a session uses for its next model request. */
 export interface KernelModelRoute {
   /** Provider adapter id, as the kernel spells it. */
@@ -86,6 +113,13 @@ export interface KernelPort {
   ensureSession(sessionId?: SessionId): Promise<KernelSessionHandle>
   /** Run one prompt to turn completion, streaming conversation events into `sink`. */
   prompt(request: KernelPromptRequest, sink: KernelEventSink): Promise<KernelPromptResult>
+  /**
+   * Observe subagent lifecycle. Optional: a kernel that does not report it
+   * omits this and the agent panel stays empty rather than inventing rows.
+   * @param sink - receives every event in kernel order.
+   * @returns an unsubscribe function; safe to call twice.
+   */
+  observeSubagents?(sink: (event: KernelSubagentEvent) => void): () => void
   /**
    * Select the route a session uses next. Optional: a port that cannot switch
    * models omits it and the bridge keeps advertising `session.model.set` as

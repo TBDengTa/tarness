@@ -31,6 +31,7 @@ import type {
   OpaqueCursor,
   OperatorStateSnapshot,
   RequestId,
+  StudioAgentSnapshot,
   RuntimeEpoch,
   SessionId,
   SessionTelemetryEvent,
@@ -49,7 +50,7 @@ import {
   conversationRedactKey,
 } from '@tarness/studio-protocol'
 import { buildCommandManifest, buildCapabilityManifest } from './capabilities.js'
-import type { KernelPort, KernelPromptResult } from './kernel-port.js'
+import type { KernelPort, KernelPromptResult, KernelSubagentEvent } from './kernel-port.js'
 
 /** Frames the hub may write back to the workbench. */
 export interface BridgeSink {
@@ -71,6 +72,9 @@ export interface BridgeSessionHubOptions {
 
 /** Receipts retained for `runtime.snapshot`, newest last. */
 const TERMINAL_RECEIPT_LIMIT = 32
+
+/** Subagent rows kept for the read-only roster. */
+const SUBAGENT_ROSTER_LIMIT = 100
 
 /** Operations the P2 bridge implements. */
 const SUPPORTED_OPERATIONS = new Set<string>([
@@ -97,6 +101,11 @@ export class BridgeSessionHub {
   #items: ConversationItem[] = []
   #activeCommands = new Set<CommandId>()
   #terminalReceipts: StudioReceipt[] = []
+  /** Read-only roster of subagents this kernel reported, newest last. */
+  #agents = new Map<string, StudioAgentSnapshot>()
+  #unsubscribeSubagents: (() => void) | undefined
+  /** Sink of the live connection, so idle-time roster changes can be pushed. */
+  #ambientSink: BridgeSink | undefined
 
   constructor(options: BridgeSessionHubOptions) {
     this.#kernel = options.kernel
@@ -115,9 +124,42 @@ export class BridgeSessionHub {
     const adopted = this.#sessionId === ('' as SessionId) ? undefined : this.#sessionId
     const handle = await this.#kernel.ensureSession(adopted)
     this.#sessionId = handle.sessionId
+    this.#observeSubagents()
   }
 
-  /** Current operator state; `stateVersion` is this hub's authority. */
+  /**
+   * Start the read-only subagent roster.
+   *
+   * The kernel is the only thing that knows which children are running, and it
+   * advertises them as lifecycle notifications. A build that does not report
+   * them leaves the roster empty — the panel then shows no agents, which is the
+   * truth for a bridge connected to such a kernel.
+   */
+  #observeSubagents(): void {
+    const observe = this.#kernel.observeSubagents
+    if (observe === undefined || this.#unsubscribeSubagents !== undefined) return
+    try {
+      this.#unsubscribeSubagents = observe.call(this.#kernel, event => this.#recordSubagent(event))
+    } catch {
+      // Only the roster is affected; the session itself keeps working.
+      this.#unsubscribeSubagents = undefined
+    }
+  }
+
+  /**
+   * Bind the live connection's sink so roster changes that happen between
+   * requests still reach the panel. A second attach replaces the first.
+   * @param sink - where events and receipts are written.
+   */
+  attachSink(sink: BridgeSink): void {
+    this.#ambientSink = sink
+  }
+
+  /** Drop the connection sink; a closed socket must not be written to. */
+  detachSink(): void {
+    this.#ambientSink = undefined
+  }
+
   snapshot(): OperatorStateSnapshot {
     return {
       runtimeId: this.#instanceId as unknown as OperatorStateSnapshot['runtimeId'],
@@ -130,9 +172,9 @@ export class BridgeSessionHub {
       approvalMode: 'always-ask',
       pendingMessages: this.#pendingMessages,
       activeCommandIds: [...this.#activeCommands],
-      agentsRevision: 0,
+      agentsRevision: this.#agents.size,
       jobsRevision: 0,
-      agents: [],
+      agents: [...this.#agents.values()],
       jobs: [],
       ...(this.#sessionTitle === undefined ? {} : { sessionTitle: this.#sessionTitle }),
       ...(this.#telemetry === undefined ? {} : { telemetry: this.#telemetry }),
@@ -183,6 +225,52 @@ export class BridgeSessionHub {
     )
   }
 
+
+  /**
+   * Fold one kernel lifecycle event into the roster.
+   *
+   * Rows are keyed by the child session, which every event carries, so a start
+   * and its finish update the same row even when the provider reports a
+   * different agent id. Jobs stay empty: the kernel does not report them per
+   * child. Finished rows are kept for recent history, and the roster is bounded
+   * so a long session cannot grow without limit.
+   */
+  #recordSubagent(event: KernelSubagentEvent): void {
+    const now = this.#now().toISOString()
+    const key = event.childSessionId
+    const previous = this.#agents.get(key)
+    const status: StudioAgentSnapshot['status'] = event.kind === 'started'
+      ? 'running'
+      : event.status === 'ok' ? 'released' : 'failed'
+    const row: StudioAgentSnapshot = {
+      agentId: (event.kind === 'started' ? event.childSessionId : event.agentId) as StudioAgentSnapshot['agentId'],
+      generation: (previous?.generation ?? 1) as StudioAgentSnapshot['generation'],
+      kind: event.kind === 'started' ? previous?.kind ?? 'subagent' : event.provider,
+      displayName: previous?.displayName ?? `${event.kind === 'started' ? 'subagent' : event.provider}/${event.childSessionId}`,
+      status,
+      updatedAt: now,
+      startedAt: previous?.startedAt ?? now,
+      hasLiveSession: event.kind === 'started',
+      hasTranscript: previous?.hasTranscript ?? false,
+      unreadCount: 0,
+      activeJobIds: [],
+      parentAgentId: previous?.parentAgentId ?? (event.parentSessionId as StudioAgentSnapshot['parentAgentId']),
+      ...previous?.summary !== undefined || (event.kind === 'finished' && event.summary !== undefined)
+        ? { summary: event.kind === 'finished' ? event.summary ?? previous?.summary : previous?.summary }
+        : {},
+    }
+    // Re-insert so the newest activity sorts last, the order the panel reads.
+    this.#agents.delete(key)
+    this.#agents.set(key, row)
+    while (this.#agents.size > SUBAGENT_ROSTER_LIMIT) {
+      const oldest = this.#agents.keys().next()
+      if (oldest.done === true) break
+      this.#agents.delete(oldest.value)
+    }
+    const sink = this.#ambientSink
+    if (sink !== undefined) this.#emitStateChanged(sink)
+  }
+
   /**
    * Select the route the live session uses next.
    *
@@ -191,7 +279,7 @@ export class BridgeSessionHub {
    * cannot switch mid-session keeps advertising the capability as unavailable
    * and this refuses instead of pretending the switch landed.
    */
-  async #setModel(
+    async #setModel(
     request: StudioRequest,
     selector: string,
     thinking: SessionThinkingSelector | undefined,
@@ -235,6 +323,9 @@ export class BridgeSessionHub {
 
   /** Release the kernel port; a closed hub serves nothing. */
   async dispose(): Promise<void> {
+    this.#unsubscribeSubagents?.()
+    this.#unsubscribeSubagents = undefined
+    this.#ambientSink = undefined
     await this.#kernel.close?.()
   }
 

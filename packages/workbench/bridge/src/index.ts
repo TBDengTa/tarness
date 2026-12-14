@@ -17,7 +17,7 @@
  */
 
 export { BRIDGE_CAPABILITIES, BRIDGE_PROFILE, buildCapabilityManifest, buildCommandManifest, hashCapabilities, hashCommandManifest } from './capabilities.js'
-export type { KernelEventSink, KernelIdentity, KernelPort, KernelPromptRequest, KernelPromptResult, KernelSessionHandle, KernelTurnOutcome } from './kernel-port.js'
+export type { KernelEventSink, KernelIdentity, KernelModelRoute, KernelPort, KernelPromptRequest, KernelPromptResult, KernelSessionHandle, KernelSubagentEvent, KernelTurnOutcome } from './kernel-port.js'
 export { SessionEventMapper, SdkKernelPort } from './sdk-kernel-port.js'
 export type { HarnessClientLike, HarnessLike, HarnessNotificationLike, HarnessSessionLike, HarnessSubscriptionLike, MappedTurnEnd, SdkKernelPortOptions } from './sdk-kernel-port.js'
 export { BridgeSessionHub } from './session-hub.js'

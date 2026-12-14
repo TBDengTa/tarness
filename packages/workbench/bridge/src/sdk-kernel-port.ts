@@ -24,6 +24,7 @@ import type {
   KernelEventSink,
   KernelIdentity,
   KernelModelRoute,
+  KernelSubagentEvent,
   KernelPort,
   KernelPromptRequest,
   KernelPromptResult,
@@ -49,6 +50,8 @@ export interface HarnessClientLike {
   prompt(sessionId: string, blocks: ReadonlyArray<{ readonly type: 'text'; readonly text: string }>): Promise<string>
   /** Present once the kernel serves `session/model/set`; older kernels omit it. */
   setModel?(sessionId: string, selection: KernelModelRoute): Promise<{ readonly provider: string; readonly model: string; readonly reasoningEffort?: string }>
+  /** Runtime-wide notification stream; the substream for subagent lifecycle. */
+  subscribe?(): HarnessSubscriptionLike
 }
 
 /** The subset of the kernel session handle the bridge needs. */
@@ -130,6 +133,63 @@ export class SdkKernelPort implements KernelPort {
       provider: selected.provider,
       model: selected.model,
       ...selected.reasoningEffort === undefined ? {} : { reasoningEffort: selected.reasoningEffort },
+    }
+  }
+
+  observeSubagents(sink: (event: KernelSubagentEvent) => void): () => void {
+    const client = this.#harness.client
+    if (client.subscribe === undefined) {
+      throw new Error('this kernel build does not report subagent lifecycle')
+    }
+    const subscription = client.subscribe()
+    let closed = false
+    const pump = async (): Promise<void> => {
+      // One long-lived reader: the kernel pushes in order, and the bridge keeps
+      // the rows, so nothing has to be re-read after the fact.
+      while (!closed) {
+        const notification = await subscription.next()
+        if (closed) return
+        const params = notification.params ?? {}
+        if (notification.method === 'subagent.started') {
+          const parentSessionId = params['parentSessionId']
+          const childSessionId = params['childSessionId']
+          if (typeof parentSessionId === 'string' && typeof childSessionId === 'string') {
+            sink({ kind: 'started', parentSessionId, childSessionId })
+          }
+          continue
+        }
+        if (notification.method !== 'subagent.finished') continue
+        const provider = params['provider']
+        const agentId = params['agentId']
+        const parentSessionId = params['parentSessionId']
+        const childSessionId = params['childSessionId']
+        const status = params['status']
+        const stopReason = params['stopReason']
+        if (typeof agentId !== 'string' || typeof provider !== 'string') continue
+        if (typeof parentSessionId !== 'string' || typeof childSessionId !== 'string') continue
+        sink({
+          kind: 'finished',
+          provider,
+          agentId,
+          parentSessionId,
+          childSessionId,
+          status: status === 'ok' ? 'ok' : 'error',
+          stopReason: typeof stopReason === 'string' ? stopReason : 'unknown',
+          ...summaryOf(params['lastAssistantMessage']) === undefined
+            ? {}
+            : { summary: summaryOf(params['lastAssistantMessage']) as string },
+        })
+      }
+    }
+    void pump().catch(() => {
+      // The runtime closed or the subscription failed: the view simply stops
+      // growing. Only one subscription exists per port, so use close() to stop.
+      closed = true
+    })
+    return () => {
+      if (closed) return
+      closed = true
+      subscription.close()
     }
   }
 
@@ -448,4 +508,17 @@ function str(raw: unknown): string | undefined {
 
 function num(raw: unknown): number | undefined {
   return typeof raw === 'number' && Number.isFinite(raw) ? raw : undefined
+}
+
+/** First text run of the child's last assistant message, for the roster row. */
+function summaryOf(value: unknown): string | undefined {
+  if (!Array.isArray(value)) return undefined
+  for (const block of value) {
+    if (block === null || typeof block !== 'object') continue
+    const candidate = block as Record<string, unknown>
+    if (candidate['type'] !== 'text' || typeof candidate['text'] !== 'string') continue
+    const text = candidate['text'].trim()
+    if (text !== '') return text.length <= 200 ? text : `${text.slice(0, 199)}…`
+  }
+  return undefined
 }

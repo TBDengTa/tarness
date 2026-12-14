@@ -110,6 +110,7 @@ export class StudioBridgeServer implements StudioBridgeHandle {
   async close(): Promise<void> {
     if (this.#closed) return
     this.#closed = true
+    this.#hub.detachSink()
     this.#io.end()
     await this.#hub.dispose()
   }
@@ -200,6 +201,13 @@ export class StudioBridgeServer implements StudioBridgeHandle {
     }
     this.#writeFrame(`hello.result:${request.requestId}`, response)
     this.#helloSettled = true
+    // Roster and other state changes also happen between requests; the hub
+    // needs a sink to push them to this connection.
+    this.#hub.attachSink({
+      event: envelope => this.#writeEnvelope(envelope),
+      receipt: receipt => this.#writeReceipt(receipt),
+      snapshot: snapshot => this.#writeSnapshot(snapshot),
+    })
   }
 
   async #handleRequest(request: StudioRequest): Promise<void> {

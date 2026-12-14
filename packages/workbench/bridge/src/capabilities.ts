@@ -105,7 +105,17 @@ export const BRIDGE_CAPABILITIES: readonly CapabilityManifestEntry[] = [
   { id: 'permissions.mode.set', grade: 'unavailable', version: 1, evidence: 'P3: approval mode is a kernel launch option' },
   { id: 'operator.manifest', grade: 'unavailable', version: 1, evidence: 'P3: native command catalogue port not started' },
   { id: 'operator.invoke', grade: 'unavailable', version: 1, evidence: 'P3: native command catalogue port not started' },
-  { id: 'agent.list', grade: 'unavailable', version: 1, evidence: 'P3: subagent panels' },
+  {
+    id: 'agent.list',
+    grade: 'limited',
+    version: 1,
+    evidence: 'bridge/core: subagent.started/finished notifications -> runtime.snapshot agents[] (read-only roster)',
+    limitations: [
+      'lifecycle only: no child transcript, no per-agent job rows, no write operations',
+      'a kernel build that does not report subagent lifecycle leaves the roster empty',
+      'the roster keeps the last 100 children and is not persisted across bridge restarts',
+    ],
+  },
   { id: 'job.list', grade: 'unavailable', version: 1, evidence: 'P3: job panels' },
 ] as const
 
