@@ -162,7 +162,7 @@ export async function readDiff(cwd: string, path: string, staged = false): Promi
 export async function readLog(cwd: string, limit = 50): Promise<readonly LogEntry[]> {
   const format = '%H%x00%an%x00%ad%x00%s%x00%D'
   const { stdout } = await runGit(
-    ['log', `--format=${format}`, '--date=iso-strict', `-n${String(Math.max(1, limit)})`],
+    ['log', `--format=${format}`, '--date=iso-strict', `-n${String(Math.max(1, limit))}`],
     { cwd },
   )
   const entries: LogEntry[] = []
@@ -182,12 +182,12 @@ export async function readLog(cwd: string, limit = 50): Promise<readonly LogEntr
 
 /** Local branches with their upstream, marking the checked-out one. */
 export async function listBranches(cwd: string): Promise<readonly BranchInfo[]> {
-  const format = '%(refname:short)\0%(objectname)\0%(upstream:short)\0%(HEAD)'
+  const format = '%(refname:short)%09%(objectname)%09%(upstream:short)%09%(HEAD)'
   const { stdout } = await runGit(['for-each-ref', `--format=${format}`, 'refs/heads'], { cwd })
   const branches: BranchInfo[] = []
   for (const record of stdout.split('\n')) {
     if (record.trim() === '') continue
-    const [name, sha, upstream, head] = record.split('\0')
+    const [name, sha, upstream, head] = record.split('\t')
     branches.push({
       name: name ?? '',
       sha: sha ?? '',
