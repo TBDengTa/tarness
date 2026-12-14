@@ -49,6 +49,8 @@ export type {
   HostWorkspaceFileService,
   HostSystemFileService,
   HostGitService,
+  GitRemoteWorktreeInput,
+  GitRemoteWorktreeResult,
   HostGitHubService,
   HostGitLabService,
 } from "./services.js";

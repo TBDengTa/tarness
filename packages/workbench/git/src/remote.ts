@@ -57,7 +57,11 @@ export function sshArgv(target: RemoteTarget, gitArgs: readonly string[]): strin
   const argv: string[] = ['ssh']
   if (target.port !== undefined) argv.push('-p', String(target.port))
   for (const option of target.options ?? []) argv.push('-o', option)
-  argv.push('-o', 'BatchMode=yes', destination(target), '--')
+  // `--` terminates ssh's own options; it must come *before* the destination,
+  // because everything after the destination is the remote command. Placed after,
+  // it became the command's first word and every remote git call died on
+  // `--: command not found`.
+  argv.push('-o', 'BatchMode=yes', '--', destination(target))
   argv.push('git', '-C', shellQuote(target.repoPath))
   for (const arg of gitArgs) argv.push(shellQuote(arg))
   return argv

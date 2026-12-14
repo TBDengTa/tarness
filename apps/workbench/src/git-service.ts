@@ -28,11 +28,13 @@ import type {
   OperationProgress,
   WorkspaceId,
 } from "@tarness/client-contract";
-import type { HostGitService } from "@tarness/host-client-api";
+import type { GitRemoteWorktreeInput, GitRemoteWorktreeResult, HostGitService } from "@tarness/host-client-api";
 import type { StoredWorkspace, WorkspaceRegistry } from "@tarness/studio-host";
 
 import { GitWriteQueue, HostProcessError, HostProcessRunner } from "./git-process.js";
 import { LOG_PRETTY_FORMAT, parseLogRecords, parseNameStatus, sanitizeLogText } from "./git-log.js";
+import { parseRemoteList, resolveRemoteTarget } from "./remote-target.js";
+import { RemoteWorktreeFailure, RemoteWorktrees, spawnRemoteRunner } from "./remote-worktree.js";
 
 const DIFF_LIMIT = 2 * 1024 * 1024;
 const READ_TIMEOUT = 60_000;
@@ -848,6 +850,56 @@ export class DesktopGitService implements HostGitService {
     const entries = await this.#worktreeEntries(identity);
     const root = await this.#preferences.get(identity.repositoryId);
     return { workspaceId: input.workspaceId, rootConfigured: root !== undefined, worktrees: entries.map(({ internalPath: _internalPath, ...entry }) => entry) };
+  }
+
+  /**
+   * Create a worktree on the machine that holds the repository, over ssh.
+   *
+   * The target is not configured: it is read from the repository's own remote
+   * URL, because that is the only place that already knows where the code lives.
+   * When no remote is an ssh form the call fails with `UNAVAILABLE` — a checkout
+   * reached over https genuinely cannot say which host has a working copy, and
+   * inventing one would connect somewhere the user never named.
+   *
+   * Failures from the remote side are translated rather than rethrown: the
+   * renderer only ever sees a `ClientError`, and an ssh timeout must not read
+   * like a local git failure.
+   */
+  async remoteWorktree(input: GitRemoteWorktreeInput): Promise<GitRemoteWorktreeResult> {
+    const workspace = this.#workspace(input.workspaceId);
+    const remotes = parseRemoteList((await this.#git(workspace.canonicalPath, ["remote", "-v"], { readOnly: true })).stdout);
+    const resolved = resolveRemoteTarget(remotes, input.remote ?? "origin");
+    if (resolved === undefined) {
+      throw clientError(
+        "UNAVAILABLE",
+        "no ssh remote to derive a host from; add one with `git remote add` or pass a remote name",
+      );
+    }
+    const client = new RemoteWorktrees(resolved.target, spawnRemoteRunner());
+    try {
+      const created = await client.add({
+        branch: input.branch,
+        ...(input.path === undefined ? {} : { path: input.path }),
+        ...(input.base === undefined ? {} : { base: input.base }),
+      });
+      const { host, user, port, repoPath } = resolved.target;
+      return {
+        remote: resolved.name,
+        host,
+        ...(user === undefined ? {} : { user }),
+        ...(port === undefined ? {} : { port }),
+        repoPath,
+        path: created.path,
+        branch: created.branch,
+        head: created.head,
+      };
+    } catch (error) {
+      if (error instanceof RemoteWorktreeFailure) {
+        const code = error.kind === "command" ? "INVALID_ARGUMENT" : "UNAVAILABLE";
+        throw clientError(code, error.message);
+      }
+      throw error;
+    }
   }
 
   async remotes(input: { readonly workspaceId: WorkspaceId }): Promise<GitRemoteListReadModel> {

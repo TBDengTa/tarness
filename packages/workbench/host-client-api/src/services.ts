@@ -655,6 +655,35 @@ export interface HostSystemFileService {
 }
 
 /** Host-owned system Git adapter. Repository paths and process details never cross this port. */
+/** Where a remote worktree was created, and how to reach it again. */
+export interface GitRemoteWorktreeResult {
+  /** Remote name the target was derived from, e.g. `origin`. */
+  readonly remote: string;
+  readonly host: string;
+  readonly user?: string;
+  readonly port?: number;
+  /** Absolute path of the repository on the remote machine. */
+  readonly repoPath: string;
+  /** Absolute path of the created worktree. */
+  readonly path: string;
+  /** Branch checked out there, from the porcelain listing. */
+  readonly branch: string | null;
+  readonly head: string | null;
+}
+
+/** What to create, and where. */
+export interface GitRemoteWorktreeInput {
+  readonly workspaceId: WorkspaceId;
+  /** Branch to check out; created from `base` when it does not exist. */
+  readonly branch: string;
+  /** Absolute, or relative to the remote repository root. Defaults to `<repoPath>-wt/<branch>`. */
+  readonly path?: string;
+  /** Start point for a new branch. */
+  readonly base?: string;
+  /** Remote to derive the ssh target from; defaults to `origin`, then any ssh remote. */
+  readonly remote?: string;
+}
+
 export interface HostGitService {
   summary?(input: QueryInput<"git.repository.summary">): Promise<QueryResult<"git.repository.summary">>;
   toolchain(): GitToolchainReadModel | Promise<GitToolchainReadModel>;
@@ -662,6 +691,11 @@ export interface HostGitService {
   diff(input: { readonly workspaceId: WorkspaceId; readonly path: string; readonly target: "working" | "staged" }): GitDiffReadModel | Promise<GitDiffReadModel>;
   branches(input: { readonly workspaceId: WorkspaceId }): GitBranchListReadModel | Promise<GitBranchListReadModel>;
   worktrees(input: { readonly workspaceId: WorkspaceId }): GitWorktreeListReadModel | Promise<GitWorktreeListReadModel>;
+  /**
+   * Optional: create a worktree on a host reached over ssh, deriving the target
+   * from the repository's own remote URL. Absent on Hosts without ssh support.
+   */
+  remoteWorktree?(input: GitRemoteWorktreeInput): GitRemoteWorktreeResult | Promise<GitRemoteWorktreeResult>;
   remotes(input: { readonly workspaceId: WorkspaceId }): GitRemoteListReadModel | Promise<GitRemoteListReadModel>;
   log(input: { readonly workspaceId: WorkspaceId; readonly limit?: number; readonly skip?: number }): GitLogListReadModel | Promise<GitLogListReadModel>;
   commitChanges(input: { readonly workspaceId: WorkspaceId; readonly oid: string }): GitCommitChangesReadModel | Promise<GitCommitChangesReadModel>;

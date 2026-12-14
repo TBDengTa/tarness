@@ -40,7 +40,7 @@ describe('sshArgv', () => {
     const argv = sshArgv({ ...target, options: ['ConnectTimeout=10'] }, ['status', '--porcelain'])
     assert.deepEqual(argv, [
       'ssh', '-p', '2222', '-o', 'ConnectTimeout=10', '-o', 'BatchMode=yes',
-      'agent@build.example', '--', 'git', '-C', '/srv/tarness', 'status', '--porcelain',
+      '--', 'agent@build.example', 'git', '-C', '/srv/tarness', 'status', '--porcelain',
     ])
   })
 
@@ -48,8 +48,8 @@ describe('sshArgv', () => {
     const argv = sshArgv({ host: 'box', repoPath: '/repo' }, ['rev-parse', '--show-toplevel'])
     assert.equal(argv[0], 'ssh')
     assert.ok(!argv.includes('-p'))
-    assert.equal(argv[argv.indexOf('--') - 1], 'box')
-    assert.deepEqual(argv.slice(argv.indexOf('--') + 1), ['git', '-C', '/repo', 'rev-parse', '--show-toplevel'])
+    assert.equal(argv[argv.indexOf('--') + 1], 'box')
+    assert.deepEqual(argv.slice(argv.indexOf('--') + 2), ['git', '-C', '/repo', 'rev-parse', '--show-toplevel'])
   })
 
   it('refuses a relative repository path', () => {
