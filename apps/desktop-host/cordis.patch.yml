@@ -1,4 +1,0 @@
-- insert:
-    - id: remote-config
-      name: '@tarness/dsh-remote-config'
-      disabled: false
