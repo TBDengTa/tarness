@@ -23559,6 +23559,8 @@ importers:
         specifier: workspace:*
         version: link:../web
 
+  packages/workbench/bot: {}
+
   packages/workbench/bridge:
     dependencies:
       '@tarness/studio-protocol':
@@ -23610,6 +23612,8 @@ importers:
       '@tarness/platform':
         specifier: workspace:*
         version: link:../platform
+
+  packages/workbench/review: {}
 
   packages/workbench/runtime-installer:
     dependencies:

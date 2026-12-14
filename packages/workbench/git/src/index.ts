@@ -28,3 +28,17 @@ export {
   type WorktreeAddOptions,
   type WorktreeInfo,
 } from './ops.js'
+
+export {
+  destination,
+  parseWorktreeList,
+  RemoteFailure,
+  shellQuote,
+  sshArgv,
+  worktreeAddArgv,
+  worktreeListArgv,
+  worktreeRemoveArgv,
+  type RemoteTarget,
+  type RemoteWorktree,
+  type RemoteWorktreeAddOptions,
+} from './remote.js'

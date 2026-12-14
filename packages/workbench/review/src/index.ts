@@ -1,0 +1,31 @@
+export {
+  DiffFailure,
+  findLine,
+  parseUnifiedDiff,
+  type DiffFile,
+  type DiffFileStatus,
+  type DiffHunk,
+  type DiffLine,
+  type DiffLineKind,
+  type DiffReport,
+  type DiffSide,
+} from './diff.js'
+
+export {
+  annotate,
+  dismiss,
+  draftCommitMessage,
+  draftPullRequest,
+  groupByFile,
+  inferScope,
+  inferType,
+  renderPrompt,
+  reviewPatch,
+  ReviewFailure,
+  sortAnnotations,
+  type AnnotateInput,
+  type Annotation,
+  type CommitDraft,
+  type PromptOptions,
+  type PullRequestDraft,
+} from './review.js'

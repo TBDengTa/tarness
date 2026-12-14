@@ -1,0 +1,91 @@
+# 与 orca 的能力对齐
+
+[`stablyai/orca`](https://github.com/stablyai/orca) 是 Stably AI 的 ADE（Agent Development
+Environment）：一个 prompt 分发给多个 CLI Agent，每个跑在自己的 git worktree 里，结果
+并排比较后再决定合哪个。它把并行 Agent 拉回工程概念——Git、终端、浏览器、评审——而不是
+再造一个模型入口。
+
+Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评审 + 外部事件」的闭环。本文
+记录逐项对齐的结论：**已有 / 本轮补上 / 待做**，以及统一 UI 组件的口径。
+
+## 能力对照
+
+| orca 能力 | Tarness 现状 | 本轮动作 |
+| --- | --- | --- |
+| 并行 worktree（一任务一 worktree） | 已有：`@tarness/git` 的 `addWorktree` / `listWorktrees` / `removeWorktree`，宿主侧 `apps/workbench/src/git-service.ts` 已注入 | 无 |
+| **SSH Worktree**（Agent 跑在远端） | 有 `packages/ssh/*`（fs / subprocess / sandbox），但缺「在远端建 worktree」这一段 | **已补**：`@tarness/git` 新增 `src/remote.ts` |
+| **标注 AI Diff**（按行批注 → 回灌 Agent） | 无（全库 `annotation` 命中 0） | **已补**：新包 `@tarness/review` |
+| **Bots**（Slack / GitHub / Linear / 定时触发） | 无独立包 | **已补**：新包 `@tarness/bot` |
+| GitHub 原生集成 | 已有：`github-service.ts` + `GitHubPanel.tsx`，另有 `GitLabPipelines` | 无 |
+| Linear 原生集成 | 无（全库 `linear` 仅 2 处） | 待做：需要 `linear-service.ts` + 面板，接入 `@tarness/bot` 的 `linear.issue` |
+| 设计模式（点元素取 HTML/CSS/截图进 prompt） | 无（`design-mode` 命中 0），但有 `browser-use` / `computer-use` 底座 | 待做：渲染层需内嵌 Chromium 视图 + 元素拾取 |
+| 终端分屏（WebGL、滚动保留） | 有 `packages/terminal` | 无 |
+| 统一 UI 组件 | 渲染层样式仍沿用 omp-studio 历史选择器，未 keyed | 待做，见下节 |
+| 移动端伴随 App | 明确不做 | — |
+| Web 端 | 明确不做（只要桌面端） | — |
+
+## 本轮新增的三个件
+
+### `@tarness/git` 的 `remote.ts` —— SSH Worktree
+
+只做三件事：`worktree add` / `list --porcelain` / `remove`，全部经 `ssh` 执行。
+
+- 只构造 argv，不执行。执行留在宿主进程，那里已经有连接池和凭据。
+- 参数一律 shell 引用：ssh 会把 argv 尾部交给远端登录 shell，不引用的话一个叫
+  `feat/x; rm -rf ~` 的分支就是一条可用的远程命令。单引号用 `'\''` 转义，换行和 NUL 直接拒绝。
+- `BatchMode=yes` 是默认项：不让一次后台调用卡在密码提示上。
+- `parseWorktreeList` 读 porcelain 而不是对齐表格，后者跨版本会变。
+
+### `@tarness/review` —— 标注 AI Diff
+
+- `parseUnifiedDiff` 把补丁解析成**可寻址**的行：每行带 `oldLine` / `newLine`，删除行只有
+  前像行号、新增行只有后像行号。这是「批注落在哪一行」唯一不歧义的定义。
+- `annotate` 校验地址真实存在于补丁中，上下文行的前像侧直接拒绝——否则一次重写就会让批注
+  悄悄指到别的行。
+- `renderPrompt` 把批注渲染成 Agent 能直接执行的指令：文件标题、`path:line (current side)`、
+  批注正文，再附上该行当前内容。Agent 丢了上下文也能改。
+- `draftCommitMessage` / `draftPullRequest` 是**草稿**：从改动面推断 scope 与 conventional
+  type，列出文件与增删行数，批注作为 review notes 附上。人才是决定者。
+
+### `@tarness/bot` —— 入站事件
+
+- 定义是磁盘上的 markdown：front matter 写接线（触发源、标签、agent、base 分支），
+  `## Soul` 写性格，`## Memory` 写积累。没有数据库才能被读、被改、被 diff。
+- `matches` 的语义：触发源必须匹配；声明了标签的 bot 只有在事件带其一才响应，「没有标签」
+  不等于「同意」。
+- `planRun` 产出一任务一 worktree 的落点：`bot/<botId>/<event>` 分支 +
+  `worktrees/<botId>/<source>-<event>` 目录，并把 soul、memory、事件正文组装成 prompt。
+
+## 统一 UI 组件口径
+
+现状问题：`apps/workbench-renderer` 的样式是 omp-studio 历史选择器（`verify-css-selectors`
+因此把它整目录豁免），新面板（review / bot / linear / design mode）再长一套就会失控。
+
+统一到四层，禁止第五种写法：
+
+1. **Token 层**：`--tarness-space-{1..8}`、`--tarness-radius-{sm,md,lg}`、
+   `--tarness-color-{bg,surface,border,text,muted,accent,danger}`、`--tarness-font-{ui,mono}`。
+   只允许 `:root` 定义，组件里只读。
+2. **原子层**：`Button`、`IconButton`、`Field`、`Select`、`Toggle`、`Tabs`、`Dialog`、
+   `Toast`、`Table`、`Badge`、`EmptyState`、`Split`。新面板只用这些，不新写按钮样式。
+3. **面板层**：`PanelFrame`（标题栏 + 工具栏 + 内容区 + 空态）、`PanelToolbar`、
+   `PanelList`。Git / 能力 / 历史 / 评审 / Bots 全部套同一个 frame，保证左侧导航切换时
+   骨架不动。
+4. **Diff 层**：`DiffViewer` 由 `@tarness/review` 的行地址驱动，批注气泡挂在行上而不是
+   浮层里；行高、等宽字体、增删底色三处固定，不随面板变。
+
+迁移顺序：先 token（纯 CSS 变量，零风险），再 `PanelFrame`（一次覆盖五个面板），最后
+`DiffViewer`（等 `@tarness/review` 接上宿主）。每步把新选择器 keyed，keyed 一批就从
+`verify-css-selectors` 的豁免名单里收回一批，直到 `apps/workbench-renderer/` 整个回到扫描范围。
+
+## 下一步
+
+1. 宿主接线：`git-service.ts` 增加 `remoteWorktree` 分支，把 `remote.ts` 的 argv 交给
+   `packages/ssh/subprocess-ssh` 执行；`host-factory` 透传。
+2. `review` 接渲染层：`GitPatch.tsx` 的行改为从 `parseUnifiedDiff` 取地址，批注写回
+   `client.command("review.annotate")`。
+3. `bot` 接调度：`packages/schedule` 已有定时能力，`webhook` 触发直接复用；
+   GitHub 触发复用 `github-service.ts` 的事件流。
+4. Linear：新增 `linear-service.ts`，先做只读列表 + 从 issue 开 worktree。
+5. 设计模式：内嵌视图 + 元素拾取，产物就是 `{selector, html, css, screenshot}` 四元组，
+   拼进 prompt 的那一段可以直接复用 `@tarness/bot` 的 prompt 组装风格。
