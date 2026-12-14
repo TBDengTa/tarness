@@ -501,6 +501,29 @@ export class RuntimeFacade {
   }
 
   async queryCapabilities(): Promise<CapabilityManifest> {
+    // A connected Runtime answers for itself. Once a session is live, the
+    // manifest it serves is the only honest source: the cached and neutral
+    // manifests below exist for the window before a Runtime connects, and for a
+    // Runtime too old to answer the query at all.
+    const session = this.runtimeSession();
+    const snapshot = this.currentSnapshotRef();
+    if (session !== undefined && snapshot !== undefined) {
+      try {
+        const receipt = await session.invoke({
+          type: "studio.request",
+          requestId: randomUUID(),
+          runtimeEpoch: snapshot.runtimeEpoch,
+          operation: { kind: "runtime.capabilities" },
+        } as StudioRequest);
+        if (receipt.status === "completed" && receipt.result !== undefined && receipt.result !== null) {
+          return receipt.result as CapabilityManifest;
+        }
+      } catch {
+        // A Runtime that predates the operation refuses it; the resolved
+        // manifest below is still the best answer available, so a capabilities
+        // panel degrades instead of breaking.
+      }
+    }
     return this.resolveManifest(this.#context.options.capabilityManifest, () =>
       (!this.currentSnapshotRef() ? this.#context.options.sharedRuntimeReads?.getReadonlyCapabilities(this.runtimeReadScope()) : undefined)
       ?? neutralCapabilityManifest(this.#context.options.diagnostics.now()),
