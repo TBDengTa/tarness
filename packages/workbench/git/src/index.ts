@@ -52,3 +52,10 @@ export {
   type RemoteCommandRunner,
   type RemoteWorktreeFailureKind,
 } from './remote-worktree.js'
+export {
+  parseRemoteList,
+  parseSshRemote,
+  resolveRemoteTarget,
+  type GitRemoteEntry,
+  type ResolvedRemoteTarget,
+} from './remote-url.js'
