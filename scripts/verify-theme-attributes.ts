@@ -10,7 +10,7 @@
  * `packages/experimental/*` package whose manifest declares `dsh.client`. It matches the attribute names and their
  * `dataset` spellings anywhere in the text, comments included. {@link EXEMPT_PATHS} lists the owners: ui-theme, whose
  * palettes key on the attributes, and ui-layout's presenter, which writes them. The Web boot page in
- * `packages/client/web` and the Desktop shell and preload under `apps/desktop` are outside the scan: they style or watch
+ * `packages/client/web` and the Electron shell under `apps/workbench` is outside the scan: they style or watch
  * the document outside the plugin runtime.
  */
 
