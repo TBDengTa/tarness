@@ -15,6 +15,7 @@ import {
   fetchFile,
   putFile,
   remoteCommandLine,
+  runArgv,
   remotePath,
   requireSshEnabled,
   runRemote,
@@ -185,6 +186,37 @@ describe('runRemote', () => {
 
   it('refuses an empty command rather than opening a shell', async () => {
     await assert.rejects(() => runRemote(target, '   '), SshFailure)
+  })
+})
+
+describe('runArgv', () => {
+  it('runs a prebuilt argv verbatim, so a caller never re-quotes its words', async () => {
+    const harness = fakeSpawn()
+    const argv = ['ssh', '-p', '2222', 'dev@box.example', '--', 'git', '-C', '/srv/app', 'worktree', 'list', '--porcelain']
+    const pending = runArgv(argv, { spawn: harness.spawn })
+    harness.children[0]!.stdout.write('ok')
+    harness.children[0]!.emit('close', 0)
+    const result = await pending
+    assert.equal(harness.calls[0]?.file, 'ssh')
+    assert.deepEqual(harness.calls[0]?.args, argv.slice(1))
+    assert.equal(result.stdout, 'ok')
+  })
+
+  it('refuses an empty argv and a NUL in any word', async () => {
+    await assert.rejects(() => runArgv([]), SshFailure)
+    await assert.rejects(() => runArgv(['ssh', 'a\0b']), SshFailure)
+  })
+
+  it('applies the same deadline and cap as runRemote', async () => {
+    const harness = fakeSpawn()
+    const pending = runArgv(['ssh', 'x'], { spawn: harness.spawn, timeoutMs: 20, maxOutputBytes: 4 })
+    const child = harness.children[0]!
+    child.stdout.write('123456')
+    setTimeout(() => child.emit('close', 0), 40)
+    const result = await pending
+    assert.equal(result.stdout, '1234')
+    assert.equal(result.truncated, true)
+    assert.equal(result.timedOut, true)
   })
 })
 

@@ -69,14 +69,37 @@ export async function runRemote(
 ): Promise<RemoteResult> {
   if (command.trim() === '') throw new SshFailure('remote command must not be empty')
   if (command.includes('\0')) throw new SshFailure('remote command cannot contain NUL')
+  return await runArgv([...sshBaseArgv(target), '--', command], options)
+}
+
+/**
+ * Run an already-built argv to completion and capture what it printed.
+ *
+ * `runRemote` is the convenient shape — a target and a command string — but
+ * callers that build a full ssh line themselves (`@tarness/git`'s remote
+ * worktree argv, for one) would otherwise have to re-quote their arguments into
+ * a string just to have them taken apart again. This is the same execution,
+ * skipping that round trip: the words reach ssh exactly as built, so the two
+ * modules cannot disagree about quoting.
+ *
+ * @param argv - the complete argv, `argv[0]` being the program.
+ * @param options - deadline, caps and injection points.
+ * @returns the exit status and both streams.
+ * @throws SshFailure when the argv is empty, contains NUL, or ssh cannot start.
+ */
+export async function runArgv(
+  argv: readonly string[],
+  options: RemoteExecutionOptions = {},
+): Promise<RemoteResult> {
+  if (argv.length === 0) throw new SshFailure('a command needs at least one argv entry')
+  if (argv.some(word => word.includes('\0'))) throw new SshFailure('argv entries cannot contain NUL')
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const maxOutputBytes = options.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) throw new SshFailure('timeoutMs must be a positive integer')
   if (!Number.isSafeInteger(maxOutputBytes) || maxOutputBytes <= 0) throw new SshFailure('maxOutputBytes must be a positive integer')
 
-  const argv = [...sshBaseArgv(target), '--', command]
   const spawn = options.spawn ?? nodeSpawn
-  const child = spawn(argv[0] as string, argv.slice(1), {
+  const child = spawn(argv[0]!, argv.slice(1), {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: options.env ?? process.env,
   }) as ChildProcessByStdio<null, Readable, Readable>

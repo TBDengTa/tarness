@@ -42,3 +42,13 @@ export {
   type RemoteWorktree,
   type RemoteWorktreeAddOptions,
 } from './remote.js'
+export {
+  RemoteWorktreeFailure,
+  RemoteWorktrees,
+  failureDetail,
+  findWorktree,
+  resolveRemotePath,
+  type RemoteCommandResult,
+  type RemoteCommandRunner,
+  type RemoteWorktreeFailureKind,
+} from './remote-worktree.js'

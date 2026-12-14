@@ -20,6 +20,7 @@ export {
   DEFAULT_MAX_OUTPUT_BYTES,
   DEFAULT_TIMEOUT_MS,
   remoteCommandLine,
+  runArgv,
   runRemote,
   type RemoteExecutionOptions,
   type RemoteResult,

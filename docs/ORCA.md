@@ -13,7 +13,7 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 | orca 能力 | Tarness 现状 | 本轮动作 |
 | --- | --- | --- |
 | 并行 worktree（一任务一 worktree） | 已有：`@tarness/git` 的 `addWorktree` / `listWorktrees` / `removeWorktree`，宿主侧 `apps/workbench/src/git-service.ts` 已注入 | 无 |
-| **SSH Worktree**（Agent 跑在远端） | 有 `packages/ssh/*`（fs / subprocess / sandbox），但缺「在远端建 worktree」这一段 | **已补**：`@tarness/git` 新增 `src/remote.ts` |
+| **SSH Worktree**（Agent 跑在远端） | argv 已补（`@tarness/git/src/remote.ts`），执行链也已接通（`@tarness/ssh` 新增 `runArgv` + `RemoteWorktrees` 协调器，24 条新测试） | 待做：宿主 `HostGitService` 可选方法 + `git.worktree.addRemote` 协议操作 + 远端目标配置 |
 | **标注 AI Diff**（按行批注 → 回灌 Agent） | 无（全库 `annotation` 命中 0） | **已补**：新包 `@tarness/review` |
 | **Bots**（Slack / GitHub / Linear / 定时触发） | 无独立包 | **已补**：新包 `@tarness/bot` |
 | GitHub 原生集成 | 已有：`github-service.ts` + `GitHubPanel.tsx`，另有 `GitLabPipelines` | 无 |
@@ -80,8 +80,9 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 
 ## 下一步
 
-1. 宿主接线：`git-service.ts` 增加 `remoteWorktree` 分支，把 `remote.ts` 的 argv 交给
-   `packages/ssh/subprocess-ssh` 执行；`host-factory` 透传。
+1. 宿主接线：执行链已通（见 `docs/P3-9.md`：`runArgv` + `RemoteWorktrees`），剩下的接法是
+   `new RemoteWorktrees(target, argv => runArgv(argv))`；缺的是 `HostGitService` 一个可选方法、
+   `client-contract` 一个 `git.worktree.addRemote` 操作，以及「远端 host/repoPath 从哪来」的配置来源。
 2. `review` 接渲染层：`GitPatch.tsx` 的行改为从 `parseUnifiedDiff` 取地址，批注写回
    `client.command("review.annotate")`。
 3. `bot` 接调度：`packages/schedule` 已有定时能力，`webhook` 触发直接复用；
