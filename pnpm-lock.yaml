@@ -23585,6 +23585,8 @@ importers:
         specifier: workspace:*
         version: link:../studio-protocol
 
+  packages/workbench/design-mode: {}
+
   packages/workbench/git: {}
 
   packages/workbench/host-client-api:
@@ -23601,6 +23603,8 @@ importers:
       yaml:
         specifier: ^2.9.0
         version: 2.9.0
+
+  packages/workbench/linear: {}
 
   packages/workbench/platform: {}
 
@@ -23626,6 +23630,8 @@ importers:
       fflate:
         specifier: 0.8.3
         version: 0.8.3
+
+  packages/workbench/ssh: {}
 
   packages/workbench/studio-host:
     dependencies:

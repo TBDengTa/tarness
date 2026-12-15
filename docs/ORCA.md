@@ -83,8 +83,10 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 
 迁移顺序：**token 层已用门禁锁住**（`docs/P3-13.md`），原子层与 `PanelFrame` 已就位
 （`docs/P3-14.md`、`docs/P3-15.md`），`DiffViewer` 已落地（`docs/P3-16.md`）——四层都有代码与
-测试，缺的是把五个既有面板搬进 `PanelFrame`、把 `GitPatch.tsx` 换成 `DiffViewer`，两件都要
-开窗口逐屏对照。每步把新选择器 keyed，keyed 一批就从 `verify-css-selectors` 的豁免名单里
+测试，缺的是把五个既有面板搬进 `PanelFrame`、把 `GitPatch.tsx` 换成 `DiffViewer`。
+「开窗口逐屏对照」不再是空话：`apps/workbench-renderer/ui-gallery/` 用 esbuild + 无头
+Chromium 把组件层渲染成图（`docs/P3-18.md`），第一张截图就抓出批注带缩进算错字体上下文。
+每步把新选择器 keyed，keyed 一批就从 `verify-css-selectors` 的豁免名单里
 收回一批，直到 `apps/workbench-renderer/` 整个回到扫描范围。
 颜色侧并行推进的是那 439 处字面量，按 baseline 头部（`styles/workbench.css` 92 处起）逐文件还。
 

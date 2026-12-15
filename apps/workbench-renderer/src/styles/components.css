@@ -1162,81 +1162,79 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
   overflow-x: auto;
 }
 .tarness-diff-row {
-  display: flex;
-  flex-direction: column;
-}
-.tarness-diff-line {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-8);
-  min-height: 20px;
+  /* One grid per row, with the gutters in `ch` measured on the row itself - the
+     row is the mono context. The note is placed into the code column instead of
+     guessing its offset with a `calc(9ch + ...)` on an element whose font is the
+     UI face, where `ch` means something else and the note drifts a few pixels
+     left of the code it is about. */
+  display: grid;
+  grid-template-columns: 4ch 4ch 1ch minmax(0, 1fr) auto;
+  column-gap: var(--sp-8);
   padding: 0 var(--sp-12);
   font-family: var(--font-mono);
   font-size: var(--fs-12);
   line-height: 20px;
   color: var(--text-2);
 }
-.tarness-diff-line[data-kind="add"] {
+.tarness-diff-row[data-kind="add"] {
   background: var(--tint-green-soft);
 }
-.tarness-diff-line[data-kind="del"] {
+.tarness-diff-row[data-kind="del"] {
   background: var(--red-soft);
 }
+.tarness-diff-line {
+  display: contents;
+}
 .tarness-diff-gutter {
-  flex: none;
-  width: 4ch;
   text-align: right;
   color: var(--text-faint);
   user-select: none;
 }
 .tarness-diff-marker {
-  flex: none;
-  width: 1ch;
   text-align: center;
   color: var(--text-3);
   user-select: none;
 }
-.tarness-diff-line[data-kind="add"] .tarness-diff-marker {
+.tarness-diff-row[data-kind="add"] .tarness-diff-marker {
   color: var(--tint-green);
 }
-.tarness-diff-line[data-kind="del"] .tarness-diff-marker {
+.tarness-diff-row[data-kind="del"] .tarness-diff-marker {
   color: var(--red);
 }
 .tarness-diff-text {
-  flex: 1;
   min-width: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .tarness-diff-annotate {
-  margin-left: auto;
-  flex: none;
   opacity: 0;
 }
-.tarness-diff-line:hover .tarness-diff-annotate,
+.tarness-diff-row:hover .tarness-diff-annotate,
 .tarness-diff-annotate:focus-visible {
   opacity: 1;
 }
 .tarness-diff-annotation {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-8);
-  margin: 0 var(--sp-12) var(--sp-4) calc(9ch + var(--sp-12));
+  grid-column: 4 / -1;
+  margin-bottom: var(--sp-4);
   padding: var(--sp-6) var(--sp-8);
   border-left: 2px solid var(--tint-orange-border);
   border-radius: 0 var(--r-4) var(--r-4) 0;
-  background: var(--tint-orange-soft);
-  font-size: var(--fs-12);
+  /* The row already carries the add/del tint, so a translucent note would
+     composite orange over green and come out olive. Painting the tint above an
+     opaque surface keeps the note the same colour in both themes and over
+     either kind of row. */
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--tint-orange-soft), var(--tint-orange-soft));
+  font-family: var(--font-ui);
   color: var(--text);
 }
 .tarness-diff-annotation-pin {
-  flex: none;
   font-family: var(--font-mono);
   font-size: var(--fs-11);
   color: var(--tint-orange);
+  margin-right: var(--sp-8);
 }
 .tarness-diff-annotation-body {
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 .tarness-diff-orphans {

@@ -105,7 +105,7 @@ export function DiffViewer({ report, annotations = [], onAnnotate, empty }: Diff
                     : (byAddress.get(keyOf(file.path, address.side, address.line)) ?? []);
                 for (const note of notes) drawn.add(note.id);
                 return (
-                  <div className="tarness-diff-row" key={`${lineIndex}\u0000${line.kind}`}>
+                  <div className="tarness-diff-row" data-kind={line.kind} key={`${lineIndex}\u0000${line.kind}`}>
                     <div className="tarness-diff-line" data-kind={line.kind}>
                       <span className="tarness-diff-gutter" aria-hidden="true">
                         {line.oldLine ?? ""}

@@ -1,0 +1,35 @@
+# UI gallery
+
+A throwaway page that renders the component layer — atoms, `PanelFrame`, `DiffViewer` — in
+both themes, so a CSS change can be looked at instead of only asserted. It exists because
+the renderer has no dev server you can reach and no packaged build on this machine, which
+left every UI change in this repository verified by unit tests alone. A test can tell you a
+`data-kind` attribute is right; it cannot tell you the note band landed five pixels left of
+the code it is about.
+
+It is not part of the app build: `tsc -b` only includes `src`, and `index.html` here is not
+a Vite entry.
+
+## Run
+
+Bundle with esbuild (already a dependency), then screenshot with Chromium:
+
+```sh
+cd apps/workbench-renderer
+
+../../node_modules/.bin/esbuild ui-gallery/entry.tsx \
+  --bundle --jsx=automatic \
+  --outfile=ui-gallery/.out/bundle.js \
+  --loader:.css=css
+
+chromium --headless --no-sandbox --disable-gpu --hide-scrollbars \
+  --window-size=1360,880 \
+  --screenshot=/tmp/gallery-light.png \
+  "file://$PWD/ui-gallery/index.html#light"
+
+# same command with #dark for the dark theme
+```
+
+`.out/` is ignored. The page reads the theme from the URL hash and sets
+`documentElement[data-theme]` — the tokens only switch on `:root`, so a nested
+`[data-theme]` block does nothing.
