@@ -618,7 +618,7 @@
    intentionally keeps the original high-contrast accent bubble unchanged. */
 :root[data-theme="light"] .ev-user .ev-body {
   --user-bubble-text: var(--text);
-  background: #eee9ff;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 :root[data-theme="light"] .ev-user .ev-body::selection,
 :root[data-theme="light"] .ev-user .ev-body *::selection {
@@ -719,7 +719,7 @@
   border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
   border-radius: var(--r-8);
   /* 亮色：纯白里掺一点品牌紫；暗色在下方覆盖为紫色薄罩 */
-  background: color-mix(in srgb, var(--accent) 6%, #ffffff);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
   overflow: hidden;
 }
 :root[data-theme="dark"] .turn-diff {
@@ -2574,8 +2574,8 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   height: 8px;
   border-radius: 2px;
   transform: translate(-50%, -50%);
-  background: rgba(128, 128, 128, 0.16);
-  border: 1.5px solid rgba(128, 128, 128, 0.58);
+  background: color-mix(in srgb, var(--text-faint) 16%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--text-faint) 58%, transparent);
   z-index: 2;
   cursor: pointer; /* 唯一提示可点击的区域：节点可跳转 */
   transition: transform var(--dur-fast) var(--ease),
@@ -2596,18 +2596,18 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   height: max(100%, var(--tap-min));
   transform: translate(-50%, -50%);
 }
-.mm-mark:hover { transform: translate(-50%, -50%) scale(1.25); border-color: rgba(128, 128, 128, 0.9); }
+.mm-mark:hover { transform: translate(-50%, -50%) scale(1.25); border-color: color-mix(in srgb, var(--text-faint) 90%, transparent); }
 /* 活跃回合（滚动时最接近视口中部） */
 .mm-mark.active {
-  background: rgba(128, 128, 128, 0.42);
-  border-color: rgba(128, 128, 128, 0.95);
+  background: color-mix(in srgb, var(--text-faint) 42%, transparent);
+  border-color: color-mix(in srgb, var(--text-faint) 95%, transparent);
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--border-strong);
   transform: translate(-50%, -50%) scale(1.12);
 }
 /* 特殊事件保留彩色点缀；用户消息与 agent 汇总为横条（比轨道略宽，突出回合边界）。
    类型集合以 ConversationMinimap 的 MinimapMarkType 为准——ver1 遗留的
    approval / ask / plan 永远不会命中，已删除。 */
-.mm-mark.user { width: 40px; height: 3px; border-radius: 1px; background: rgba(128, 128, 128, 0.5); border-color: rgba(128, 128, 128, 0.85); }
+.mm-mark.user { width: 40px; height: 3px; border-radius: 1px; background: color-mix(in srgb, var(--text-faint) 50%, transparent); border-color: color-mix(in srgb, var(--text-faint) 85%, transparent); }
 .mm-mark.assistant { width: 36px; height: 3px; border-radius: 1px; background: var(--purple); border-color: var(--purple); }
 .mm-mark.error { background: var(--red); border-color: var(--red); }
 .mm-mark.advisor { background: var(--amber); border-color: var(--amber); }
@@ -4757,7 +4757,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   font-weight: var(--fw-medium);
   letter-spacing: -0.02em;
   font-family: var(--font-mono);
-  color: color-mix(in srgb, var(--accent) 58%, #d8d0ef);
+  color: color-mix(in srgb, var(--accent) 58%, var(--text-faint));
 }
 :root[data-theme="dark"] .cm-command-hint {
   color: var(--accent);
@@ -7719,7 +7719,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   font-family: Georgia, "Times New Roman", serif;
   font-size: calc(13px * var(--text-font-scale));
   font-weight: 700;
-  color: #7b5cf0;
+  color: var(--purple);
 }
 .ce-heat-stats { margin-left: auto; font-size: var(--fs-11); color: var(--text-faint); }
 .ce-heat-stats b { color: var(--text-2); font-weight: var(--fw-semibold); }
