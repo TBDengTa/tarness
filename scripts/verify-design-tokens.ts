@@ -16,8 +16,10 @@
  *   initial value rather than to the colour someone validated.
  * - `colour-budget`: hand-written colour literals outside the palette files must not exceed the
  *   count recorded per file in `scripts/design-tokens.baseline.json`. The baseline only shrinks,
- *   which is how 423 literals across 49 files become fewer instead of more: the total is the
- *   migration queue, and a file that gains one has to pay for it by removing another.
+ *   which is how the queue becomes shorter instead of longer: a file that gains one has to pay
+ *   for it by removing another. Mask declarations are exempt - `mask-image: linear-gradient(#000,
+ *   transparent)` says "opaque to transparent", not "black"; counting those put 47 entries in the
+ *   queue that no token could ever serve.
  *
  * Scope is every tracked `.css` file under the Renderer that is not vendored. Styles embedded in
  * TypeScript strings are out of scope, as they are for `verify-css-selectors`. Run with `--update`
@@ -234,14 +236,39 @@ export function findLightOnlyColours(css: string, file = TOKENS_FILE): DesignTok
   return findings
 }
 
+/** A mask declaration, whose colour literals mean opacity rather than colour. */
+const MASK_DECLARATION = /(?<![\w-])(?:-webkit-)?mask(?:-image|-box-image|-border|-composite)?\s*:[^;}]*/gu
+
 /**
- * Count colour literals in one stylesheet.
+ * Blank out mask declaration values, keeping offsets and line numbers.
+ *
+ * `#000` in `mask-image` is "fully opaque" and `#fff` is "fully transparent": both are the only
+ * values that work, in either theme. A token there would be a token that must never be themed.
+ *
+ * @param css - stylesheet source, comments already stripped.
+ * @returns the same source with mask values replaced by spaces.
+ */
+export function blankMaskValues(css: string): string {
+  return css.replace(MASK_DECLARATION, match => match.replace(/[^\n]/gu, ' '))
+}
+
+/**
+ * Count colour literals in one stylesheet, mask declarations included.
  * @param css - stylesheet source.
  * @returns the number of literals.
  */
 export function countColourLiterals(css: string): number {
   const stripped = stripComments(css)
   return (stripped.match(COLOUR_LITERAL) ?? []).length
+}
+
+/**
+ * Count the literals the budget is about: colours a theme would swap.
+ * @param css - stylesheet source.
+ * @returns the number of literals outside mask declarations.
+ */
+export function countBudgetLiterals(css: string): number {
+  return countColourLiterals(blankMaskValues(stripComments(css)))
 }
 
 /**
@@ -267,7 +294,7 @@ export function countByFile(
   let total = 0
   for (const file of files) {
     if (isPaletteFile(file)) continue
-    const count = countColourLiterals(read(file))
+    const count = countBudgetLiterals(read(file))
     if (count === 0) continue
     counts[file] = count
     total += count

@@ -8,6 +8,7 @@ import {
   check,
   compareColourBaseline,
   countByFile,
+  countBudgetLiterals,
   countColourLiterals,
   findDanglingReferences,
   findLightOnlyColours,
@@ -95,6 +96,16 @@ describe('verify-design-tokens', () => {
     ['background: linear-gradient(#fff, #000)', 2],
   ])('counts %s as %i literal(s)', (declaration, expected) => {
     expect(countColourLiterals(`.x { ${declaration} }`)).toBe(expected)
+  })
+
+  it.each([
+    ['mask-image: linear-gradient(#000, transparent)', 0],
+    ['-webkit-mask-image: radial-gradient(#fff 20%, transparent 70%)', 0],
+    ['mask: linear-gradient(#000, #fff) padding-box', 0],
+    ['background: linear-gradient(#fff, #000)', 2],
+    ['box-shadow: inset 0 0 0 1px #0003', 1],
+  ])('counts %s as %i budget literal(s)', (declaration, expected) => {
+    expect(countBudgetLiterals(`.x { ${declaration} }`)).toBe(expected)
   })
 
   it('does not count literals inside comments', () => {
