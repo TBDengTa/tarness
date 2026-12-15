@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Annotation, DiffFile, DiffLine, DiffReport, DiffSide } from "@tarness/review";
+import { ChunkedRows } from "../conversation/textChunks";
 import { Button } from "./Button";
 import { EmptyState } from "./EmptyState";
 
@@ -102,7 +103,19 @@ export function DiffViewer({ report, annotations = [], onAnnotate, split = false
     if (bucket === undefined) byAddress.set(key, [annotation]);
     else bucket.push(annotation);
   }
+  // Which notes found a line, counted before any row is built: rows render in a
+  // child component (the chunked body), so a set filled during that render would
+  // still be empty when this pass asks it whether every note was drawn.
   const drawn = new Set<string>();
+  for (const file of report.files) {
+    for (const hunk of file.hunks) {
+      for (const line of hunk.lines) {
+        const address = addressOf(file.path, line);
+        if (address === null) continue;
+        for (const note of byAddress.get(keyOf(file.path, address.side, address.line)) ?? []) drawn.add(note.id);
+      }
+    }
+  }
 
   return (
     <div className={split ? "tarness-diff tarness-diff--split" : "tarness-diff"}>
@@ -130,53 +143,57 @@ export function DiffViewer({ report, annotations = [], onAnnotate, split = false
           {file.hunks.map((hunk, hunkIndex) => (
             <div className="tarness-diff-hunk" key={`${hunk.header}\u0000${hunkIndex}`}>
               <div className="tarness-diff-hunk-head">{hunk.header}</div>
-              {hunk.lines.map((line, lineIndex) => {
-                const address = addressOf(file.path, line);
-                const notes =
-                  address === null
-                    ? []
-                    : (byAddress.get(keyOf(file.path, address.side, address.line)) ?? []);
-                for (const note of notes) drawn.add(note.id);
-                return (
-                  <div className="tarness-diff-row" data-kind={line.kind} key={`${lineIndex}\u0000${line.kind}`}>
-                    <div className="tarness-diff-line" data-kind={line.kind}>
-                      {split ? (
-                        <>
-                          <Gutter side="old" value={line.kind === "add" ? null : line.oldLine} />
-                          <Cell mark={line.kind === "del" ? "-" : " "} side="old" text={line.kind === "add" ? "" : line.text} />
-                          <Gutter side="new" value={line.kind === "del" ? null : line.newLine} />
-                          <Cell mark={line.kind === "add" ? "+" : " "} side="new" text={line.kind === "del" ? "" : line.text} />
-                        </>
-                      ) : (
-                        <>
-                          <Gutter side="old" value={line.oldLine} />
-                          <Gutter side="new" value={line.newLine} />
-                          <Cell mark={MARKER[line.kind]} side="new" text={line.text} />
-                        </>
-                      )}
-                      {onAnnotate === undefined || address === null ? null : (
-                        <Button
-                          variant="outline"
-                          size="small"
-                          className="tarness-diff-annotate"
-                          onClick={() => onAnnotate(address)}
-                          aria-label={`Annotate ${file.path} ${address.side} line ${address.line}`}
-                        >
-                          Note
-                        </Button>
-                      )}
-                    </div>
-                    {notes.map(note => (
-                      <div className="tarness-diff-annotation" role="note" key={note.id}>
-                        <span className="tarness-diff-annotation-pin">
-                          {note.side}:{note.line}
-                        </span>
-                        <span className="tarness-diff-annotation-body">{note.body}</span>
+              <ChunkedRows
+                count={hunk.lines.length}
+                chunkClassName="cv-chunk-rows"
+                renderRow={(lineIndex) => {
+                  const line = hunk.lines[lineIndex]!;
+                  const address = addressOf(file.path, line);
+                  const notes =
+                    address === null
+                      ? []
+                      : (byAddress.get(keyOf(file.path, address.side, address.line)) ?? []);
+                  return (
+                    <div className="tarness-diff-row" data-kind={line.kind} key={`${lineIndex}\u0000${line.kind}`}>
+                      <div className="tarness-diff-line" data-kind={line.kind}>
+                        {split ? (
+                          <>
+                            <Gutter side="old" value={line.kind === "add" ? null : line.oldLine} />
+                            <Cell mark={line.kind === "del" ? "-" : " "} side="old" text={line.kind === "add" ? "" : line.text} />
+                            <Gutter side="new" value={line.kind === "del" ? null : line.newLine} />
+                            <Cell mark={line.kind === "add" ? "+" : " "} side="new" text={line.kind === "del" ? "" : line.text} />
+                          </>
+                        ) : (
+                          <>
+                            <Gutter side="old" value={line.oldLine} />
+                            <Gutter side="new" value={line.newLine} />
+                            <Cell mark={MARKER[line.kind]} side="new" text={line.text} />
+                          </>
+                        )}
+                        {onAnnotate === undefined || address === null ? null : (
+                          <Button
+                            variant="outline"
+                            size="small"
+                            className="tarness-diff-annotate"
+                            onClick={() => onAnnotate(address)}
+                            aria-label={`Annotate ${file.path} ${address.side} line ${address.line}`}
+                          >
+                            Note
+                          </Button>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                );
-              })}
+                      {notes.map(note => (
+                        <div className="tarness-diff-annotation" role="note" key={note.id}>
+                          <span className="tarness-diff-annotation-pin">
+                            {note.side}:{note.line}
+                          </span>
+                          <span className="tarness-diff-annotation-body">{note.body}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }}
+              />
             </div>
           ))}
         </section>

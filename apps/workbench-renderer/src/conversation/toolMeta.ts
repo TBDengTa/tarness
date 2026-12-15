@@ -1,4 +1,5 @@
 import type { JsonValue } from "@tarness/client-contract";
+import { DiffFailure, parseUnifiedDiff } from "@tarness/review";
 import type { TreeGitStatus } from "../git/treeStatus";
 import type { JobActionsView } from "@tarness/studio-protocol";
 import { actionsViewFromData } from "./jobActionsModel";
@@ -1074,6 +1075,37 @@ export function editDiffRows(diff: JsonValue | undefined): EditDiffRow[] {
   const push = (mark: "+" | "-" | " ", oldLn: string, newLn: string, text: string) => {
     rows.push({ mark, oldLn: mark === "+" ? "" : oldLn, newLn: mark === "-" ? "" : newLn, text });
   };
+
+  /** A row that carries its own number (`+ 12│text`); these never reach the unified parser. */
+  const numberedRow = /^[ +\-]\s*\d*[|│]/mu;
+
+  const unified = (text: string): EditDiffRow[] | undefined => {
+    // Only the shapes the shared parser owns: a real `@@` header with `+`/`-`/` ` bodies.
+    if (!/^@@ /mu.test(text) || numberedRow.test(text)) return undefined;
+    try {
+      const report = parseUnifiedDiff(text);
+      const parsed: EditDiffRow[] = [];
+      for (const file of report.files) {
+        for (const hunk of file.hunks) {
+          for (const line of hunk.lines) {
+            parsed.push({
+              mark: line.kind === "add" ? "+" : line.kind === "del" ? "-" : " ",
+              oldLn: line.oldLine === null ? "" : String(line.oldLine),
+              newLn: line.newLine === null ? "" : String(line.newLine),
+              text: line.text,
+            });
+          }
+        }
+      }
+      // An empty report means the text looked like a patch but yielded nothing; the
+      // permissive loop below still has a chance (and never throws).
+      return parsed.length === 0 ? undefined : parsed;
+    } catch (error) {
+      if (error instanceof DiffFailure) return undefined;
+      throw error;
+    }
+  };
+
   if (Array.isArray(diff)) {
     for (const row of diff) {
       if (!Array.isArray(row)) continue;
@@ -1083,6 +1115,8 @@ export function editDiffRows(diff: JsonValue | undefined): EditDiffRow[] {
     return rows;
   }
   if (typeof diff !== "string" || !diff.length) return rows;
+  const shared = unified(diff);
+  if (shared !== undefined) return shared;
   let oldLine: number | undefined;
   let newLine: number | undefined;
   for (const line of diff.split("\n")) {
