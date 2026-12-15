@@ -97,12 +97,14 @@ Chromium 把组件层渲染成图（`docs/P3-18.md`），第一张截图就抓�
    两轮各修掉一个真 bug：`sshArgv` 把 `--` 放在 destination 之后（所有远端命令必失败）；
    `git worktree list -z` 需要 Git ≥ 2.36（Ubuntu 22.04 的 2.34 上整个 worktree 读取抛错）。
    下一步是接到 `SessionWorktreesPane`（那里有真输入框），并补 `worktree.removeRemote`。
-2. `review` 接渲染层：**DiffViewer 已落地**（`docs/P3-16.md`），**`GitPatch.tsx` 已换成同一个
-   解析器**（`docs/P3-17.md`：删掉渲染侧那份手写补丁解析器；顺带让解析器接受「只剩 hunk」的
-   片段，否则 `FilePane` 切头之后的输入会被整段丢掉）。两处上游 bug 顺手修掉：六个包
-   `main: lib/index.js` 从来没被生成过（`outDir` 是 `lib/types`），`parseUnifiedDiff` 读不了
-   以换行结尾的真实补丁（每个真补丁都会 overrun）。剩的是把批注写回
-   `client.command("review.annotate")`，以及把 `split` 搬进 `DiffViewer` 好只留一个渲染器。
+2. `review` 接渲染层：**DiffViewer 已落地**（`docs/P3-16.md`），渲染侧那份手写补丁
+   解析器已删（`docs/P3-17.md`：`GitPatch.tsx` 整个删掉，`FilePane` 走同一个解析器；顺带让
+   解析器接受「只剩 hunk」的片段，否则切头之后的输入会被整段丢掉；两处上游 bug 顺手修掉：
+   六个包 `main: lib/index.js` 从来没被生成过（`outDir` 是 `lib/types`），`parseUnifiedDiff`
+   读不了以换行结尾的真实补丁）。`split` 双栏也已进 `DiffViewer`（`docs/P3-19.md`；
+   `docs/P3-20.md` 纠正了那一轮的结论并补出 `PatchView`）。剩的是把批注写回
+   `client.command("review.annotate")`——`annotations.capture` / `annotations.prepare` 的契约
+   已在 `studio-protocol` 里，渲染层还没接。
 3. `bot` 接调度：`packages/schedule` 已有定时能力，`webhook` 触发直接复用；
    GitHub 触发复用 `github-service.ts` 的事件流。
 4. Linear：**只读部分已落地**（`@tarness/linear`，见 `docs/P3-7.md`）；还差宿主
