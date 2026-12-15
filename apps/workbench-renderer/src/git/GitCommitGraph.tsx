@@ -8,7 +8,7 @@ import { useWideLayout } from "../layout/useWideLayout";
 import { fileTypeOf, iconNameFor } from "../explorer-types";
 import { DiffDisplayMode } from "../conversation/ChangesPanel";
 import { splitDisplayPath } from "../conversation/toolMeta";
-import { GitPatch } from "./GitPatch";
+import { PatchView } from "../ui/PatchView";
 
 import { buildGitGraphRows, GRAPH_COLORS, renderGraphRow, renderGraphThroughLanes, SWIMLANE_HEIGHT, SWIMLANE_WIDTH, type GraphRow } from "./gitGraphLayout";
 
@@ -330,7 +330,7 @@ function CommitDetail({ row, changes, changesLoading, selectedPath, diff, onSele
             <span className="spacer" /><DiffDisplayMode split={split} onSplit={setSplit} />
           </div>
           <div className={`diff-scroll${split ? " diff-split" : ""}`}>
-            {shownDiff.binary ? <div className="empty">Binary diff</div> : shownDiff.patch.length === 0 ? <div className="empty">{t("git.noDiff")}</div> : <GitPatch patch={shownDiff.patch} split={split} />}
+            {shownDiff.binary ? <div className="empty">Binary diff</div> : shownDiff.patch.length === 0 ? <div className="empty">{t("git.noDiff")}</div> : <PatchView patch={shownDiff.patch} split={split} />}
           </div>
         </> : <div className="git-commit-placeholder"><Icon name="diff" /><p>{selectedPath ? t("git.readingDiff") : t("git.pickCommitFile")}</p></div>}
       </div>

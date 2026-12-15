@@ -10,12 +10,13 @@ import { DiffViewer } from "../src/ui/DiffViewer";
 import { EmptyState } from "../src/ui/EmptyState";
 import { Field } from "../src/ui/Field";
 import { PanelFrame } from "../src/ui/PanelFrame";
+import { PatchView } from "../src/ui/PatchView";
 
 const PATCH = [
-  "diff --git a/apps/workbench-renderer/src/git/GitPatch.tsx b/apps/workbench-renderer/src/git/GitPatch.tsx",
+  "diff --git a/apps/workbench-renderer/src/git/PatchView.tsx b/apps/workbench-renderer/src/ui/PatchView.tsx",
   "index 4a1b2c3..9f8e7d6 100644",
-  "--- a/apps/workbench-renderer/src/git/GitPatch.tsx",
-  "+++ b/apps/workbench-renderer/src/git/GitPatch.tsx",
+  "--- a/apps/workbench-renderer/src/ui/PatchView.tsx",
+  "+++ b/apps/workbench-renderer/src/ui/PatchView.tsx",
   "@@ -1,9 +1,11 @@",
   ' import { useMemo } from "react";',
   "-type PatchRow = ChangesDiffLine | { kind: \"header\"; text: string };",
@@ -43,9 +44,11 @@ const PATCH = [
   "",
 ].join("\n");
 
+const FRAGMENT = "@@ -1,2 +1,2 @@\n-const a = 1;\n+const a = 2;\n context();\n";
+
 const report = parseUnifiedDiff(PATCH);
 const annotations = [
-  { id: "a1", path: "apps/workbench-renderer/src/git/GitPatch.tsx", side: "new" as const, line: 2, body: "这条 import 之后，ChangesPanel 那份就没人用了——下一刀删掉它。", createdAt: "2026-12-15T09:00:00.000Z" },
+  { id: "a1", path: "apps/workbench-renderer/src/ui/PatchView.tsx", side: "new" as const, line: 2, body: "这条 import 之后，ChangesPanel 那份就没人用了——下一刀删掉它。", createdAt: "2026-12-15T09:00:00.000Z" },
   { id: "a2", path: "packages/workbench/review/src/diff.ts", side: "new" as const, line: 136, body: "只丢末尾那一个：hunk 内的空行 git 写成单个空格，不会被吞。", createdAt: "2026-12-15T09:01:00.000Z" },
 ];
 
@@ -110,6 +113,8 @@ function App() {
       </div>
       <h2>面板骨架 + Diff 层 · 双栏</h2>
       <div className="gallery-panel"><Panel split /></div>
+      <h2>片段补丁（无 diff --git 头）</h2>
+      <div className="gallery-panel gallery-panel--narrow"><PanelFrame title="Fragment" subtitle="hunksOnly()"><PatchView patch={FRAGMENT} /></PanelFrame></div>
     </section>
   );
 }

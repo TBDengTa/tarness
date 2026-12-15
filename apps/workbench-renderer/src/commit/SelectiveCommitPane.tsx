@@ -17,7 +17,7 @@ import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { hostErrorMessage } from "../hostError";
 import { useWideLayout } from "../layout/useWideLayout";
-import { GitPatch } from "../git/GitPatch";
+import { PatchView } from "../ui/PatchView";
 import { useOptionalGitWorkspace } from "../git/GitWorkspaceContext";
 import { previewCommitSource, realCommitSource, type SelectiveCommitSource } from "./selectiveCommitSource";
 import { AgentAvatar } from "../agents/AgentAvatar";
@@ -572,7 +572,7 @@ function PatchPanel({ body, zh, title, onLoad, onMore }: { body: Body | undefine
       : body.text === null && body.loading ? <div className="scm-patch-loading"><span className="spinner" aria-hidden="true" />{zh ? "读取中…" : "Reading…"}</div>
       : body.text === null ? <p className="scm-whole-note">{zh ? "该文件没有逐行差异，只能整项纳入或排除。" : "This file has no line diff; include or exclude it as a whole."}</p>
       : <>
-        <div className="diff-scroll scm-patch-scroll">{body.text ? <GitPatch patch={body.text} split={false} /> : <div className="empty">{zh ? "空差异" : "Empty diff"}</div>}</div>
+        <div className="diff-scroll scm-patch-scroll">{body.text ? <PatchView patch={body.text} split={false} /> : <div className="empty">{zh ? "空差异" : "Empty diff"}</div>}</div>
         {body.nextOffset !== undefined ? <button type="button" className="scm-patch-more" disabled={body.loading} onClick={onMore}>{body.loading ? <span className="spinner" aria-hidden="true" /> : <Icon name="chevron-d" extra="sm" />}{zh ? "继续读取" : "Read more"}</button> : null}
       </>}
   </section>;

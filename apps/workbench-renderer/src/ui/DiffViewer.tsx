@@ -107,8 +107,15 @@ export function DiffViewer({ report, annotations = [], onAnnotate, split = false
   return (
     <div className={split ? "tarness-diff tarness-diff--split" : "tarness-diff"}>
       {report.files.map((file: DiffFile) => (
-        <section className="tarness-diff-file" aria-label={file.path} key={`${file.path}\u0000${file.status}`}>
-          <header className="tarness-diff-file-head">
+        <section
+          className="tarness-diff-file"
+          // A fragment (`@@ -1 +1 @@` and on, no `diff --git`) has no path. The
+          // header would then be an empty bar, so it is dropped and the hunk
+          // header speaks for itself.
+          aria-label={file.path === "" ? undefined : file.path}
+          key={`${file.path}\u0000${file.status}`}
+        >
+          {file.path === "" ? null : <header className="tarness-diff-file-head">
             <span className="tarness-diff-path">{file.path}</span>
             {file.from === undefined ? null : (
               <span className="tarness-diff-from">from {file.from}</span>
@@ -119,7 +126,7 @@ export function DiffViewer({ report, annotations = [], onAnnotate, split = false
             <span className="tarness-diff-count">
               +{file.added} −{file.removed}
             </span>
-          </header>
+          </header>}
           {file.hunks.map((hunk, hunkIndex) => (
             <div className="tarness-diff-hunk" key={`${hunk.header}\u0000${hunkIndex}`}>
               <div className="tarness-diff-hunk-head">{hunk.header}</div>

@@ -1260,6 +1260,17 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
   top: 0;
   right: var(--sp-12);
 }
+.tarness-diff-raw {
+  /* Parse failed: the patch is still the best thing to show. */
+  margin: 0;
+  padding: var(--sp-12);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  line-height: 20px;
+  color: var(--text-2);
+  white-space: pre;
+}
 .tarness-diff--split .tarness-diff-annotation {
   /* In split view the note is about a line of the file, not about a half of the
      widget, so it spans both columns instead of starting at the new side - but

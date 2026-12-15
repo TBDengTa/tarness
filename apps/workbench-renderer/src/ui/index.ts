@@ -14,3 +14,4 @@ export { DiffViewer, addressOf, type DiffAddress, type DiffViewerProps } from ".
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Field, type FieldControlProps, type FieldProps } from "./Field";
 export { PanelFrame, type PanelFrameProps } from "./PanelFrame";
+export { PatchView, type PatchViewProps } from "./PatchView";
