@@ -11,6 +11,12 @@ export interface PanelFrameProps {
   readonly toolbar?: ReactNode;
   /** Shown instead of the body when the panel has nothing to list. */
   readonly empty?: ReactNode;
+  /**
+   * Drop the body padding so a table or list can reach the panel edges and own
+   * its own scrolling. Both at once is the point: a padded body that also
+   * scrolls puts a scrollbar 12px inside a border it should touch.
+   */
+  readonly flush?: boolean;
   readonly children?: ReactNode;
 }
 
@@ -28,7 +34,7 @@ export interface PanelFrameProps {
  * checks `items.length === 0` in six places eventually forgets one and renders a
  * header over blank space.
  */
-export function PanelFrame({ title, subtitle, actions, toolbar, empty, children }: PanelFrameProps) {
+export function PanelFrame({ title, subtitle, actions, toolbar, empty, flush = false, children }: PanelFrameProps) {
   const generated = useId();
   const titleId = `panel-${generated.replace(/[^A-Za-z0-9_-]/gu, "")}-title`;
   return (
@@ -41,7 +47,7 @@ export function PanelFrame({ title, subtitle, actions, toolbar, empty, children 
         {actions === undefined ? null : <div className="tarness-panel-actions">{actions}</div>}
       </header>
       {toolbar === undefined ? null : <div className="tarness-panel-toolbar">{toolbar}</div>}
-      <div className="tarness-panel-body">{empty ?? children}</div>
+      <div className={flush ? "tarness-panel-body is-flush" : "tarness-panel-body"}>{empty ?? children}</div>
     </section>
   );
 }

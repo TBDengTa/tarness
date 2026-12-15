@@ -7,15 +7,6 @@
   background: var(--surface);
 }
 .agent-roster { container: agent-roster / inline-size; }
-.agent-roster-summary {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  padding: var(--sp-6) var(--sp-12) var(--sp-4);
-  color: var(--text-3);
-  font-size: var(--fs-11);
-}
-.agent-roster-summary > span:first-child { white-space: nowrap; }
 .agent-roster-density { display: inline-flex; flex: none; margin-left: auto; gap: 2px; padding: 2px; border-radius: var(--r-6); background: var(--surface-2); }
 .agent-roster-density button { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-4); background: transparent; color: var(--text-3); width: 26px; height: 24px; padding: 0; font: inherit; cursor: pointer; }
 .agent-roster-density button:hover { color: var(--text); }

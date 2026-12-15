@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { StudioAgentSnapshot } from "@tarness/studio-protocol";
 import { Icon } from "../icons";
+import { PanelFrame } from "../ui/PanelFrame";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { formatSubagentDuration, metricsFromUsage, subagentDurationMs } from "../conversation/SubagentMetrics";
@@ -72,16 +73,30 @@ export function AgentRosterPanel({ agents, selectedId, openedIds = [], visible, 
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [ticking]);
-  return <section className={`agent-roster${wide ? " is-wide" : ""}`} ref={rootRef} data-density={density} data-live={visible && (preview || source === "live") || undefined} aria-label={zh ? "Agent 名册" : "Agent roster"}>
-    <div className="agent-roster-summary"><span>{!preview && source === "history" ? zh ? "历史会话" : "History" : !preview && source === "offline" ? zh ? "上次状态" : "Last received" : zh ? "当前会话" : "Current session"}</span><span className="agent-roster-count">{agents.length}</span>
-      {preview && marks ? <span className="chip gray xs">{zh ? "演示" : "Demo"}</span> : null}
-      <span className="agent-roster-density" role="group" aria-label={zh ? "Agent 列表密度" : "Agent list density"}>
+  return <div
+    className={wide ? "agent-roster is-wide" : "agent-roster"}
+    ref={rootRef}
+    data-density={density}
+    data-live={visible && (preview || source === "live") || undefined}
+  >
+    <PanelFrame
+      title={zh ? "Agent 名册" : "Agents"}
+      subtitle={<>{!preview && source === "history" ? (zh ? "历史会话" : "History") : !preview && source === "offline" ? (zh ? "上次状态" : "Last received") : (zh ? "当前会话" : "Current session")}
+        {" · "}
+        <span className="agent-roster-count">{agents.length}</span>
+        {preview && marks ? <span className="chip gray xs">{zh ? "演示" : "Demo"}</span> : null}</>}
+      actions={<span className="agent-roster-density" role="group" aria-label={zh ? "Agent 列表密度" : "Agent list density"}>
         <button type="button" aria-label={zh ? "标准" : "Standard"} data-tip={zh ? "标准显示：任务、活动与用量" : "Standard: task, activity and usage"} aria-pressed={!minimal} onClick={() => setDensity("standard")}><Icon name="rows" extra="sm" /></button>
         <button type="button" aria-label={zh ? "极简" : "Minimal"} data-tip={zh ? "极简显示：单行名称、模型与状态" : "Minimal: name, model and status in one row"} aria-pressed={minimal} onClick={() => setDensity("minimal")}><Icon name="menu" extra="sm" /></button>
-      </span>
-    </div>
-    {agents.length === 0 ? <div className="empty"><Icon name="bot" /><p>{!ready ? (zh ? "正在读取 Agent…" : "Loading agents…") : (zh ? "当前会话还没有 Agent" : "No agents in this session")}</p></div>
-      : <div className="agent-roster-list">{wide ? <div className="agent-roster-head" aria-hidden="true">
+      </span>}
+      flush
+      // Only when there is nothing to list: `empty` always wins over `children`
+      // in `PanelFrame`, so passing it unconditionally hides the roster.
+      empty={agents.length === 0
+        ? <div className="empty"><Icon name="bot" /><p>{!ready ? (zh ? "正在读取 Agent…" : "Loading agents…") : (zh ? "当前会话还没有 Agent" : "No agents in this session")}</p></div>
+        : undefined}
+    >
+      <div className="agent-roster-list">{wide ? <div className="agent-roster-head" aria-hidden="true">
         <span>Agent</span><span>{zh ? "状态" : "Status"}</span><span>{zh ? "模型" : "Model"}</span><span>{zh ? "当前活动" : "Activity"}</span><span>{zh ? "运行时间" : "Time"}</span><span>Tokens</span>
       </div> : null}{agentRosterRows(agents).map(({ agent, depth }) => {
         const { demo, status, compactStatus, tone, model, modelLabel } = agentPresentation(agent, preview, zh);
@@ -122,6 +137,7 @@ export function AgentRosterPanel({ agents, selectedId, openedIds = [], visible, 
           </span>
           </>}
         </button>;
-      })}</div>}
-  </section>;
+      })}</div>
+    </PanelFrame>
+  </div>;
 }

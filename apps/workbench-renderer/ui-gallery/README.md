@@ -40,6 +40,26 @@ Open the page over `python3 -m http.server` rather than `file://` when something
 under `file://` every uncaught error is reported to `window.onerror` as `Script error.` with
 no message and no line.
 
+## Real panels
+
+`panels.html` renders actual panels from `src/` against hand-written data, so a header
+can be judged without running the app. It is a separate page on purpose: a panel needs
+its own stylesheet (`src/agents/agents.css`), and loading every panel sheet into the
+component page would make the atoms render under selectors they will never meet.
+
+```sh
+../../node_modules/.bin/esbuild ui-gallery/entry-panels.tsx \
+  --bundle --jsx=automatic --outfile=ui-gallery/.out/panels.js \
+  '--define:import.meta.env.BASE_URL="/"'
+
+chromium --headless --no-sandbox --disable-gpu --hide-scrollbars \
+  --window-size=1100,560 --screenshot=/tmp/panel.png \
+  "file://$PWD/ui-gallery/panels.html#light"
+```
+
+A panel rendered "bare" - components without its `.css` - looks like one run-on line of
+text, not like a broken layout. Import the sheet next to the component.
+
 `.out/` is ignored. The page reads the theme from the URL hash and sets
 `documentElement[data-theme]` — the tokens only switch on `:root`, so a nested
 `[data-theme]` block does nothing.

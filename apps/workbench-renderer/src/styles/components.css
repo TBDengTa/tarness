@@ -1090,6 +1090,10 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
   overflow: auto;
   padding: var(--sp-12);
 }
+.tarness-panel-body.is-flush {
+  padding: 0;
+  overflow: hidden;
+}
 
 /* ---------- Diff viewer (diff layer) ----------
    One row height, one monospace face, three fixed backgrounds. The gutters are
