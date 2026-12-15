@@ -40,7 +40,7 @@
     "bundle": "tsdown",
     "watch": "tsdown --watch"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "devDependencies": {
     "@tarness/cordis-plugin-loader": "workspace:~",
     "@tarness/dsh-host-webserver": "workspace:*",

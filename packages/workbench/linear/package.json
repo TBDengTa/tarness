@@ -31,5 +31,5 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test \"dist/test/*.spec.js\""
   },
-  "license": "MIT"
+  "license": "Apache-2.0"
 }

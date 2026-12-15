@@ -1,5 +1,6 @@
 {
   "name": "@tarness/host-client-api",
+  "license": "Apache-2.0",
   "version": "0.2.15",
   "private": true,
   "description": "Presentation-neutral Host semantic facade for the Tarness product client (P1)",

@@ -33,7 +33,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "@tarness/dsh-atomic-write": "workspace:*",
     "@tarness/dsh-official-bundles": "workspace:*",

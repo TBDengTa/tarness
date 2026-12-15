@@ -6,7 +6,7 @@
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "name": "@tarness/dsh-client-ui-creation-recommendations",
   "description": "Body of the personalized page card: location choice, creation progress, Undo and Restore",
   "repository": {

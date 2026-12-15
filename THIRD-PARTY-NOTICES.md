@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Tarness 是在以下两个 MIT 协议开源项目基础上融合而成的衍生作品。本项目遵循各自上游的 MIT 许可条款，在此原样保留其版权声明。
+Tarness 是在以下三个 MIT 协议开源项目基础上融合而成的衍生作品。本项目遵循各自上游的 MIT 许可条款，在此原样保留其版权声明。除 `@tarness/canvas` 与 `vendor/*` 之外，Tarness 自有代码按 Apache-2.0 授权。
 
 ## 1. DeepSeek Harness (dsh)
 

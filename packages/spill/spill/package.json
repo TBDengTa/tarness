@@ -1,6 +1,6 @@
 {
   "name": "@tarness/dsh-spill",
-  "description": "Abstract spill storage seam (ctx.spillStore) for the DeepSeek Harness — save oversized tool text and return a retrieval locator",
+  "description": "Abstract spill storage seam (ctx.spillStore) for the DeepSeek Harness 鈥?save oversized tool text and return a retrieval locator",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
@@ -28,7 +28,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/dsh-llm": "workspace:*",
     "@tarness/dsh-session": "workspace:*",

@@ -28,7 +28,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "execa": "^10.0.1",
     "tsx": "^4.23.13"

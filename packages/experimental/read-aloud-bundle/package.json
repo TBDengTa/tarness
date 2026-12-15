@@ -35,7 +35,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "@tarness/dsh-text-to-speech": "workspace:*",
     "@tarness/dsh-text-to-speech-deepseek": "workspace:*",

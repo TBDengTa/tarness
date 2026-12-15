@@ -60,7 +60,7 @@
     "bundle": "tsdown",
     "watch": "tsdown --watch"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "@tarness/dsh-brand": "workspace:*",
     "@tarness/dsh-typert-protocol": "workspace:*",

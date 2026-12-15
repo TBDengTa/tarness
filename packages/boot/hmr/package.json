@@ -31,7 +31,7 @@
     "src"
   ],
   "author": "Shigma <shigma10826@gmail.com>",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/cordis-plugin-timer": "workspace:~",
     "@tarness/cordis": "workspace:~",

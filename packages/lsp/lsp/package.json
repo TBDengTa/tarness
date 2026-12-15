@@ -1,6 +1,6 @@
 {
   "name": "@tarness/dsh-lsp",
-  "description": "Abstract LSP capability seam (ctx.lsp) for the DeepSeek Harness — language-server provider registry keyed by branded id and extension mapping, order-independent per-query selection, normalized definition/references/implementation/hover requests and results, and the LspError taxonomy",
+  "description": "Abstract LSP capability seam (ctx.lsp) for the DeepSeek Harness 鈥?language-server provider registry keyed by branded id and extension mapping, order-independent per-query selection, normalized definition/references/implementation/hover requests and results, and the LspError taxonomy",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
@@ -30,7 +30,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/dsh-llm": "workspace:*",
     "@tarness/cordis": "workspace:~"

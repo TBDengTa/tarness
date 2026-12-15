@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢关注 Tarness！本项目由唐博科技维护，遵循 MIT 协议开源。
+感谢关注 Tarness！本项目由唐博科技维护，遵循 Apache-2.0 协议开源（上游衍生部分继续依 MIT 授权，见 NOTICE 与 THIRD-PARTY-NOTICES）。
 
 ## 基本约定
 

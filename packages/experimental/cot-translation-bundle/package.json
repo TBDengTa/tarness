@@ -35,7 +35,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "@tarness/dsh-experimental-translator": "workspace:*",
     "@tarness/dsh-experimental-client-ui-cot-translation": "workspace:*"

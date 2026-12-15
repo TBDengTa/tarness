@@ -1,6 +1,6 @@
 {
   "name": "@tarness/dsh-web",
-  "description": "Abstract web access capability seam (ctx.web) for the DeepSeek Harness — search/fetch provider registry, registration-order-independent selection, request/result vocabulary, and the WebError taxonomy",
+  "description": "Abstract web access capability seam (ctx.web) for the DeepSeek Harness 鈥?search/fetch provider registry, registration-order-independent selection, request/result vocabulary, and the WebError taxonomy",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
@@ -48,7 +48,7 @@
     "lib/typert.remote-client.d.ts.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/cordis": "workspace:~",
     "@tarness/dsh-error": "workspace:*"

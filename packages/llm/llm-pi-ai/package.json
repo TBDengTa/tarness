@@ -37,7 +37,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/cordis": "workspace:~",
     "@tarness/cordis-plugin-loader": "workspace:~",

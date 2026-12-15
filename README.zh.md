@@ -91,6 +91,6 @@ pnpm dsh web
 
 ## 许可证
 
-[MIT](LICENSE)
+[Apache-2.0](LICENSE) © 2026 河北唐博科技有限公司。
 
-第三方依赖及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+本项目基于 MIT 协议的上游项目衍生，上游原始代码继续依 MIT 授权，完整文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；归属声明见 [NOTICE](NOTICE)。

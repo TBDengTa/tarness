@@ -33,7 +33,7 @@
       "immediately": true
     }
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "devDependencies": {
     "@tarness/dsh-client-store": "workspace:*",
     "react": "^19.3.1",

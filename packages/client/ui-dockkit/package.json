@@ -33,7 +33,7 @@
       "immediately": true
     }
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "devDependencies": {
     "@tarness/cordis": "workspace:~",
     "@tarness/dsh-brand": "workspace:*",

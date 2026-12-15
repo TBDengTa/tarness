@@ -47,7 +47,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "@tarness/dsh-app-boot": "workspace:*",
     "@tarness/dsh-util-crypto": "workspace:*",

@@ -1,5 +1,6 @@
 {
   "name": "@tarness/workbench",
+  "license": "Apache-2.0",
   "productName": "Tarness",
   "version": "0.2.15",
   "private": true,

@@ -34,7 +34,7 @@
       "default": "./lib/typert.remote-client.js"
     }
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/cordis": "workspace:~",
     "@tarness/dsh-typert-protocol": "workspace:*",

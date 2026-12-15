@@ -28,7 +28,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/dsh-subprocess": "workspace:*",
     "@tarness/dsh-sandbox": "workspace:*",

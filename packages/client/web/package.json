@@ -25,7 +25,7 @@
       "default": "./lib/apply-injections.js"
     }
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "devDependencies": {
     "@tarness/cordis-plugin-loader": "workspace:~",
     "@tarness/dsh-client-modules": "workspace:*",

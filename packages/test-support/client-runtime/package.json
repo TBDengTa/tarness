@@ -21,7 +21,7 @@
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "@tanstack/react-virtual": "3.14.10",
     "@testing-library/dom": "^10.4.1",

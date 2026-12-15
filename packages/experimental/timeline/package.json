@@ -4,7 +4,7 @@
   "version": "0.2.3-alpha.4",
   "icon": "./icon.svg",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "publishConfig": {
     "access": "public"
   },

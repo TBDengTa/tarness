@@ -28,7 +28,7 @@
     "./references/*.md": "./references/*.md",
     "./skills/*.md": "./skills/*.md"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/dsh-plugin-manager": "workspace:*",
     "@tarness/cordis": "workspace:~",

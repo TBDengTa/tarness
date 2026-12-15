@@ -1,6 +1,6 @@
 {
   "name": "@tarness/dsh-terminal",
-  "description": "Persistent PTY session seam for the DeepSeek Harness — owner-scoped ids, backend registry, interactive sends, reads, signals, and awaited cleanup",
+  "description": "Persistent PTY session seam for the DeepSeek Harness 鈥?owner-scoped ids, backend registry, interactive sends, reads, signals, and awaited cleanup",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
@@ -30,7 +30,7 @@
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/dsh-agent": "workspace:*",
     "@tarness/dsh-error": "workspace:*",

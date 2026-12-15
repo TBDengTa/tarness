@@ -2,11 +2,11 @@
 
 **Tarness** 是由 [唐博科技](https://github.com/tangbo-tech) 研发并开源的一体化 AI Agent 工作台：以「一切皆插件」的插件化 Agent 运行时为内核，配备 Electron 桌面工作台（多窗口对话、Git/Worktree、终端、浏览器、电脑操作、MCP、SSH、无限画布）。
 
-> **Tarness = T(ang) + Harness** ｜ 协议：MIT ｜ 平台：Windows · macOS · Linux
+> **Tarness = T(ang) + Harness** ｜ 协议：Apache-2.0 ｜ 平台：Windows · macOS · Linux
 
 ## 项目来源（Upstream）
 
-Tarness 是以下两个 MIT 协议开源项目的融合衍生作品，感谢上游作者：
+Tarness 是以下三个 MIT 协议开源项目的融合衍生作品，感谢上游作者。上游原始代码部分继续依 MIT 授权，Tarness 新增部分依 Apache-2.0 授权：
 
 | 上游 | 角色 | 说明 |
 |---|---|---|
@@ -58,4 +58,12 @@ pnpm build
 
 ## 许可
 
-[MIT](LICENSE) © 2026 河北唐博科技有限公司。第三方版权声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+[Apache-2.0](LICENSE) © 2026 河北唐博科技有限公司。
+
+本项目基于以下 MIT 协议项目衍生，上游原始代码继续依 MIT 授权，完整许可文本与版权行见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)：
+
+- deepseek-ai/deepseek-harness — Copyright Hangzhou DeepSeek Artificial Intelligence Co., Ltd.
+- the-snowpear/omp-studio — Copyright snowpear
+- basketikun/infinite-canvas — 依其原始许可证
+
+归属声明见 [NOTICE](NOTICE)。Tarness 由唐博科技独立维护，非上述任何上游的官方产品，与上游无隶属关系。
