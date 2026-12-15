@@ -14,6 +14,7 @@ import { AgentRosterPanel } from "../src/agents/AgentRosterPanel";
 import { PreviewModeProvider } from "../src/preview/PreviewContext";
 import { GitWorkspaceProvider } from "../src/git/GitWorkspaceContext";
 import { GitQuickCard } from "../src/git/GitQuickCard";
+import { TokenCounterPane } from "../src/usage/TokenCounterPane";
 
 /** Three agents: one main, two children, one of them finished. */
 const AGENTS: StudioAgentSnapshot[] = [
@@ -103,6 +104,13 @@ createRoot(document.getElementById("root")!).render(
               <GitQuickCard client={NO_CLIENT} visible worktrees={null}
                 onOpen={() => undefined} onReference={() => undefined} onCommitReference={() => undefined} />
             </GitWorkspaceProvider>
+          </PreviewModeProvider>
+        </I18nProvider>
+      </section>
+      <section className="panels-frame panels-frame--token">
+        <I18nProvider forcedLanguage="zh">
+          <PreviewModeProvider>
+            <TokenCounterPane client={null} />
           </PreviewModeProvider>
         </I18nProvider>
       </section>
