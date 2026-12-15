@@ -6,6 +6,7 @@ import type { FilePanelDescriptor, FileViewMode } from "../dock/types";
 import type { FileResource } from "../../../workbench/src/file-viewer-shared";
 import { MarkdownText } from "../conversation/markdown";
 import { PatchView } from "../ui/PatchView";
+import { AnnotationButton } from "../annotations/Annotations";
 import { repositoryPathForWorkspaceFile } from "../git/workspacePaths";
 import { DiffDisplayMode } from "../conversation/ChangesPanel";
 import { Icon } from "../icons";
@@ -186,7 +187,7 @@ export default function FilePane({ id, descriptor, session, visible, onSettings,
 
   let body: ReactNode;
   if (!visible && (view === "preview" || view === "diff")) body = null;
-  else if (view === "diff") body = <div className="file-diff"><div className="file-subbar"><span className="file-subbar-title"><Icon name="diff" extra="sm" />{zh ? "工作区改动" : "Working-tree changes"}</span><span className="file-delta"><b className="add">+{gitMarks.additions}</b><b className="del">−{gitMarks.deletions}</b></span><span className="file-subbar-spacer" /><DiffDisplayMode split={splitDiff} onSplit={setSplitDiff} /></div><div className={`file-diff-body diff-scroll${splitDiff ? " diff-split" : ""}`}><PatchView patch={hunksOnly(patch)} split={splitDiff} /></div></div>;
+  else if (view === "diff") body = <div className="file-diff"><div className="file-subbar"><span className="file-subbar-title"><Icon name="diff" extra="sm" />{zh ? "工作区改动" : "Working-tree changes"}</span><span className="file-delta"><b className="add">+{gitMarks.additions}</b><b className="del">−{gitMarks.deletions}</b></span><span className="file-subbar-spacer" />{/^(?:[A-Za-z]:|[\\/])/u.test(relativePath) ? null : <AnnotationButton iconOnly source={{ kind: "diff", path: relativePath }} />}<DiffDisplayMode split={splitDiff} onSplit={setSplitDiff} /></div><div className={`file-diff-body diff-scroll${splitDiff ? " diff-split" : ""}`}><PatchView patch={hunksOnly(patch)} split={splitDiff} /></div></div>;
   else if (editable && (view === "source" || kind === "text")) body = editor();
   else if (editable && kind === "markdown" && view === "split") body = <div className="file-split">{editor(followEditor)}<div ref={markdownRef} className="file-markdown" onScroll={previewScroll}>{visible ? markdown : null}</div></div>;
   else if (kind === "markdown") body = <div ref={markdownRef} className="file-markdown">{markdown}</div>;
