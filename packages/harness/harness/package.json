@@ -1,0 +1,38 @@
+{
+  "name": "@tarness/dsh-harness",
+  "description": "Harness capability seam: a named-provider registry that binds sessions to agent loops and validates their declared capabilities",
+  "version": "0.2.3-alpha.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tangbo-tech/tarness.git",
+    "directory": "packages/harness/harness"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "@tarness/cordis": "workspace:~"
+  },
+  "devDependencies": {
+    "@tarness/cordis": "workspace:~"
+  }
+}
