@@ -11,6 +11,17 @@
  */
 
 export { probeEndpoint, recommendHarnesses } from './probe.ts'
+export {
+  DEFAULT_PROBE_CACHE_SIZE,
+  DEFAULT_PROBE_TTL_MS,
+  ProbeCache,
+  credentialFingerprint,
+  isCapabilityFree,
+  probeCacheId,
+  probeCacheKey,
+  probeCached,
+} from './cache.ts'
+export type { ProbeCacheKey, ProbeCacheOptions, ProbeCachedOptions } from './cache.ts'
 export type {
   EndpointProbeResult,
   HarnessId,

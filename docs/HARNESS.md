@@ -176,5 +176,13 @@ const selection = await ctx.harnessRoutes.select(
 - **权限只有 never/auto**：ACP 的交互式权限请求没有 UI 承接方，`ask` 目前会被注册表挡在启动前。
 - **探测结果没进选型路径**：`select()` 已经能接 `canServe` / `prefer`，但工作台启动会话时仍只调 `resolve()`——需要一处地方（会话创建处）跑一次探测再交给 `select()`。
 - **没有 ACP 之外的配置格式**：Kimi、MiniMax 走的是模板兜底，没有各自的专用渲染器。
-- **probe 没有缓存**：每次选型都重新探测；需要稳定答案的调用方得自己缓存。
+- **probe 的缓存没被调用方接上**：`ProbeCache` + `probeCached()` 已经有了（见下），但工作台里还没有一处持有这个 cache 的地方——选型路径接通时会一并决定它挂在哪个服务上。
+
+### 探测缓存的两个取舍
+
+`probeEndpoint()` 一次要打四个请求（`/models`、`/chat/completions`、流式、`/responses`）。模型选择器每敲一下都探测是不现实的，所以有了 `ProbeCache`：
+
+- **key 是 `baseUrl + model + 凭据指纹`**。`model` 参与是因为工具与流式探测是模型相关的；凭据参与是因为同一个中转站的免费 key 和付费 key 能力可以不同。凭据本身不进缓存，只存 FNV-1a 的 32 位摘要加长度——够区分，不够还原。这不是防攻击的哈希，是分区用的。
+- **什么算「探到空」**：`probeEndpoint()` 遇到连不上时返回五个 `false` 而不是抛错。这种结果默认**不缓存**：端点很可能只是断了一下，把它记成「什么都不会」会让恢复后的网关在整个 TTL 里都不能用。真要缓存这类结果，用 `probeCached(..., { cacheUnreachable: true })`。
+- 并发的两次请求共用一次探测（in-flight 去重），不会打两遍；`probeEndpoint` 真抛错时（只可能是程序错误）不留下半条缓存。TTL 默认 5 分钟、最多记 32 个端点，插入顺序即淘汰顺序。
 - **没有 `worktree` 与引擎的联动**：SSH worktree 起来之后，引擎的 `cwd` 目前还得手工传。
