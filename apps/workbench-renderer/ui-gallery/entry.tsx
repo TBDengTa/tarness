@@ -49,7 +49,7 @@ const annotations = [
   { id: "a2", path: "packages/workbench/review/src/diff.ts", side: "new" as const, line: 136, body: "只丢末尾那一个：hunk 内的空行 git 写成单个空格，不会被吞。", createdAt: "2026-12-15T09:01:00.000Z" },
 ];
 
-function Panel() {
+function Panel({ split = false }: { split?: boolean }) {
   return (
     <PanelFrame
       title="Changes"
@@ -57,7 +57,7 @@ function Panel() {
       actions={<Button size="small" variant="primary">Commit</Button>}
       toolbar={<><Badge tone="accent">tarness/main</Badge><Badge tone="success">clean</Badge><Badge tone="warning">2 notes</Badge></>}
     >
-      <DiffViewer report={report} annotations={annotations} onAnnotate={() => undefined} />
+      <DiffViewer report={report} annotations={annotations} onAnnotate={() => undefined} split={split} />
     </PanelFrame>
   );
 }
@@ -108,6 +108,8 @@ function App() {
         <div className="gallery-panel"><Panel /></div>
         <div className="gallery-panel gallery-panel--narrow"><PanelFrame title="Review" subtitle="0 notes" empty={<Empty />} /></div>
       </div>
+      <h2>面板骨架 + Diff 层 · 双栏</h2>
+      <div className="gallery-panel"><Panel split /></div>
     </section>
   );
 }

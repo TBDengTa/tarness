@@ -122,3 +122,49 @@ describe("DiffViewer", () => {
   });
 
 });
+describe("DiffViewer in split view", () => {
+  it("names the container so the split template applies at all", () => {
+    // The row structure alone is not split - the columns are chosen by this
+    // class. Without it the two halves land in the unified template and every
+    // cell collapses to one gutter wide, which no row-level assertion catches.
+    const { container } = render(<DiffViewer report={report()} split />);
+    expect(container.querySelector(".tarness-diff")!.classList.contains("tarness-diff--split")).toBe(true);
+  });
+
+  it("keeps both sides on one row and empties the side a line is not on", () => {
+    const { container } = render(<DiffViewer report={report()} split />);
+    const rows = [...container.querySelectorAll(".tarness-diff-row")];
+    expect(rows.map(row => row.getAttribute("data-kind"))).toEqual(["context", "del", "add", "context"]);
+
+    const del = rows[1]!;
+    const delCells = [...del.querySelectorAll(".tarness-diff-cell")];
+    expect(delCells[0]!.textContent).toContain("const b = 2");
+    expect(delCells[1]!.querySelector(".tarness-diff-text")!.textContent).toBe("\u00a0");
+    expect([...del.querySelectorAll(".tarness-diff-gutter")].map(node => node.textContent)).toEqual(["2", ""]);
+
+    const add = rows[2]!;
+    const addCells = [...add.querySelectorAll(".tarness-diff-cell")];
+    expect(addCells[0]!.querySelector(".tarness-diff-text")!.textContent).toBe("\u00a0");
+    expect(addCells[1]!.textContent).toContain("const b = 3");
+    expect([...add.querySelectorAll(".tarness-diff-gutter")].map(node => node.textContent)).toEqual(["", "2"]);
+  });
+
+  it("still addresses the row once, not once per half", () => {
+    const onAnnotate = vi.fn();
+    const { container } = render(<DiffViewer report={report()} split onAnnotate={onAnnotate} />);
+    // Scoped to this render: `render` does not unmount the tree the previous
+    // case left in `document`, so a bare `screen` query counts two widgets.
+    const buttons = within(container).getAllByRole("button", { name: /Annotate/u });
+    expect(buttons).toHaveLength(4);
+    fireEvent.click(buttons[1]!);
+    expect(onAnnotate).toHaveBeenCalledWith({ path: "src/app.ts", side: "old", line: 2 });
+  });
+
+  it("spans the note across both halves", () => {
+    const { container } = render(<DiffViewer report={report()} split annotations={[note()]} />);
+    const carrier = [...container.querySelectorAll(".tarness-diff-row")].find(
+      row => row.querySelector(".tarness-diff-annotation") !== null,
+    );
+    expect(carrier!.querySelector(".tarness-diff-line")!.getAttribute("data-kind")).toBe("add");
+  });
+});

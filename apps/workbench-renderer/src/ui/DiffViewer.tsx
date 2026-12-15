@@ -39,6 +39,12 @@ export interface DiffViewerProps {
    * nothing is worse than no button.
    */
   readonly onAnnotate?: (address: DiffAddress) => void;
+  /**
+   * Draw both sides of the patch side by side instead of one column with
+   * markers. The note band still spans the row: a complaint is about a line of
+   * the file, not about the left or right half of the widget.
+   */
+  readonly split?: boolean;
   /** Replaces the default "No changes" body when the patch is empty. */
   readonly empty?: ReactNode;
 }
@@ -48,6 +54,26 @@ const MARKER: Readonly<Record<DiffLine["kind"], string>> = {
   add: "+",
   del: "-",
 };
+
+function Gutter({ side, value }: { side: DiffSide; value: number | null }) {
+  return (
+    <span className="tarness-diff-gutter" data-side={side} aria-hidden="true">
+      {value ?? ""}
+    </span>
+  );
+}
+
+/** One side of a row: the marker plus the text. Empty cells keep their height. */
+function Cell({ side, mark, text }: { side: DiffSide; mark: string; text: string }) {
+  return (
+    <span className="tarness-diff-cell" data-side={side}>
+      <span className="tarness-diff-marker" aria-hidden="true">
+        {mark}
+      </span>
+      <span className="tarness-diff-text">{text === "" ? "\u00a0" : text}</span>
+    </span>
+  );
+}
 
 function keyOf(path: string, side: DiffSide, line: number): string {
   return `${path}\u0000${side}\u0000${line}`;
@@ -64,7 +90,7 @@ function keyOf(path: string, side: DiffSide, line: number): string {
  * below the diff, because "your note moved to a line you cannot see" is exactly
  * the failure the line addressing was introduced to prevent.
  */
-export function DiffViewer({ report, annotations = [], onAnnotate, empty }: DiffViewerProps) {
+export function DiffViewer({ report, annotations = [], onAnnotate, split = false, empty }: DiffViewerProps) {
   if (report.files.length === 0) {
     return <>{empty ?? <EmptyState title="No changes" />}</>;
   }
@@ -79,7 +105,7 @@ export function DiffViewer({ report, annotations = [], onAnnotate, empty }: Diff
   const drawn = new Set<string>();
 
   return (
-    <div className="tarness-diff">
+    <div className={split ? "tarness-diff tarness-diff--split" : "tarness-diff"}>
       {report.files.map((file: DiffFile) => (
         <section className="tarness-diff-file" aria-label={file.path} key={`${file.path}\u0000${file.status}`}>
           <header className="tarness-diff-file-head">
@@ -107,16 +133,20 @@ export function DiffViewer({ report, annotations = [], onAnnotate, empty }: Diff
                 return (
                   <div className="tarness-diff-row" data-kind={line.kind} key={`${lineIndex}\u0000${line.kind}`}>
                     <div className="tarness-diff-line" data-kind={line.kind}>
-                      <span className="tarness-diff-gutter" aria-hidden="true">
-                        {line.oldLine ?? ""}
-                      </span>
-                      <span className="tarness-diff-gutter" aria-hidden="true">
-                        {line.newLine ?? ""}
-                      </span>
-                      <span className="tarness-diff-marker" aria-hidden="true">
-                        {MARKER[line.kind]}
-                      </span>
-                      <span className="tarness-diff-text">{line.text === "" ? "\u00a0" : line.text}</span>
+                      {split ? (
+                        <>
+                          <Gutter side="old" value={line.kind === "add" ? null : line.oldLine} />
+                          <Cell mark={line.kind === "del" ? "-" : " "} side="old" text={line.kind === "add" ? "" : line.text} />
+                          <Gutter side="new" value={line.kind === "del" ? null : line.newLine} />
+                          <Cell mark={line.kind === "add" ? "+" : " "} side="new" text={line.kind === "del" ? "" : line.text} />
+                        </>
+                      ) : (
+                        <>
+                          <Gutter side="old" value={line.oldLine} />
+                          <Gutter side="new" value={line.newLine} />
+                          <Cell mark={MARKER[line.kind]} side="new" text={line.text} />
+                        </>
+                      )}
                       {onAnnotate === undefined || address === null ? null : (
                         <Button
                           variant="outline"

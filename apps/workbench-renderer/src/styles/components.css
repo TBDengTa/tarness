@@ -1168,7 +1168,7 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
      UI face, where `ch` means something else and the note drifts a few pixels
      left of the code it is about. */
   display: grid;
-  grid-template-columns: 4ch 4ch 1ch minmax(0, 1fr) auto;
+  grid-template-columns: 4ch 4ch minmax(0, 1fr) auto;
   column-gap: var(--sp-8);
   padding: 0 var(--sp-12);
   font-family: var(--font-mono);
@@ -1190,8 +1190,13 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
   color: var(--text-faint);
   user-select: none;
 }
+.tarness-diff-cell {
+  display: flex;
+  gap: var(--sp-8);
+  min-width: 0;
+}
 .tarness-diff-marker {
-  text-align: center;
+  flex: none;
   color: var(--text-3);
   user-select: none;
 }
@@ -1202,6 +1207,7 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
   color: var(--red);
 }
 .tarness-diff-text {
+  flex: 1;
   min-width: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1212,6 +1218,55 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
 .tarness-diff-row:hover .tarness-diff-annotate,
 .tarness-diff-annotate:focus-visible {
   opacity: 1;
+}
+/* Split view: the same row, two halves. The tint follows the side a line
+   belongs to instead of the row, because a row now holds both sides and only
+   one of them changed. */
+.tarness-diff--split .tarness-diff-row {
+  grid-template-columns: 4ch minmax(0, 1fr) calc(4ch + 1px) minmax(0, 1fr) auto;
+  column-gap: 0;
+  padding-left: var(--sp-12);
+  padding-right: 0;
+}
+.tarness-diff--split .tarness-diff-row[data-kind="add"],
+.tarness-diff--split .tarness-diff-row[data-kind="del"] {
+  background: none;
+}
+.tarness-diff--split .tarness-diff-row[data-kind="add"] [data-side="new"] {
+  background: var(--tint-green-soft);
+}
+.tarness-diff--split .tarness-diff-row[data-kind="del"] [data-side="old"] {
+  background: var(--red-soft);
+}
+.tarness-diff--split .tarness-diff-gutter {
+  padding-right: var(--sp-8);
+}
+.tarness-diff--split .tarness-diff-gutter[data-side="new"] {
+  border-left: 1px solid var(--border);
+  padding-left: var(--sp-8);
+}
+.tarness-diff--split .tarness-diff-cell {
+  padding-right: var(--sp-8);
+}
+.tarness-diff--split .tarness-diff-row {
+  /* The annotate button floats over the right edge instead of owning a grid
+     column: a reserved column on every row would shorten the new side by its
+     width and leave a dead strip down the whole patch. */
+  position: relative;
+  padding-right: var(--sp-12);
+}
+.tarness-diff--split .tarness-diff-annotate {
+  position: absolute;
+  top: 0;
+  right: var(--sp-12);
+}
+.tarness-diff--split .tarness-diff-annotation {
+  /* In split view the note is about a line of the file, not about a half of the
+     widget, so it spans both columns instead of starting at the new side - but
+     it still starts where the old side's code starts, so it reads as a note on
+     the diff rather than a banner over it. */
+  grid-column: 1 / -1;
+  padding-left: calc(4ch + var(--sp-8));
 }
 .tarness-diff-annotation {
   grid-column: 4 / -1;
