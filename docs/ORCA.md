@@ -95,11 +95,12 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
    两轮各修掉一个真 bug：`sshArgv` 把 `--` 放在 destination 之后（所有远端命令必失败）；
    `git worktree list -z` 需要 Git ≥ 2.36（Ubuntu 22.04 的 2.34 上整个 worktree 读取抛错）。
    下一步是接到 `SessionWorktreesPane`（那里有真输入框），并补 `worktree.removeRemote`。
-2. `review` 接渲染层：**DiffViewer 已落地**（`docs/P3-16.md`）——`apps/workbench-renderer/src/ui/DiffViewer.tsx`
-   由 `parseUnifiedDiff` 的行地址驱动，批注画在行下面而不是浮层里，地址失效的批注计数而不是挪位。
-   两处上游 bug 顺手修掉：六个包 `main: lib/index.js` 从来没被生成过（`outDir` 是 `lib/types`），
-   `parseUnifiedDiff` 读不了以换行结尾的真实补丁（每个真补丁都会 overrun）。剩的是把
-   `GitPatch.tsx` 换成它、并把批注写回 `client.command("review.annotate")`。
+2. `review` 接渲染层：**DiffViewer 已落地**（`docs/P3-16.md`），**`GitPatch.tsx` 已换成同一个
+   解析器**（`docs/P3-17.md`：删掉渲染侧那份手写补丁解析器；顺带让解析器接受「只剩 hunk」的
+   片段，否则 `FilePane` 切头之后的输入会被整段丢掉）。两处上游 bug 顺手修掉：六个包
+   `main: lib/index.js` 从来没被生成过（`outDir` 是 `lib/types`），`parseUnifiedDiff` 读不了
+   以换行结尾的真实补丁（每个真补丁都会 overrun）。剩的是把批注写回
+   `client.command("review.annotate")`，以及把 `split` 搬进 `DiffViewer` 好只留一个渲染器。
 3. `bot` 接调度：`packages/schedule` 已有定时能力，`webhook` 触发直接复用；
    GitHub 触发复用 `github-service.ts` 的事件流。
 4. Linear：**只读部分已落地**（`@tarness/linear`，见 `docs/P3-7.md`）；还差宿主

@@ -35,6 +35,27 @@ const PATCH = [
 ].join('\n')
 
 describe('parseUnifiedDiff', () => {
+  it('addresses a hunk fragment whose file headers were sliced off', () => {
+    // The file pane strips everything before the first `@@` to drop header
+    // noise, so the parser is handed a fragment with no file at all. Those
+    // lines still need addresses, otherwise the fragment renders as nothing.
+    const fragment = [
+      '@@ -1,3 +1,4 @@',
+      ' export function add(a: number, b: number) {',
+      '-  return a - b',
+      '+  // totals only',
+      '+  return a + b',
+      ' }',
+    ].join('\n')
+    const report = parseUnifiedDiff(fragment)
+    assert.equal(report.files.length, 1)
+    assert.equal(report.files[0]?.path, '')
+    assert.equal(report.added, 2)
+    assert.equal(report.removed, 1)
+    assert.equal(findLine(report, '', 'new', 2)?.text, '  // totals only')
+    assert.equal(findLine(report, '', 'old', 2)?.text, '  return a - b')
+  })
+
   it('accepts the trailing newline git always writes', () => {
     // Every sample above ends without a newline, which is why this was missed:
     // `split('\n')` on a terminated patch yields one extra empty element, and

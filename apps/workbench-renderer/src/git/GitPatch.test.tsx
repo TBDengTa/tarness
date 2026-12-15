@@ -41,3 +41,24 @@ it("keeps old and new line numbers aligned across empty context lines inside a h
   expect(oldRow.querySelectorAll(".ln")[0]?.textContent).toBe("12");
   expect(newRow.querySelectorAll(".ln")[1]?.textContent).toBe("12");
 });
+
+it("keeps one file boundary per file when several patches are concatenated", () => {
+  const patch = "diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new\n"
+    + "diff --git a/b.ts b/b.ts\n--- a/b.ts\n+++ b/b.ts\n@@ -1 +1 @@\n-x\n+y\n";
+  const { container } = render(<I18nProvider forcedLanguage="en"><GitPatch patch={patch} split={false} /></I18nProvider>);
+  const heads = [...container.querySelectorAll(".diff-head-row")].map(node => node.textContent);
+  expect(heads).toEqual([
+    "diff --git a/a.ts b/a.ts",
+    "@@ -1 +1 @@",
+    "diff --git a/b.ts b/b.ts",
+    "@@ -1 +1 @@",
+  ]);
+  expect(screen.getByText("y").closest(".dl")?.querySelectorAll(".ln")[1]?.textContent).toBe("1");
+});
+
+it("falls back to the raw text instead of throwing on a patch it cannot address", () => {
+  const overrunning = "@@ -1,1 +1,1 @@\n-only\n+one\n+two\n+three\n";
+  render(<I18nProvider forcedLanguage="en"><GitPatch patch={overrunning} split={false} /></I18nProvider>);
+  expect(screen.getByText("+three")).toBeTruthy();
+  expect(screen.getByText("-only")).toBeTruthy();
+});

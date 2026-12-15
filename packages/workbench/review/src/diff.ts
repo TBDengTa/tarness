@@ -152,7 +152,14 @@ export function parseUnifiedDiff(text: string): DiffReport {
       current = { path: paths.to, status: 'modified', hunks: [], added: 0, removed: 0, seenHunk: false }
       continue
     }
-    if (current === null) continue
+    if (current === null) {
+      // A hunk fragment with its file headers sliced off is a supported input:
+      // the file pane does exactly that to drop header noise before rendering.
+      // Start an unnamed file so the lines keep their addresses instead of the
+      // whole fragment being dropped on the floor.
+      if (!HUNK_HEADER.test(line)) continue
+      current = { path: '', status: 'modified', hunks: [], added: 0, removed: 0, seenHunk: false }
+    }
 
     if (line.startsWith('rename from ')) {
       current.from = line.slice('rename from '.length)

@@ -1,46 +1,59 @@
 import { useMemo } from "react";
+import { parseUnifiedDiff, type DiffReport } from "@tarness/review";
 import { DiffLine, type ChangesDiffLine } from "../conversation/ChangesPanel";
 
 type PatchRow = ChangesDiffLine | { kind: "header"; text: string };
 
+const MARK: Readonly<Record<"add" | "del" | "context", "+" | "-" | " ">> = {
+  add: "+",
+  del: "-",
+  context: " ",
+};
+
+/** Every line as a header row, used when the patch cannot be addressed. */
+function rawRows(patch: string): PatchRow[] {
+  return patch.split(/\r?\n/u).map(line => ({ kind: "header", text: line }));
+}
+
+/**
+ * Patch text to render rows, addressed by `@tarness/review`.
+ *
+ * This used to be a third copy of hunk walking (the second lives in the review
+ * package, the first in the changes panel). A local copy drifts: this one had
+ * already grown its own trailing-newline guard — the same bug the review parser
+ * carried for months without anybody noticing. One parser, one set of addresses.
+ *
+ * A failed parse is not an exception here: this surface is fed whatever `git`
+ * printed. Falling back to the raw text keeps the diff visible, which is
+ * strictly better than an empty panel with a stack trace behind it.
+ */
 function patchRows(patch: string): PatchRow[] {
-  let oldLine = 0;
-  let newLine = 0;
-  let inHunk = false;
-  const lines = patch.split(/\r?\n/u);
-  if (lines.at(-1) === "") lines.pop();
-  return lines.map((line): PatchRow => {
-    const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/u.exec(line);
-    if (hunk) {
-      oldLine = Number(hunk[1]);
-      newLine = Number(hunk[2]);
-      inHunk = true;
-      return { kind: "header", text: line };
+  let report: DiffReport;
+  try {
+    report = parseUnifiedDiff(patch);
+  } catch {
+    return rawRows(patch);
+  }
+  const rows: PatchRow[] = [];
+  for (const file of report.files) {
+    if (file.path !== "") {
+      const from = file.from ?? file.path;
+      rows.push({ kind: "header", text: `diff --git a/${from} b/${file.path}` });
     }
-    if (line.startsWith("diff --git ")) inHunk = false;
-    if (inHunk && line.startsWith("\\")) {
-      return { kind: "header", text: line };
+    for (const hunk of file.hunks) {
+      rows.push({ kind: "header", text: hunk.header });
+      for (const line of hunk.lines) {
+        rows.push({
+          kind: "row",
+          mark: MARK[line.kind],
+          oldLn: line.oldLine === null ? "" : String(line.oldLine),
+          newLn: line.newLine === null ? "" : String(line.newLine),
+          text: line.text,
+        });
+      }
     }
-    if (inHunk && line === "") {
-      return {
-        kind: "row",
-        mark: " ",
-        oldLn: String(oldLine++),
-        newLn: String(newLine++),
-        text: "",
-      };
-    }
-    const mark = line[0];
-    if (inHunk && (mark === "+" || mark === "-" || mark === " ")) {
-      return {
-        kind: "row", mark,
-        oldLn: mark === "+" ? "" : String(oldLine++),
-        newLn: mark === "-" ? "" : String(newLine++),
-        text: line.slice(1),
-      };
-    }
-    return { kind: "header", text: line };
-  });
+  }
+  return rows.length === 0 ? rawRows(patch) : rows;
 }
 
 export function GitPatch({ patch, split }: { patch: string; split: boolean }) {
