@@ -3,7 +3,8 @@
  *
  * The rule is Apache-2.0 for our own code. It cannot be the rule for packages
  * that carry upstream code, because their licenses are not ours to change:
- * `vendor/*` is Cordis (BSD-3-Clause) and `@tarness/canvas` is a fork of
+ * `vendor/*` is Cordis (BSD-3-Clause), `native/*` is the upstream node addon
+ * workspace (BSD-3-Clause), and `@tarness/canvas` is a fork of
  * basketikun/infinite-canvas (MIT). Those keep their upstream license, and the
  * attribution lives in NOTICE and THIRD-PARTY-NOTICES.md.
  *
@@ -23,7 +24,7 @@ const ROOT = resolve(import.meta.dirname, '..')
 const REPO_PACKAGE_NAME = /^@tarness(?:\/|$)/
 
 /** Directories holding upstream work, whose licenses are inherited rather than chosen. */
-const UPSTREAM_ROOTS = ['vendor/']
+const UPSTREAM_ROOTS = ['vendor/', 'native/']
 
 /**
  * Packages outside `vendor/` that still carry upstream code, mapped to the

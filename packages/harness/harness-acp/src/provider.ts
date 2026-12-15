@@ -36,6 +36,10 @@ export interface AcpSpawnSpec {
 
 /** Minimal child handle the provider needs; the host owns the real process. */
 export interface AcpChildProcess {
+  /** Child stdin, consumed by the injected `connect`. */
+  readonly stdin?: unknown
+  /** Child stdout, consumed by the injected `connect`. */
+  readonly stdout?: unknown
   /** Terminate the child; called only when the handshake fails. */
   kill(): void
 }

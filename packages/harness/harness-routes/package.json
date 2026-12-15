@@ -1,0 +1,46 @@
+{
+  "name": "@tarness/dsh-harness-routes",
+  "description": "Model-to-harness routing: resolves a selected model to the engine that should serve it and degrades to a registered substitute",
+  "version": "0.2.3-alpha.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tangbo-tech/tarness.git",
+    "directory": "packages/harness/harness-routes"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./plugin": {
+      "types": "./lib/types/plugin.d.ts",
+      "default": "./lib/plugin.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-harness": "workspace:~",
+    "@tarness/dsh-harness-resolver": "workspace:~"
+  },
+  "devDependencies": {
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-harness": "workspace:~",
+    "@tarness/dsh-harness-resolver": "workspace:~"
+  }
+}

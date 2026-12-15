@@ -9,9 +9,9 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package turns any Agent Client Protocol engine — Kimi Code, MiniMax Code, OpenCode, Gemini CLI, Qwen Code — into a Tarness harness. It owns the ACP handshake, maps `session/update` notifications into normalized events, and answers permission prompts by policy while still surfacing what was decided.
+This package turns any Agent Client Protocol engine — Kimi Code, MiniMax Code, OpenCode, Gemini CLI, Qwen Code — into a Tarness harness. It owns the ACP handshake, maps `session/update` notifications into normalized events, and answers permission prompts by policy while surfacing what was decided.
 
-Transport is injected: the host supplies `spawn` and `connect`, so the same provider rides the subprocess seam in production and a fake child in tests.
+Transport is a dependency-free NDJSON implementation, and the process is injected: the same provider runs on the subprocess seam in production and on memory streams in tests.
 
 ## Contents
 
@@ -88,6 +88,7 @@ for await (const event of session.events) {
 | File | Responsibility |
 |---|---|
 | [`src/connection.ts`](src/connection.ts) | Four-method ACP seam and method names |
+| [`src/ndjson.ts`](src/ndjson.ts) | JSON-RPC 2.0 over newline-delimited JSON, request correlation, chunk reassembly |
 | [`src/queue.ts`](src/queue.ts) | Buffered async queue joining callbacks to iteration |
 | [`src/session.ts`](src/session.ts) | Event mapping, permission policy, cancel, dispose |
 | [`src/provider.ts`](src/provider.ts) | Spawn, handshake, child reaping |

@@ -11,7 +11,7 @@ kind: "package-reference"
 
 本包把任意 Agent Client Protocol 引擎——Kimi Code、MiniMax Code、OpenCode、Gemini CLI、Qwen Code——变成 Tarness 的引擎。它负责 ACP 握手，把 `session/update` 通知映射成标准化事件，并按策略应答权限请求，同时把决定结果透出给上层。
 
-传输层是注入的：宿主提供 `spawn` 与 `connect`，因此同一个 Provider 在生产环境走子进程缝，在测试里用假子进程。
+传输层是零依赖的 NDJSON 实现，进程本身是注入的：同一个 Provider 在生产环境走子进程缝，在测试里用内存流。
 
 ## 目录
 
@@ -88,6 +88,7 @@ for await (const event of session.events) {
 | 文件 | 职责 |
 |---|---|
 | [`src/connection.ts`](src/connection.ts) | 四方法 ACP 缝与方法名 |
+| [`src/ndjson.ts`](src/ndjson.ts) | JSON-RPC 2.0 over NDJSON、请求关联、分片重组 |
 | [`src/queue.ts`](src/queue.ts) | 连接回调与迭代消费的缓冲队列 |
 | [`src/session.ts`](src/session.ts) | 事件映射、权限策略、取消、释放 |
 | [`src/provider.ts`](src/provider.ts) | 启动、握手、子进程回收 |

@@ -8,8 +8,8 @@
  * @module @tarness/dsh-harness/error
  */
 
-/** Why the registry rejected a registration or a start request. */
-export type HarnessErrorCode = 'duplicate-harness' | 'unknown-harness' | 'unsupported-capability'
+/** Why the registry rejected a registration, a start request, or a routing rule. */
+export type HarnessErrorCode = 'duplicate-harness' | 'unknown-harness' | 'unsupported-capability' | 'invalid-config'
 
 /** A registry-level rejection. */
 export class HarnessError extends Error {

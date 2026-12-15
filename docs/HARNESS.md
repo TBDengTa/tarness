@@ -2,9 +2,9 @@
 
 Tarness 的会话由「引擎」驱动：内核自带的 native loop，或者外部 CLI（Codex、Claude Code、OpenCode、Kimi、MiniMax）。这些引擎的协议、启动方式、配置格式都不一样，但上层只应该面对一件事：**这段对话归谁跑，跑起来之后事件长什么样**。
 
-`packages/harness/` 下的四个包就是这件事的全部边界。
+`packages/harness/` 下的七个包就是这件事的全部边界。
 
-## 一、四个包各管什么
+## 一、七个包各管什么
 
 | 包 | 职责 | 形态 |
 | --- | --- | --- |
@@ -12,6 +12,9 @@ Tarness 的会话由「引擎」驱动：内核自带的 native loop，或者外
 | `@tarness/dsh-harness-resolver` | 给定 provider/model，判断应该由哪个引擎跑；以及换引擎时能换在哪一步 | 纯函数，无 I/O |
 | `@tarness/dsh-harness-probe` | 探测端点真实支持哪些能力，决定哪些引擎可用 | 纯函数 + 注入 fetch |
 | `@tarness/dsh-harness-acp` | 把任意 ACP 引擎（Kimi、MiniMax、OpenCode、Gemini CLI、Qwen Code）接成 harness | 注入 spawn/connect 的驱动 |
+| `@tarness/dsh-harness-acp-plugin` | 把 ACP 驱动接成 Cordis 插件：读配置、按引擎起进程、注册进 `ctx.harnesses` | 插件 |
+| `@tarness/dsh-harness-config` | 把统一模型配置渲染成各引擎的配置文件与环境，并给出隔离 home | 纯函数，无 I/O |
+| `@tarness/dsh-harness-routes` | 把「选了哪个模型」变成「由谁跑」，并在引擎没装时降级到已装的 | Service（`ctx.harnessRoutes`） |
 
 驱动方（ACP、Codex app-server、native loop）各自是一个插件，在自己的 `apply` 里往注册表登记，注册表本身不认识任何具体引擎。
 
@@ -81,7 +84,29 @@ ctx.harnesses.register(kimi)
 
 事件侧由 `EventQueue` 把 ACP 的通知与请求摊平成 `HarnessEvent`，`send()` 推进一轮，`cancel()` 转成 `session/cancel`。权限只有 `never` 与 `auto` 两档——ACP 的权限请求是引擎发起的，要接成交互式对话框需要 UI 侧先有承接方，这一版还没有。
 
-## 六、探测决定顺序，不是偏好决定顺序
+## 六、配置桥：密钥从头到尾不进文件
+
+第四节那张表在 `harness-config` 里成了代码。`renderEngineConfig(profile)` 只吐三样东西中的一样：文件、环境变量、或者「这个引擎没有已知格式，用模板」。
+
+```ts
+renderEngineConfig({
+  engine: 'codex', providerId: 'relay', protocol: 'openai',
+  baseUrl: 'https://relay.example.com/v1', apiKeyEnv: 'TARNESS_RELAY_KEY',
+  model: 'kimi-k2', wireApi: 'chat',
+})
+// { kind: 'file', path: 'config.toml', format: 'toml',
+//   contents: 'model = "kimi-k2"\nmodel_provider = "relay"\n\n[model_providers.relay]\nbase_url = ".../v1"\nenv_key = "TARNESS_RELAY_KEY"\nwire_api = "chat"\n' }
+```
+
+关键在 `env_key` 而不是 key 本身：渲染结果里永远只有变量名，值由宿主从凭据存储取出后注入子进程。这样渲染结果可以落盘、可以出现在日志里、可以贴进 issue。
+
+三个细节：
+
+1. **TOML 要自己转义**。`tomlString()` 处理引号、反斜杠与控制字符，`tomlKey()` 给带点的 provider id 加引号——`base_url` 里一个没转义的反斜杠就能让整个 Codex 启动失败，而报错会指向别处。
+2. **协议不匹配要提前说**。`protocol: 'anthropic'` 的端点渲染给 Codex 是没意义的，`renderEngineConfig` 直接返回 `unsupported` 并带上原因，而不是生成一份必然失败的配置。
+3. **home 是隔离的**。`isolatedEngineHome(root, engine, profileId)` 生成 `~/.tarness/engines/<engine>/<profile>/`，`engineHomeVariable()` 给出该引擎认的环境变量名（`CODEX_HOME` 等）。绝不读写用户原生的 `~/.codex` / `~/.kimi`。
+
+## 七、探测决定顺序，不是偏好决定顺序
 
 中转站普遍只实现 OpenAI 协议的一部分。probe 量五项：`/models`、`/chat/completions`、stream、tool_calls、`/responses`。判定保守：只有 2xx 算支持，404/405 算不支持，其余记 unknown 并按不支持处理。
 
@@ -93,7 +118,7 @@ OpenCode（纯 Chat Completions，最宽容）→ Kimi → MiniMax → Codex（�
 
 Codex 能力最强，但在只做 Chat Completions 的中转站上它会第一个失败。`recommendHarnesses()` 直接把它从候选里去掉，而不是让用户先撞一次墙。
 
-## 七、和 resolver 的配合
+## 八、和 resolver 的配合
 
 `resolveHarness()` 每次都能算，因为它不碰 I/O：session 覆盖 > 模型目录声明 > provider/前缀规则 > `native` 兜底。
 
@@ -104,21 +129,39 @@ Codex 能力最强，但在只做 Chat Completions 的中转站上它会第一�
 
 这样一次工具调用不会被从中间劈开。
 
-## 八、许可证边界
+## 九、路由与降级：选了一个没装的引擎也要能跑
+
+`resolveHarness()` 说的是「这个模型**应该**由谁跑」，`ctx.harnessRoutes` 说的是「**实际**由谁跑」。
+
+```ts
+const decision = ctx.harnessRoutes.resolve({ provider: 'relay', model: 'MiniMax-M2' })
+// { harness: 'minimax', available: false, substitute: 'opencode', reason: 'rule' }
+```
+
+三层声明叠在一起：运行时登记的模型目录、配置里的规则、内置的品牌规则（`MOONSHOT`、`MINIMAX`、`OPENCODE`、`CODEX` 前缀表），最后一层是 `native` 兜底。声明和规则都以「槽」为单位注册，disposer 只摘掉自己那一个。
+
+两个在真实网关上一定会遇到的细节：
+
+1. **模型名大小写不统一**。官方端点给 `MiniMax-M2`，中转站常给 `minimax-m2`，而 resolver 的前缀匹配是精确比较。路由层把带大写的规则配一条小写孪生规则，而不是在匹配器里猜。
+2. **降级要显式**。引擎没装时返回的是 `available: false` 加一个 `substitute`，由调用方决定接不接；悄悄换引擎会让用户以为 `kimi` 在跑，其实跑的是别的。
+
+## 十、许可证边界
 
 | 部分 | 许可 |
 | --- | --- |
-| Tarness 自有代码（含这三个包） | Apache-2.0 |
+| Tarness 自有代码（含这七个包） | Apache-2.0 |
 | upstream 衍生部分（deepseek-harness、omp-studio 等） | 仍为 MIT，声明保留在 `THIRD-PARTY-NOTICES.md` |
 | `@tarness/canvas`（infinite-canvas 分支） | 仍为 MIT |
 | `vendor/*`（Cordis） | BSD-3-Clause |
+| `native/*`（上游 node addon 工作区） | 仍为 BSD-3-Clause |
 
 `scripts/verify-dsh-package-licenses.ts` 守这条线：仓库自有包必须 Apache-2.0，带上游代码的包必须保留上游许可，两边写错都算失败。这个门禁的第一版只匹配 `@tarness/dsh*`，于是八个自有包（`@tarness/git`、`@tarness/canvas` 等）一直写着 MIT 而门禁报「全部通过」——现在按 scope + 上游白名单判定。
 
-## 九、还没做的
+## 十一、还没做的
 
 - **native 与 Codex 还没有驱动**：ACP 已经能接五种引擎，内核自带的 native loop 和 Codex app-server 尚未注册进 `ctx.harnesses`。
 - **权限只有 never/auto**：ACP 的交互式权限请求没有 UI 承接方，`ask` 目前会被注册表挡在启动前。
-- **`harness-config-bridge` 未落地**：第四节那张翻译表目前是设计，不是代码。
+- **降级只看注册表，不看探测**：`harness-routes` 判断「装没装」，`harness-probe` 判断「能不能用」，两者还没接起来——一个装了但缺 Responses 的 Codex 仍会被选中。
+- **没有 ACP 之外的配置格式**：Kimi、MiniMax 走的是模板兜底，没有各自的专用渲染器。
 - **probe 没有缓存**：每次选型都重新探测；需要稳定答案的调用方得自己缓存。
 - **没有 `worktree` 与引擎的联动**：SSH worktree 起来之后，引擎的 `cwd` 目前还得手工传。

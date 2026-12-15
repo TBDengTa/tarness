@@ -22,18 +22,19 @@ function createWorkspace(): string {
   writeManifest(root, 'package.json', {
     name: '@tarness/dsh-root',
     license: 'Apache-2.0',
-    workspaces: ['apps/*', 'packages/*/*', 'vendor/*'],
+    workspaces: ['apps/*', 'packages/*/*', 'vendor/*', 'native/*'],
   })
   return root
 }
 
 describe('repository package license gate', () => {
-  it('requires Apache-2.0 of every own package, prefixed or not, and ignores vendor', () => {
+  it('requires Apache-2.0 of every own package, prefixed or not, and ignores upstream roots', () => {
     const root = createWorkspace()
     writeManifest(root, 'apps/cli/package.json', { name: '@tarness/dsh', license: 'Apache-2.0' })
     writeManifest(root, 'packages/workbench/git/package.json', { name: '@tarness/git', license: 'MIT' })
     writeManifest(root, 'packages/core/agent/package.json', { name: '@tarness/dsh-agent' })
     writeManifest(root, 'vendor/cordis/package.json', { name: '@tarness/cordis', license: 'BSD-3-Clause' })
+    writeManifest(root, 'native/system/package.json', { name: '@tarness/node-addon-system-workspace', license: 'BSD-3-Clause' })
 
     expect(inspectDshPackageLicenses(root)).toEqual({
       packageCount: 4,
