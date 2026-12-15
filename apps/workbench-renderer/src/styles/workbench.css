@@ -2740,15 +2740,10 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   color: var(--accent);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-full);
-  box-shadow:
-    0 6px 18px rgba(15, 17, 26, 0.10),
-    0 1px 4px rgba(15, 17, 26, 0.06);
+  box-shadow: var(--shadow-float);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
   animation: var(--motion-reveal);
-}
-:root[data-theme="dark"] .new-content-pill {
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.40), 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 /* 主输入区的「回到最新」挂在 .composer-queues（排队托盘 + 输入框组合的上沿）右上方，
    整枚浮在组合之外：排队托盘出现与否，它都不会压到任何一栏或挤进头行。 */
@@ -2964,9 +2959,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-full);
-  box-shadow:
-    0 8px 28px rgba(15, 17, 26, 0.10),
-    0 2px 8px rgba(15, 17, 26, 0.06);
+  box-shadow: var(--shadow-dock);
   transition:
     width var(--dur-slow) var(--ease-out),
     border-radius var(--dur-slow) var(--ease-out),
@@ -2974,9 +2967,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 }
 .task-dock.open .task-dock-shell {
   border-radius: var(--r-8);
-  box-shadow:
-    0 12px 36px rgba(15, 17, 26, 0.14),
-    0 3px 12px rgba(15, 17, 26, 0.08);
+  box-shadow: var(--shadow-dock-open);
 }
 .task-dock.open.both .task-dock-shell { width: 100%; }
 .task-dock.open.single .task-dock-shell { width: min(100%, max(50%, 440px)); }
@@ -3389,14 +3380,12 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   border-radius: var(--r-10);
   box-shadow:
     0 0 22px 4px color-mix(in srgb, var(--accent) 16%, transparent),
-    0 8px 28px rgba(15, 17, 26, 0.10),
-    0 2px 8px rgba(15, 17, 26, 0.06);
+    var(--shadow-dock);
 }
 :root[data-theme="dark"] .deck {
   box-shadow:
     0 0 26px 4px color-mix(in srgb, var(--accent) 22%, transparent),
-    0 8px 28px rgba(0, 0, 0, 0.45),
-    0 2px 8px rgba(0, 0, 0, 0.30);
+    var(--shadow-dock);
 }
 /* 卡片外壳：常驻的同一张卡片，填满 Deck（top/bottom 都锚定），内容在内部切换 */
 .deck-card {
@@ -3944,7 +3933,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(15, 15, 25, 0.5);
+  background: var(--scrim);
   opacity: 0;
   transition: opacity var(--dur-slower) var(--ease-out);
 }
@@ -3954,7 +3943,6 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   opacity: 0;
   transition: opacity var(--dur-slow) var(--ease-out);
 }
-:root[data-theme="dark"] .plan-review-overlay::before { background: rgba(0, 0, 0, 0.6); }
 .plan-review-dialog {
   position: relative;
   width: min(1080px, 100%);
@@ -4317,7 +4305,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   display: grid;
   place-items: center;
   padding: var(--sp-24);
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--scrim-strong);
   -webkit-app-region: no-drag;
 }
 .img-preview-dialog {
@@ -4661,7 +4649,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   display: inline-flex;
   border-radius: 999px;
   background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border-strong), 0 6px 18px rgb(0 0 0 / 16%);
+  box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-float);
   transition: box-shadow var(--dur-slow) var(--ease-ios), background-color var(--dur-slow) var(--ease-ios);
 }
 .capsule-ghost .cm-chip { max-width: 220px; margin: 0; }
@@ -4723,7 +4711,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   border: 1px solid var(--border);
   border-radius: var(--r-10);
   background: var(--surface);
-  box-shadow: var(--shadow-menu, 0 8px 28px color-mix(in srgb, #000 16%, transparent));
+  box-shadow: var(--shadow-menu);
 }
 .cm-mention-head {
   display: flex;
@@ -5289,7 +5277,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 }
 .editor-input:focus { outline: none; border-color: var(--accent); }
 .ask-error {
-  color: var(--red, #e5484d);
+  color: var(--red);
   font-size: var(--fs-11);
   margin: var(--sp-4) var(--sp-8) 0;
 }
@@ -5322,7 +5310,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 .send-btn:active:not(:disabled) { transform: translateY(1px); }
 .send-btn.abort {
   background: var(--red);
-  color: #ffffff;
+  color: var(--text-on-solid);
 }
 .send-btn.abort:hover { background: color-mix(in srgb, var(--red) 88%, #000); }
 .send-btn.abort:active:not(:disabled) { transform: translateY(1px); }
@@ -5912,14 +5900,11 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-8);
-  box-shadow:
-    0 6px 20px rgba(15, 17, 26, 0.07),
-    0 1px 4px rgba(15, 17, 26, 0.05);
+  box-shadow: var(--shadow-tray);
 }
 :root[data-theme="dark"] .composer-tray:has(> .queue-strip),
 :root[data-theme="dark"] .composer-tray:has(> .composer-hint-progress) {
   border-color: var(--border-strong);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 .composer-tray > .queue-strip {
   max-width: none;
@@ -6626,15 +6611,15 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   padding: 0 6px;
   border-radius: 999px;
   background: var(--surface-3);
-  color: #fff;
+  color: var(--text-on-solid);
   font-size: calc(10px * var(--text-font-scale));
   line-height: 1;
   max-width: 100%;
   overflow: hidden;
 }
-.git-ref.local { background: #3794ff; }
-.git-ref.remote { background: #b180d7; }
-.git-ref.tag { background: #ea5c00; }
+.git-ref.local { background: var(--git-ref-local); }
+.git-ref.remote { background: var(--git-ref-remote); }
+.git-ref.tag { background: var(--git-ref-tag); }
 /* 隐藏测量条：给胶囊提供「文字宽度，但不超过父级」的固有尺寸。
    可见层绝对铺满后再做 container-type，避免 size containment 把胶囊收成空心。 */
 .git-ref-sizer {
@@ -7306,10 +7291,9 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   align-items: center;
   justify-content: center;
   padding: 32px 24px;
-  background: rgba(15, 15, 25, 0.28);
+  background: var(--scrim-soft);
   animation: var(--motion-fade);
 }
-:root[data-theme="dark"] .cmdk-backdrop { background: rgba(0, 0, 0, 0.45); }
 .cmdk-shell {
   --cmdk-radius: 28px;
   --cmdk-ring: conic-gradient(

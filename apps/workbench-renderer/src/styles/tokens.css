@@ -324,6 +324,40 @@
   --shadow-modal: none;
   --border-float: #9b958c;
 
+  /* ---- 浮层高度（Elevation）----
+     --shadow-menu / --shadow-modal 是 none：菜单与模态是平的，靠 --border-float
+     和表面色阶分开。这四个不是——它们真的浮在内容之上（回到最新胶囊、任务坞、
+     Deck、Command Palette 的胶囊按钮），下面还压着正在滚动的正文，一道边线分不开，
+     所以保留两层投影。以前每个浮层各自手写一套 rgba，浅色写 rgba(15,17,26,…)、
+     暗色再写一条 rgba(0,0,0,…) 覆盖规则；现在按「浮层角色」收成四个 token，
+     组件里不再出现投影字面量。角色名取自使用它的那块界面，不按模糊半径命名：
+     半径以后可以调，角色不会变。 */
+  --shadow-float: 0 6px 18px rgba(15, 17, 26, 0.10), 0 1px 4px rgba(15, 17, 26, 0.06);
+  --shadow-tray: 0 6px 20px rgba(15, 17, 26, 0.07), 0 1px 4px rgba(15, 17, 26, 0.05);
+  --shadow-dock: 0 8px 28px rgba(15, 17, 26, 0.10), 0 2px 8px rgba(15, 17, 26, 0.06);
+  --shadow-dock-open: 0 12px 36px rgba(15, 17, 26, 0.14), 0 3px 12px rgba(15, 17, 26, 0.08);
+
+  /* ---- 遮罩（Scrim）----
+     压暗底下的内容，三档按「拿走多少注意力」分：轻（命令面板，背景仍要看得见）、
+     中（计划复核，注意力全在卡上）、重（图片预览，背景只是衬托）。浅色用带蓝的
+     近黑而不是纯黑，压暗后不发脏；暗色已经是黑底，改用纯黑提高不透明度。 */
+  --scrim-soft: rgba(15, 15, 25, 0.28);
+  --scrim: rgba(15, 15, 25, 0.5);
+  --scrim-strong: rgba(0, 0, 0, 0.72);
+
+  /* 实色块上的文字。--text-on-accent 会随主题反相（暗色 accent 是浅丁香，
+     白字只有 2.76:1），但中止按钮的红、Git 引用徽章的蓝/紫/橙在两个主题下都是
+     同一块高饱和底色，白字在两边的对比度都够，所以白是这里的常量而不是主题色。 */
+  --text-on-solid: #ffffff;
+
+  /* ---- Git 引用徽章（VS Code 调色板）----
+     三个色相分别表示本地分支 / 远端分支 / 标签，灯箱里跟 VS Code 一致，
+     不随主题变化：它们是与外部工具对齐的标识色，不是应用语义色。 */
+  --git-ref-local: #3794ff;
+  --git-ref-remote: #b180d7;
+  --git-ref-tag: #ea5c00;
+
+
   --scrollbar: rgba(20, 20, 30, 0.18);
   --scrollbar-hover: rgba(20, 20, 30, 0.32);
   --minimap-viewport: rgba(20, 20, 30, 0.08);
@@ -475,6 +509,28 @@
   --shadow-menu: none;
   --shadow-modal: none;
   --border-float: #46505f;
+
+  /* 浮层高度：几何与浅色一致，只把投影色换成纯黑并加重——暗底上带蓝的近黑
+     会读成一圈脏边。--shadow-dock-open 保留浅色数值：展开的任务坞已经由
+     accent 光晕描边，再叠一层重投影会让边缘发糊。 */
+  --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.40), 0 1px 4px rgba(0, 0, 0, 0.25);
+  --shadow-tray: 0 6px 20px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.25);
+  --shadow-dock: 0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.30);
+  --shadow-dock-open: 0 12px 36px rgba(15, 17, 26, 0.14), 0 3px 12px rgba(15, 17, 26, 0.08);
+
+  /* 遮罩：暗底本来就是黑，只需拿走更多内容，不需要再加蓝。 */
+  --scrim-soft: rgba(0, 0, 0, 0.45);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --scrim-strong: rgba(0, 0, 0, 0.72);
+
+  /* 实色块上的白字：与浅色同值，理由见浅色块。 */
+  --text-on-solid: #ffffff;
+
+  /* Git 引用徽章：与浅色同值，与 VS Code 对齐。 */
+  --git-ref-local: #3794ff;
+  --git-ref-remote: #b180d7;
+  --git-ref-tag: #ea5c00;
+
 
   --scrollbar: rgba(235, 235, 245, 0.16);
   --scrollbar-hover: rgba(235, 235, 245, 0.3);

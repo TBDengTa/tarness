@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total": 388,
+  "total": 359,
   "files": {
     "apps/workbench-renderer/src/App.css": 5,
     "apps/workbench-renderer/src/agents/agents.css": 1,
@@ -46,7 +46,7 @@
     "apps/workbench-renderer/src/styles/pages.css": 7,
     "apps/workbench-renderer/src/styles/sidebar.css": 8,
     "apps/workbench-renderer/src/styles/tabs.css": 1,
-    "apps/workbench-renderer/src/styles/workbench.css": 70,
+    "apps/workbench-renderer/src/styles/workbench.css": 41,
     "apps/workbench-renderer/src/web/web.css": 3,
     "apps/workbench-renderer/src/workspaces/sessionWorktrees.css": 3,
     "apps/workbench-renderer/src/workspaces/ssh.css": 2
