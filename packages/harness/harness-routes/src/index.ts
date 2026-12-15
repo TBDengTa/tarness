@@ -15,10 +15,14 @@ export { HarnessRoutes } from './routes.ts'
 export { DEFAULT_HARNESS } from '@tarness/dsh-harness-resolver'
 export type {
   HarnessId,
+  HarnessRejection,
+  HarnessRejectionReason,
   HarnessRouteDecision,
   HarnessRouteOptions,
   HarnessRouteSnapshot,
   HarnessRule,
+  HarnessSelection,
+  HarnessSelectionOptions,
   ModelHarnessEntry,
   ResolveReason,
   ResolveRequest,

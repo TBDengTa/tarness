@@ -16,10 +16,13 @@ import type {} from '@tarness/dsh-harness'
 import { DEFAULT_ROUTE_RULES } from './defaults.ts'
 import type {
   HarnessId,
+  HarnessRejection,
   HarnessRouteDecision,
   HarnessRouteOptions,
   HarnessRouteSnapshot,
   HarnessRule,
+  HarnessSelection,
+  HarnessSelectionOptions,
   ModelHarnessEntry,
   ResolveRequest,
 } from './types.ts'
@@ -134,6 +137,63 @@ export class HarnessRoutes extends Service {
       return { ...resolution, available: false, effective: resolution.harness }
     }
     return { ...resolution, available: false, effective: substitute, degradedFrom: resolution.harness }
+  }
+
+  /**
+   * Route one model selection and pick an engine that can actually serve it.
+   *
+   * `resolve()` answers where the model belongs and whether that engine is
+   * installed. This answers the next question: of the engines that exist, which
+   * one may drive this endpoint. Capability is supplied by the caller because it
+   * comes from `harness-probe`, which performs network I/O; routing stays free of
+   * I/O and simply consults the predicate.
+   * @param request - provider route, model id, and any session override.
+   * @param options - capability predicate and preferred engine order.
+   * @returns the chosen engine, whether it is a degradation, and every rejection.
+   */
+  async select(request: ResolveRequest, options: HarnessSelectionOptions = {}): Promise<HarnessSelection> {
+    const decision = this.resolve(request)
+    const rejected: HarnessRejection[] = []
+
+    for (const harness of this.selectionOrder(decision, options)) {
+      if (this.ctx.harnesses.get(harness) === undefined) {
+        rejected.push({ harness, reason: 'missing' })
+        continue
+      }
+      if (options.canServe !== undefined && !(await options.canServe(harness))) {
+        rejected.push({ harness, reason: 'incapable' })
+        continue
+      }
+      return { decision, harness, degraded: harness !== decision.harness, rejected }
+    }
+
+    return { decision, degraded: true, rejected }
+  }
+
+  /**
+   * Candidates in the order `select()` tries them.
+   *
+   * The routed answer and the static substitute come first, then the caller's
+   * preference list (probe order), and only when a capability predicate exists
+   * does every other registered engine follow - without one there is no evidence
+   * that an unrelated engine can drive this model, so it is not offered.
+   */
+  private selectionOrder(decision: HarnessRouteDecision, options: HarnessSelectionOptions): readonly HarnessId[] {
+    const ordered: HarnessId[] = []
+    const seen = new Set<HarnessId>()
+    const push = (harness: HarnessId): void => {
+      if (seen.has(harness)) return
+      seen.add(harness)
+      ordered.push(harness)
+    }
+
+    push(decision.harness)
+    push(decision.effective)
+    for (const harness of options.prefer ?? []) push(harness)
+    if (options.canServe !== undefined) {
+      for (const provider of this.ctx.harnesses.list()) push(provider.id)
+    }
+    return ordered
   }
 
   /**

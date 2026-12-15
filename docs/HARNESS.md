@@ -145,6 +145,19 @@ const decision = ctx.harnessRoutes.resolve({ provider: 'relay', model: 'MiniMax-
 1. **模型名大小写不统一**。官方端点给 `MiniMax-M2`，中转站常给 `minimax-m2`，而 resolver 的前缀匹配是精确比较。路由层把带大写的规则配一条小写孪生规则，而不是在匹配器里猜。
 2. **降级要显式**。引擎没装时返回的是 `available: false` 加一个 `substitute`，由调用方决定接不接；悄悄换引擎会让用户以为 `kimi` 在跑，其实跑的是别的。
 
+`resolve()` 只回答「装没装」，接上探测的是 `select()`：
+
+```ts
+const probe = await probeEndpoint({ baseUrl, apiKey, model })
+const selection = await ctx.harnessRoutes.select(
+  { provider: 'relay', model },
+  { canServe: id => probe.recommended.includes(id), prefer: probe.recommended },
+)
+// { decision, harness: 'opencode', degraded: true, rejected: [{ harness: 'codex', reason: 'incapable' }] }
+```
+
+候选顺序是：路由答案 → 静态替代 → `prefer`（探测给的推荐顺序）→ 仅当传了 `canServe` 时才追加其余已注册引擎。没注册记 `missing`，注册了但 `canServe` 返回假记 `incapable`。全部落空时 `harness` 为 `undefined` 而 `degraded` 为真——这一层不抛异常，因为「没有能用的引擎」是选型结论，该由调用方连同 `rejected` 一起呈现给用户。没有 `canServe` 时不会去试一个八竿子打不着的引擎：没有证据说明它能跑这个模型，就不拿它顶替。
+
 ## 十、许可证边界
 
 | 部分 | 许可 |
@@ -161,7 +174,7 @@ const decision = ctx.harnessRoutes.resolve({ provider: 'relay', model: 'MiniMax-
 
 - **native 与 Codex 还没有驱动**：ACP 已经能接五种引擎，内核自带的 native loop 和 Codex app-server 尚未注册进 `ctx.harnesses`。
 - **权限只有 never/auto**：ACP 的交互式权限请求没有 UI 承接方，`ask` 目前会被注册表挡在启动前。
-- **降级只看注册表，不看探测**：`harness-routes` 判断「装没装」，`harness-probe` 判断「能不能用」，两者还没接起来——一个装了但缺 Responses 的 Codex 仍会被选中。
+- **探测结果没进选型路径**：`select()` 已经能接 `canServe` / `prefer`，但工作台启动会话时仍只调 `resolve()`——需要一处地方（会话创建处）跑一次探测再交给 `select()`。
 - **没有 ACP 之外的配置格式**：Kimi、MiniMax 走的是模板兜底，没有各自的专用渲染器。
 - **probe 没有缓存**：每次选型都重新探测；需要稳定答案的调用方得自己缓存。
 - **没有 `worktree` 与引擎的联动**：SSH worktree 起来之后，引擎的 `cwd` 目前还得手工传。

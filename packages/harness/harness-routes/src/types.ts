@@ -53,3 +53,46 @@ export interface HarnessRouteSnapshot {
   /** Harness used when nothing matches. */
   fallback: HarnessId
 }
+
+/** Why a candidate engine was passed over. */
+export type HarnessRejectionReason =
+  /** Nothing is registered under this id, so there is nothing to start. */
+  | 'missing'
+  /** Registered, but measured to be unable to drive this endpoint or model. */
+  | 'incapable'
+
+/** One candidate engine and the reason it was not chosen. */
+export interface HarnessRejection {
+  /** Engine that was passed over. */
+  harness: HarnessId
+  /** Why. */
+  reason: HarnessRejectionReason
+}
+
+/** Optional capability and preference inputs for `select()`. */
+export interface HarnessSelectionOptions {
+  /**
+   * Whether a registered engine can drive the model's endpoint; typically built
+   * from `probeEndpoint().capabilities`. Omitting it keeps selection static -
+   * only registration is checked, exactly as `resolve()` does.
+   */
+  canServe?: (harness: HarnessId) => boolean | Promise<boolean>
+  /**
+   * Engines to try after the routed answer, in order; `recommendHarnesses()`
+   * produces exactly this list. Ids that are not registered are rejected as
+   * `missing` rather than skipped silently.
+   */
+  prefer?: readonly HarnessId[]
+}
+
+/** Outcome of a selection that considered registration and capability. */
+export interface HarnessSelection {
+  /** The routing decision, before any candidate was rejected. */
+  decision: HarnessRouteDecision
+  /** Engine to start; absent only when no candidate survived. */
+  harness?: HarnessId
+  /** True when `harness` is not the engine the routing layers selected. */
+  degraded: boolean
+  /** Every candidate passed over, in the order they were tried. */
+  rejected: readonly HarnessRejection[]
+}
