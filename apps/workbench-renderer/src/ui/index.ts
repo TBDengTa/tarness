@@ -13,5 +13,8 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from ".
 export { DiffViewer, addressOf, type DiffAddress, type DiffViewerProps } from "./DiffViewer";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Field, type FieldControlProps, type FieldProps } from "./Field";
+export { IconButton, type IconButtonProps, type IconButtonVariant } from "./IconButton";
 export { PanelFrame, type PanelFrameProps } from "./PanelFrame";
 export { PatchView, type PatchViewProps } from "./PatchView";
+export { Tabs, type TabItem, type TabsProps } from "./Tabs";
+export { Toggle, type ToggleProps } from "./Toggle";

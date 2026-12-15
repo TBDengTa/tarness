@@ -20,7 +20,8 @@ cd apps/workbench-renderer
 ../../node_modules/.bin/esbuild ui-gallery/entry.tsx \
   --bundle --jsx=automatic \
   --outfile=ui-gallery/.out/bundle.js \
-  --loader:.css=css
+  --loader:.css=css \
+  '--define:import.meta.env.BASE_URL="/"'
 
 chromium --headless --no-sandbox --disable-gpu --hide-scrollbars \
   --window-size=1360,880 \
@@ -29,6 +30,15 @@ chromium --headless --no-sandbox --disable-gpu --hide-scrollbars \
 
 # same command with #dark for the dark theme
 ```
+
+`--define` is not optional once anything under `src/ui` imports `icons.tsx`: that module
+reads `import.meta.env.BASE_URL` to build the app mark's URL, and esbuild does not fill in
+Vite's `import.meta.env` — the bundle throws `Cannot read properties of undefined (reading
+'BASE_URL')` and the page renders blank, with no clue why.
+
+Open the page over `python3 -m http.server` rather than `file://` when something fails:
+under `file://` every uncaught error is reported to `window.onerror` as `Script error.` with
+no message and no line.
 
 `.out/` is ignored. The page reads the theme from the URL hash and sets
 `documentElement[data-theme]` — the tokens only switch on `:root`, so a nested

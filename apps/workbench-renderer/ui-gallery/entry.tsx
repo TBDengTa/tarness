@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/styles/tokens.css";
 import "../src/styles/base.css";
@@ -9,7 +10,10 @@ import { Button } from "../src/ui/Button";
 import { DiffViewer } from "../src/ui/DiffViewer";
 import { EmptyState } from "../src/ui/EmptyState";
 import { Field } from "../src/ui/Field";
+import { IconButton } from "../src/ui/IconButton";
 import { PanelFrame } from "../src/ui/PanelFrame";
+import { Tabs } from "../src/ui/Tabs";
+import { Toggle } from "../src/ui/Toggle";
 import { PatchView } from "../src/ui/PatchView";
 
 const PATCH = [
@@ -96,6 +100,54 @@ function Atoms() {
   );
 }
 
+function Controls() {
+  const [tab, setTab] = useState("changes");
+  const [remote, setRemote] = useState(true);
+  const [annotate, setAnnotate] = useState(false);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <Tabs
+        label="Repository views"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "changes", label: "Changes", badge: 4 },
+          { id: "history", label: "History" },
+          { id: "review", label: "Review", badge: 2 },
+          { id: "bots", label: "Bots", disabled: true },
+        ]}
+      />
+      <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
+        <Toggle checked={remote} onCheckedChange={setRemote} label="Run in the remote worktree" />
+        <Toggle checked={annotate} onCheckedChange={setAnnotate} label="Annotate on click" />
+      </div>
+      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <IconButton label="Refresh changes" icon="refresh" />
+        <IconButton label="New file" icon="file-plus" />
+        <IconButton label="Open terminal" icon="terminal" variant="outline" />
+        <IconButton label="Delete worktree" icon="x" variant="danger" />
+        <IconButton label="Small" icon="settings" size="small" />
+        <IconButton label="Disabled" icon="settings" disabled />
+      </div>
+    </div>
+  );
+}
+
+function Frames() {
+  return (
+    <div className="gallery-panel" style={{ height: "auto" }}>
+      <PanelFrame
+        title="Git"
+        subtitle="tarness/main · 4 changes"
+        actions={<><IconButton label="Fetch" icon="refresh" /><IconButton label="Terminal" icon="terminal" /><Button size="small" variant="primary">Commit</Button></>}
+        toolbar={<Tabs label="Git views" value="changes" onChange={() => undefined} tabs={[{ id: "changes", label: "Changes", badge: 4 }, { id: "graph", label: "Graph" }, { id: "pr", label: "Pull requests" }]} />}
+      >
+        <div style={{ padding: 12, color: "var(--text-3)", fontSize: 12 }}>body</div>
+      </PanelFrame>
+    </div>
+  );
+}
+
 function Empty() {
   return <EmptyState title="No changes in this worktree" hint="Stage a file to see the patch here." action={<Button size="small">Refresh</Button>} />;
 }
@@ -106,6 +158,10 @@ function App() {
       <h1>Tarness · 统一组件层</h1>
       <h2>原子</h2>
       <Atoms />
+      <h2>原子 · 控件</h2>
+      <Controls />
+      <h2>面板骨架 + 控件</h2>
+      <Frames />
       <h2>面板骨架 + Diff 层</h2>
       <div className="gallery-row">
         <div className="gallery-panel"><Panel /></div>
