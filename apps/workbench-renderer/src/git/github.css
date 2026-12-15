@@ -1,10 +1,10 @@
 .git-workbench { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; flex: 1; }
-.git-workbench-heading, .gh-repository-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-width: 0; border-bottom: 1px solid var(--border); }
-.git-workbench-heading > span { flex: 1; font-weight: 600; }
-.git-workbench-heading > .worktree-launcher { margin: 0; flex-shrink: 0; }
-.git-view-tabs { padding: 8px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; min-width: 0; }
-.git-view-tabs > .workspace-tabbar { position: static; padding: 0; margin: 0; border: 0; background: transparent; }
-.git-view-body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.gh-repository-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-width: 0; border-bottom: 1px solid var(--border); }
+/* The panel header is PanelFrame's; the platform picker and the worktree
+   launcher sit in its actions slot, the view tabs on its toolbar strip. */
+.git-workbench .tarness-panel-actions > .worktree-launcher { margin: 0; flex-shrink: 0; }
+.git-workbench .tarness-panel-toolbar > .workspace-tabbar { position: static; padding: 0; margin: 0; border: 0; background: transparent; }
+.git-view-body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; height: 100%; }
 .git-local-view { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .git-local-view[hidden] { display: none; }
 .git-single-view { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -415,9 +415,6 @@
    Title row carries the view switcher; Changes becomes source control beside
    its diff; History (GIT_GRAPH_WIDE_MIN in GitCommitGraph.tsx) becomes the log
    beside the selected commit. Grid placement only: the narrow DOM is reused. */
-.git-workbench.is-wide .git-workbench-heading { gap: var(--sp-16); min-height: 48px; padding: var(--sp-6) var(--sp-12) var(--sp-6) var(--sp-16); }
-.git-workbench.is-wide .git-workbench-heading > span { flex: 0 1 auto; max-width: 260px; font-size: var(--fs-14); }
-.git-workbench-heading > .workspace-tabbar { position: static; flex: 0 0 auto; margin: 0 auto 0 0; padding: 0; border: 0; background: transparent; }
 .git-diff-placeholder { display: none; }
 .git-workbench.is-wide .git-single-view.changes > .git-status-pane {
   display: grid;

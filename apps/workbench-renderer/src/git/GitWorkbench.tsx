@@ -12,6 +12,7 @@ import { PREVIEW_GITLAB_REPOSITORIES } from "../preview/githubPreview";
 import { useOptionalGitWorkspace } from "./GitWorkspaceContext";
 import { WorkspaceTabs } from "../workspaces/Workspace";
 import { useWideLayout } from "../layout/useWideLayout";
+import { PanelFrame } from "../ui/PanelFrame";
 import "./github.css";
 
 /** From this width the view switcher joins the title row and changes sit beside their diff. */
@@ -71,18 +72,24 @@ function GitWorkbenchBody({ client, workspaceId, workspaceName, visible, worktre
     ...(gitlab && repositories.length ? [{ id: "ci" as const, icon: "check" as const, label: zh ? "流水线" : "Pipelines" }] : []),
   ]} />;
   return <div className={`git-workbench${wide ? " is-wide" : ""}`} ref={rootRef}>
-    <div className="git-workbench-heading"><span className="ellipsis">{workspaceName ?? "Git"}</span>{wide ? tabs : null}
-      {repositories.length ? <AppSelect aria-label={zh ? "协作平台" : "Collaboration provider"} value={provider} onChange={event => {
-        const next = event.target.value as ForgeProvider;
-        setChosenProvider(next);
-        if (next === "github" && view === "ci") chooseView("pr");
-      }}><option value="github">GitHub</option><option value="gitlab">GitLab</option></AppSelect> : null}
-      {worktrees}</div>
-    {wide ? null : <div className="git-view-tabs">{tabs}</div>}
+    <PanelFrame
+      title={<span className="ellipsis">{workspaceName ?? "Git"}</span>}
+      actions={<>
+        {repositories.length ? <AppSelect aria-label={zh ? "协作平台" : "Collaboration provider"} value={provider} onChange={event => {
+          const next = event.target.value as ForgeProvider;
+          setChosenProvider(next);
+          if (next === "github" && view === "ci") chooseView("pr");
+        }}><option value="github">GitHub</option><option value="gitlab">GitLab</option></AppSelect> : null}
+        {worktrees}
+      </>}
+      toolbar={tabs}
+      flush
+    >
     <div className="git-view-body" role="tabpanel" id={`${tabsId}-${view}-panel`} aria-labelledby={`${tabsId}-${view}`}>
       {localMounted ? <div className="git-local-view" hidden={!local}>{preview ? <PreviewGitPanel view={view === "history" ? "history" : "changes"} {...(activeIntent?.view === "changes" && activeIntent.path ? { focusPath: activeIntent.path, focusKey: activeIntent.key } : {})} /> : <GitStatusPanel client={client} visible={visible && local} {...(workspaceId ? { workspaceId } : {})} {...(activeIntent?.view === "changes" && activeIntent.path ? { focusPath: activeIntent.path, focusKey: activeIntent.key, ...(activeIntent.target ? { focusTarget: activeIntent.target } : {}) } : {})} view={view === "history" ? "history" : "changes"} />}</div> : null}
       {view === "ci" && gitlab && repositories.length ? <GitLabPipelines client={client} workspaceId={workspaceId} repositories={repositories} />
         : !local ? <GitHubPanel client={client} {...(workspaceId ? { workspaceId } : {})} kind={view === "issue" ? "issue" : "pr"} provider={provider} visible={visible} {...(activeIntent?.view === view ? { intent: activeIntent } : {})} onReference={onReference} /> : null}
     </div>
+    </PanelFrame>
   </div>;
 }

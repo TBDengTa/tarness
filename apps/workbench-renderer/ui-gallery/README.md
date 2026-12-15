@@ -1,11 +1,16 @@
 # UI gallery
 
 A throwaway page that renders the component layer — atoms, `PanelFrame`, `DiffViewer` — in
-both themes, so a CSS change can be looked at instead of only asserted. It exists because
-the renderer has no dev server you can reach and no packaged build on this machine, which
-left every UI change in this repository verified by unit tests alone. A test can tell you a
-`data-kind` attribute is right; it cannot tell you the note band landed five pixels left of
+both themes, so a CSS change can be looked at instead of only asserted. A test can tell you
+a `data-kind` attribute is right; it cannot tell you the note band landed five pixels left of
 the code it is about.
+
+**Correction (P3-23).** This file used to say the renderer had no reachable dev server, and
+that claim shaped seven steps of work. It was wrong: `vite` starts on this machine and the
+`*-harness.html` pages in the app root render whole panels inside the real dock — the Git
+panel included. Use those for anything that needs the app shell and real layout. This
+gallery stays for what a harness cannot give you: one component, alone, with no dock, no
+session and no provider tree around it.
 
 It is not part of the app build: `tsc -b` only includes `src`, and `index.html` here is not
 a Vite entry.

@@ -8,8 +8,12 @@ import "../src/styles/workbench.css";
 // makes the roster a table instead of one run-on line.
 import "../src/agents/agents.css";
 import type { StudioAgentSnapshot } from "@tarness/studio-protocol";
+import type { StudioClient } from "@tarness/client-contract";
 import { I18nProvider } from "../src/i18n";
 import { AgentRosterPanel } from "../src/agents/AgentRosterPanel";
+import { PreviewModeProvider } from "../src/preview/PreviewContext";
+import { GitWorkspaceProvider } from "../src/git/GitWorkspaceContext";
+import { GitQuickCard } from "../src/git/GitQuickCard";
 
 /** Three agents: one main, two children, one of them finished. */
 const AGENTS: StudioAgentSnapshot[] = [
@@ -63,6 +67,18 @@ const AGENTS: StudioAgentSnapshot[] = [
   },
 ];
 
+/**
+ * The quick card reads GitHub and Git through a client, but in preview mode it
+ * never asks: every read comes from `preview/fixtures`. A client that throws
+ * keeps it that way, so a fixture gap shows up as a red box and not as a card
+ * that quietly looks fine.
+ */
+const NO_CLIENT = {
+  query: (name: string) => Promise.reject(new Error(`gallery: asked for ${name}`)),
+  command: (name: string) => Promise.reject(new Error(`gallery: sent ${name}`)),
+  subscribe: () => () => undefined,
+} as unknown as StudioClient;
+
 const theme = location.hash.replace("#", "") === "dark" ? "dark" : "light";
 document.documentElement.dataset.theme = theme;
 
@@ -70,13 +86,26 @@ createRoot(document.getElementById("root")!).render(
   <div className="panels-page">
     <h1>Tarness · 真实面板</h1>
     <p className="panels-note">
-      Panels rendered from the real component tree, fed by hand-written data. This is the only place
-      their header, toolbar and body can be looked at without a dev server.
+      Panels rendered from the real component tree, fed by hand-written data: one component alone,
+      without the dock, the session or the provider tree around it. Whole panels inside the real dock
+      are checked with the Vite harness pages in the app root, not here.
     </p>
-    <section className="panels-frame">
-      <I18nProvider forcedLanguage="zh">
-        <AgentRosterPanel agents={AGENTS} visible ready onOpen={() => undefined} onMain={() => undefined} />
-      </I18nProvider>
-    </section>
+    <div className="panels-grid">
+      <section className="panels-frame">
+        <I18nProvider forcedLanguage="zh">
+          <AgentRosterPanel agents={AGENTS} visible ready onOpen={() => undefined} onMain={() => undefined} />
+        </I18nProvider>
+      </section>
+      <section className="panels-frame panels-frame--card">
+        <I18nProvider forcedLanguage="zh">
+          <PreviewModeProvider>
+            <GitWorkspaceProvider client={NO_CLIENT}>
+              <GitQuickCard client={NO_CLIENT} visible worktrees={null}
+                onOpen={() => undefined} onReference={() => undefined} onCommitReference={() => undefined} />
+            </GitWorkspaceProvider>
+          </PreviewModeProvider>
+        </I18nProvider>
+      </section>
+    </div>
   </div>
 );
