@@ -151,6 +151,8 @@ import {
   type DesktopManagedInstallOptions,
 } from "./runtime-install.js";
 import { createDesktopSemanticCommands, createWorkspaceSessionCatalog } from "./session-commands.js";
+import { createBotService, type BotRunLauncher, type TarnessBotService } from "./bot-service.js";
+import type { HostBotService } from "@tarness/host-client-api";
 import type { DesktopHostComposition, DesktopRuntimeStatus } from "./types.js";
 import { UpdateRestartBlockedError, updateRestartBlockerForSnapshot } from "./update-restart.js";
 import { DesktopRuntimeStartup } from "./runtime-startup.js";
@@ -391,6 +393,9 @@ export interface DesktopFacadeSeams {
   readonly review?: import("@tarness/host-client-api").HostReviewService;
   readonly remoteSessionWorktrees?: import("./session-commands.js").RemoteSessionWorktreePort;
   readonly linear?: import("@tarness/host-client-api").HostLinearService;
+  readonly bot?: import("@tarness/host-client-api").HostBotService;
+  readonly githubEvents?: import("./github-service.js").DesktopGithubService;
+  readonly botsDirectory?: string;
   readonly gitlab?: HostGitLabService;
   readonly usage?: HostUsageService;
   readonly openUrl?: (url: string) => Promise<void>;
@@ -1036,6 +1041,46 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
     },
     navigate: async leafId => await runtimeCommandService.invoke!({ kind: "session.tree.navigate", targetId: leafId ?? "root", exactLeaf: true, restoreRoot: leafId === null }, randomUUID() as import("@tarness/client-contract").CommandRequestId) as { cancelled?: boolean },
   });
+  let ownedBot: TarnessBotService | undefined;
+  const bot: HostBotService | undefined = seams.bot ?? (() => {
+    const launcher: BotRunLauncher = {
+      async createWorktree({ workspaceId, branch, worktreePath, baseBranch }) {
+        if (!seams.git) throw new Error("Git worktree creation is unavailable on this Host");
+        const result = await seams.git.execute({
+          workspaceId,
+          operation: { kind: "worktree.create", branch, createBranch: true, startPoint: baseBranch, directoryName: worktreePath },
+        }, randomUUID() as import("@tarness/client-contract").CommandRequestId);
+        if (result.createdWorkspaceId === undefined) throw new Error("Git did not return the created worktree workspace");
+        const cwd = await seams.resolveImportWorkspace?.(result.createdWorkspaceId);
+        return { workspaceId: result.createdWorkspaceId, ...(cwd === undefined ? {} : { cwd }) };
+      },
+      async startSession({ workspaceId, prompt }) {
+        if (!seams.workspaces || !runtimeCommandService.create) throw new Error("Fresh Runtime sessions are unavailable on this Host");
+        await seams.workspaces.open({ workspaceId });
+        const snapshot = await runtimeCommandService.create({});
+        const controller = sessionRef.current?.controller;
+        if (controller === undefined) throw new Error("Runtime session is not available after create");
+        const receipt = await controller.invoke({
+          type: "studio.request",
+          requestId: randomUUID() as import("@tarness/studio-protocol").RequestId,
+          runtimeEpoch: snapshot.runtimeEpoch,
+          operation: { kind: "core.prompt", text: prompt },
+        });
+        if (receipt.status !== "completed" && receipt.status !== "accepted") {
+          throw new Error(receipt.error?.message ?? "Bot prompt was not accepted");
+        }
+        return { sessionId: snapshot.sessionId };
+      },
+    };
+    const service = createBotService({
+      directory: seams.botsDirectory ?? join(context.profileDirectory, "bots"),
+      workspaceId: () => seams.getActiveWorkspace?.()?.workspaceId as WorkspaceId | undefined,
+      launcher,
+    });
+    if (seams.githubEvents !== undefined) service.attachGithubEvents(seams.githubEvents);
+    ownedBot = service;
+    return service;
+  })();
   const options: StudioHostClientFacadeOptions = {
     authority: context.authority,
     platform: context.platform,
@@ -1105,6 +1150,7 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
     ...(seams.github === undefined ? {} : { github: seams.github }),
     ...(seams.review === undefined ? {} : { review: seams.review }),
     ...(seams.linear === undefined ? {} : { linear: seams.linear }),
+    ...(bot === undefined ? {} : { bot }),
     ...(seams.gitlab === undefined ? {} : { gitlab: seams.gitlab }),
     ...(context.runtimeSession?.attachForgeSink ? { onForgeChanged: context.runtimeSession.attachForgeSink } : {}),
     usage: seams.usage ?? (context.usage ??= createOmpUsageService({

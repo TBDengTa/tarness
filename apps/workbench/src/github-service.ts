@@ -24,6 +24,18 @@ import { GitWriteQueue, HostProcessError, HostProcessRunner } from "./git-proces
 const GH_TIMEOUT = 120_000;
 const PR_FIELDS = "number,title,body,state,isDraft,headRefName,baseRefName,headRefOid,author,url,reviewDecision,mergeStateStatus,additions,deletions,changedFiles,updatedAt";
 
+/** Event emitted by github-service for bot triggers. */
+export interface GitHubBotEvent {
+  readonly kind: "github.pull_request" | "github.issue" | "github.check_failed";
+  readonly id: string;
+  readonly title: string;
+  readonly author: string;
+  readonly body?: string;
+  readonly url?: string;
+  readonly repository?: string;
+  readonly labels?: readonly string[];
+}
+
 interface GithubServiceOptions {
   readonly registry: WorkspaceRegistry;
   readonly runner?: HostProcessRunner;
@@ -142,6 +154,7 @@ function checkRecord(value: unknown): ForgeCheck {
 export class DesktopGithubService implements HostGitHubService {
   readonly #runner: HostProcessRunner;
   readonly #queue: GitWriteQueue;
+  readonly #botListeners = new Set<(event: GitHubBotEvent) => void>();
   readonly #reads = new GithubReads(
     input => this.#repository(input.workspaceId, input.remote),
     async <T>(repo: { host: string; cwd: string }, args: readonly string[]): Promise<T> => {
@@ -174,6 +187,16 @@ export class DesktopGithubService implements HostGitHubService {
   constructor(readonly options: GithubServiceOptions) { this.#runner = options.runner ?? new HostProcessRunner(); this.#queue = options.queue ?? new GitWriteQueue(); }
   onProgress(listener: (progress: OperationProgress) => void): () => void {
     return this.#runner.onProgress((progress) => { if (progress.domain === "github") listener(progress); });
+  }
+  /** Subscribe to GitHub lifecycle events used by inbound bots. */
+  onBotEvent(listener: (event: GitHubBotEvent) => void): () => void {
+    this.#botListeners.add(listener);
+    return () => { this.#botListeners.delete(listener); };
+  }
+  #emitBotEvent(event: GitHubBotEvent): void {
+    for (const listener of [...this.#botListeners]) {
+      try { listener(event); } catch { /* bot failures must not fail the Git command */ }
+    }
   }
   cancelAll(): void { this.#runner.cancelAll(); }
 
@@ -314,6 +337,18 @@ export class DesktopGithubService implements HostGitHubService {
         }
         this.#runner.assertNotCancelled(requestId);
         const detail = number === undefined ? undefined : await this.pullRequest({ workspaceId: input.workspaceId!, ...(input.remote ? { remote: input.remote } : {}), number });
+        if (operation.kind === "pr.create" || operation.kind === "pr.merge" || operation.kind === "pr.close" || operation.kind === "pr.reopen") {
+          const pr = detail?.pullRequest;
+          this.#emitBotEvent({
+            kind: "github.pull_request",
+            id: `${repo.ownerRepo}#${number ?? pr?.number ?? operation.kind}`,
+            title: pr?.title ?? (operation.kind === "pr.create" ? operation.title : operation.kind),
+            author: pr?.author ?? "",
+            repository: repo.ownerRepo,
+            ...(pr?.url === undefined ? {} : { url: pr.url }),
+            ...(pr?.body === undefined ? {} : { body: pr.body }),
+          });
+        }
         return { operation: operation.kind, message: `${operation.kind} completed`, ...(detail === undefined ? {} : { pullRequest: detail.pullRequest, url: detail.pullRequest.url }) };
       });
     } finally {

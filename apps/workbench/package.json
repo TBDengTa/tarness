@@ -18,6 +18,7 @@
   "dependencies": {
     "@peculiar/asn1-schema": "^3.0.0",
     "@peculiar/x509": "^3.1.0",
+    "@tarness/bot": "workspace:*",
     "@tarness/canvas": "workspace:*",
     "@tarness/client": "workspace:*",
     "@tarness/client-contract": "workspace:*",

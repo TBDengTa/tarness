@@ -116,7 +116,7 @@ export async function createRemoteHost(options: RemoteHostOptions): Promise<Remo
         workspaces,
         workspaceFiles: createWorkspaceFileService({ registry }),
         systemFiles: createSystemFileService({ registry }),
-        git, github, review, linear,
+        git, github, githubEvents: github, review, linear,
         remoteSessionWorktrees,
         gitlab: new DesktopGitLabService(registry, git, runner),
         catalog: createWorkspaceSessionCatalog(() => cwd, workspaceId => registry.get(workspaceId)?.canonicalPath, () => registry.list()),

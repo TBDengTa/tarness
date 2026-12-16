@@ -684,6 +684,11 @@ export interface GitRemoteWorktreeInput {
   readonly remote?: string;
 }
 
+/** Host-owned inbound bot registry and run history. */
+export interface HostBotService {
+  list(): Promise<QueryResult<"bot.list">>;
+}
+
 /** Host-owned Linear read-only adapter. The API key never crosses this port. */
 export interface HostLinearService {
   issues(input: QueryInput<"linear.issues.list">): Promise<QueryResult<"linear.issues.list">>;

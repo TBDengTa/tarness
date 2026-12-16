@@ -140,6 +140,8 @@ export interface StudioHostClientFacadeOptions {
   readonly review?: import("./services.js").HostReviewService;
   /** Optional Host-owned read-only Linear adapter. */
   readonly linear?: import("./services.js").HostLinearService;
+  /** Optional Host-owned inbound bot registry. */
+  readonly bot?: import("./services.js").HostBotService;
   readonly gitlab?: HostGitLabService;
   readonly onForgeChanged?: (listener: (workspaceId: import("@tarness/client-contract").WorkspaceId) => void) => () => void;
   readonly usage?: HostUsageService;

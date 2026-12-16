@@ -735,6 +735,7 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
     systemFiles: createSystemFileService({ registry, ...options.systemFiles }),
     git,
     github,
+    githubEvents: github,
     review,
     linear,
     remoteSessionWorktrees,
