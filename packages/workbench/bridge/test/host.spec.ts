@@ -37,7 +37,9 @@ function kernel(): KernelPort {
 
 describe('bridge host', () => {
   it('serves the handshake and a snapshot over a real socket', async () => {
-    const path = join(tmpdir(), `tarness-bridge-${process.pid}-${Date.now()}.sock`)
+    const path = process.platform === "win32"
+      ? `\\\\.\\pipe\\tarness-bridge-${process.pid}-${Date.now()}`
+      : join(tmpdir(), `tarness-bridge-${process.pid}-${Date.now()}.sock`)
     const host = await serveStudioBridge({ path, token: TOKEN, kernel: kernel(), instanceId: 'runtime-host' })
     try {
       const frames: unknown[] = []

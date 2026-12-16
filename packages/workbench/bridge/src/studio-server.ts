@@ -45,6 +45,8 @@ export interface StudioBridgeServerOptions {
   readonly instanceId: string
   /** Shared secret from the host launcher; never logged. */
   readonly token: string
+  /** Runtime epoch advertised by the bridge; defaults to 1. */
+  readonly runtimeEpoch?: RuntimeEpoch
   readonly maxFrameBytes?: number
   readonly now?: () => Date
 }
@@ -90,6 +92,7 @@ export class StudioBridgeServer implements StudioBridgeHandle {
     this.#io = io
     this.#hub = options.hub
     this.#options = options
+    this.#epoch = options.runtimeEpoch ?? (1 as RuntimeEpoch)
     this.#decoder = new FrameDecoder(options.maxFrameBytes ?? DEFAULT_MAX_CONTROL_FRAME_BYTES)
     io.on('data', (chunk: Buffer) => {
       this.#onData(chunk)

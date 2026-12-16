@@ -444,6 +444,9 @@ export function createSingleDesktopRuntimeSessionPort({
         if (startup.sessionId !== undefined) extra.push("--session-id", startup.sessionId);
       }
       const launchEpoch = nextRuntimeEpoch();
+      const runtimeArgs = launchContext.dshRuntimeScriptPath === undefined
+        ? buildProcessProbeArgs(extra, bridgeBootstrap, launchEpoch)
+        : [launchContext.dshRuntimeScriptPath, ...buildProcessProbeArgs(extra, bridgeBootstrap, launchEpoch)];
       // The bridge parent has current-user-only ACLs. Children inherit them.
       const mediaDirectory = join(launchContext.profileDirectory, options.bridgeDirectoryName ?? "bridge", "media-v1");
       await mkdir(mediaDirectory, { recursive: true, mode: 0o700 });
@@ -477,10 +480,15 @@ export function createSingleDesktopRuntimeSessionPort({
           ...(memoryBroker === undefined ? {} : { OMP_STUDIO_MEMORY_CREDENTIAL_BROKER: memoryBroker.url }),
           // The Runtime's parent watchdog is enabled on macOS only for now.
           ...(process.platform === "darwin" ? { OMP_STUDIO_PARENT_PID: String(process.pid) } : {}),
+          ...(launchContext.dshRuntimeScriptPath === undefined ? {} : {
+            ELECTRON_RUN_AS_NODE: "1",
+            TARNESS_DSH_HOME: join(launchContext.profileDirectory, "dsh-home"),
+          }),
+          ...(launchContext.dshEnginesRoot === undefined ? {} : { TARNESS_BUNDLED_ENGINES_ROOT: launchContext.dshEnginesRoot }),
         },
         executable: installed.entrypointPath,
         cwd: selected.cwd,
-        args: () => buildProcessProbeArgs(extra, bridgeBootstrap, launchEpoch),
+        args: () => runtimeArgs,
         containment,
         // Catalog/plugin discovery is part of cold startup. Match the 30-second
         // compatibility probe and honor explicit deadlines in both wait layers.

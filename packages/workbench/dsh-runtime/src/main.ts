@@ -1,0 +1,202 @@
+/**
+ * Tarness desktop runtime host.
+ *
+ * The desktop spawns this process with the same studio-host argv the old
+ * bundled runtime accepted. Instead of proxying to OMP, it starts the dsh SDK
+ * kernel (`dsh --profile sdk` over stdio JSON-RPC) and serves the studio
+ * bridge on the endpoint the desktop provided.
+ */
+
+import { mkdir, readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { DeepSeekHarness } from '@tarness/dsh-sdk-client'
+import { SdkKernelPort, serveStudioBridge } from '@tarness/bridge'
+import type { RuntimeEpoch, SessionId } from '@tarness/studio-protocol'
+import { DSH_RUNTIME_IDENTITY } from './identity.js'
+
+interface RuntimeArguments {
+  readonly mode: string | undefined
+  readonly cwd: string
+  readonly bridgeEndpoint: string
+  readonly bridgeTokenFile: string
+  readonly runtimeEpoch: number
+  readonly resumeSessionId: string | undefined
+  readonly sessionId: string | undefined
+  readonly model: string | undefined
+}
+
+function parseRuntimeArguments(argv: readonly string[]): RuntimeArguments {
+  let mode: string | undefined
+  let cwd: string | undefined
+  let bridgeEndpoint: string | undefined
+  let bridgeTokenFile: string | undefined
+  let runtimeEpoch = 1
+  let resumeSessionId: string | undefined
+  let sessionId: string | undefined
+  let model: string | undefined
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]
+    const next = (): string => {
+      const value = argv[index + 1]
+      if (value === undefined) throw new Error(`tarness-runtime: missing value for ${String(arg)}`)
+      index += 1
+      return value
+    }
+    switch (arg) {
+      case '--mode':
+        mode = next()
+        break
+      case '--cwd':
+        cwd = next()
+        break
+      case '--bridge-endpoint':
+        bridgeEndpoint = next()
+        break
+      case '--bridge-token-file':
+        bridgeTokenFile = next()
+        break
+      case '--bridge-runtime-epoch':
+        runtimeEpoch = Number(next())
+        break
+      case '--resume':
+        resumeSessionId = next()
+        break
+      case '--session-id':
+        sessionId = next()
+        break
+      case '--model':
+        model = next()
+        break
+      case '--no-context-files':
+      case '--preset':
+        if (arg === '--preset') next()
+        break
+      default:
+        // Unknown flags are ignored so the desktop can add harmless switches
+        // without breaking older runtime hosts.
+        break
+    }
+  }
+  if (cwd === undefined || cwd.length === 0) throw new Error('tarness-runtime: --cwd is required')
+  if (bridgeEndpoint === undefined || bridgeEndpoint.length === 0) throw new Error('tarness-runtime: --bridge-endpoint is required')
+  if (bridgeTokenFile === undefined || bridgeTokenFile.length === 0) throw new Error('tarness-runtime: --bridge-token-file is required')
+  if (!Number.isSafeInteger(runtimeEpoch) || runtimeEpoch < 1) throw new Error('tarness-runtime: --bridge-runtime-epoch must be a positive integer')
+  return { mode, cwd, bridgeEndpoint, bridgeTokenFile, runtimeEpoch, resumeSessionId, sessionId, model }
+}
+
+function resolveDshBin(): string {
+  const configured = process.env.TARNESS_DSH_BIN
+  if (configured !== undefined && configured.length > 0) return resolve(configured)
+  const require = createRequire(import.meta.url)
+  const manifest = require.resolve('@tarness/dsh/package.json')
+  return resolve(dirname(manifest), 'lib', 'bin.js')
+}
+
+function resolveDshHome(tokenFile: string): string {
+  const configured = process.env.TARNESS_DSH_HOME
+  if (configured !== undefined && configured.length > 0) return resolve(configured)
+  // token file lives at <profileDirectory>/bridge/<name>.token.
+  return resolve(dirname(dirname(tokenFile)), 'dsh-home')
+}
+
+function resolveRuntimePatches(): string[] {
+  const patch = fileURLToPath(new URL('../runtime.patch.yml', import.meta.url))
+  return [patch]
+}
+
+function modelRoute(raw: string | undefined): { provider: string; model: string } {
+  const fallbackProvider = process.env.TARNESS_DSH_PROVIDER ?? 'deepseek-official'
+  const fallbackModel = process.env.TARNESS_DSH_MODEL ?? 'deepseek-v4-flash'
+  if (raw === undefined || raw.trim().length === 0) {
+    return { provider: fallbackProvider, model: fallbackModel }
+  }
+  const trimmed = raw.trim()
+  const separator = trimmed.indexOf('/')
+  if (separator > 0 && separator < trimmed.length - 1) {
+    return { provider: trimmed.slice(0, separator), model: trimmed.slice(separator + 1) }
+  }
+  return { provider: fallbackProvider, model: trimmed }
+}
+
+async function main(): Promise<void> {
+  const args = parseRuntimeArguments(process.argv.slice(2))
+  const token = (await readFile(args.bridgeTokenFile, 'utf8')).trim()
+  if (token.length === 0) throw new Error('tarness-runtime: bridge token file is empty')
+
+  const dshHome = resolveDshHome(args.bridgeTokenFile)
+  await mkdir(dshHome, { recursive: true, mode: 0o700 })
+  const route = modelRoute(args.model)
+  const harness = new DeepSeekHarness({
+    cwd: args.cwd,
+    processCwd: args.cwd,
+    dshBin: resolveDshBin(),
+    dshHome,
+    provider: route.provider,
+    model: route.model,
+    patches: resolveRuntimePatches(),
+    initializeTimeoutMs: 20_000,
+  })
+
+  if (args.resumeSessionId !== undefined) {
+    await harness.resumeSession(args.resumeSessionId)
+  }
+
+  const kernel = new SdkKernelPort({
+    harness: {
+      start: async () => { await harness.start() },
+      session: (id?: string) => harness.session(id),
+      close: async () => { await harness.close() },
+      client: {
+        subscribeSessionTree: (sessionId: string) => harness.client.subscribeSessionTree(sessionId),
+        prompt: (sessionId: string, blocks: readonly { readonly type: 'text'; readonly text: string }[]) =>
+          harness.client.prompt(sessionId, blocks.map(block => ({ type: 'text' as const, text: block.text }))),
+        setModel: (sessionId: string, route: { provider: string; model: string }) => harness.client.setModel(sessionId, route),
+        subscribe: (filter?: Parameters<typeof harness.client.subscribe>[0]) => harness.client.subscribe(filter),
+      },
+    },
+    identity: DSH_RUNTIME_IDENTITY,
+  })
+  const adoptedSession = (args.resumeSessionId ?? args.sessionId) as SessionId | undefined
+
+  let closing = false
+  const shutdown = async (host: Awaited<ReturnType<typeof serveStudioBridge>>, code = 0): Promise<void> => {
+    if (closing) return
+    closing = true
+    try {
+      await host.close()
+    } catch {
+      // Best effort: the kernel close below still attempts cleanup.
+    }
+    try {
+      await kernel.close()
+    } catch {
+      // The bridge is already gone; nothing else to do on exit.
+    }
+    process.exit(code)
+  }
+
+  const host = await serveStudioBridge({
+    path: args.bridgeEndpoint,
+    token,
+    kernel,
+    runtimeEpoch: args.runtimeEpoch as RuntimeEpoch,
+    ...(adoptedSession === undefined ? {} : { sessionId: adoptedSession }),
+    onShutdown: () => {
+      void shutdown(host, 0)
+    },
+  })
+
+  process.once('SIGTERM', () => { void shutdown(host, 0) })
+  process.once('SIGINT', () => { void shutdown(host, 0) })
+  process.once('beforeExit', () => {
+    if (!closing) void shutdown(host, 0)
+  })
+  process.stderr.write(`[tarness-runtime] dsh bridge ready ${args.bridgeEndpoint} epoch=${args.runtimeEpoch}\n`)
+}
+
+main().catch((error: unknown) => {
+  process.stderr.write(`[tarness-runtime] fatal: ${error instanceof Error ? error.stack ?? error.message : String(error)}\n`)
+  process.exit(1)
+})

@@ -66,8 +66,12 @@ export interface BridgeSessionHubOptions {
   readonly instanceId: string
   /** Session to adopt; omitted means the kernel mints one on first use. */
   readonly sessionId?: SessionId
+  /** Runtime epoch advertised by the bridge; defaults to 1. */
+  readonly runtimeEpoch?: RuntimeEpoch
   /** Injectable clock so tests can pin `occurredAt`. */
   readonly now?: () => Date
+  /** Asked to stop after a `runtime.shutdown` receipt was written. */
+  readonly onShutdown?: () => void
 }
 
 /** Receipts retained for `runtime.snapshot`, newest last. */
@@ -89,6 +93,7 @@ const SUPPORTED_OPERATIONS = new Set<string>([
 export class BridgeSessionHub {
   readonly #kernel: KernelPort
   readonly #now: () => Date
+  readonly #onShutdown: (() => void) | undefined
   readonly #instanceId: string
   #sessionId: SessionId
   #stateVersion: StateVersion = 0 as StateVersion
@@ -110,7 +115,9 @@ export class BridgeSessionHub {
   constructor(options: BridgeSessionHubOptions) {
     this.#kernel = options.kernel
     this.#now = options.now ?? (() => new Date())
+    this.#onShutdown = options.onShutdown
     this.#instanceId = options.instanceId
+    this.#runtimeEpoch = options.runtimeEpoch ?? (1 as RuntimeEpoch)
     this.#sessionId = options.sessionId ?? ('' as SessionId)
   }
 
@@ -203,6 +210,21 @@ export class BridgeSessionHub {
     }
     if (operation.kind === 'runtime.capabilities') {
       sink.receipt(this.#receipt(request.requestId, 'completed', undefined, { result: buildCapabilityManifest() }))
+      return
+    }
+    if (operation.kind === 'runtime.close.confirm') {
+      sink.receipt(this.#receipt(request.requestId, 'completed', undefined, { result: { allowed: true } }))
+      return
+    }
+    if (operation.kind === 'runtime.shutdown') {
+      // The workbench waits for this terminal event before dropping the socket;
+      // the host then closes the bridge and reaps the kernel process.
+      sink.event(this.#envelope({ kind: 'runtime.shutdownComplete' }, true))
+      sink.receipt(this.#receipt(request.requestId, 'completed'))
+      if (this.#onShutdown !== undefined) {
+        const timer = setTimeout(() => this.#onShutdown?.(), 25)
+        timer.unref?.()
+      }
       return
     }
     if (operation.kind === 'session.model.set') {

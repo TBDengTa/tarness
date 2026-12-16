@@ -484,6 +484,30 @@ importers:
       '@tarness/dsh-goal-round-driver':
         specifier: workspace:*
         version: link:../../packages/goal/goal-round-driver
+      '@tarness/dsh-harness':
+        specifier: workspace:*
+        version: link:../../packages/harness/harness
+      '@tarness/dsh-harness-acp-plugin':
+        specifier: workspace:*
+        version: link:../../packages/harness/harness-acp-plugin
+      '@tarness/dsh-harness-codex':
+        specifier: workspace:*
+        version: link:../../packages/harness/harness-codex
+      '@tarness/dsh-harness-dispatch':
+        specifier: workspace:*
+        version: link:../../packages/harness/harness-dispatch
+      '@tarness/dsh-harness-loop-bridge':
+        specifier: workspace:*
+        version: link:../../packages/harness/harness-loop-bridge
+      '@tarness/dsh-harness-native':
+        specifier: workspace:*
+        version: link:../../packages/harness/harness-native
+      '@tarness/dsh-harness-routes':
+        specifier: workspace:*
+        version: link:../../packages/harness/harness-routes
+      '@tarness/dsh-harness-session-registry':
+        specifier: workspace:*
+        version: link:../../packages/harness/harness-session-registry
       '@tarness/dsh-headless':
         specifier: workspace:*
         version: link:../../packages/bundle/headless
@@ -556,6 +580,9 @@ importers:
       '@tarness/dsh-skill':
         specifier: workspace:*
         version: link:../../packages/skill/skill
+      '@tarness/dsh-skill-builtin':
+        specifier: workspace:*
+        version: link:../../packages/skill/skill-builtin
       '@tarness/dsh-skill-filesystem':
         specifier: workspace:*
         version: link:../../packages/skill/skill-filesystem
@@ -1033,6 +1060,9 @@ importers:
       '@tarness/bot':
         specifier: workspace:*
         version: link:../../packages/workbench/bot
+      '@tarness/bridge':
+        specifier: workspace:*
+        version: link:../../packages/workbench/bridge
       '@tarness/canvas':
         specifier: workspace:*
         version: link:../../packages/canvas/canvas
@@ -1045,6 +1075,9 @@ importers:
       '@tarness/design-mode':
         specifier: workspace:*
         version: link:../../packages/workbench/design-mode
+      '@tarness/dsh-runtime':
+        specifier: workspace:*
+        version: link:../../packages/workbench/dsh-runtime
       '@tarness/host-client-api':
         specifier: workspace:*
         version: link:../../packages/workbench/host-client-api
@@ -23923,6 +23956,21 @@ importers:
         version: link:../studio-protocol
 
   packages/workbench/design-mode: {}
+
+  packages/workbench/dsh-runtime:
+    dependencies:
+      '@tarness/bridge':
+        specifier: workspace:*
+        version: link:../bridge
+      '@tarness/dsh':
+        specifier: workspace:*
+        version: link:../../../apps/cli
+      '@tarness/dsh-sdk-client':
+        specifier: workspace:*
+        version: link:../../sdk/client
+      '@tarness/studio-protocol':
+        specifier: workspace:*
+        version: link:../studio-protocol
 
   packages/workbench/host-client-api:
     dependencies:

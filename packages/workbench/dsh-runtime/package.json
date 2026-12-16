@@ -1,0 +1,36 @@
+{
+  "name": "@tarness/dsh-runtime",
+  "description": "Tarness desktop runtime host — serves the studio bridge over the dsh SDK kernel",
+  "version": "0.2.3-alpha.4",
+  "private": true,
+  "type": "module",
+  "main": "lib/main.js",
+  "types": "lib/types/main.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/main.d.ts",
+      "default": "./lib/main.js"
+    },
+    "./identity": {
+      "types": "./lib/types/identity.d.ts",
+      "default": "./lib/identity.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/**/*.js",
+    "lib/types/**/*.d.ts",
+    "runtime.patch.yml"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "typecheck": "tsc -b tsconfig.json"
+  },
+  "dependencies": {
+    "@tarness/bridge": "workspace:*",
+    "@tarness/dsh": "workspace:*",
+    "@tarness/dsh-sdk-client": "workspace:*",
+    "@tarness/studio-protocol": "workspace:*"
+  },
+  "license": "Apache-2.0"
+}

@@ -113,6 +113,8 @@ export interface DesktopHostFactoryOptionsWin32 {
   readonly managedInstall?: DesktopManagedInstallOptions;
   /** Facade seam providers; absent slots fail closed. */
   readonly facade?: DesktopFacadeSeams;
+  /** Use the bundled dsh runtime host instead of the OMP runtime resolver. */
+  readonly dshRuntime?: boolean;
 }
 
 /** Injectable inputs for {@link createDesktopHostFactory} (macOS and Linux). */
@@ -139,6 +141,8 @@ export interface DesktopHostFactoryOptionsDarwin {
   readonly managedInstall?: DesktopManagedInstallOptions;
   /** Facade seam providers; absent slots fail closed. */
   readonly facade?: DesktopFacadeSeams;
+  /** Use the bundled dsh runtime host instead of the OMP runtime resolver. */
+  readonly dshRuntime?: boolean;
 }
 
 /** Injectable inputs for {@link createDesktopHostFactory}. */
@@ -191,6 +195,7 @@ export function createDesktopHostFactory(options: DesktopHostFactoryOptions): De
         ...(options.arch === undefined ? {} : { arch: options.arch }),
         ...(options.managedInstall === undefined ? {} : { managedInstall: options.managedInstall }),
         ...(options.facade === undefined ? {} : { facade: options.facade }),
+        ...(options.dshRuntime === undefined ? {} : { dshRuntime: options.dshRuntime }),
       });
     },
   };
@@ -520,7 +525,10 @@ export interface ProductionDesktopHostFactory extends DesktopHostFactory {
  * These methods stay in the Main process and never cross the Host facade.
  * Packaged builds keep the live `omp.exe` under `$INSTDIR\runtime`.
  */
+/** Production factory options; `dshRuntime` defaults to the bundled dsh host. */
 export interface ProductionHostOptions {
+  /** Use the bundled dsh runtime host (`true` by default). */
+  readonly dshRuntime?: boolean;
   readonly onPtyInputWait?: DesktopRuntimeSessionPortOptions["onPtyInputWait"];
   readonly environmentKey?: string;
   readonly packaged?: boolean;
@@ -773,6 +781,7 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
     },
     runtimeSession,
     deferredRuntime: true,
+    dshRuntime: options.dshRuntime ?? true,
     managedInstall: productionManagedInstall(hostLog, options),
     facade,
   };

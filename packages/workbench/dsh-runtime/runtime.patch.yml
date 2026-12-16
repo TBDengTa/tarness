@@ -1,0 +1,72 @@
+# Tarness desktop runtime additions for the dsh SDK profile.
+# Built-in engineering skills and bundled engines are loaded here so the
+# desktop runtime exposes the same Tarness features as the web profile.
+- insert:
+    # Bundled engineering skills: database design and tuning, backend API,
+    # architecture and security, frontend and design systems, UX review,
+    # testing strategy, and delivery workflows.
+    - id: skill-builtin
+      name: '@tarness/dsh-skill-builtin'
+
+    # Multi-engine runtime: registry, session bindings, routing, endpoint
+    # probing/dispatch, native/Codex/Kimi/MiniMax drivers, and the main-loop
+    # bridge that serves a model selection from its engine. Bundled CLIs live
+    # under resources/engines; engine homes are isolated so user CLI configs
+    # are never touched.
+    - id: harness-registry
+      name: '@tarness/dsh-harness/plugin'
+
+    - id: harness-sessions
+      name: '@tarness/dsh-harness-session-registry/plugin'
+
+    - id: harness-routes
+      name: '@tarness/dsh-harness-routes/plugin'
+      config:
+        fallback: native
+        rules: []
+        catalog: []
+
+    - id: harness-dispatch
+      name: '@tarness/dsh-harness-dispatch/plugin'
+
+    - id: engine-native
+      name: '@tarness/dsh-harness-native/plugin'
+
+    - id: engine-codex
+      name: '@tarness/dsh-harness-codex/plugin'
+      config:
+        providerName: codex
+        family: codex
+        command: codex
+        args: ['app-server', '--stdio']
+        permission: never
+        graceMs: 5000
+        mountBuiltinMcp: true
+
+    - id: engine-kimi
+      name: '@tarness/dsh-harness-acp-plugin'
+      config:
+        providerName: kimi
+        family: moonshot
+        command: kimi
+        args: ['acp']
+        permission: never
+        graceMs: 5000
+        mountBuiltinMcp: true
+
+    - id: engine-minimax
+      name: '@tarness/dsh-harness-acp-plugin'
+      config:
+        providerName: minimax
+        family: minimax
+        command: mcode
+        args: ['acp']
+        permission: never
+        graceMs: 5000
+        mountBuiltinMcp: true
+
+    - id: harness-loop-bridge
+      name: '@tarness/dsh-harness-loop-bridge/plugin'
+      config:
+        cwd: .
+        systemPrompt: 你正在用户本机的 Tarness 工作区里协助，可以读写该目录下的文件。

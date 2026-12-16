@@ -126,7 +126,9 @@ import {
   type SessionArchiveReadInput,
   type SessionPersistedAgentRecord,
 } from "@tarness/studio-host";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import type { BundledDshRuntime } from "./dsh-runtime.js";
+import { resolveBundledDshRuntime } from "./dsh-runtime.js";
+import { mkdir, mkdtemp, rm, readFile } from "node:fs/promises";
 
 import { join } from "node:path";
 import { runProjectMoveRuntime, supportsProjectMove } from "./project-move-runtime.js";
@@ -219,6 +221,10 @@ export interface DesktopRuntimeSessionContext {
   readonly installerInstance?: Pick<RuntimeInstaller, "currentManifest">;
   /** Trust material for callers that supply their own installation directory. */
   readonly installer?: HostBackendOptions["installer"];
+  /** Bundled dsh runtime script spawned before the studio bridge args. */
+  readonly dshRuntimeScriptPath?: string;
+  /** Bundled engines root handed to the dsh runtime host. */
+  readonly dshEnginesRoot?: string;
   /** Persisted or newly selected workspace; absent means honest read-only. */
   readonly workspace?: { workspaceId: string; cwd: string };
 }
@@ -436,6 +442,8 @@ export interface DesktopCompositionOptions {
   readonly managedInstall?: DesktopManagedInstallOptions;
   /** Facade seam providers; absent slots fail closed. */
   readonly facade?: DesktopFacadeSeams;
+  /** Use the bundled dsh runtime host instead of the OMP runtime resolver. */
+  readonly dshRuntime?: boolean;
 }
 
 /**
@@ -607,6 +615,8 @@ interface FacadeContext extends SessionForwarders {
   readonly hasTrustedKey: boolean;
   /** Trust material retained for session ports that consume the installer options. */
   readonly installerOptions?: HostBackendOptions["installer"];
+  /** Bundled dsh runtime host; when present the OMP runtime resolver is bypassed. */
+  readonly dshRuntime?: BundledDshRuntime;
 }
 
 async function ensureInstalledRuntime(
@@ -655,6 +665,25 @@ async function ensureInstalledRuntimeNow(
 }
 
 async function installedRuntimeContext(context: FacadeContext): Promise<DesktopRuntimeSessionContext> {
+  const workspace = context.selectedWorkspace.current ?? context.seams.getActiveWorkspace?.();
+  if (context.dshRuntime !== undefined) {
+    const dsh = context.dshRuntime;
+    context.seams.hostLog?.write(
+      "info",
+      "runtime.resolve",
+      `classification=managed source=dsh-runtime entrypoint=${dsh.scriptPath}`,
+    );
+    return {
+      resolution: dsh.resolution,
+      endpoint: context.endpoint,
+      profileDirectory: context.profileDirectory,
+      runtimeInstallDirectory: context.runtimeInstallDirectory,
+      installerInstance: dsh.installerInstance,
+      dshRuntimeScriptPath: dsh.scriptPath,
+      ...(dsh.enginesRoot === undefined ? {} : { dshEnginesRoot: dsh.enginesRoot }),
+      ...(workspace === undefined ? {} : { workspace }),
+    };
+  }
   const resolution: RuntimeResolution = await context.backend.resolve({ kind: "managed" });
   context.seams.hostLog?.write(
     resolution.classification === "managed" ? "info" : "warn",
@@ -665,7 +694,6 @@ async function installedRuntimeContext(context: FacadeContext): Promise<DesktopR
     rememberUnavailable(context.lastUnavailable, undefined, undefined, classificationUnavailable(resolution));
     throw new Error(resolution.rejectionReason ?? "Installed Runtime was not accepted as managed");
   }
-  const workspace = context.selectedWorkspace.current ?? context.seams.getActiveWorkspace?.();
   return {
     resolution,
     endpoint: context.endpoint,
@@ -795,10 +823,19 @@ function managedRuntimeInstallService(context: FacadeContext): HostRuntimeInstal
 
 /** Keep the shared adapters' closure chain outside buildFacade: retaining its
  * lexical scope would also retain a closed view's sessionRef and event owners. */
-function projectAdapterFactories(backend: HostBackend, { openUrl, revealDirectory, managedSkillSources }: DesktopFacadeSeams) {
+function projectAdapterFactories(
+  backend: HostBackend,
+  { openUrl, revealDirectory, managedSkillSources }: DesktopFacadeSeams,
+  dshRuntimeActive: boolean,
+) {
   return {
     models: (cwd: string | undefined) => createOmpModelsService({
-      locateOmp: async () => (await backend.installer.currentManifest())?.entrypointPath ?? (await defaultLocateOmp()),
+      ...(dshRuntimeActive
+        ? { locateOmp: async () => undefined }
+        : {
+            locateOmp: async () =>
+              (await backend.installer.currentManifest())?.entrypointPath ?? (await defaultLocateOmp()),
+          }),
       getCwd: () => cwd, ...(openUrl ? { openUrl } : {}),
     }),
     skills: (cwd: string | undefined) => createOmpExtensibilityService({
@@ -813,7 +850,7 @@ function projectAdapterFactories(backend: HostBackend, { openUrl, revealDirector
 
 function buildFacade(context: FacadeContext): { readonly facade: StudioHostClientFacade; readonly commands: HostSemanticCommandService } {
   const seams = context.seams;
-  const projectAdapters = projectAdapterFactories(context.backend, seams);
+  const projectAdapters = projectAdapterFactories(context.backend, seams, context.dshRuntime !== undefined);
   const sessionRef = context.sessionRef;
   const catalog = seams.catalog ?? createWorkspaceSessionCatalog(() => context.workspaceCwd.current);
   const residents: HostResidentsService = seams.residents ?? {
@@ -1500,34 +1537,42 @@ class DesktopHostCompositionImpl implements DesktopHostComposition {
     let stageStarted = performance.now();
     try {
       let seedFailure: string | undefined;
-      if (options.managedInstall?.seedOnStart === true) {
-        try {
-          const seeded = await seedManagedRuntimeFromArtifact({
-            backend,
-            platform: `${context.platform}-${context.arch}`,
-            hasTrustedKey: context.hasTrustedKey,
-            locateArtifact: createManagedArtifactLocator(options.managedInstall),
-            ...(options.managedInstall.activateOptions === undefined ? {} : { activateOptions: options.managedInstall.activateOptions }),
-          });
-          if (seeded === "seeded") seams.hostLog?.write("info", "runtime.seed", "seeded managed runtime from shipped artifact");
-        } catch (error) {
-          seedFailure = error instanceof Error ? error.message : String(error);
-          seams.hostLog?.write("warn", "runtime.seed.fail", errorDetailForLog(error));
+      let resolved: RuntimeResolution;
+      if (context.dshRuntime !== undefined) {
+        resolved = context.dshRuntime.resolution;
+        seams.hostLog?.write("info", "runtime.resolve", "classification=managed source=dsh-runtime");
+        startupStage("resolve", stageStarted, seams);
+      } else {
+        if (options.managedInstall?.seedOnStart === true) {
+          try {
+            const seeded = await seedManagedRuntimeFromArtifact({
+              backend,
+              platform: `${context.platform}-${context.arch}`,
+              hasTrustedKey: context.hasTrustedKey,
+              locateArtifact: createManagedArtifactLocator(options.managedInstall),
+              ...(options.managedInstall.activateOptions === undefined ? {} : { activateOptions: options.managedInstall.activateOptions }),
+            });
+            if (seeded === "seeded") seams.hostLog?.write("info", "runtime.seed", "seeded managed runtime from shipped artifact");
+          } catch (error) {
+            seedFailure = error instanceof Error ? error.message : String(error);
+            seams.hostLog?.write("warn", "runtime.seed.fail", errorDetailForLog(error));
+          }
+          startupStage("seed", stageStarted, seams);
         }
-        startupStage("seed", stageStarted, seams);
+        if (startup.closing) return;
+        stageStarted = performance.now();
+        const backendResolution = await backend.resolve(options.preference ?? DEFAULT_RUNTIME_PREFERENCE);
+        resolved = seedFailure !== undefined && backendResolution.classification === "rejected"
+          ? { ...backendResolution, rejectionReason: seedFailure }
+          : backendResolution;
+        startupStage("resolve", stageStarted, seams);
+        seams.hostLog?.write(
+          resolved.classification === "managed" || resolved.classification === "compatible-system" ? "info" : "warn",
+          "runtime.resolve",
+          `classification=${resolved.classification} acceptance=${resolved.reusedAcceptance ? "reused" : "live"}${resolved.rejectionReason === undefined ? "" : ` reason=${resolved.rejectionReason}`}`,
+        );
       }
-      if (startup.closing) return;
-      stageStarted = performance.now();
-      const resolved = await backend.resolve(options.preference ?? DEFAULT_RUNTIME_PREFERENCE);
-      const resolution = seedFailure !== undefined && resolved.classification === "rejected"
-        ? { ...resolved, rejectionReason: seedFailure }
-        : resolved;
-      startupStage("resolve", stageStarted, seams);
-      seams.hostLog?.write(
-        resolution.classification === "managed" || resolution.classification === "compatible-system" ? "info" : "warn",
-        "runtime.resolve",
-        `classification=${resolution.classification} acceptance=${resolution.reusedAcceptance ? "reused" : "live"}${resolution.rejectionReason === undefined ? "" : ` reason=${resolution.rejectionReason}`}`,
-      );
+      const resolution = resolved;
       if (startup.closing) return;
       const port = this.#runtimeSession;
       if (resolution.classification !== "managed" && resolution.classification !== "compatible-system") {
@@ -1545,7 +1590,9 @@ class DesktopHostCompositionImpl implements DesktopHostComposition {
         endpoint: context.endpoint,
         profileDirectory: context.profileDirectory,
         runtimeInstallDirectory: context.runtimeInstallDirectory,
-        installerInstance: backend.installer,
+        installerInstance: context.dshRuntime?.installerInstance ?? backend.installer,
+        ...(context.dshRuntime === undefined ? {} : { dshRuntimeScriptPath: context.dshRuntime.scriptPath }),
+        ...(context.dshRuntime?.enginesRoot === undefined ? {} : { dshEnginesRoot: context.dshRuntime.enginesRoot }),
         ...(context.installerOptions === undefined ? {} : { installer: context.installerOptions }),
         ...(workspace === undefined ? {} : { workspace }),
       });
@@ -1905,6 +1952,12 @@ export async function createDesktopHostComposition(options: DesktopCompositionOp
       });
       await backend.initialize();
 
+      const dshRuntime = options.dshRuntime === true
+        ? resolveBundledDshRuntime({ platform: platform.platform, arch })
+        : undefined;
+      if (options.dshRuntime === true && dshRuntime === undefined) {
+        throw new Error("Bundled dsh runtime host was not found; refusing to fall back to the legacy OMP runtime");
+      }
       const runtimeSession = options.runtimeSession;
       const activeWorkspace = seams.getActiveWorkspace?.();
       const sessionRef: FacadeContext["sessionRef"] = { current: undefined };
@@ -1954,6 +2007,7 @@ export async function createDesktopHostComposition(options: DesktopCompositionOp
         hasTrustedKey: installerOptions?.trustedKeys !== undefined && Object.keys(installerOptions.trustedKeys).length > 0,
         ...(installerOptions === undefined ? {} : { installerOptions }),
         ...(options.managedInstall === undefined ? {} : { managedInstall: options.managedInstall }),
+        ...(dshRuntime === undefined ? {} : { dshRuntime }),
       };
       const { facade, commands } = buildFacade(facadeContext);
       const composition = new DesktopHostCompositionImpl({

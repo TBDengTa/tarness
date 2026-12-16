@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto'
 import { createServer, type Server, type Socket } from 'node:net'
 import { unlink } from 'node:fs/promises'
 import type { KernelIdentity, KernelPort } from './kernel-port.js'
+import type { RuntimeEpoch, SessionId } from '@tarness/studio-protocol'
 import { BridgeSessionHub } from './session-hub.js'
 import { attachStudioBridge, type StudioBridgeServer } from './studio-server.js'
 
@@ -27,7 +28,13 @@ export interface ServeStudioBridgeOptions {
   readonly kernel: KernelPort
   /** Opaque runtime identity; minted when omitted. */
   readonly instanceId?: string
+  /** Session adopted on the first connection; omitted lets the kernel mint one. */
+  readonly sessionId?: SessionId
+  /** Runtime epoch advertised on the bridge; defaults to 1. */
+  readonly runtimeEpoch?: RuntimeEpoch
   readonly now?: () => Date
+  /** Called after a client requested graceful shutdown. */
+  readonly onShutdown?: () => void
 }
 
 /** A listening bridge. */
@@ -48,12 +55,20 @@ export async function serveStudioBridge(options: ServeStudioBridgeOptions): Prom
   // old socket is closed so no two windows can drive the same kernel session.
   const server: Server = createServer((socket: Socket) => {
     void client?.close()
-    const hub = new BridgeSessionHub({ kernel: options.kernel, instanceId, now: options.now })
+    const hub = new BridgeSessionHub({
+      kernel: options.kernel,
+      instanceId,
+      ...(options.sessionId === undefined ? {} : { sessionId: options.sessionId }),
+      ...(options.runtimeEpoch === undefined ? {} : { runtimeEpoch: options.runtimeEpoch }),
+      ...(options.now === undefined ? {} : { now: options.now }),
+      ...(options.onShutdown === undefined ? {} : { onShutdown: options.onShutdown }),
+    })
     const created = attachStudioBridge(socket, {
       hub,
       identity,
       instanceId,
       token: options.token,
+      ...(options.runtimeEpoch === undefined ? {} : { runtimeEpoch: options.runtimeEpoch }),
       ...(options.now === undefined ? {} : { now: options.now }),
     })
     client = created

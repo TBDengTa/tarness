@@ -28,6 +28,8 @@ export type {
   SdkUserQuestionResult,
   SdkUserQuestionCancelled,
   SessionEventNotification,
+  SessionModelResult,
+  SessionModelSetParams,
   SessionQueryParams,
   SessionQueryResult,
   SessionStatusNotification,
