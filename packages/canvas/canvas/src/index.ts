@@ -6,15 +6,29 @@
 
 export {
   CanvasRuntime,
+  CANVAS_CLIENT_ID,
   allocatePort,
   canvasPageUrl,
   resolveCanvasEntry,
+  syncCanvasChannels,
   type CanvasMcpServerConfig,
   type CanvasOpenMode,
   type CanvasRuntimeOptions,
   type CanvasState,
   type CanvasStatus,
+  type SyncCanvasChannelsOptions,
 } from './runtime.ts'
+export {
+  countPublicChannelModels,
+  mapModelConfigToCanvasChannels,
+  type CanvasChannel,
+  type CanvasChannelGroup,
+  type CanvasChannelMappingResult,
+  type CanvasChannelModel,
+  type CanvasModelCapability,
+  type CanvasModelConfigLike,
+  type MapCanvasChannelsOptions,
+} from './model-sync.ts'
 export {
   CANVAS_MCP_SERVER_NAME,
   canvasAgentDir,

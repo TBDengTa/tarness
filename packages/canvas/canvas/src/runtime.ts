@@ -18,6 +18,37 @@ import { createServer } from 'node:net'
 import { mkdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import type { CanvasChannel } from './model-sync.ts'
+
+export const CANVAS_CLIENT_ID = 'tarness-desktop'
+
+export interface SyncCanvasChannelsOptions {
+  readonly fetch?: typeof fetch
+  readonly clientId?: string
+}
+
+/**
+ * 把渠道配置写入本地画布服务。上游会把空 apiKey 当成“保留旧密钥”，
+ * 因此每次都是整份替换；调用方必须传完整渠道列表。
+ */
+export async function syncCanvasChannels(
+  baseUrl: string,
+  channels: readonly CanvasChannel[],
+  options: SyncCanvasChannelsOptions = {},
+): Promise<void> {
+  const fetchImpl = options.fetch ?? fetch
+  const response = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/api/channels`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ channels, clientId: options.clientId ?? CANVAS_CLIENT_ID }),
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(`canvas channels sync failed (${response.status})${detail ? `: ${detail.slice(0, 240)}` : ''}`)
+  }
+  await response.body?.cancel().catch(() => undefined)
+}
 
 /** 画布运行时的对外状态。 */
 export type CanvasState = 'stopped' | 'starting' | 'running' | 'failed'
@@ -234,6 +265,14 @@ export class CanvasRuntime {
       await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS))
     }
     throw new Error(`canvas service did not become ready within ${timeout}ms`)
+  }
+
+  /** 把 Tarness 的模型配置写入当前画布服务（服务必须已就绪）。 */
+  async syncChannels(channels: readonly CanvasChannel[]): Promise<void> {
+    if (this.#url === undefined) throw new Error('canvas service is not running')
+    await syncCanvasChannels(this.#url, channels, {
+      ...(this.#options.fetch === undefined ? {} : { fetch: this.#options.fetch }),
+    })
   }
 
   /** 停止服务；重复调用安全。 */
