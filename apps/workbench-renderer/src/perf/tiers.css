@@ -119,6 +119,6 @@
 :root[data-perf-tier~="L3"] :is(.app-backdrop, .bg-media, .bg-media-tile, .app-backdrop-scrim, .bg-wallpaper, .bg-glass, .bg-scrim, .app-background) {
   display: none !important;
 }
-:root[data-perf-tier~="L3"] .ce-pi {
+:root[data-perf-tier~="L3"] .ce-avatar {
   display: none !important;
 }

@@ -88,6 +88,7 @@
   flex: none;
   object-fit: contain;
 }
+:root[data-theme="dark"] .sb-brand .logo { filter: invert(1); }
 .sb-brand .name { font-weight: var(--fw-semibold); font-size: var(--fs-14); }
 .sb-top .icon-btn { width: 28px; height: 28px; }
 

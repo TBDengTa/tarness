@@ -1663,3 +1663,20 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
 .bots-panel-diagnostics p {
   margin: 0;
 }
+
+/* ---------- Tarness brand & AI avatar ---------- */
+.ai-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: hidden;
+  vertical-align: middle;
+  line-height: 0;
+}
+.ai-avatar img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.ai-avatar .ai-avatar-black { display: none; }
+:root[data-theme="dark"] .ai-avatar .ai-avatar-orange { display: none; }
+:root[data-theme="dark"] .ai-avatar .ai-avatar-black { display: block; }
+.ce-avatar { margin-bottom: var(--sp-16); }
+.ce-heat-head h2 .ai-avatar { align-self: center; }

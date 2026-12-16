@@ -7646,7 +7646,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   flex: none;
   padding-inline: var(--reading-gutter);
 }
-.convo-wrap[data-reading-column].is-empty .ce-pi { max-width: 100%; }
+.convo-wrap[data-reading-column].is-empty .ce-avatar { max-width: 100%; }
 
 .convo-empty {
   --pi-line: var(--heat-line);
@@ -7687,26 +7687,6 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   flex-direction: column;
   align-items: center;
 }
-.ce-pi {
-  width: min(360px, 70vw);
-  height: auto;
-  display: block;
-  overflow: visible;
-  margin-bottom: -168px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 42%, rgb(0 0 0 / 10%) 66%);
-  mask-image: linear-gradient(to bottom, #000 42%, rgb(0 0 0 / 10%) 66%);
-}
-.ce-pi-glyph {
-  fill: none;
-  stroke: url(#piStroke);
-  stroke-width: 12;
-  stroke-linejoin: miter;
-  stroke-miterlimit: 2;
-  stroke-linecap: square;
-  /* 静态 0.94 ≈ 原 8s 呼吸的平均亮度。无限 opacity 动画会常驻一个合成层、
-     让合成器每帧唤醒；图案本身还有 .ce-anim 的入场，识别度不依赖持续呼吸。 */
-  opacity: 0.94;
-}
 .ce-greet, .ce-sub { position: relative; }
 
 .ce-greet {
@@ -7731,18 +7711,12 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 .ce-heat-head h2 {
   margin: 0;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 5px;
   font-size: var(--fs-11);
   font-weight: var(--fw-medium);
   color: var(--text-faint);
   letter-spacing: 0.04em;
-}
-.ce-heat-pi {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: calc(13px * var(--text-font-scale));
-  font-weight: 700;
-  color: var(--purple);
 }
 .ce-heat-stats { margin-left: auto; font-size: var(--fs-11); color: var(--text-faint); }
 .ce-heat-stats b { color: var(--text-2); font-weight: var(--fw-semibold); }
@@ -7951,7 +7925,6 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 :root[data-theme="dark"] .ce-hc:hover {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--heat-4) 70%, transparent), 0 2px 12px color-mix(in srgb, var(--heat-4) 50%, transparent);
 }
-:root[data-theme="dark"] .ce-heat-pi { color: var(--heat-4); }
 
 @media (max-width: 640px) {
   .ce-heat-board { grid-template-columns: max-content; }

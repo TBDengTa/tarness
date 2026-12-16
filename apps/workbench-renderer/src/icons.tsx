@@ -220,8 +220,13 @@ const PATHS = {
 /** Every key of `PATHS`. The only accepted `Icon` name — no `string` escape hatch. */
 export type IconName = keyof typeof PATHS;
 
-/** App / project mark served from `apps/renderer/public/icon.png`. */
+/** App / project mark served from `apps/workbench-renderer/public/icon.png`. */
 export const APP_ICON_SRC = `${import.meta.env.BASE_URL}icon.png`;
+/** Monochrome Tarness mark for surfaces that already carry a background. */
+export const BRAND_MARK_SRC = `${import.meta.env.BASE_URL}brand-mark.png`;
+/** AI Agent avatar: warm variant for light surfaces, ink variant for dark. */
+export const AI_AVATAR_ORANGE_SRC = `${import.meta.env.BASE_URL}ai-avatar-orange.png`;
+export const AI_AVATAR_BLACK_SRC = `${import.meta.env.BASE_URL}ai-avatar-black.png`;
 
 export function AppIcon({ className, size }: { className?: string; size?: number }) {
   return (
@@ -233,6 +238,32 @@ export function AppIcon({ className, size }: { className?: string; size?: number
       alt=""
       draggable={false}
     />
+  );
+}
+
+export function BrandMark({ className, size }: { className?: string; size?: number }) {
+  return (
+    <img
+      className={className}
+      src={BRAND_MARK_SRC}
+      width={size}
+      height={size}
+      alt=""
+      draggable={false}
+    />
+  );
+}
+
+export function AiAvatar({ className, size }: { className?: string; size?: number }) {
+  return (
+    <span
+      className={className ? `ai-avatar ${className}` : "ai-avatar"}
+      style={size === undefined ? undefined : { width: size, height: size }}
+      aria-hidden="true"
+    >
+      <img className="ai-avatar-orange" src={AI_AVATAR_ORANGE_SRC} alt="" draggable={false} />
+      <img className="ai-avatar-black" src={AI_AVATAR_BLACK_SRC} alt="" draggable={false} />
+    </span>
   );
 }
 

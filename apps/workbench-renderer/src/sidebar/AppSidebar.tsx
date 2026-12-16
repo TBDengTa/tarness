@@ -14,7 +14,7 @@ import { beforeConversationLayoutChange } from "../conversation/conversationRefl
 import { panelSize, SIDEBAR_LIMITS } from "../layout/workbenchLayout";
 import type { FormEvent as ReactFormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, RefObject } from "react";
 import type { ClientBootstrap, SessionId, StudioClient, WorkspaceId, WorkspaceFileNode } from "@tarness/client-contract";
-import { AppIcon, Icon } from "../icons";
+import { BrandMark, Icon } from "../icons";
 import { MenuItem } from "../menus";
 import { useI18n } from "../i18n";
 import { fileLabel } from "../composer/types";
@@ -478,7 +478,7 @@ export function AppSidebar({ state, chrome, client, onRoute, onOpenAppUpdateDial
           onRoute={onRoute}
         />
         <button className="sb-brand" data-tip={t("nav.home")} onClick={() => onRoute("home")}>
-          <AppIcon className="logo" size={22} />
+          <BrandMark className="logo" size={22} />
           <span className="name">Tarness</span>
         </button>
         <button

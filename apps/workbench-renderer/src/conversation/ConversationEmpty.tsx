@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { SessionHistoryEntry, SessionHistoryReadModel, StudioClient, TokenUsageReadModel, WorkspaceId } from "@tarness/client-contract";
 import { getCachedUsage, readCachedUsage } from "../conversationWorkspace/projectReads";
-import { Icon } from "../icons";
+import { AiAvatar, Icon } from "../icons";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { useOperatorProfile } from "../settings/operatorProfile";
@@ -129,16 +129,7 @@ export function ConversationEmpty({
   return (
     <div className="convo-empty" role="region" aria-labelledby="ceGreet">
       <div className="ce-hero">
-        <svg className="ce-pi ce-anim" style={{ ["--beat" as string]: 0 }} viewBox="0 0 321 309" aria-hidden="true">
-          <defs>
-            <linearGradient id="piStroke" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#a78bf0" stopOpacity=".95" />
-              <stop offset=".5" stopColor="#a78bf0" stopOpacity=".75" />
-              <stop offset="1" stopColor="#a78bf0" stopOpacity=".55" />
-            </linearGradient>
-          </defs>
-          <path className="ce-pi-glyph" d="M20 20 H301 V79 H231 V289 H173 V79 H116 V219 H58 V79 H20 Z" />
-        </svg>
+        <AiAvatar className="ce-avatar ce-anim" size={96} />
         <h1 className="ce-greet ce-anim" style={{ ["--beat" as string]: 3 }} id="ceGreet">{greet}</h1>
         <p className="ce-sub ce-anim" style={{ ["--beat" as string]: 4 }}>
           {preview && marks
@@ -151,7 +142,7 @@ export function ConversationEmpty({
 
       <section className="ce-heat" aria-labelledby="ceHeatH">
         <div className="ce-heat-head ce-anim" style={{ ["--beat" as string]: 6 }}>
-          <h2 id="ceHeatH"><span className="ce-heat-pi" aria-hidden="true">π</span>{t("home.activityHeatmap")}{preview && marks ? <span className="chip purple xs">{t("common.demo")}</span> : null}</h2>
+          <h2 id="ceHeatH"><AiAvatar className="ce-heat-avatar" size={14} />{t("home.activityHeatmap")}{preview && marks ? <span className="chip purple xs">{t("common.demo")}</span> : null}</h2>
           <span className="ce-heat-stats">
             {usageReason
               ? usageReason
