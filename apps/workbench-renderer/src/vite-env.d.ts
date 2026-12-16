@@ -333,6 +333,7 @@ declare global {
    * protocol). Present only when the Electron preload exposed it; the canvas
    * route renders a launcher instead of the ported canvas editor.
    */
+  var ompStudioDesignMode: import("../../workbench/src/design-mode-shared").DesignModeApi | undefined;
   var ompStudioCanvas:
     | {
         status(): Promise<

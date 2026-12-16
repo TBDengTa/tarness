@@ -22,6 +22,7 @@ import { DesktopManagedBrowser } from "./managed-browser.js";
 import { ManagedBrowserRelay } from "./managed-browser-relay.js";
 import { registerManagedBrowserIpc } from "./managed-browser-ipc.js";
 import { CanvasDesktopService, canvasDataDir, registerCanvasIpc } from "./canvas-service.js";
+import { DesktopDesignMode, registerDesignModeIpc } from "./design-mode.js";
 import { registerComputerCaptureIpc } from "./computer-observation.js";
 import { ComputerFrameStore, registerComputerFrameIpc } from "./computer-frames.js";
 import { runtimeMediaFilesForLibrary } from "./runtime-media-files.js";
@@ -1102,6 +1103,8 @@ export async function main(): Promise<void> {
     const disposePrediction = registerPredictionIpc({ipcMain,isTrustedSender: isTrustedLocalSender,manager:prediction,isVisible:sender=>{const owner=BrowserWindow.fromWebContents(sender as WebContents);return !!owner&&owner.isVisible()&&!owner.isMinimized();}});
     const disposeBrowserObservation = registerBrowserObservationIpc({ ipcMain, isTrustedSender: isTrustedLocalSender, manager: browserObservation, isVisible: sender => { const owner = BrowserWindow.fromWebContents(sender as WebContents); return !!owner && owner.isVisible() && !owner.isMinimized(); } });
     const disposeManagedBrowser = registerManagedBrowserIpc({ ipcMain, isTrustedSender, isLocal: () => true, manager: managedBrowser });
+    const designMode = new DesktopDesignMode({ directory: () => join(activeMediaDirectory(), "design-captures") });
+    const disposeDesignMode = registerDesignModeIpc({ ipcMain, isTrustedSender: isTrustedLocalSender, service: designMode });
     const disposeCanvas = registerCanvasIpc({
       ipcMain: {
         handle(channel, listener) {
@@ -1360,6 +1363,7 @@ export async function main(): Promise<void> {
         disposePrediction.dispose();
         disposeBrowserObservation.dispose();
         disposeManagedBrowser.dispose();
+        disposeDesignMode.dispose();
         disposeCanvas.dispose();
         disposeComputerCapture.dispose();
         disposeComputerFrames.dispose();

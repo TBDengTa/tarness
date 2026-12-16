@@ -1677,6 +1677,7 @@ const zhRaw = {
     "skillToggleFailed": "切换技能状态失败",
     "pluginToggleFailed": "切换插件状态失败",
     "resourcesTab": "资源",
+    "designTab": "设计模式",
     "mcpToggleFailed": "切换 MCP 状态失败",
     "instructionsPolicyNote": "将服务器 instructions 纳入系统提示。保存到所属配置，新会话生效；非原生或已被覆盖的来源在此只读。",
     "available": "当前会话可用",

@@ -5,6 +5,7 @@ import { loadLearnedSkills, loadRuntimeSkills, runtimeSkillToPreview, useRuntime
 import { ForgetSkillDialog } from "./skills/ForgetSkillDialog";
 import { ManagedSkillProvenance } from "./skills/ManagedSkillProvenance";
 import { ResourcesPane } from "./capabilities/ResourcesPane";
+import { DesignModePane } from "./design/DesignModePane";
 import { McpRuntimePane, PromptTemplatesPane } from "./capabilities/RuntimeCatalogPanes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -66,6 +67,7 @@ const TABS: ReadonlyArray<readonly [CapTab, IconName]> = [
   ["slash", "slash"],
   ["disassembler", "code"],
   ["resources", "file"],
+  ["design", "pencil"],
 ];
 
 const TAB_LABELS: Record<CapTab, string> = {
@@ -75,6 +77,7 @@ const TAB_LABELS: Record<CapTab, string> = {
   slash: "capabilities.slashTab",
   disassembler: "capabilities.disassemblerTab",
   resources: "capabilities.resourcesTab",
+  design: "capabilities.designTab",
 };
 
 type McpLogView = {
@@ -349,6 +352,7 @@ export function CapabilitiesPage({
   const counts: Record<CapTab, number> = {
     disassembler: 0,
     resources: 0,
+    design: 0,
     skills: skills.length,
     plugins: plugins.length,
     mcp: preview ? mcp.length : mcpServers.length,
@@ -1007,6 +1011,7 @@ export function CapabilitiesPage({
 
   const tabBody = (id: CapTab) => {
     if(id==="resources")return <ResourcesPane client={client} sessionId={sessionId} available={runtimeAvailable}/>;
+    if (id === "design") return <DesignModePane zh={zh} onInsert={onInsertPrompt} />;
     if (id === "disassembler") return <DisassemblerPane initialPath={highlight || undefined} client={client} sessionId={sessionId} available={runtimeAvailable} capabilities={capabilities} visible={tab === "disassembler"} />;
     if (id === "skills") return <>
       <WorkspaceTabs<"local" | "learned" | "registry"> id="cap-skills-view" label={t("skills.categoriesAria")} value={skillsView} onChange={setSkillsView} items={[
@@ -1081,7 +1086,7 @@ export function CapabilitiesPage({
             label: t(TAB_LABELS[id]),
             buttonId: `capTab-${id}`,
             panelId: `cap-${id}`,
-            badge: id === "disassembler" || id === "resources" ? null : <span className="cnt">{counts[id]}<span className="sr-only"> {t("capabilities.catItemCount", { count: counts[id] })}</span></span>,
+            badge: id === "disassembler" || id === "resources" || id === "design" ? null : <span className="cnt">{counts[id]}<span className="sr-only"> {t("capabilities.catItemCount", { count: counts[id] })}</span></span>,
           }))}
         />
         <div className="cap-main" id="capMain">

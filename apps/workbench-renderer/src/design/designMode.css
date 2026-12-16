@@ -1,0 +1,10 @@
+.design-mode-pane { display: flex; flex-direction: column; gap: var(--sp-8, 8px); min-height: 0; }
+.design-mode-bar { display: flex; flex-wrap: wrap; gap: var(--sp-6, 6px); align-items: center; }
+.design-mode-bar .input { flex: 1 1 240px; min-width: 180px; }
+.design-mode-stage { position: relative; min-height: 320px; border: 1px solid var(--border); border-radius: var(--r-8, 8px); background: var(--surface-2); overflow: hidden; }
+.design-mode-hint, .design-mode-empty { margin: 0; padding: var(--sp-16, 16px); color: var(--text-3); font-size: var(--fs-sm, 12px); }
+.design-mode-error { margin: 0; color: var(--danger); font-size: var(--fs-sm, 12px); }
+.design-mode-notice { margin: 0; color: var(--text-2); font-size: var(--fs-sm, 12px); }
+.design-mode-preview { display: flex; align-items: center; gap: var(--sp-8, 8px); }
+.design-mode-preview img { max-height: 120px; max-width: 220px; border: 1px solid var(--border); border-radius: var(--r-6, 6px); }
+.design-mode-prompt { margin: 0; padding: var(--sp-8, 8px); max-height: 220px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--border); border-radius: var(--r-8, 8px); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-xs, 11px); }

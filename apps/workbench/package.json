@@ -22,6 +22,7 @@
     "@tarness/canvas": "workspace:*",
     "@tarness/client": "workspace:*",
     "@tarness/client-contract": "workspace:*",
+    "@tarness/design-mode": "workspace:*",
     "@tarness/host-client-api": "workspace:*",
     "@tarness/linear": "workspace:*",
     "@tarness/platform": "workspace:*",

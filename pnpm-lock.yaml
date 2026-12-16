@@ -1042,6 +1042,9 @@ importers:
       '@tarness/client-contract':
         specifier: workspace:*
         version: link:../../packages/workbench/client-contract
+      '@tarness/design-mode':
+        specifier: workspace:*
+        version: link:../../packages/workbench/design-mode
       '@tarness/host-client-api':
         specifier: workspace:*
         version: link:../../packages/workbench/host-client-api
@@ -1169,6 +1172,9 @@ importers:
       '@tarness/client-contract':
         specifier: workspace:*
         version: link:../../packages/workbench/client-contract
+      '@tarness/design-mode':
+        specifier: workspace:*
+        version: link:../../packages/workbench/design-mode
       '@tarness/review':
         specifier: workspace:*
         version: link:../../packages/workbench/review

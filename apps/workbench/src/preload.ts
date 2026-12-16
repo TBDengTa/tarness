@@ -37,6 +37,7 @@ import {
 import { REMOTE_CHANNELS, type RemoteApi } from "./remote/shared.js";
 import { createOmpStudioChromeApi, subscribeChannel } from "./chrome-api.js";
 import { createPerfProfileApi } from "./perf-profile-shared.js";
+import { DESIGN_MODE_CHANNELS, type DesignModeApi } from "./design-mode-shared.js";
 import {
   CANVAS_IPC_CHANNELS,
   type CanvasBridgeApi,
@@ -172,6 +173,13 @@ const terminalApi: OmpStudioTerminalApi = {
 
 contextBridge.exposeInMainWorld("ompStudioTerminal", Object.freeze(terminalApi));
 
+const designModeApi: DesignModeApi = {
+  open: input => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.open, input),
+  setBounds: (sessionId, bounds) => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.bounds, { sessionId, bounds }),
+  pick: sessionId => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.pick, { sessionId }),
+  close: sessionId => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.close, { sessionId }),
+};
+contextBridge.exposeInMainWorld("ompStudioDesignMode", Object.freeze(designModeApi));
 contextBridge.exposeInMainWorld("ompStudioCanvas", Object.freeze({
   status: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.status),
   open: (mode?: CanvasWindowOpenMode) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.open, mode ?? "new"),

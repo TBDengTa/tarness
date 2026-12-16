@@ -1677,6 +1677,7 @@ export const en: LocaleDictionary = {
     "skillToggleFailed": "Failed to toggle skill state",
     "pluginToggleFailed": "Failed to toggle plugin state",
     "resourcesTab": "Resources",
+    "designTab": "Design mode",
     "mcpToggleFailed": "Failed to toggle MCP state",
     "instructionsPolicyNote": "Include server instructions in the system prompt. Saved to the owning configuration; applies to new sessions. Non-native or shadowed sources are read-only here.",
     "available": "Available in current session",
