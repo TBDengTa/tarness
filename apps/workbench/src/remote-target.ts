@@ -1,16 +1,10 @@
 /**
  * Deriving an ssh target from the repository's own remote URL.
  *
- * Deliberately a copy of `packages/workbench/git/src/remote-url.ts`, not an
- * import: `apps/workbench` cannot depend on the workbench packages yet (no
- * workspace edge, no lockfile importer, no `node_modules` link — see
- * `docs/P3-10.md`). The app already carries its own git plumbing for the same
- * reason (`git-process.ts` rather than `@tarness/git`), so this follows the
- * house pattern.
- *
- * Keeping the two in sync is a known cost. When the dependency edge lands, delete
- * this file and import the package; the tests here are written to the same cases
- * so the swap is mechanical.
+ * The canonical implementation. The duplicate `packages/workbench/git` package
+ * was removed once it had no consumers (see `docs/P3-17.md`): `apps/workbench`
+ * carries its own git plumbing, and adding a workspace dependency edge would
+ * require a lockfile change for no additional capability.
  *
  * Only the two ssh forms are read. `https://` says nothing about which machine
  * holds a working copy, so it returns `undefined` and the caller asks instead of

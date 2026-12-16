@@ -1,9 +1,9 @@
 /**
  * Creating, listing and removing git worktrees on a machine reached over ssh.
  *
- * The logic is the same as `@tarness/git`'s `RemoteWorktrees`, and the reasons it
- * exists in the app as well are in `src/remote-target.ts`: no dependency edge
- * yet. What differs is the tail — this module also owns the process, because in
+ * The canonical implementation. The earlier `@tarness/git` copy was removed
+ * because it had no consumers; `apps/workbench` could not take a dependency on
+ * it without a lockfile change. This module also owns the process, because in
  * the app that is a detail of the host, not of a renderer.
  *
  * Three decisions carry the weight:
