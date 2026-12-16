@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { StudioClient } from "@tarness/client-contract";
-import { WorktreeLaunchGate } from "./SessionWorktreesPane";
+import { SessionWorktreesPane, WorktreeLaunchGate } from "./SessionWorktreesPane";
+import { I18nProvider } from "../i18n";
 import { waitReceipt } from "../hostError";
 
 vi.mock("../preview/PreviewContext", () => ({ usePreviewMode: () => ({ preview: false }) }));
@@ -119,4 +120,38 @@ it("rechecks the policy once when the Runtime changes during the first probe", a
   render(<WorktreeLaunchGate {...props} />);
   await screen.findByRole("dialog");
   expect(props.command.mock.calls.filter(([kind]) => kind === "worktrees.session.startPolicy")).toHaveLength(2);
+});
+
+it("routes list/create/remove through the ssh transport when 在远端 is on", async () => {
+  const row = { id: "ssh:build@host:/srv/app-wt/feat-x", branch: "feat/ssh", directory: "/srv/app-wt/feat-x", sessionId: "session-1", current: false, dirty: false, hasCommits: true, detached: false, missing: false, transport: "ssh", target: "build@host" };
+  const command = vi.fn(async (kind: string, _input?: unknown) => ({ requestId: kind }));
+  const client = { command } as unknown as StudioClient;
+  const context = { available: true, sessionId: "session-1", capabilities: { capabilities: [{ id: "worktrees.session.list", grade: "supported" }] } } as never;
+  vi.mocked(waitReceipt).mockImplementation(async (_client, requestId) => {
+    if (requestId === "worktrees.session.list") return { result: { worktrees: [row], truncated: false } };
+    if (requestId === "worktrees.session.create") return { result: { worktree: row } };
+    if (requestId === "worktrees.session.remove.prepare") return { result: { token: "tok", expiresAt: Date.now() + 300000, worktree: row, keepBranch: true } };
+    if (requestId === "worktrees.session.remove.apply") return { result: { removed: true, messages: ["Removed"] } };
+    return { result: {} };
+  });
+
+  render(<I18nProvider forcedLanguage="zh"><SessionWorktreesPane client={client} context={context} visible /></I18nProvider>);
+  await waitFor(() => expect(command).toHaveBeenCalledWith("worktrees.session.list", { sessionId: "session-1" }));
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "在远端" }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith("worktrees.session.list", { sessionId: "session-1", transport: "ssh" }));
+  await screen.findAllByText("feat/ssh");
+  expect(screen.getAllByText("SSH · build@host").length).toBeGreaterThan(0);
+
+  fireEvent.change(screen.getByLabelText("新 Worktree 分支"), { target: { value: "feat/ssh" } });
+  fireEvent.click(screen.getByRole("button", { name: "创建 Worktree" }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith("worktrees.session.create", { sessionId: "session-1", branch: "feat/ssh", keepChanges: false, transport: "ssh" }));
+
+  expect((screen.getByRole("button", { name: "打开并新建会话" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "检查移除" }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith("worktrees.session.remove.prepare", { sessionId: "session-1", id: row.id, transport: "ssh" }));
+  fireEvent.click(await screen.findByRole("button", { name: "确认移除" }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith("worktrees.session.remove.apply", { sessionId: "session-1", token: "tok", transport: "ssh" }));
+  await screen.findByText("Removed");
+  expect(screen.queryByText("feat/ssh")).toBeNull();
 });

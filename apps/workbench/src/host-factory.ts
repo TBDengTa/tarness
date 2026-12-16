@@ -63,6 +63,7 @@ import { startHostPerformance } from "./desktop-performance.js";
 import { createDesktopGitService } from "./git-service.js";
 import { createDesktopGithubService } from "./github-service.js";
 import { createReviewService } from "./review-service.js";
+import { createRemoteSessionWorktrees } from "./remote-session-worktrees.js";
 import { DesktopGitLabService } from "./gitlab-service.js";
 import { GitWriteQueue, HostProcessRunner } from "./git-process.js";
 import { createDesktopRuntimeSessionPort, type DesktopRuntimeSessionPortOptions } from "./runtime-session.js";
@@ -571,6 +572,13 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
   });
   const github = createDesktopGithubService({ registry, runner: gitProcessRunner, queue: gitWriteQueue });
   const review = createReviewService();
+  const remoteSessionWorktrees = createRemoteSessionWorktrees({
+    git,
+    workspaceId: async () => {
+      await ensureRegistry();
+      return registry.activeWorkspaceId as WorkspaceId | undefined;
+    },
+  });
   let activeComposition: DesktopHostComposition | undefined;
   const deleteSessions = async (cwd: string, retainForWorkspace?: string) => {
     if (!activeComposition?.deleteWorkspaceSessions) throw new Error(desktopText("此 Host 无法删除项目会话", "Session cleanup is unavailable on this Host"));
@@ -726,6 +734,7 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
     git,
     github,
     review,
+    remoteSessionWorktrees,
     gitlab: new DesktopGitLabService(registry, git, gitProcessRunner),
     disposeHostOperations: () => {
       stopPerformance?.(); stopPerformance = undefined;

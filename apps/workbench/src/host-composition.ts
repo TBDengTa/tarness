@@ -389,6 +389,7 @@ export interface DesktopFacadeSeams {
   readonly git?: HostGitService;
   readonly github?: HostGitHubService;
   readonly review?: import("@tarness/host-client-api").HostReviewService;
+  readonly remoteSessionWorktrees?: import("./session-commands.js").RemoteSessionWorktreePort;
   readonly gitlab?: HostGitLabService;
   readonly usage?: HostUsageService;
   readonly openUrl?: (url: string) => Promise<void>;
@@ -935,6 +936,7 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
       mediaWorkspaceId: () => context.seams.getActiveWorkspace?.()?.workspaceId,
       ...(seams.resolveImportWorkspace ? { resolveImportWorkspace: seams.resolveImportWorkspace } : {}),
       ...(seams.registerImportedWorkspace ? { registerImportedWorkspace: seams.registerImportedWorkspace } : {}),
+      ...(seams.remoteSessionWorktrees ? { remoteSessionWorktrees: seams.remoteSessionWorktrees } : {}),
       sessionRef,
       catalog,
       resolveResidentSessionId: (threadId) => {

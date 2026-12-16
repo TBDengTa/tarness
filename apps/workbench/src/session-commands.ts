@@ -1,4 +1,4 @@
-import { type SessionWorktreeRow, type SessionResumePreparation } from "@tarness/studio-protocol";
+import { type SessionWorktreeRow, type SessionResumePreparation, type SessionWorktreeResultMap, type WorktreeRemovalPreview } from "@tarness/studio-protocol";
 import { type PortableExport, type SessionPortabilityStatus } from "@tarness/studio-protocol";
 import { type SessionExportResult, type SessionExportStatus } from "@tarness/studio-protocol";
 import { type MediaDetail, isWorkbenchOperationKind, WORKBENCH_OPERATION_KINDS, isUpgradeOperationKind, UPGRADE_OPERATION_KINDS } from "@tarness/studio-protocol";
@@ -203,11 +203,21 @@ export function createWorkspaceSessionCatalog(
   };
 }
 
+/** SSH transport for the session-worktree contract; implemented in apps/workbench. */
+export interface RemoteSessionWorktreePort {
+  list(input: { readonly sessionId: string }): Promise<SessionWorktreeResultMap["worktrees.session.list"]>;
+  create(input: { readonly sessionId: string; readonly branch?: string; readonly keepChanges?: boolean }): Promise<SessionWorktreeResultMap["worktrees.session.create"]>;
+  prepareRemove(input: { readonly sessionId: string; readonly id: string }): Promise<WorktreeRemovalPreview>;
+  applyRemove(input: { readonly sessionId: string; readonly token: string }): Promise<SessionWorktreeResultMap["worktrees.session.remove.apply"]>;
+}
+
 export function createDesktopSemanticCommands(options: {
   readonly mediaFiles?: RuntimeMediaFiles;
   readonly mediaWorkspaceId?: () => string | undefined;
   readonly resolveImportWorkspace?: (workspaceId: string) => Promise<string | undefined>;
   readonly registerImportedWorkspace?: (cwd: string) => Promise<string>;
+  /** SSH transport for worktrees.session.* operations with transport: "ssh". */
+  readonly remoteSessionWorktrees?: RemoteSessionWorktreePort;
 
   readonly sessionRef: { current: DesktopRuntimeSession | undefined };
   readonly catalog: HostSessionCatalogProvider;
@@ -576,6 +586,31 @@ export function createDesktopSemanticCommands(options: {
       }
       if (operation.kind === "diagnostics.debug.capture" && (!mediaDirectory || !options.mediaFiles)) {
         throw missingRuntime(desktopText("此连接无法保存诊断产物", "This connection cannot save diagnostic artifacts"));
+      }
+      if ((operation.kind === "worktrees.session.list" || operation.kind === "worktrees.session.create"
+        || operation.kind === "worktrees.session.remove.prepare" || operation.kind === "worktrees.session.remove.apply")
+        && operation.transport === "ssh") {
+        const remote = options.remoteSessionWorktrees;
+        if (remote === undefined) {
+          throw new StudioHostError("CAPABILITY_UNAVAILABLE", desktopText("此 Host 不支持 SSH Worktree", "SSH worktrees are unavailable on this Host"));
+        }
+        if (operation.kind === "worktrees.session.list") {
+          return { snapshot, result: await remote.list({ sessionId: operation.sessionId }) };
+        }
+        if (operation.kind === "worktrees.session.create") {
+          const { sessionId, branch, keepChanges } = operation;
+          return { snapshot, result: await remote.create({ sessionId, ...(branch === undefined ? {} : { branch }), ...(keepChanges === undefined ? {} : { keepChanges }) }) };
+        }
+        if (operation.kind === "worktrees.session.remove.prepare") {
+          return { snapshot, result: await remote.prepareRemove({ sessionId: operation.sessionId, id: operation.id }) };
+        }
+        return { snapshot, result: await remote.applyRemove({ sessionId: operation.sessionId, token: operation.token }) };
+      }
+      if ((operation.kind === "worktrees.session.list" || operation.kind === "worktrees.session.create"
+        || operation.kind === "worktrees.session.remove.prepare" || operation.kind === "worktrees.session.remove.apply")
+        && operation.transport !== undefined) {
+        const { transport: _transport, ...rest } = operation;
+        operation = rest as StudioOperation;
       }
       if (operation.kind === "worktrees.session.resume.prepare") {
         // A new selection supersedes both aliases of an earlier preparation,

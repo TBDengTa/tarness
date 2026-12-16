@@ -18,6 +18,10 @@ export interface SessionResumeRow {
 export interface SessionWorktreeRow {
   backend?: "git" | "ovnfs";
   sourceDirectory?: string;
+  /** Where the working tree lives: local disk or an ssh host derived from the repo remote. */
+  transport?: "local" | "ssh";
+  /** Ssh destination for `transport: "ssh"` rows. */
+  target?: string;
    id: string; branch: string; directory: string; sessionId: string; current: boolean; dirty: boolean; hasCommits: boolean; detached: boolean; missing: boolean; reason?: string }
 export interface WorktreeStartPolicy { eligible: boolean; policy: "off" | "ask" | "create"; reason?: string }
 export interface WorktreeRemovalPreview { token: string; expiresAt: number; worktree: SessionWorktreeRow; keepBranch: boolean }
@@ -58,14 +62,14 @@ export interface WorktreeHookStatus {
 export type SessionWorktreeOperation =
   | { kind: "worktrees.session.resume.list"; sessionId: string; scope?: "directory" | "repo" }
   | { kind: "worktrees.session.resume.prepare"; sessionId: string; targetSessionId: string; scope: "directory" | "repo"; executionWorkspaceId?: string; /** Host-resolved private path. */ executionCwd?: string }
-  | { kind: "worktrees.session.list"; sessionId: string }
+  | { kind: "worktrees.session.list"; sessionId: string; transport?: "local" | "ssh" }
   | { kind: "worktrees.session.hookStatus"; sessionId: string }
   | { kind: "worktrees.session.startPolicy"; sessionId: string }
   | { kind: "worktrees.session.continueHere"; sessionId: string }
-  | { kind: "worktrees.session.create"; sessionId: string; branch?: string; keepChanges?: boolean; freshOnly?: boolean }
+  | { kind: "worktrees.session.create"; sessionId: string; branch?: string; keepChanges?: boolean; freshOnly?: boolean; transport?: "local" | "ssh" }
   | { kind: "worktrees.session.open"; sessionId: string; id: string }
-  | { kind: "worktrees.session.remove.prepare"; sessionId: string; id: string }
-  | { kind: "worktrees.session.remove.apply"; sessionId: string; token: string };
+  | { kind: "worktrees.session.remove.prepare"; sessionId: string; id: string; transport?: "local" | "ssh" }
+  | { kind: "worktrees.session.remove.apply"; sessionId: string; token: string; transport?: "local" | "ssh" };
 export interface SessionWorktreeResultMap {
   "worktrees.session.resume.list": { scope: "directory" | "repo"; sessions: SessionResumeRow[]; truncated: boolean };
   "worktrees.session.resume.prepare": SessionResumePreparation;
