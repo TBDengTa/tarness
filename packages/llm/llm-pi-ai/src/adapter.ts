@@ -59,7 +59,7 @@ import type {
 import type { AttachmentStore, ImageAttachmentRef } from '@tarness/dsh-attachment'
 import { brandString } from '@tarness/dsh-brand'
 import { idleWatchdog, timeoutOf } from '@tarness/dsh-timeout'
-import type { ResolvedPiAiProviderProfile } from './config.ts'
+import type { PiAiCatalogModel, ResolvedPiAiProviderProfile } from './config.ts'
 import { requestImageTarget, toPiContext } from './context.ts'
 import { resolveImageRequestBudget } from './image-policy.ts'
 import { conversationUpdates, createModels, getSupportedThinkingLevels } from './models.ts'
@@ -84,6 +84,19 @@ interface PiAiSnapshot {
   profiles: ReadonlyMap<string, ResolvedPiAiProviderProfile>
   /** Providers for exactly those profiles; never mutated once published. */
   models: Models
+}
+
+/**
+ * Routing declarations a catalog model carries beside its wire facts. The
+ * collection is typed over pi-ai's `Model`, which does not name these fields,
+ * while the same objects are the ones {@link PiAiCatalogModel} describes.
+ */
+function routingMeta(model: Model<Api>): Pick<LlmModelInfo, 'harness' | 'alias'> {
+  const declared = model as PiAiCatalogModel
+  return {
+    ...declared.harness === undefined ? {} : { harness: declared.harness },
+    ...declared.alias === undefined ? {} : { alias: declared.alias },
+  }
 }
 
 /** Constructor options for {@link PiAiAdapter}: the two resolution hooks the plugin owns. */
@@ -372,6 +385,7 @@ export class PiAiAdapter extends LlmAdapter {
         id: model.id,
         name: model.name,
         inputModalities: [...model.input],
+        ...routingMeta(model),
       }))
     })
   }
@@ -407,6 +421,7 @@ export class PiAiAdapter extends LlmAdapter {
       ...configuredMaxTokens === undefined ? {} : { defaultMaxTokens: configuredMaxTokens },
       ...reasoningInfo(resolvedModel, defaultLevel),
       ...conversationUpdates(resolvedModel),
+      ...routingMeta(resolvedModel),
     }
   }
 

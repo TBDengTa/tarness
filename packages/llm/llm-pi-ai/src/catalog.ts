@@ -729,6 +729,19 @@ export interface PiAiModelProfile {
   reasoningEfforts?: false | PiAiReasoningEfforts
   /** pi-ai wire-compatibility switches for this model, winning over the route's per field; one its protocol does not declare is refused. */
   compat?: PiAiCompatProfile
+  /**
+   * Engine that owns conversations on this model, e.g. `kimi` or `codex`.
+   * Routing reads it from the model directory as an explicit declaration,
+   * which wins over every prefix rule. Absent leaves the model to the rules
+   * and the fallback harness.
+   */
+  harness?: string
+  /**
+   * Alternative wire names under which the same model is published — relay
+   * spellings, dated snapshots. Routing matches them beside the model id when
+   * it resolves the declared ownership.
+   */
+  alias?: string[]
 }
 
 /**
@@ -919,10 +932,22 @@ function resolveModelCompat(
   return { compat: { ...inherited, ...configured } as ModelCompat }
 }
 
+/**
+ * One materialized catalog model, including the routing declaration its
+ * configuration entry made. pi-ai's `Model` carries the wire facts; these two
+ * fields travel beside it so routing and model-directory readers can see them.
+ */
+export interface PiAiCatalogModel extends Model<Api> {
+  /** Engine declared as this model's owner, when the entry named one. */
+  harness?: string
+  /** Alternative wire names declared for this model. */
+  alias?: readonly string[]
+}
+
 /** One route's materialized catalog, plus the request caps its profile chose. */
 export interface RouteCatalog {
   /** The materialized models in configuration order. */
-  models: readonly Model<Api>[]
+  models: readonly PiAiCatalogModel[]
   /** Models that cannot be resolved, retained as diagnostics during stored-config reads. */
   modelErrors: ReadonlyMap<string, string>
   /**
@@ -1001,9 +1026,16 @@ export function resolveRouteModels(
   assertOfferedCompatFields(provider, 'route', request.compat)
   const seen = new Set<string>()
   const configuredMaxTokens = new Map<string, number>()
-  const resolveEntry = (entry: PiAiModelProfile): Model<Api> => {
+  const resolveEntry = (entry: PiAiModelProfile): PiAiCatalogModel => {
     assertOfferedCompatFields(provider, `model "${entry.id}"`, entry.compat)
     if (entry.id.length === 0) invalid(provider, 'has a model with an empty id')
+    if (entry.harness !== undefined && entry.harness.length === 0) {
+      invalid(provider, `model "${entry.id}" sets an empty harness; name the harness that owns it, or remove the key`)
+    }
+    const alias = entry.alias === undefined ? undefined : [...entry.alias]
+    if (alias?.some(name => name.length === 0) === true) {
+      invalid(provider, `model "${entry.id}" lists an empty alias; every alias must be a non-empty model name`)
+    }
     if (seen.has(entry.id)) invalid(provider, `lists model "${entry.id}" more than once`)
     seen.add(entry.id)
     const base = defaults.get(entry.id)
@@ -1049,11 +1081,13 @@ export function resolveRouteModels(
       maxTokens,
       ...resolveModelReasoning(provider, entry, base),
       ...resolveModelCompat(provider, entry, request.compat, base, api),
+      ...entry.harness === undefined ? {} : { harness: entry.harness },
+      ...alias === undefined || alias.length === 0 ? {} : { alias },
     }
   }
-  const models: Model<Api>[] = []
+  const models: PiAiCatalogModel[] = []
   for (const entry of entries) {
-    let model: Model<Api>
+    let model: PiAiCatalogModel
     try {
       model = resolveEntry(entry)
     } catch (error) {

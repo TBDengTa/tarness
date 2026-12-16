@@ -96,6 +96,7 @@ export const DEFAULT_MAX_TOKENS = 128_000
 export const DEFAULT_INPUT: readonly PiAiModality[] = ['text']
 
 export type {
+  PiAiCatalogModel,
   PiAiCompatProfile,
   PiAiModality,
   PiAiModelOverride,
@@ -366,6 +367,12 @@ const modelFields = {
   // installed catalog's capability", while `false` disables reasoning.
   reasoningEfforts: z.union([z.const(false), reasoningEfforts]),
   compat: compatProfile,
+  // Routing declarations beside the wire facts: which engine owns the model,
+  // and any other wire names it is published under. Both are optional, and an
+  // absent alias arrives as `[]` because schemastery materializes arrays,
+  // which catalog resolution reads as "no aliases".
+  harness: z.string(),
+  alias: z.array(z.string()),
 }
 
 const modelProfile: z<PiAiModelProfile> = z.object({

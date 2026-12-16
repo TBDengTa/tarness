@@ -86,10 +86,13 @@ import type { ApiKeyRejection } from '@tarness/dsh-credentials'
 import { INVALID_CREDENTIAL_CODE, LlmError, resolveImageAttachmentAccess } from '@tarness/dsh-llm'
 import type { AdapterRegistrationHandle, DirectoryRegistrationHandle, LlmConfigurableProvider } from '@tarness/dsh-llm'
 import type {} from '@tarness/dsh-fs'
+import type {} from '@tarness/dsh-harness-routes'
+import type { HarnessRoutes } from '@tarness/dsh-harness-routes'
 import { deepEqualJson } from '@tarness/dsh-util-values'
 import { PiAiAdapter } from './adapter.ts'
 import { authContextFrom, credentialStoreFrom } from './auth.ts'
 import { catalogProvider, catalogProviderIds } from './catalog.ts'
+import type { PiAiCatalogModel } from './catalog.ts'
 import { assertServiceable, Config, resolveProfiles } from './config.ts'
 import type { ResolvedPiAiProviderProfile } from './config.ts'
 import { discoverModels } from './discovery.ts'
@@ -240,6 +243,40 @@ export function apply(ctx: Context, config: Config): void {
     return laid.routes
   }
   const profiles = (): ReadonlyMap<string, ResolvedPiAiProviderProfile> => routes().profiles
+
+  /**
+   * Model entries may declare which engine owns them (`harness`) and any other
+   * wire names they are published under (`alias`). When a routing table is
+   * mounted, those declarations are pushed into it so selecting such a model
+   * reaches the declared engine; the table stays optional, and an absent one
+   * changes nothing about how this adapter serves requests.
+   */
+  let routedDeclarations: Array<() => void> = []
+  const syncHarnessDeclarations = (target: HarnessRoutes | undefined): void => {
+    // Withdraw the previous set before registering the current one, so a
+    // changed or removed declaration disappears with the profile that made it.
+    for (const dispose of routedDeclarations) dispose()
+    routedDeclarations = []
+    if (target === undefined) return
+    for (const [provider, profile] of profiles()) {
+      for (const model of profile.piProvider?.getModels() ?? []) {
+        const declared = model as PiAiCatalogModel
+        if (declared.harness === undefined) continue
+        routedDeclarations.push(target.register({
+          provider,
+          model: model.id,
+          harness: declared.harness,
+          ...declared.alias === undefined ? {} : { aliases: declared.alias },
+        }))
+      }
+    }
+  }
+  /** The routing table mounted right now, if any. */
+  const routingTable = (): HarnessRoutes | undefined => ctx.get('harnessRoutes')
+  ctx.effect(() => () => { syncHarnessDeclarations(undefined) })
+  // The table may mount after this plugin does; syncing on arrival covers that
+  // order without making the table a hard dependency.
+  ctx.inject(['harnessRoutes'], () => { syncHarnessDeclarations(routingTable()) })
   ctx.on('internal/config', (fiber, next) => {
     const raw: unknown = next()
     if (fiber !== ctx.fiber) return raw
@@ -395,10 +432,14 @@ export function apply(ctx: Context, config: Config): void {
     registeredFacts = facts
   }
   ensureRegistrationFacts()
+  syncHarnessDeclarations(routingTable())
 
   ctx.on('loader/volatile-update', () => {
-    try { ensureRegistrationFacts(); ensureDirectory() }
-    catch (error) {
+    try {
+      ensureRegistrationFacts()
+      ensureDirectory()
+      syncHarnessDeclarations(routingTable())
+    } catch (error) {
       ctx.logger.error('llm-pi-ai: configuration conflicts with an existing provider route')
       ctx.logger.error(error)
     }
@@ -411,6 +452,7 @@ export function apply(ctx: Context, config: Config): void {
     try {
       ensureRegistrationFacts()
       ensureDirectory()
+      syncHarnessDeclarations(routingTable())
     } catch (error) {
       // The row whose change conflicts with another adapter's route fails alone; every other route keeps serving.
       rows = previous

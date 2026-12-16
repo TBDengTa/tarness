@@ -382,6 +382,15 @@ export interface LlmModelInfo {
    * omits it, and no model request or Session event carries it.
    */
   badge?: LlmModelBadge
+  /**
+   * Engine declared as this model's owner in configuration, when the adapter
+   * supports such a declaration. Routing reads it as an explicit ownership
+   * declaration, which wins over prefix rules; absent leaves routing to its
+   * rules and fallback.
+   */
+  harness?: string
+  /** Alternative wire names the same model is published under, when declared. */
+  alias?: readonly string[]
 }
 
 /** Provider-owned context capacity for one exact provider/model route. */

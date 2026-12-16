@@ -52,6 +52,9 @@
     },
     {
       "path": "../../boot/app-boot"
+    },
+    {
+      "path": "../../harness/harness-routes"
     }
   ]
 }

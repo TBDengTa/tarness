@@ -710,6 +710,9 @@ export class LlmRuntime extends TypertRemoteService {
         || typeof model.name !== 'string'
         || model.name.length === 0
         || (model.description !== undefined && typeof model.description !== 'string')
+        || (model.harness !== undefined && (typeof model.harness !== 'string' || model.harness.length === 0))
+        || (model.alias !== undefined
+          && (!Array.isArray(model.alias) || model.alias.some(name => typeof name !== 'string' || name.length === 0)))
         || seen.has(model.id)
       ) {
         throw new LlmError(`adapter returned invalid or duplicate model metadata for provider "${provider}"`, 'INVALID_CATALOG')
@@ -726,6 +729,8 @@ export class LlmRuntime extends TypertRemoteService {
         ...badge === undefined ? {} : {
           badge: { text: typeof badge.text === 'string' ? badge.text : { ...badge.text }, tone: badge.tone },
         },
+        ...model.harness === undefined ? {} : { harness: model.harness },
+        ...model.alias === undefined ? {} : { alias: model.alias.slice() },
       }
     })
   }
@@ -784,6 +789,9 @@ export class LlmRuntime extends TypertRemoteService {
       || typeof resolved.name !== 'string'
       || resolved.name.length === 0
       || (resolved.description !== undefined && typeof resolved.description !== 'string')
+      || (resolved.harness !== undefined && (typeof resolved.harness !== 'string' || resolved.harness.length === 0))
+      || (resolved.alias !== undefined
+        && (!Array.isArray(resolved.alias) || resolved.alias.some(name => typeof name !== 'string' || name.length === 0)))
     ) {
       throw new LlmError(
         `adapter returned invalid exact model metadata for provider "${provider}" model "${model}"`,
@@ -834,6 +842,8 @@ export class LlmRuntime extends TypertRemoteService {
       ...defaultMaxTokens === undefined ? {} : { defaultMaxTokens },
       ...resolved.systemPromptUpdate === undefined ? {} : { systemPromptUpdate: resolved.systemPromptUpdate },
       ...resolved.toolUpdate === undefined ? {} : { toolUpdate: resolved.toolUpdate },
+      ...resolved.harness === undefined ? {} : { harness: resolved.harness },
+      ...resolved.alias === undefined ? {} : { alias: resolved.alias.slice() },
     }
     const reasoning = resolved.reasoning
     if (reasoning === undefined) return info

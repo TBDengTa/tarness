@@ -45,6 +45,7 @@
     "@tarness/dsh-authorization": "workspace:*",
     "@tarness/dsh-credentials": "workspace:*",
     "@tarness/dsh-fs": "workspace:*",
+    "@tarness/dsh-harness-routes": "workspace:*",
     "@tarness/dsh-launch-environment": "workspace:*",
     "@tarness/dsh-llm": "workspace:*",
     "@tarness/dsh-timeout": "workspace:*"
@@ -64,6 +65,7 @@
     "@tarness/dsh-authorization": "workspace:*",
     "@tarness/dsh-credentials": "workspace:*",
     "@tarness/dsh-fs": "workspace:*",
+    "@tarness/dsh-harness-routes": "workspace:*",
     "@tarness/dsh-http-proxy": "workspace:*",
     "@tarness/dsh-launch-environment": "workspace:*",
     "@tarness/dsh-llm": "workspace:*",
@@ -79,6 +81,9 @@
   },
   "peerDependenciesMeta": {
     "@tarness/cordis-plugin-loader": {
+      "optional": true
+    },
+    "@tarness/dsh-harness-routes": {
       "optional": true
     }
   }

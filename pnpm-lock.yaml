@@ -17985,6 +17985,9 @@ importers:
       '@tarness/dsh-fs':
         specifier: workspace:*
         version: link:../../fs/fs
+      '@tarness/dsh-harness-routes':
+        specifier: workspace:*
+        version: link:../../harness/harness-routes
       '@tarness/dsh-http-proxy':
         specifier: workspace:*
         version: link:../../util/http-proxy
@@ -23695,8 +23698,6 @@ importers:
         version: link:../studio-protocol
 
   packages/workbench/design-mode: {}
-
-  packages/workbench/git: {}
 
   packages/workbench/host-client-api:
     dependencies:
