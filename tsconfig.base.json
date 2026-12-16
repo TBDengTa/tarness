@@ -606,6 +606,7 @@
       "@tarness/dsh-harness-probe": ["./packages/harness/harness-probe/src"],
       "@tarness/dsh-harness-resolver": ["./packages/harness/harness-resolver/src"],
       "@tarness/dsh-harness-routes": ["./packages/harness/harness-routes/src"],
+      "@tarness/dsh-harness-runtime": ["./packages/harness/harness-runtime/src"],
       "@tarness/dsh-harness-session-registry": ["./packages/harness/harness-session-registry/src"],
       "@tarness/dsh-headless": ["./packages/bundle/headless/src"],
       "@tarness/dsh-home-paths": ["./packages/util/home-paths/src"],
