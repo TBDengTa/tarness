@@ -11,7 +11,6 @@
  */
 
 import { delimiter } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { createFileSources } from './file-sources.ts'
 import { createTarnessMcpServer } from './server.ts'
@@ -33,6 +32,6 @@ export function serveTarnessMcpStdio(sources: TarnessMcpSources): void {
 }
 
 const invokedPath = process.argv[1]
-if (invokedPath !== undefined && import.meta.url === pathToFileURL(invokedPath).href) {
+if (invokedPath !== undefined && /[\\/]stdio(?:\.[cm]?[jt]s)?$/u.test(invokedPath)) {
   serveTarnessMcpStdio(sourcesFromEnv())
 }
