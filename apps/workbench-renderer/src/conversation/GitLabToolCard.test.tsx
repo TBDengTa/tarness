@@ -13,7 +13,7 @@ function card(op: string, output: string, data: JsonValue = {}, toolName = "gitl
     result: { type: "toolResult", toolCallId: "gitlab-test", isError: false, output, data } }} />;
 }
 
-it("renders MR listings, discussion, approval and diff and opens grouped MR links inside Studio", () => {
+it("renders MR listings, discussion, approval and diff and opens grouped MR links inside Tarness", () => {
   const open = vi.fn();
   const uri = "mr://gitlab.example.com/group/subgroup/project/123/diff/2?comments=false";
   expect(parseMergeRequestLink(uri)).toEqual({ kind: "diff", project: "gitlab.example.com/group/subgroup/project", iid: 123, file: 2 });

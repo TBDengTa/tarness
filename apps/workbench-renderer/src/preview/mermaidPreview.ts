@@ -2,10 +2,10 @@
 export const PREVIEW_MERMAID_LARGE = `sequenceDiagram
     autonumber
     participant U as User
-    participant S as Studio
+    participant S as Tarness
     participant R as Renderer
     participant D as Desktop
-    participant B as Studio Bridge
+    participant B as Tarness Bridge
     participant H as Host
     participant A as AgentSession
     participant T as Tools
@@ -53,7 +53,7 @@ export const PREVIEW_MERMAID_LARGE = `sequenceDiagram
 
 export const PREVIEW_MERMAID_WIDE = `flowchart LR
     A[User prompt] --> B[Composer draft] --> C[Session context] --> D[Typed command]
-    D --> E[Desktop transport] --> F[Studio Bridge] --> G[Host service] --> H[AgentSession]
+    D --> E[Desktop transport] --> F[Tarness Bridge] --> G[Host service] --> H[AgentSession]
     H --> I[Tool execution] --> J[Incremental event] --> K[Conversation store] --> L[Markdown]
     L --> M[Mermaid SVG] --> N[Diagram window] --> O[Zoom and pan] --> P[Readable result]
 `;

@@ -117,7 +117,7 @@ const assistantThinkingToolMessage = {
       output: '{ "name": "tarness" }',
       isError: false,
     },
-    { type: "text" as const, text: "This is a Studio workspace." },
+    { type: "text" as const, text: "This is a Tarness workspace." },
   ],
 };
 

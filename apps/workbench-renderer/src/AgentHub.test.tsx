@@ -227,12 +227,12 @@ describe("AgentHubPage real-mode projection", () => {
     expect(await screen.findByText("读不到 Agent 间通讯")).toBeTruthy();
   });
 
-  it("keeps write actions disabled without an injected Studio client", () => {
+  it("keeps write actions disabled without an injected Tarness client", () => {
     renderHub(snapshotWith([snapshotAgent({ status: "parked" })]));
     fireEvent.click(screen.getByRole("option", { name: /Lockfile Auditor/ }));
     const revive = screen.getByRole("button", { name: /恢复/ }) as HTMLButtonElement;
     expect(revive.disabled).toBe(true);
-    expect(revive.getAttribute("data-tip") ?? "").toContain("无 Studio client");
+    expect(revive.getAttribute("data-tip") ?? "").toContain("无 Tarness client");
   });
 
   it("disables kill, revive, and send for a non-advisor read-only agent", () => {
@@ -440,7 +440,7 @@ describe("AgentHubPage conversation preview", () => {
     });
   });
 
-  it("shows a local ChipComposer in Studio preview and never queries Host", () => {
+  it("shows a local ChipComposer in Tarness preview and never queries Host", () => {
     const query = vi.fn();
     const command = vi.fn();
     const client = {

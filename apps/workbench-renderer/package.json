@@ -4,7 +4,7 @@
   "version": "0.2.15",
   "private": true,
   "type": "module",
-  "description": "Shared Tarness renderer: pure-browser React surface over the semantic StudioClient contract",
+  "description": "Shared Tarness renderer: pure-browser React surface over the semantic Tarness client contract",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

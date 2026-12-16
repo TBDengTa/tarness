@@ -523,7 +523,7 @@ export class ManagedBrowserRelay implements ManagedBrowserRuntime {
         }
         return manager.agentCommand(this.#page(link, request.tabId).id, request.method, request.params, request.sessionId);
       }
-      default: throw new Error(desktopText(`不支持的 Studio 浏览器操作：${String(operation)}`, `Unsupported Studio browser operation: ${String(operation)}`));
+      default: throw new Error(desktopText(`不支持的 Tarness 浏览器操作：${String(operation)}`, `Unsupported Tarness browser operation: ${String(operation)}`));
     }
   }
   async dispose(): Promise<void> {

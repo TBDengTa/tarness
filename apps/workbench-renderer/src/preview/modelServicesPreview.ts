@@ -3,8 +3,8 @@ import type { ModelAvailability } from "@tarness/client-contract";
 
 export const PREVIEW_MODEL_AUTH: ModelAuthProvider[] = [
   { id: "anthropic-long-lived", name: "Anthropic (1-year token)", available: true, authenticated: true, kind: "oauth", credentialProvider: "anthropic", loginVariant: "anthropic-year", credentials: [{ id: -1, label: "mira@studio.dev", type: "oauth" }] },
-  { id: "openrouter", name: "OpenRouter", available: true, authenticated: true, kind: "oauth", credentials: [{ id: -8, label: "Studio", type: "oauth" }] },
-  { id: "kiro", name: "Kiro", available: true, authenticated: true, kind: "oauth", loginBehavior: "add-account", credentials: [{ id: -5, label: "Studio · Builder ID", type: "oauth" }, { id: -6, label: "Team · IAM Identity Center", type: "oauth" }] },
+  { id: "openrouter", name: "OpenRouter", available: true, authenticated: true, kind: "oauth", credentials: [{ id: -8, label: "Tarness", type: "oauth" }] },
+  { id: "kiro", name: "Kiro", available: true, authenticated: true, kind: "oauth", loginBehavior: "add-account", credentials: [{ id: -5, label: "Tarness · Builder ID", type: "oauth" }, { id: -6, label: "Team · IAM Identity Center", type: "oauth" }] },
   { id: "anthropic", name: "Anthropic", available: true, authenticated: true, kind: "oauth", credentials: [{ id: -1, label: "mira@studio.dev", type: "oauth" }] },
   { id: "antigravity-cli", name: "Antigravity CLI", available: true, authenticated: true, kind: "oauth", credentials: [{ id: -4, label: "mira@studio.dev", type: "oauth" }] },
   { id: "openai-codex", name: "OpenAI Codex", available: true, authenticated: true, kind: "oauth", credentials: [{ id: -5, label: "mira@studio.dev", type: "oauth" }], paused: true, pauseReason: "Usage limit reached on 2026-11-15 09:12. Requests stay paused until you resume them." },
@@ -12,7 +12,7 @@ export const PREVIEW_MODEL_AUTH: ModelAuthProvider[] = [
   { id: "opencode-zen", name: "OpenCode Zen", available: true, authenticated: false, kind: "api-key", credentials: [] },
   { id: "liquid", name: "Liquid AI", available: true, authenticated: true, kind: "api-key", credentials: [{ id: -2, label: "API key", type: "api_key" }] },
   { id: "typesafe", name: "TypeSafe", available: true, authenticated: false, kind: "api-key", credentials: [] },
-  { id: "otari", loginVariant: "otari-region", name: "Otari", available: true, authenticated: true, kind: "api-key", credentials: [{ id: -3, label: "Studio workspace key", type: "api_key" }] },
+  { id: "otari", loginVariant: "otari-region", name: "Otari", available: true, authenticated: true, kind: "api-key", credentials: [{ id: -3, label: "Tarness workspace key", type: "api_key" }] },
   { id: "google-antigravity", name: "Google Antigravity", available: true, authenticated: false, kind: "oauth", credentials: [], warning: "Google's Antigravity terms do not allow third-party sign-in. Accounts may be suspended. Use a Gemini API key or Vertex AI for an account you depend on." },
 ];
 /** Demo readiness only; a real `ready` never implies paid inference or quota was checked. */

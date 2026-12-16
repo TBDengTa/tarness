@@ -987,7 +987,7 @@ export function AppSidebar({ state, chrome, client, onRoute, onOpenAppUpdateDial
               ref={ompMenuRef}
               className="menu title-menu-popover omp-menu"
               role="menu"
-              aria-label={zh ? "OMP 状态与环境" : "OMP status & environment"}
+              aria-label={zh ? "Tarness 状态与环境" : "Tarness status & environment"}
               style={{
                 position: "fixed",
                 left: ompMenuPos.left,

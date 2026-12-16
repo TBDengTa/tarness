@@ -97,7 +97,7 @@ export function ApprovalCard({
         {config ? null : (
           <p className="dk-steer-hint"><Icon name="steering" extra="xs" /><span>{strict
             ? (zh ? `点击或按 ${approveShortcut} 批准，Esc 拒绝。普通 Enter 保留草稿。` : `Click or press ${approveShortcut} to approve, Esc to deny. Enter keeps the draft.`)
-            : (zh ? "此时在输入框发送消息，会拒绝这次调用并把消息转交给 OMP。" : "Sending a message now denies this call and steers the turn.")}</span></p>
+            : (zh ? "此时在输入框发送消息，会拒绝这次调用并把消息转交给 Tarness。" : "Sending a message now denies this call and steers the turn.")}</span></p>
         )}
         <button type="button" className="btn danger" disabled={disabled} onClick={onDeny}><Icon name="x" extra="xs" />{zh ? "拒绝" : "Deny"}</button>
         {view.grants && onGrant ? (

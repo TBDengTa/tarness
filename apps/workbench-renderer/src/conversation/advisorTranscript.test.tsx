@@ -70,7 +70,7 @@ it("renders the preview advisor in the current language", () => {
     view.rerender(preview(language));
     const zh = language === "zh";
     const card = view.getByRole("complementary", { name: zh ? "审阅顾问 · upstream-sync · 需关注" : "Advisor · upstream-sync · Concern" });
-    expect(within(card).getByText(zh ? /请核对同步后的/ : /Check the Studio Bridge path/)).toBeTruthy();
+    expect(within(card).getByText(zh ? /请核对同步后的/ : /Check the Tarness Bridge path/)).toBeTruthy();
     expect(view.getByRole("button", { name: zh ? /^展开审阅意见：审阅顾问 · 2 条需关注/ : /^Expand advisor notes: Advisor · 2 concerns/ }).getAttribute("aria-expanded")).toBe("false");
     expect(view.getByRole("button", { name: zh ? /^收起审阅意见：.*1 条阻断问题/ : /^Collapse advisor notes:.*1 blocker/ }).getAttribute("aria-expanded")).toBe("true");
   }

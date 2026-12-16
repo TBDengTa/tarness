@@ -24,7 +24,7 @@ export interface ProviderResult {
 
 /** Provider chip text on the Skills inventory (same role as MCP `sourceLabel`). */
 function providerLabel(providerId: string): string {
-  if (providerId === "native") return "OMP";
+  if (providerId === "native") return "Tarness";
   if (providerId === "omp-plugins") return hostText("插件", "Plugin");
   if (providerId === "claude") return "Claude";
   if (providerId === "agent-plugins") return "Agent Plugin";
@@ -34,7 +34,7 @@ function providerLabel(providerId: string): string {
   if (providerId === "github") return "GitHub";
   if (providerId === "agents") return "Agents";
   if (providerId === "omp-managed") return hostText("托管", "Managed");
-  return "OMP";
+  return "Tarness";
 }
 
 /**

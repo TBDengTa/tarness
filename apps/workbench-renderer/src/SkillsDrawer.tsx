@@ -40,7 +40,7 @@ const GROUPS: Array<{ key: GroupKey; labelKey: string }> = [
 ];
 
 const SCOPE_SHORT: Record<string, string> = {
-  runtime: "OMP",
+  runtime: "Tarness",
   learned: "LRN",
   workspace: "PRJ",
   global: "GLB",

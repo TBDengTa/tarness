@@ -218,7 +218,7 @@ export function NativeArchivePane({
     <div className="native-archive">
       <PanelFrame
         title={<>Archive / Recap {preview && marks ? <span className="chip gray xs">{zh ? "演示" : "Demo"}</span> : null}</>}
-        subtitle={zh ? "查询 OMP 保存的会话、空闲回顾和提示词历史。结果保留原始会话身份。" : "Browse native sessions, idle recaps and prompt history with their original session identities."}
+        subtitle={zh ? "查询 Tarness 保存的会话、空闲回顾和提示词历史。结果保留原始会话身份。" : "Browse native sessions, idle recaps and prompt history with their original session identities."}
         flush
         toolbar={
       <form
@@ -396,8 +396,8 @@ export function NativeArchivePane({
                   {!preview && !canOpen(detail.session.id) ? (
                     <p className="tiny muted">
                       {zh
-                        ? "当前 Studio 会话目录尚未收录此记录；刷新历史目录后再打开。"
-                        : "This entry is not in the current Studio catalog. Refresh the catalog before opening."}
+                        ? "当前 Tarness 会话目录尚未收录此记录；刷新历史目录后再打开。"
+                        : "This entry is not in the current Tarness catalog. Refresh the catalog before opening."}
                     </p>
                   ) : null}
                   <ArchiveTranscriptInspector client={client} sessionId={context?.sessionId} targetSessionId={detail.session.id} preferences={transcriptPreferences} onPreferencesChange={setTranscriptPreferences} />

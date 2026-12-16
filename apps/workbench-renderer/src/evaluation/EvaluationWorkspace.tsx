@@ -578,7 +578,7 @@ export function EvaluationPage({
         <header className="eval-header">
           <div>
             <div className="eval-eyebrow">
-              OMP {context?.runtimeVersion ?? record?.runtimeVersion ?? ""}
+              Tarness {context?.runtimeVersion ?? record?.runtimeVersion ?? ""}
               {preview && marks ? <span className="eval-tag">{t("演示", "Demo")}</span> : null}
             </div>
             <h2>{names[tab]}</h2>

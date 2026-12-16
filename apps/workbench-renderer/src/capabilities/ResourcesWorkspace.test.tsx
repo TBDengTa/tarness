@@ -219,7 +219,7 @@ describe("URI resources", () => {
     fireEvent.click(button("mr://")); fireEvent.click(button("读取"));
     await screen.findByDisplayValue(/修复 Mermaid 主题切换/);
     fireEvent.click(button("omp://")); fireEvent.click(button("读取"));
-    await screen.findByDisplayValue(/OMP documentation/);
+    await screen.findByDisplayValue(/Tarness documentation/);
     fireEvent.click(button("下一页")); await screen.findByDisplayValue(/Working with resources/);
     fireEvent.click(button("attachment://")); fireEvent.click(button("读取"));
     const image = await screen.findByRole("img", { name: "attachment://1" }); expect(image.getAttribute("src")).toMatch(/^data:image\/png;base64,/);

@@ -57,7 +57,7 @@ export function SshPreparationDialog({ profile, kind = profile.kind, status, dem
       <div className="ssh-phase" key="confirm">
         <p className="ssh-lead">{wsl ? (zh ? `将在 ${profile.name} 中安装 Tarness 运行环境，不影响发行版自带的 Node。` : `Installs the Tarness runtime inside ${profile.name}, leaving the distribution’s own Node alone.`) : (zh ? "将在这台机器上安装 Tarness 运行环境，无需预装 Node。" : "Installs the Tarness runtime on this machine. No preinstalled Node needed.")}</p>
         <dl className="ssh-facts">
-          <div><Icon name="package" extra="sm" /><dt>{zh ? "安装内容" : "Installs"}</dt><dd><span className="ssh-pills"><span>{zh ? "私有 Node" : "Private Node"}</span><span>Studio Host</span><span>{zh ? "签名 Runtime" : "Signed Runtime"}</span></span></dd></div>
+          <div><Icon name="package" extra="sm" /><dt>{zh ? "安装内容" : "Installs"}</dt><dd><span className="ssh-pills"><span>{zh ? "私有 Node" : "Private Node"}</span><span>Tarness Host</span><span>{zh ? "签名 Runtime" : "Signed Runtime"}</span></span></dd></div>
           <div><Icon name="folder-open" extra="sm" /><dt>{zh ? "安装位置" : "Location"}</dt><dd><code>{status.installRoot}</code></dd></div>
           <div><Icon name="key" extra="sm" /><dt>{zh ? "模型配置" : "Models"}</dt><dd>{zh ? "从本机同步模型与 API Key" : "Models and API keys sync from this computer"}<small>{zh ? "OAuth 刷新令牌保留在本机" : "OAuth refresh tokens stay on this computer"}</small></dd></div>
           <div><Icon name="globe" extra="sm" /><dt>{zh ? "联网" : "Network"}</dt><dd>{networkText}</dd></div>

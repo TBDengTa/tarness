@@ -10,7 +10,6 @@
 
 export { contractFixtures, createContractFixtureApi } from "./fixtures.js";
 export type { ContractFixtureData } from "./fixtures.js";
-export { runTransportContract } from "./suite.js";
 export type {
   ContractFixtureApi,
   FixtureCalls,

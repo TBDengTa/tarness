@@ -1,6 +1,6 @@
 # Tarness
 
-**Tarness** 是由 [唐博科技](https://github.com/tangbo-tech) 研发并开源的一体化 AI Agent 工作台：以「一切皆插件」的插件化 Agent 运行时为内核，配备 Electron 桌面工作台（多窗口对话、Git/Worktree、终端、浏览器、电脑操作、MCP、SSH、无限画布）。
+**Tarness** 是由唐博科技研发的一体化 AI Agent 桌面工作台：以「一切皆插件」的插件化 Agent 运行时为内核，配备 Electron 桌面工作台（多窗口对话、Git/Worktree、终端、浏览器、电脑操作、MCP、SSH、无限画布）。
 
 > **Tarness = T(ang) + Harness** ｜ 协议：Apache-2.0 ｜ 平台：Windows · macOS · Linux
 
@@ -41,7 +41,7 @@ tarness/
 要求：Node.js ^24.22.3 或 ≥26.13.1，pnpm 11（`corepack enable` 自动启用）。
 
 ```sh
-git clone https://github.com/tangbo-tech/tarness.git
+git clone https://github.com/TBDengTa/tarness.git
 cd tarness
 pnpm install
 pnpm build
@@ -54,7 +54,7 @@ pnpm build
 - [ ] P1 内核跑通：`tarness` CLI 三平台冒烟
 - [x] P2 桥接闭环：`@tarness/bridge` 打通 studio-protocol ↔ 内核（库 + socket 端点 + 10 项测试；桌面内嵌启动属 P3 安装器）
 - [ ] P3 全能力对齐与品牌化
-- [ ] P4 v0.1.0 开源发布
+- [ ] P4 v0.1.0 正式发布
 
 ## 许可
 

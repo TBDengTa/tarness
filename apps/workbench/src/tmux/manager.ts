@@ -85,7 +85,7 @@ export class TmuxControlManager {
     const connections = this.options.connections;
     connections.assertWritable(input.targetId);
     const count = [...this.#connections.values()].filter(connection => connection.options.windowId === windowId && connection.alive).length + [...this.#pending.values()].filter(value => value.windowId === windowId).length;
-    if (count >= TMUX_MAX_CONNECTIONS_PER_WINDOW) throw new Error(desktopText("每个 Studio 窗口最多附加 4 个 tmux 连接", "Each Studio window can attach up to 4 tmux connections"));
+    if (count >= TMUX_MAX_CONNECTIONS_PER_WINDOW) throw new Error(desktopText("每个 Tarness 窗口最多附加 4 个 tmux 连接", "Each Tarness window can attach up to 4 tmux connections"));
     const epoch = this.#windowEpochs.get(windowId) ?? 0;
     const remote = connections.get(input.targetId);
     if (remote.environment.platform === "win32") throw new Error(desktopText("Windows SSH 目标不支持 tmux", "Windows SSH targets do not support tmux"));

@@ -24,7 +24,7 @@ export const GUI_SECOND_BATCH_SETTINGS = {
   "lsp.enabled": { type: "boolean", default: true, zh: "启用 LSP 工具", en: "Enable the LSP tool" },
   "lsp.lazy": { type: "boolean", default: true, zh: "延迟启动语言服务器", en: "Start language servers lazily", note: "首次需要时启动；已启动的服务器不会因此停止。", noteEn: "Start on first use; already running servers are not stopped." },
   "lsp.shared": { type: "boolean", default: true, zh: "复用语言服务器", en: "Reuse language servers", note: "对后续启动的服务器连接生效；现有连接保持不变。", noteEn: "Applies to subsequent server connections; existing connections remain unchanged." },
-  "bash.enabled": { type: "boolean", default: true, zh: "启用 Agent Bash 工具", en: "Enable the agent Bash tool", note: "不影响 Studio 底部终端。", noteEn: "Does not affect the Studio terminal." },
+  "bash.enabled": { type: "boolean", default: true, zh: "启用 Agent Bash 工具", en: "Enable the agent Bash tool", note: "不影响 Tarness 底部终端。", noteEn: "Does not affect the Tarness terminal." },
   "shellMinimizer.enabled": { type: "boolean", default: true, zh: "压缩 Shell 输出", en: "Minimize shell output", note: "压缩返回给 Agent 的常见命令输出。", noteEn: "Compress common command output returned to the agent." },
   "eval.py": { type: "boolean", default: true, zh: "启用 Python Eval", en: "Enable Python eval" },
   "eval.js": { type: "boolean", default: true, zh: "启用 JavaScript Eval", en: "Enable JavaScript eval" },

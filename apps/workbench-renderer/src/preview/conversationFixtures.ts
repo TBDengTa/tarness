@@ -88,7 +88,7 @@ export function previewGalleryItems(zh = isZh()): readonly ConversationItem[] {
       parentId: "preview-reset-1",
       createdAt: at(2),
       role: "user",
-      content: [{ type: "text", text: zh ? "打开 OMP 原生工具卡图鉴" : "Open the OMP native tool card gallery" }],
+      content: [{ type: "text", text: zh ? "打开 Tarness 原生工具卡图鉴" : "Open the Tarness native tool card gallery" }],
     },
     {
       kind: "message",
@@ -110,8 +110,8 @@ function buildStoryCards(zh: boolean): readonly { readonly [key: string]: JsonVa
       status: "done",
       dur: "6s",
       preview: zh
-        ? "先核对 package.json 钉住的上游版本，再扫 docs 里现有同步说明。本地 Studio Bridge 和会话目录不要写回 pi-web。"
-        : "Check the pinned upstream version in package.json first, then scan docs for existing sync notes. Keep Studio Bridge and the session directory out of pi-web.",
+        ? "先核对 package.json 钉住的上游版本，再扫 docs 里现有同步说明。本地 Tarness Bridge 和会话目录不要写回 pi-web。"
+        : "Check the pinned upstream version in package.json first, then scan docs for existing sync notes. Keep Tarness Bridge and the session directory out of pi-web.",
       full: zh
         ? "### 同步计划\n\n**目标**：把 pi-web v0.8.1 合进 omp-web。\n\n- 保留 `packages/studio-bridge` 与 `~/.omp/agent/sessions`。\n- 文档落到 `docs/UPSTREAM-SYNC.md`，README 加入口。\n\n> 先核对版本，再检查本地接缝。"
         : "### Sync plan\n\n**Goal**: merge pi-web v0.8.1 into omp-web.\n\n- Preserve `packages/studio-bridge` and `~/.omp/agent/sessions`.\n- Write docs to `docs/UPSTREAM-SYNC.md` and add a link in README.\n\n> Check the pinned version before reviewing local seams.",
@@ -142,12 +142,12 @@ function buildStoryCards(zh: boolean): readonly { readonly [key: string]: JsonVa
       target: "UPSTREAM in docs/",
       status: "done",
       dur: "0.3s",
-      pattern: "UPSTREAM|Studio Bridge",
+      pattern: "UPSTREAM|Tarness Bridge",
       paths: "docs/",
       count: "3 matches · 2 files",
       matches: [
         { file: "docs/README.md", line: "12", text: zh ? "- 上游同步尚未成文" : "- Upstream sync notes TBD" },
-        { file: "docs/ARCH.md", line: "40", text: zh ? "Studio Bridge 不随 pi-web 路径迁移" : "Studio Bridge does not follow pi-web path moves" },
+        { file: "docs/ARCH.md", line: "40", text: zh ? "Tarness Bridge 不随 pi-web 路径迁移" : "Tarness Bridge does not follow pi-web path moves" },
       ],
     },
     {
@@ -160,8 +160,8 @@ function buildStoryCards(zh: boolean): readonly { readonly [key: string]: JsonVa
       lines: 86,
       encoding: "UTF-8",
       preview: zh
-        ? ["# 上游同步记录", "", "## v0.8.1", "", "- 保留 Studio Bridge", "- 会话目录仍走 ~/.omp"]
-        : ["# Upstream Sync Log", "", "## v0.8.1", "", "- Preserve Studio Bridge", "- Keep session directory at ~/.omp"],
+        ? ["# 上游同步记录", "", "## v0.8.1", "", "- 保留 Tarness Bridge", "- 会话目录仍走 ~/.omp"]
+        : ["# Upstream Sync Log", "", "## v0.8.1", "", "- Preserve Tarness Bridge", "- Keep session directory at ~/.omp"],
     },
     {
       kind: "edit",
@@ -194,7 +194,7 @@ function buildStoryCards(zh: boolean): readonly { readonly [key: string]: JsonVa
           name: zh ? "验证" : "Verification",
           tasks: [
             { content: "typecheck / lint", status: "in_progress" },
-            { content: zh ? "核对 Studio Bridge 路径未回写" : "Verify Studio Bridge paths stay isolated", status: "pending" },
+            { content: zh ? "核对 Tarness Bridge 路径未回写" : "Verify Tarness Bridge paths stay isolated", status: "pending" },
           ],
         },
       ],
@@ -275,8 +275,8 @@ export function getPreviewConvoItems(zh = isZh()): readonly ConversationItem[] {
       content: [{
         type: "text",
         text: zh
-          ? "用 /skill:upstream-sync 把上游 pi-web v0.8.1 同步进 omp-web。保留本地 Studio Bridge 和会话目录，不要写回 pi-web 路径。先读 @docs/ 和 @package.json，再出文档。"
-          : "Run /skill:upstream-sync to merge pi-web v0.8.1 into omp-web. Keep local Studio Bridge and session paths intact without writing back to pi-web paths. Read @docs/ and @package.json first, then update the docs.",
+          ? "用 /skill:upstream-sync 把上游 pi-web v0.8.1 同步进 omp-web。保留本地 Tarness Bridge 和会话目录，不要写回 pi-web 路径。先读 @docs/ 和 @package.json，再出文档。"
+          : "Run /skill:upstream-sync to merge pi-web v0.8.1 into omp-web. Keep local Tarness Bridge and session paths intact without writing back to pi-web paths. Read @docs/ and @package.json first, then update the docs.",
       }],
     },
     {
@@ -286,8 +286,8 @@ export function getPreviewConvoItems(zh = isZh()): readonly ConversationItem[] {
       createdAt: at(3),
       role: "advisor",
       content: [{ type: "text", advisor: "upstream-sync", severity: "concern", text: zh
-        ? "请核对同步后的 Studio Bridge 路径，再运行类型检查。"
-        : "Check the Studio Bridge path after the sync, then run the type check." }],
+        ? "请核对同步后的 Tarness Bridge 路径，再运行类型检查。"
+        : "Check the Tarness Bridge path after the sync, then run the type check." }],
     },
     {
       kind: "message",
@@ -297,8 +297,8 @@ export function getPreviewConvoItems(zh = isZh()): readonly ConversationItem[] {
       role: "advisor",
       content: [
         { type: "text", advisor: "upstream-sync", severity: "concern", text: zh
-          ? "同步完成后，确认本地 Studio Bridge 能力仍可正常调用。"
-          : "After syncing, confirm the local Studio Bridge capabilities still work." },
+          ? "同步完成后，确认本地 Tarness Bridge 能力仍可正常调用。"
+          : "After syncing, confirm the local Tarness Bridge capabilities still work." },
         { type: "text", advisor: "docs", severity: "nit", text: zh
           ? "同步文档里的复查命令应与 package.json 保持一致。"
           : "Keep the verification commands in the sync notes aligned with package.json." },
@@ -351,7 +351,7 @@ export function getPreviewConvoItems(zh = isZh()): readonly ConversationItem[] {
           type: "text",
           text: (zh ? [
             "## 同步结果",
-            "文档已经写到 `docs/UPSTREAM-SYNC.md`，README 加了入口。Studio Bridge 和会话目录保持原路径。",
+            "文档已经写到 `docs/UPSTREAM-SYNC.md`，README 加了入口。Tarness Bridge 和会话目录保持原路径。",
             "| 检查项 | 状态 | 说明 |\n| --- | --- | --- |\n| 依赖版本 | 已核对 | 对齐上游 v0.8.1 |\n| 同步文档 | 已完成 | 补充变更与回退步骤 |\n| 类型检查 | 待复查 | Mermaid 主题参数需要确认 |",
             "> 接下来先处理类型错误，再检查全屏缩放；文档完成不代表验收完成。",
             "### 复查命令",
@@ -361,7 +361,7 @@ export function getPreviewConvoItems(zh = isZh()): readonly ConversationItem[] {
             "- [x] 更新同步记录与 README\n- [x] 核对本地路径\n- [ ] 复查类型错误\n- [ ] 确认缩放交互",
           ] : [
             "## Sync Summary",
-            "Wrote the sync log to `docs/UPSTREAM-SYNC.md` and added the link in README. Studio Bridge and session paths remain unchanged.",
+            "Wrote the sync log to `docs/UPSTREAM-SYNC.md` and added the link in README. Tarness Bridge and session paths remain unchanged.",
             "| Check | Status | Notes |\n| --- | --- | --- |\n| Dependency version | Verified | Aligned with upstream v0.8.1 |\n| Sync documentation | Complete | Added changes and rollback steps |\n| Type check | Needs review | Confirm Mermaid theme parameter |",
             "> Next step: fix the type errors before checking fullscreen zoom; completed docs alone do not finish verification.",
             "### Verification Commands",

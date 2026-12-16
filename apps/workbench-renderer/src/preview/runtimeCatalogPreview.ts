@@ -158,9 +158,9 @@ export function getPreviewMcpRuntime(zh = isZh()): McpRuntimeStatus {
       { name: "restricted-server", scope: "configured", availability: "disallowed", state: "disconnected", transport: "http", tools: 0 },
       { name: "other-platform", scope: "configured", availability: "platform_skipped", state: "disconnected", transport: "stdio", tools: 0 },
       { name: "node_repl", replacedByBuiltin: "node_repl", state: "disconnected", transport: "stdio", tools: 0 },
-      { name: "filesystem", evalNamespaceUri: "help://eval/filesystem", runtime: { era: "modern", state: "running", pid: 18420, links: 3 }, state: "ready", transport: "stdio", source: { providerName: "OMP", level: "project" }, tools: 11, toolInfo: buildFilesystemTools(zh) },
-      { name: "github", state: "pending", transport: "http", source: { providerName: "OMP", level: "user" }, tools: 0 },
-      { name: "docs", runtime: { era: "modern", state: "running", pid: 18460, links: 2 }, authChallenge: { name: "docs", status: "pending", authChallenge: { kind: "insufficient_scope", requiredScopes: ["docs:read"], wwwAuthenticate: [] }, requiredScopes: ["docs:read"], updatedAt: 0 }, state: "failed", transport: "sse", source: { providerName: "OMP", level: "project" }, tools: 0, error: zh ? "服务器要求重新授权 docs:read 范围。" : "The server requires re-authorization for the docs:read scope." },
+      { name: "filesystem", evalNamespaceUri: "help://eval/filesystem", runtime: { era: "modern", state: "running", pid: 18420, links: 3 }, state: "ready", transport: "stdio", source: { providerName: "Tarness", level: "project" }, tools: 11, toolInfo: buildFilesystemTools(zh) },
+      { name: "github", state: "pending", transport: "http", source: { providerName: "Tarness", level: "user" }, tools: 0 },
+      { name: "docs", runtime: { era: "modern", state: "running", pid: 18460, links: 2 }, authChallenge: { name: "docs", status: "pending", authChallenge: { kind: "insufficient_scope", requiredScopes: ["docs:read"], wwwAuthenticate: [] }, requiredScopes: ["docs:read"], updatedAt: 0 }, state: "failed", transport: "sse", source: { providerName: "Tarness", level: "project" }, tools: 0, error: zh ? "服务器要求重新授权 docs:read 范围。" : "The server requires re-authorization for the docs:read scope." },
     ],
   };
 }

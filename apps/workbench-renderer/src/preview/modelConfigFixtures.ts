@@ -101,7 +101,7 @@ export const MODEL_PRESETS: ReadonlyArray<ModelPresetGroup> = getModelPresets();
 
 export function getModelAuthTypes(zh = isZh()): ReadonlyArray<{ id: ModelAuthType; label: string; hint: string }> {
   return [
-    { id: "oauth", label: "OMP Login / OAuth", hint: zh ? "用 omp login 写入本机凭据" : "Write local credentials with omp login" },
+    { id: "oauth", label: "Tarness Login / OAuth", hint: zh ? "用 omp login 写入本机凭据" : "Write local credentials with omp login" },
     { id: "api-key", label: "API Key", hint: zh ? "密钥写入 models.yml" : "Write secret to models.yml" },
     { id: "env", label: "Environment Variable", hint: zh ? "从环境变量读取，不写密钥" : "Read from environment variable without saving secrets" },
     { id: "command", label: "External Command", hint: zh ? "用命令取密，Secret 不落盘" : "Fetch secret via command without writing to disk" },
@@ -287,7 +287,7 @@ export function createPreviewModelConfig(zh = isZh()): ModelConfigReadModel {
     generatedModelsYml: "providers:\n  anthropic:\n    api: anthropic-messages\n  image-gateway:\n    baseUrl: https://images.example.test/v1\n    apiKey: IMAGE_GATEWAY_API_KEY\n    models:\n      - id: gpt-image-1\n        name: GPT Image 1\n        api: openai-images\n        input: [text, image]\n        supportsTools: false\n      - id: flux-1.1-pro\n        name: FLUX 1.1 Pro\n        api: openai-images\n        supportsTools: false\n      - id: tts-1-hd\n        name: TTS 1 HD\n        api: openai-speech\n        baseUrl: https://speech.example.test/v1\n        supportsTools: false\n",
     generatedConfigYml: "modelRoles:\n  default: anthropic/claude-sonnet-4.5\n  image: image-gateway/gpt-image-1\n",
     modelsPath: "~/.omp/agent/models.yml",
-    runtimeEffectHint: zh ? "改动只作用于当前页面，尚未写入本机 OMP 配置。" : "Changes apply to this view only and are not written to local OMP config.",
+    runtimeEffectHint: zh ? "改动只作用于当前页面，尚未写入本机 Tarness 配置。" : "Changes apply to this view only and are not written to local Tarness config.",
     loginAvailable: true,
     ompAvailable: true,
     modelRoleStorage: "project",

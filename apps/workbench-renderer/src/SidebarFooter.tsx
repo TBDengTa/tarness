@@ -67,7 +67,7 @@ export function SidebarFooter({
           <button
             type="button"
             className={`sb-user${hasUpdate ? " has-update" : ""}`}
-            aria-label={`${profile.displayName} · ${hasUpdate ? `${updateLabel} · ` : ""}${zh ? "OMP 状态与环境菜单" : "OMP status and environment menu"}`}
+            aria-label={`${profile.displayName} · ${hasUpdate ? `${updateLabel} · ` : ""}${zh ? "Tarness 状态与环境菜单" : "Tarness status and environment menu"}`}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={(event) => onToggleMenu(event.currentTarget)}

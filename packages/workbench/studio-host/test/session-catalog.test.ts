@@ -95,7 +95,7 @@ test("catalog tracks API-error stop state on the active branch and clears on rec
   assert.equal(await errored(), undefined);
 });
 
-test("session catalog distinguishes Studio and CLI sessions and supports the visibility toggle", async () => {
+test("session catalog distinguishes Tarness and CLI sessions and supports the visibility toggle", async () => {
   const root = await mkdtemp(join(tmpdir(), "tarness-catalog-"));
   const project = join(root, "--project--");
   await mkdir(project);
@@ -104,7 +104,7 @@ test("session catalog distinguishes Studio and CLI sessions and supports the vis
     id: "studio-id",
     timestamp: "2026-08-11T00:00:00.000Z",
     cwd: "C:\\secret\\studio",
-    title: "Studio chat",
+    title: "Tarness chat",
     studioOrigin: "studio-host",
   });
   await sessionFile(project, "cli", {

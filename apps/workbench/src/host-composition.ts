@@ -1722,7 +1722,7 @@ class DesktopHostCompositionImpl implements DesktopHostComposition {
     const pool = this.#runtimeSession;
     const installed = await context.backend.installer.currentManifest();
     if (!pool?.withWorkspaceMove || !installed || !supportsProjectMove(installed.manifest)) {
-      throw new Error(desktopText("请安装支持项目迁移的 Studio Runtime", "Install a Studio Runtime that supports moving projects"));
+      throw new Error(desktopText("请安装支持项目迁移的 Tarness Runtime", "Install a Tarness Runtime that supports moving projects"));
     }
     const move = createWorkspaceMoveService({
       registry,

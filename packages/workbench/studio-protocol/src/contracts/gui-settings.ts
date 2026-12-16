@@ -33,8 +33,8 @@ export const GUI_SETTING_DEFINITIONS = {
     "default": {},
     "zh": "服务商并发请求上限",
     "en": "Max in-flight requests per provider",
-    "note": "键为服务商 ID（如 openai），值为 ≥1 的正整数；未列出的服务商不限。同一配置根下的本地 OMP 进程共享计数。",
-    "noteEn": "Keyed by provider id (e.g. openai) with positive integers >= 1; omitted providers are unlimited. Counted across local OMP processes sharing this config root."
+    "note": "键为服务商 ID（如 openai），值为 ≥1 的正整数；未列出的服务商不限。同一配置根下的本地 Tarness 进程共享计数。",
+    "noteEn": "Keyed by provider id (e.g. openai) with positive integers >= 1; omitted providers are unlimited. Counted across local Tarness processes sharing this config root."
   },
 
   "telemetry.otlpExportEnabled": {

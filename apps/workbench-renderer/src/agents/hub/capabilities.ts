@@ -100,7 +100,7 @@ export function capsFor(
   const releasedWhy = zh ? "已释放" : "Already released";
   const endedWhy = released ? releasedWhy : (zh ? "已结束" : "Ended");
   const isolatedWhy = zh ? "隔离或不可恢复的 agent 仅能查看记录" : "Isolated or non-revivable agents are read-only";
-  const noClientWhy = zh ? "无 Studio client" : "No Studio client";
+  const noClientWhy = zh ? "无 Tarness client" : "No Tarness client";
   const offlineWhy = zh ? "未连接" : "Disconnected";
   return {
     open: !dead,

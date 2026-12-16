@@ -71,7 +71,7 @@ export function registerMobileAccessIpc(options: {
   handle(MOBILE_ACCESS_CHANNELS.revoke, () => requireRunning().revoke());
   handle(MOBILE_ACCESS_CHANNELS.exportCertificate, async () => {
     const { certificate } = requireRunning();
-    const result = await dialog.showSaveDialog({ defaultPath: "OMP-Studio-Mobile-CA.cer" });
+    const result = await dialog.showSaveDialog({ defaultPath: "Tarness-Mobile-CA.cer" });
     if (result.canceled || !result.filePath) return false;
     await writeFile(result.filePath, certificate);
     return true;

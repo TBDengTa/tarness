@@ -1170,7 +1170,7 @@ function providerFromYaml(
     status = "not-authenticated";
     statusDetail = hostText("尚未配置凭据", "Credentials not configured");
   } else if (hasAvailable) {
-    statusDetail = hostText("OMP 已解析到可用模型", "Available models resolved by OMP");
+    statusDetail = hostText("Tarness 已解析到可用模型", "Available models resolved by Tarness");
   }
   const preset = presetGroups().flatMap((group) => group.items).find((item) => item.id === id);
   const yamlName = stringOf(raw.name);
@@ -1241,7 +1241,7 @@ function providersFromAvailable(
       name: preset?.name ?? id,
       source: (preset ? "builtin" : "runtime") as ModelProviderRecord["source"],
       status: disabled.has(id) ? "disabled" : "available",
-      statusDetail: disabled.has(id) ? hostText("已禁用", "Disabled") : hostText("OMP 已解析到可用模型", "Available models resolved by OMP"),
+      statusDetail: disabled.has(id) ? hostText("已禁用", "Disabled") : hostText("Tarness 已解析到可用模型", "Available models resolved by Tarness"),
       api: models[0]?.api ?? mapApi(preset?.api),
       configurationMode: models[0]?.api === "antigravity-acp" ? "managed" : "http",
       ...(models[0]?.api === "antigravity-acp" || preset?.endpoint === undefined ? {} : { endpointUrl: preset.endpoint }),
@@ -2150,7 +2150,7 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
         };
       }
       const exe = await locateOmp();
-      if (!exe) throw { code: "UNAVAILABLE", message: "omp executable was not found" };
+      if (!exe) throw { code: "UNAVAILABLE", message: "Tarness Runtime executable was not found" };
       const { spawn } = await import("node:child_process");
       return await new Promise<ConfigWriteResult>((resolve, reject) => {
         const child = spawn(exe, ["--mode", "rpc"], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
@@ -2546,7 +2546,7 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
 
     async refreshDiscovery(): Promise<ConfigWriteResult> {
       const exe = await locateOmp();
-      if (!exe) throw { code: "UNAVAILABLE", message: "omp executable was not found" };
+      if (!exe) throw { code: "UNAVAILABLE", message: "Tarness Runtime executable was not found" };
       const run = options.exec ?? (async (command, args) => {
         const { stdout, stderr } = await execFileAsync(command, args, { timeout: 120_000, windowsHide: true, encoding: "utf8" });
         return { stdout: String(stdout), stderr: String(stderr), code: 0 };
@@ -2554,7 +2554,7 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
       try {
         const result = await run(exe, ["models", "refresh", "--json"]);
         if (result.code !== 0) {
-          throw { code: "INTERNAL_ERROR", message: result.stderr.trim() || "omp models refresh failed" };
+          throw { code: "INTERNAL_ERROR", message: result.stderr.trim() || "Tarness Runtime models refresh failed" };
         }
         return { ...writeOk(), message: hostText("已重新扫描 Discovery 缓存（新会话后生效）", "Rescanned Discovery cache (takes effect in a new session)") };
       } catch (error) {

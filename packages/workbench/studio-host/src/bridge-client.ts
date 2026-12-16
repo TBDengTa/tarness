@@ -67,16 +67,16 @@ export class StudioBridgeHandshakeError extends Error {
   constructor(readonly code: StudioBridgeHandshakeErrorCode) {
     super(
       code === "HANDSHAKE_TIMEOUT"
-        ? "Studio Bridge handshake timed out"
+        ? "Tarness Bridge handshake timed out"
         : code === "PROTOCOL_UNSUPPORTED"
-          ? "Studio Bridge protocol is unsupported"
+          ? "Tarness Bridge protocol is unsupported"
           : code === "UNAUTHENTICATED"
-            ? "Studio Bridge authentication failed"
+            ? "Tarness Bridge authentication failed"
             : code === "IDENTITY_CHANGED"
-              ? "Studio Bridge runtime identity changed"
+              ? "Tarness Bridge runtime identity changed"
               : code === "MALFORMED_RESPONSE"
-                ? "Studio Bridge returned a malformed response"
-                : "Studio Bridge connection failed",
+                ? "Tarness Bridge returned a malformed response"
+                : "Tarness Bridge connection failed",
     );
     this.name = "StudioBridgeHandshakeError";
   }
@@ -84,7 +84,7 @@ export class StudioBridgeHandshakeError extends Error {
 
 export class StudioBridgeRequestError extends Error {
   constructor(readonly code: "CONNECTION_FAILED" | "OUTCOME_UNKNOWN") {
-    super(code === "OUTCOME_UNKNOWN" ? "Studio Bridge command outcome is unknown" : "Studio Bridge request failed");
+    super(code === "OUTCOME_UNKNOWN" ? "Tarness Bridge command outcome is unknown" : "Tarness Bridge request failed");
     this.name = "StudioBridgeRequestError";
   }
 }
@@ -152,7 +152,7 @@ export class StudioBridgeClient {
 
   constructor(private readonly options: StudioBridgeClientOptions) {
     if (options.endpoint.length === 0 || options.token.length === 0) {
-      throw new TypeError("Studio Bridge endpoint and token are required");
+      throw new TypeError("Tarness Bridge endpoint and token are required");
     }
     this.#token = options.token;
   }
@@ -170,7 +170,7 @@ export class StudioBridgeClient {
   }
 
   async connect(): Promise<StudioHelloResponse> {
-    if (this.#state !== "idle") throw new Error(`Cannot connect Studio Bridge from ${this.#state}`);
+    if (this.#state !== "idle") throw new Error(`Cannot connect Tarness Bridge from ${this.#state}`);
     return this.#handshake(false);
   }
 
@@ -219,7 +219,7 @@ export class StudioBridgeClient {
 
   async reconnect(): Promise<StudioHelloResponse> {
     if (this.#state !== "disconnected" || this.#runtimeInstanceId === undefined) {
-      throw new Error(`Cannot reconnect Studio Bridge from ${this.#state}`);
+      throw new Error(`Cannot reconnect Tarness Bridge from ${this.#state}`);
     }
     return this.#handshake(true);
   }
@@ -241,13 +241,13 @@ export class StudioBridgeClient {
       return this.#snapshotPromise;
     }
     if (this.#state !== "negotiated" && this.#state !== "snapshot-required" && this.#state !== "ready") {
-      throw new Error(`Cannot request Studio Bridge snapshot from ${this.#state}`);
+      throw new Error(`Cannot request Tarness Bridge snapshot from ${this.#state}`);
     }
     const socket = this.#socket;
     const hello = this.#hello;
     const runtimeEpoch = this.#runtimeEpoch;
     if (socket === undefined || hello === undefined || runtimeEpoch === undefined) {
-      throw new Error("Studio Bridge negotiation is incomplete");
+      throw new Error("Tarness Bridge negotiation is incomplete");
     }
     this.#detachReadyListener();
     this.#state = "snapshotting";
@@ -346,11 +346,11 @@ export class StudioBridgeClient {
   }
 
   async invoke(request: StudioRequest, onReceipt?: (receipt: StudioReceipt) => void, timeoutMs: number | null | undefined = this.options.requestTimeoutMs): Promise<StudioReceipt> {
-    if (this.#state !== "ready") throw new Error(`Cannot invoke Studio Bridge command from ${this.#state}`);
-    if (request.runtimeEpoch !== this.#runtimeEpoch) throw new Error("Studio Bridge request Runtime epoch is stale");
+    if (this.#state !== "ready") throw new Error(`Cannot invoke Tarness Bridge command from ${this.#state}`);
+    if (request.runtimeEpoch !== this.#runtimeEpoch) throw new Error("Tarness Bridge request Runtime epoch is stale");
     if (this.#pendingRequests.has(request.requestId)) throw new Error(`Duplicate request id ${request.requestId}`);
     const socket = this.#socket;
-    if (socket === undefined) throw new Error("Studio Bridge connection is unavailable");
+    if (socket === undefined) throw new Error("Tarness Bridge connection is unavailable");
 
     return new Promise<StudioReceipt>((resolve, reject) => {
       const timer =
@@ -484,7 +484,7 @@ export class StudioBridgeClient {
 
   async requestCommandManifest(): Promise<OperatorCommandManifest> {
     const runtimeEpoch = this.#runtimeEpoch;
-    if (runtimeEpoch === undefined) throw new Error("Studio Bridge negotiation is incomplete");
+    if (runtimeEpoch === undefined) throw new Error("Tarness Bridge negotiation is incomplete");
     const requestId = (this.options.createRequestId ?? randomUUID)();
     const receipt = await this.invoke({
       type: "studio.request",
@@ -493,7 +493,7 @@ export class StudioBridgeClient {
       operation: { kind: "operator.manifest.get" },
     });
     if (receipt.status !== "completed" || receipt.result === undefined) {
-      throw new Error("Studio Bridge did not complete the command manifest request");
+      throw new Error("Tarness Bridge did not complete the command manifest request");
     }
     return parseOperatorCommandManifest(receipt.result);
   }
@@ -518,11 +518,11 @@ export class StudioBridgeClient {
     input: { readonly cursor?: OpaqueCursor; readonly limit?: number } = {},
   ): Promise<ConversationTranscriptPage> {
     if (this.#state !== "ready") {
-      throw new StudioHostError("OUTCOME_UNKNOWN", "Studio Bridge is not ready for transcript read");
+      throw new StudioHostError("OUTCOME_UNKNOWN", "Tarness Bridge is not ready for transcript read");
     }
     const runtimeEpoch = this.#runtimeEpoch;
     if (runtimeEpoch === undefined) {
-      throw new StudioHostError("OUTCOME_UNKNOWN", "Studio Bridge negotiation is incomplete");
+      throw new StudioHostError("OUTCOME_UNKNOWN", "Tarness Bridge negotiation is incomplete");
     }
     const requestId = (this.options.createRequestId ?? randomUUID)();
     const operation: SessionTranscriptRead = { kind: "session.transcript.read" };
@@ -563,11 +563,11 @@ export class StudioBridgeClient {
     readonly limit?: number;
   }): Promise<AgentTranscriptPage> {
     if (this.#state !== "ready") {
-      throw new StudioHostError("OUTCOME_UNKNOWN", "Studio Bridge is not ready for agent transcript read");
+      throw new StudioHostError("OUTCOME_UNKNOWN", "Tarness Bridge is not ready for agent transcript read");
     }
     const runtimeEpoch = this.#runtimeEpoch;
     if (runtimeEpoch === undefined) {
-      throw new StudioHostError("OUTCOME_UNKNOWN", "Studio Bridge negotiation is incomplete");
+      throw new StudioHostError("OUTCOME_UNKNOWN", "Tarness Bridge negotiation is incomplete");
     }
     const requestId = (this.options.createRequestId ?? randomUUID)();
     const operation: { kind: "agent.transcript.read"; agentId: AgentId; cursor?: OpaqueCursor; limit?: number } = {
@@ -605,11 +605,11 @@ export class StudioBridgeClient {
     readonly limit?: number;
   }): Promise<ConversationTranscriptPage> {
     if (this.#state !== "ready") {
-      throw new StudioHostError("OUTCOME_UNKNOWN", "Studio Bridge is not ready for agent conversation read");
+      throw new StudioHostError("OUTCOME_UNKNOWN", "Tarness Bridge is not ready for agent conversation read");
     }
     const runtimeEpoch = this.#runtimeEpoch;
     if (runtimeEpoch === undefined) {
-      throw new StudioHostError("OUTCOME_UNKNOWN", "Studio Bridge negotiation is incomplete");
+      throw new StudioHostError("OUTCOME_UNKNOWN", "Tarness Bridge negotiation is incomplete");
     }
     const requestId = (this.options.createRequestId ?? randomUUID)();
     const operation: { kind: "agent.conversation.read"; agentId: AgentId; cursor?: OpaqueCursor; limit?: number } = {
@@ -679,7 +679,7 @@ export class StudioBridgeClient {
     const runtimeEpoch = this.#runtimeEpoch;
     const socket = this.#socket;
     if (runtimeEpoch === undefined || socket === undefined) {
-      throw new Error("Studio Bridge negotiation is incomplete");
+      throw new Error("Tarness Bridge negotiation is incomplete");
     }
     const requestId = (this.options.createRequestId ?? randomUUID)();
     let unsubscribe = (): void => undefined;
@@ -878,7 +878,7 @@ export class StudioBridgeClient {
   #report(error: unknown, source: "projection" | "event" | "receipt" | "frame"): void {
     try {
       // JSON decoder errors can quote private frame bytes (including fork grants).
-      this.options.onInternalError?.(source === "frame" ? new Error("Studio Bridge frame could not be processed") : error instanceof Error ? error : new Error(String(error)), source);
+      this.options.onInternalError?.(source === "frame" ? new Error("Tarness Bridge frame could not be processed") : error instanceof Error ? error : new Error(String(error)), source);
     } catch {
       // Diagnostics must never influence the transport.
     }
@@ -987,7 +987,7 @@ export class StudioBridgeClient {
       // reply from the Runtime's previous epoch) carries no state. Ignoring it
       // is safe; throwing here used to destroy the whole Bridge.
       if (!this.#receiveReceipt(receipt)) {
-        this.#report(new Error("Uncorrelated Studio receipt"), "receipt");
+        this.#report(new Error("Uncorrelated Tarness receipt"), "receipt");
       }
       return true;
     }

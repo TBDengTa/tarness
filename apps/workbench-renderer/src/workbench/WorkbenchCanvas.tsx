@@ -246,7 +246,7 @@ type OptimisticPrompt = { readonly pending: PendingUser; readonly phase: PromptS
 let nextOptimisticPromptId = 1;
 
 const PROMPT_SEND_PHASE_LABEL: Record<PromptSendPhase, string> = {
-  starting: "Starting OMP",
+  starting: "Starting Tarness",
   sending: "Sending",
   initiating: "Initiating",
 };

@@ -46,7 +46,7 @@ describe("ContextCard", () => {
 });
 
 describe("ContextDockCard data sources", () => {
-  it("shows OMP's live context and updates from subsequent telemetry without fixture fallback", () => {
+  it("shows Tarness's live context and updates from subsequent telemetry without fixture fallback", () => {
     const query = vi.fn().mockResolvedValue({ cache: null });
     const props = { client: { query } as unknown as StudioClient, visible: true, viewedSessionId: liveId, liveSessionId: liveId, liveTelemetry, onOpenDetails: () => {} };
     const { rerender } = render(<ContextDockCard {...props} />);

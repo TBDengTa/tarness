@@ -50,13 +50,13 @@ const DASHBOARD_POLL_MS = 250;
 const openOk = (): ConfigWriteResult => ({
   applied: true,
   runtimeEffect: "immediate",
-  message: hostText("正在打开 OMP Stats 仪表盘。", "Opening the OMP Stats dashboard."),
+  message: hostText("正在打开 Tarness Stats 仪表盘。", "Opening the Tarness Stats dashboard."),
 });
 
 const openedOk = (): ConfigWriteResult => ({
   applied: true,
   runtimeEffect: "immediate",
-  message: hostText("已在浏览器打开 OMP Stats 仪表盘。", "Opened the OMP Stats dashboard in your browser."),
+  message: hostText("已在浏览器打开 Tarness Stats 仪表盘。", "Opened the Tarness Stats dashboard in your browser."),
 });
 
 export interface OmpUsageAdapterOptions {
@@ -334,7 +334,7 @@ export function createOmpUsageService(options: OmpUsageAdapterOptions = {}): Hos
       try {
         const exe = await locateOmp();
         if (exe === undefined) {
-          return { reason: hostText("未找到 OMP Runtime，无法启动本机统计面板。", "OMP Runtime not found; cannot launch the local stats dashboard.") };
+          return { reason: hostText("未找到 Tarness Runtime，无法启动本机统计面板。", "Tarness Runtime not found; cannot launch the local stats dashboard.") };
         }
         spawnDashboard(exe);
         const deadline = now() + startTimeoutMs;
@@ -431,7 +431,7 @@ export function createOmpUsageService(options: OmpUsageAdapterOptions = {}): Hos
       // never wait for the stats child when a database already exists.
       await locating;
       const syncError = ompMissing
-        ? hostText("未找到 omp。安装 OMP 或将其加入 PATH 后即可同步用量。", "omp was not found. Install OMP or add it to PATH to sync usage.")
+        ? hostText("未找到 Tarness Runtime。请先安装 Runtime 或将其加入 PATH 后即可同步用量。", "Tarness Runtime was not found. Install the Runtime or add it to PATH to sync usage.")
         : undefined;
       if (model !== undefined) {
         return syncError === undefined ? model : { ...model, unavailableReason: syncError };
@@ -443,7 +443,7 @@ export function createOmpUsageService(options: OmpUsageAdapterOptions = {}): Hos
       if (key !== undefined) {
         return emptyModel(generatedAt, hostText("无法读取用量库。", "Unable to read the usage database."));
       }
-      return emptyModel(generatedAt, hostText("尚未同步到用量数据。可点击「打开 OMP Stats」生成统计库。", "No usage data synced yet. Click Open OMP Stats to build the stats database."));
+      return emptyModel(generatedAt, hostText("尚未同步到用量数据。可点击「打开 Tarness Stats」生成统计库。", "No usage data synced yet. Click Open Tarness Stats to build the stats database."));
     },
 
     async dashboard(): Promise<StatsDashboardReadModel> {
@@ -454,7 +454,7 @@ export function createOmpUsageService(options: OmpUsageAdapterOptions = {}): Hos
     async openDashboard(): Promise<ConfigWriteResult> {
       const exe = await locateOmp();
       if (exe === undefined) {
-        throw { code: "UNAVAILABLE", message: hostText("未找到 omp。安装 OMP 或将其加入 PATH 后再打开 Stats。", "omp was not found. Install OMP or add it to PATH before opening Stats.") };
+        throw { code: "UNAVAILABLE", message: hostText("未找到 Tarness Runtime。请先安装 Runtime 或将其加入 PATH 后再打开 Stats。", "Tarness Runtime was not found. Install the Runtime or add it to PATH before opening Stats.") };
       }
       try {
         const live = await probeDashboard();
@@ -466,7 +466,7 @@ export function createOmpUsageService(options: OmpUsageAdapterOptions = {}): Hos
         // opening one; only the embedded start suppresses it.
         spawnDashboard(exe, { open: true });
       } catch (error) {
-        const message = error instanceof Error ? error.message : hostText("打开 OMP Stats 失败", "Failed to open OMP Stats");
+        const message = error instanceof Error ? error.message : hostText("打开 Tarness Stats 失败", "Failed to open Tarness Stats");
         throw { code: "UNAVAILABLE", message };
       }
       return openOk();

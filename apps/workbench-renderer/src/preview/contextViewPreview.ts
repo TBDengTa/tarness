@@ -17,11 +17,11 @@ const THINKING_B = { id: "assistant-thinking/6/0", label: "Message 6", tokens: 7
 function buildEntries(zh: boolean): Record<ContextCategoryId, ContextEntrySummary[]> {
   return {
     "system-prompt": [
-      ENTRY({ id: "system-prompt/0", label: "System Block 1", tokens: 12_000, preview: "You are a coding agent running inside the OMP runtime…" }, zh),
+      ENTRY({ id: "system-prompt/0", label: "System Block 1", tokens: 12_000, preview: "You are a coding agent running inside the Tarness runtime…" }, zh),
       ENTRY({ id: "system-prompt/1", label: "System Block 2", tokens: 1_000, preview: "## Additional effective policy\n\nAn extension updated one source block after the prompt build." }, zh),
     ],
     "instruction-files": [
-      ENTRY({ id: "instruction-files/agents", label: "AGENTS.md", path: "AGENTS.md", tokens: 27_000, preview: "## Workspace conventions\n\nKeep the typed Studio Bridge as the capability boundary." }, zh),
+      ENTRY({ id: "instruction-files/agents", label: "AGENTS.md", path: "AGENTS.md", tokens: 27_000, preview: "## Workspace conventions\n\nKeep the typed Tarness Bridge as the capability boundary." }, zh),
       ENTRY({ id: "instruction-files/project", label: ".omp/project.md", path: ".omp/project.md", tokens: 15_000, preview: "## Project instructions\n\nUse the existing workbench components and scoped resources." }, zh),
     ],
     skills: [ENTRY({ id: "skills/conventions", label: "repo-conventions", path: ".omp/skills/repo-conventions/SKILL.md", tokens: context.skillsTokens, preview: "<skill name=\"repo-conventions\">\nKeep product and Runtime ownership aligned.\n</skill>" }, zh)],
@@ -59,7 +59,7 @@ function buildEntries(zh: boolean): Record<ContextCategoryId, ContextEntrySummar
   };
 }
 
-const SOURCE_TEXT = "You are a coding agent running inside the OMP runtime…\n\n[Shown in Instruction Files: .omp/project.md]\n\n[Shown in Skills: repo-conventions]\n\nAdditional effective policy stays in this block.";
+const SOURCE_TEXT = "You are a coding agent running inside the Tarness runtime…\n\n[Shown in Instruction Files: .omp/project.md]\n\n[Shown in Skills: repo-conventions]\n\nAdditional effective policy stays in this block.";
 const SOURCE_MARKERS: ContextViewSourceMarker[] = [
   { label: "[Shown in Instruction Files: .omp/project.md]", category: "instruction-files" as const, entryId: "instruction-files/project" },
   { label: "[Shown in Skills: repo-conventions]", category: "skills" as const, entryId: "skills/conventions" },

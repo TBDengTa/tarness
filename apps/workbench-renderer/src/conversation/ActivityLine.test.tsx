@@ -6,9 +6,9 @@ import { emptyConversationState, type ConversationState } from "./conversationVi
 
 describe("ActivityLine", () => {
   it("shows a pre-response send operation under the optimistic user row", () => {
-    const view = render(<ActivityLine status={{ phase: "waiting", glyph: "working", label: "Starting OMP" }} />);
+    const view = render(<ActivityLine status={{ phase: "waiting", glyph: "working", label: "Starting Tarness" }} />);
     expect(screen.getByRole("status").textContent).toContain("working");
-    expect(screen.getByRole("status").textContent).toContain("Starting OMP");
+    expect(screen.getByRole("status").textContent).toContain("Starting Tarness");
     view.unmount();
   });
 

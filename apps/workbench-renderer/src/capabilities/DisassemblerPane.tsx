@@ -213,7 +213,7 @@ export function DisassemblerPane({ client, sessionId, available, visible = true,
     const generation = epoch.current;
     try {
       const next = await invoke("disassembler.cancel", { sessionId: sessionId!, id });
-      if (generation === epoch.current) setNotice(next.cancelled ? (zh ? "已请求取消。取消不会回滚已经完成的修改。" : "Cancellation requested. Completed changes are not rolled back.") : (zh ? "没有属于 Studio 的活动请求。" : "No active request owned by Studio."));
+      if (generation === epoch.current) setNotice(next.cancelled ? (zh ? "已请求取消。取消不会回滚已经完成的修改。" : "Cancellation requested. Completed changes are not rolled back.") : (zh ? "没有属于 Tarness 的活动请求。" : "No active request owned by Tarness."));
     } catch (cause) { if (generation === epoch.current) setError(hostErrorMessage(cause, zh ? "取消请求失败" : "Cannot cancel request")); }
   };
   const dbStatus = db?.busy ? "running" : db?.state === "opening" ? "starting" : "idle";

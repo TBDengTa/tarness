@@ -500,7 +500,7 @@ test("event envelopes retain interaction leases and command correlation", () => 
 	assert.equal(eventKind({ kind: "runtime.futureEvent" }), "runtime.futureEvent");
 });
 
-test("interaction payloads are bounded at the Studio protocol boundary", () => {
+test("interaction payloads are bounded at the Tarness protocol boundary", () => {
   const envelope = (event: unknown) => ({
     type: "studio.event",
     runtimeEpoch: 1,

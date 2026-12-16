@@ -229,7 +229,7 @@ describe("ConversationPane session switch", () => {
 
   it("keeps the welcome mounted and quiet across the new-session handoff", () => {
     vi.useFakeTimers();
-    const welcome = <div className="ce-stub">下午好，Studio</div>;
+    const welcome = <div className="ce-stub">下午好，Tarness</div>;
     /** identity 为 null（后台 session.create 进行中）的快照。 */
     const nullSnapshot = (hydrateStatus: HydrateStatus): ConversationSnapshot => ({
       state: resetConversation(0, null, hydrateStatus),
@@ -272,7 +272,7 @@ describe("ConversationPane session switch", () => {
 
   it("plays the choreography when toggling between a transcript and the welcome", () => {
     vi.useFakeTimers();
-    const welcome = <div className="ce-stub">下午好，Studio</div>;
+    const welcome = <div className="ce-stub">下午好，Tarness</div>;
     const phase = (view: ReturnType<typeof render>) =>
       view.container.querySelector(".convo-body")?.getAttribute("data-phase");
 
@@ -332,7 +332,7 @@ describe("ConversationPane session switch", () => {
 
   it("fades the welcome at its scroll position and lands the transcript at the bottom", () => {
     vi.useFakeTimers();
-    const welcome = <div className="ce-stub">下午好，Studio</div>;
+    const welcome = <div className="ce-stub">下午好，Tarness</div>;
     const nullSnapshot = (): ConversationSnapshot => ({
       state: resetConversation(0, null, "unavailable"),
       rows: [], demo: false, loadingOlder: false, identityKey: ":",
@@ -364,7 +364,7 @@ describe("ConversationPane session switch", () => {
 
   it("reveals the welcome at its top when leaving a bottom-pinned transcript", () => {
     vi.useFakeTimers();
-    const welcome = <div className="ce-stub">下午好，Studio</div>;
+    const welcome = <div className="ce-stub">下午好，Tarness</div>;
     const nullSnapshot = (): ConversationSnapshot => ({
       state: resetConversation(0, null, "unavailable"),
       rows: [], demo: false, loadingOlder: false, identityKey: ":",
@@ -398,7 +398,7 @@ describe("ConversationPane session switch", () => {
 
   it("reports the on-screen welcome surface so the shell layout class never flips early", () => {
     vi.useFakeTimers();
-    const welcome = <div className="ce-stub">下午好，Studio</div>;
+    const welcome = <div className="ce-stub">下午好，Tarness</div>;
     const nullSnapshot = (): ConversationSnapshot => ({
       state: resetConversation(0, null, "unavailable"),
       rows: [], demo: false, loadingOlder: false, identityKey: ":",

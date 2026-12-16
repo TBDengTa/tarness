@@ -80,7 +80,7 @@ export function Unavailable() {
         <div className="main-col">
           <div className="empty" style={{ flex: 1, justifyContent: "center" }}>
             <Icon name="alert" extra="lg" />
-            <h1>Studio client unavailable</h1>
+            <h1>Tarness client unavailable</h1>
             <p className="muted">Inject a StudioClient through the desktop shell or WebUI bridge.</p>
           </div>
         </div>

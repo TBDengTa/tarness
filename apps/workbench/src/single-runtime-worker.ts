@@ -179,7 +179,7 @@ export function createSingleDesktopRuntimeSessionPort({
             alive = true;
             await waitForStartup(currentBundle.controller.refresh(), workerLifetime.signal);
             if (bridge?.state !== "ready" || lastExit !== undefined) {
-              throw new Error("Studio Bridge disconnected or Runtime exited during reconnect");
+              throw new Error("Tarness Bridge disconnected or Runtime exited during reconnect");
             }
             rememberUnavailable(undefined);
             rememberDisconnect(undefined);
@@ -423,7 +423,7 @@ export function createSingleDesktopRuntimeSessionPort({
         log?.write("warn", "runtime.disconnect", `generation=${launchGeneration} alive=${alive}`);
         alive = false;
         if (becameReady && !stopping && !draining) {
-          noteUnexpectedLoss(launchGeneration, { code: "pipe-closed", reason: "Studio Bridge pipe closed" });
+          noteUnexpectedLoss(launchGeneration, { code: "pipe-closed", reason: "Tarness Bridge pipe closed" });
         }
         fenceControllerLoss(launchGeneration, controller, emitPublication);
       },
@@ -556,7 +556,7 @@ export function createSingleDesktopRuntimeSessionPort({
       // The manifest is optional, but losing its transport is a startup failure.
       // Do not overwrite the disconnect with alive=true and publish a dead Worker.
       if (client.state === "disconnected" || lastExit !== undefined) {
-        throw new Error("Studio Bridge disconnected or Runtime exited before startup completed");
+        throw new Error("Tarness Bridge disconnected or Runtime exited before startup completed");
       }
       const view = helloView(hello, launchContext.resolution.classification);
       const session: DesktopRuntimeSession = {

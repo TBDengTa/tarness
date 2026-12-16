@@ -38,7 +38,7 @@ export function previewMediaSession(sessionId: string, zh: boolean): CanvasMedia
       job,
       request,
       outputs: outputs.map((output) => ({ ...output, artifactId: crypto.randomUUID() })),
-      ...(request.type === "transcription" ? { text: sample?.text ?? "Studio" } : {}),
+      ...(request.type === "transcription" ? { text: sample?.text ?? "Tarness" } : {}),
     });
     return job;
   }

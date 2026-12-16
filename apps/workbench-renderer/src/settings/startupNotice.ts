@@ -7,8 +7,8 @@
 
 export const STARTUP_NOTICE_ID = "incomplete-v1";
 export const STARTUP_NOTICE_STORAGE_KEY = "omp.startupNotice.dismissed";
-export const PROJECT_GITHUB_URL = "https://github.com/tangbo-tech/tarness";
-export const PROJECT_GITHUB_HOST = "github.com/tangbo-tech/tarness";
+export const PROJECT_GITHUB_URL = "https://github.com/TBDengTa/tarness";
+export const PROJECT_GITHUB_HOST = "github.com/TBDengTa/tarness";
 
 export const STARTUP_NOTICE_COPY = {
   kicker: "开发预览",

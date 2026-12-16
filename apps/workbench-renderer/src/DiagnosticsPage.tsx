@@ -129,7 +129,7 @@ function previewRuntime(scenario: PreviewDiagScenario, zh: boolean): RuntimeConn
       classification: "unavailable",
       runtimeVersion: mock.version,
       unavailableCode: "launch-failed",
-      unavailableReason: "Studio Bridge handshake timed out",
+      unavailableReason: "Tarness Bridge handshake timed out",
     };
   }
   return {
@@ -172,8 +172,8 @@ function previewDiagnostics(scenario: PreviewDiagScenario, zh: boolean): Diagnos
     entryId: "prev-runtime-down" as DiagnosticReadModel["entries"][number]["entryId"],
     scope: "host",
     level: "warning",
-    message: "Runtime failed to start: Studio Bridge handshake timed out",
-    detail: { code: "launch-failed", reason: "Studio Bridge handshake timed out" },
+    message: "Runtime failed to start: Tarness Bridge handshake timed out",
+    detail: { code: "launch-failed", reason: "Tarness Bridge handshake timed out" },
     occurredAt: now,
   };
   const extras = mock.errors.map((error, index) => ({

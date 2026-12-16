@@ -31,7 +31,7 @@ function WebEntry() {
         webSocketFactory: (url) =>
           new WebSocket(url) as unknown as WebSocketLike,
         headers: () => ({
-          "X-Studio-Control": globalThis.ompWebControlVersion ?? "",
+          "X-Tarness-Control": globalThis.ompWebControlVersion ?? "",
         }),
         mobile: { onDisconnect: () => setDisconnected(true) },
         onRecovered: () => setDisconnected(false),

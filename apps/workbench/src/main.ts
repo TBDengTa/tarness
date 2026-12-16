@@ -160,6 +160,7 @@ import type {
 import { resolveDroppedPaths } from "./dropped-paths.js";
 import { PAYLOAD_DIR, resolveAppResourceLayout } from "./payload-root.js";
 import { resolveRendererEntryFrom } from "./security.js";
+import { resolveRendererDist } from "./renderer-paths.js";
 import { AppPayloadInstaller, createSmokeTestRunner, type UnifiedUpdateSnapshot } from "@tarness/runtime-installer";
 import { withCodeSignatureCheck } from "./platform/code-signature.js";
 import { planSaveRelativeTarget } from "./plan-save-path.js";
@@ -304,7 +305,7 @@ export async function main(): Promise<void> {
   const hostFactory = createSharedDesktopHostFactory({
     executable: process.execPath,
     entry: join(app.getAppPath(), "dist", "web-host", "host.mjs"),
-    rendererDirectory: join(app.getAppPath(), "..", "renderer", "dist"),
+    rendererDirectory: resolveRendererDist(app.getAppPath()),
     packaged: app.isPackaged,
     ...(runtimeInstallLayout ? { installLayout: runtimeInstallLayout } : {}),
   }, {

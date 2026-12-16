@@ -411,7 +411,7 @@ function Surface() {
     <DisassemblerPane client={client} available={false} /><PlanCard title="PLAN.md" body={"## Scope\n\nInspect the binary header."} onAction={() => {}} />
   </main>;
   return <main className="adaptive-workbench" style={{ padding: 24, minHeight: "100vh", display: "grid", gap: 24 }}>
-    <h1>OMP 18.13.2 · 隔离迁移验收</h1><p>以下控件使用正式组件与预览 fixture；不连接 Host、不写真实配置、不调用模型。</p>
+    <h1>Tarness 18.13.2 · 隔离迁移验收</h1><p>以下控件使用正式组件与预览 fixture；不连接 Host、不写真实配置、不调用模型。</p>
     <button className="btn outline" onClick={() => store.dispatch({ type: "open", panel: "context-viewer" })}>打开上下文查看器</button><DockPanel id="context-viewer">{visibility => <ContextInspector client={client} sessionId="demo-context" opened={!!locatePanel(layout, "context-viewer")} width={visibility.width} height={visibility.height} />}</DockPanel><DockFloatingLayer />
     <ResumeScopePane client={client} />
     <AdvisorConfigPane client={client} visible />

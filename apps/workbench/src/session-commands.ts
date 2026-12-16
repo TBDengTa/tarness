@@ -383,7 +383,7 @@ export function createDesktopSemanticCommands(options: {
               // Replaying a completed move is idempotent at the command boundary.
               if ((error as { readonly code?: string })?.code !== "SESSION_ALREADY_ARCHIVED") throw error;
             }
-            return { applied: true, runtimeEffect: "immediate", message: "Session archived to the OMP cold archive" };
+            return { applied: true, runtimeEffect: "immediate", message: "Session archived to the Tarness cold archive" };
           }),
           unarchive: ({ threadId }: { readonly threadId: ThreadId }): Promise<ConfigWriteResult> => withSessionFileOperation(threadId, async () => {
             const sessionId = await resolveCatalogSessionId(options, threadId);

@@ -43,7 +43,7 @@ export function ArtifactStorageSettings({
     let active = true;
     if (preview) {
       setState({
-        locationName: "Studio Media",
+        locationName: "Tarness Media",
         writable: true,
         total: PREVIEW_ARTIFACTS.length,
         totalBytes: PREVIEW_ARTIFACTS.reduce(

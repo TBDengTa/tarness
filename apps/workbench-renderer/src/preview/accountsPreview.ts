@@ -96,7 +96,7 @@ export function getPreviewAccountStatus(zh: boolean): AccountStatusResult {
         ],
       },
       {
-        id: "preview-litellm", provider: "litellm", label: zh ? "Studio 网关" : "Studio gateway", source: "api-key", active: false,
+        id: "preview-litellm", provider: "litellm", label: zh ? "Tarness 网关" : "Tarness gateway", source: "api-key", active: false,
         reportedAt: previewNow,
         limits: [
           { id: "litellm:key:budget", label: zh ? "密钥预算" : "Key budget", status: "ok", amount: { unit: "usd", used: 4.25, limit: 25, remaining: 20.75 }, scope: { provider: "litellm", windowId: "7d", shared: true } },

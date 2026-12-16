@@ -1012,7 +1012,7 @@ test("an uncorrelated receipt after the snapshot is ignored instead of killing t
     const response = await client.requestSnapshot();
     assert.equal(response.snapshot.runtimeEpoch, 1);
     assert.equal(client.state, "ready");
-    assert.deepEqual(internalErrors, ["receipt:Uncorrelated Studio receipt"]);
+    assert.deepEqual(internalErrors, ["receipt:Uncorrelated Tarness receipt"]);
   } finally {
     client.close();
     await bridge.close();
@@ -2498,7 +2498,7 @@ test("a damaged private reply cannot quote secret bytes into Bridge diagnostics"
   try {
     await client.connect(); await client.requestSnapshot();
     await assert.rejects(client.forkGrants({ kind: "export", sourceSessionId: "source", newSessionId: "clone" }), { code: "OUTCOME_UNKNOWN" });
-    assert.deepEqual(diagnostics, ["Studio Bridge frame could not be processed"]);
+    assert.deepEqual(diagnostics, ["Tarness Bridge frame could not be processed"]);
   } finally { client.close(); await bridge.close(); }
 });
 

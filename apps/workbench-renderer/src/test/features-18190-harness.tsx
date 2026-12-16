@@ -29,7 +29,7 @@ function Surface() {
   const id = failed ? "job-87" : "job-82";
   return <div style={{height:"100vh",display:"flex",flexDirection:"column",minHeight:0,color:"var(--text)",background:"var(--bg)"}}>
     <header style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:8,padding:"12px 20px",borderBottom:"1px solid var(--border)"}}>
-      <strong>OMP 18.19.0 · Actions / Changes</strong>
+      <strong>Tarness 18.19.0 · Actions / Changes</strong>
       <button className="btn small outline" onClick={() => setDark(value => !value)}>明暗主题</button>
       <button className="btn small outline" aria-pressed={large} onClick={() => setLarge(value => !value)}>放大字号</button>
       {marks ? <span className="tiny muted">真实组件 / 本地 fixture，不连接 Host</span> : null}

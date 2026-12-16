@@ -695,7 +695,7 @@ function describeProbeFailure(code: RuntimeProbeFailureCode): string {
     case "AUTHENTICATION_FAILED":
       return "runtime failed host authentication";
     case "MALFORMED_HELLO":
-      return "runtime returned a malformed Studio hello";
+      return "runtime returned a malformed Tarness hello";
     case "IDENTITY_MISMATCH":
       return "runtime identity changed during the probe";
     case "PROCESS_CRASHED":
@@ -957,7 +957,7 @@ export function createProcessProbe(options: ProcessProbeOptions = {}): RuntimePr
             smoke,
             shutdown,
             failure: "IDENTITY_MISMATCH",
-            failureDetail: "Runtime command manifest identity does not match Studio Hello",
+            failureDetail: "Runtime command manifest identity does not match Tarness Hello",
           };
         }
         return { hello, ...(commandManifest === undefined ? {} : { commandManifest }), smoke, shutdown };

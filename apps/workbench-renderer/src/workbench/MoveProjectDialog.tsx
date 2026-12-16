@@ -49,7 +49,7 @@ export function MoveProjectDialog({ root, busy, error, onConfirm, onCancel }: {
         <span className="project-move-icon" aria-hidden="true"><Icon name="folder-open" /></span>
         <div className="project-move-title">
           <h2 id={id + "-title"}>{zh ? "移动项目文件夹" : "Move project folder"}</h2>
-          <p id={id + "-summary"} className="create-branch-sub">{zh ? "Studio 会关闭该项目的常驻会话，并将文件夹和会话记录一起迁移。" : "Studio will close the project’s resident sessions and move its folder and session history together."}</p>
+          <p id={id + "-summary"} className="create-branch-sub">{zh ? "Tarness 会关闭该项目的常驻会话，并将文件夹和会话记录一起迁移。" : "Tarness will close the project’s resident sessions and move its folder and session history together."}</p>
         </div>
         <button type="button" className="icon-btn" aria-label={zh ? "关闭" : "Close"} disabled={busy} onClick={onCancel}><Icon name="x" /></button>
       </div>

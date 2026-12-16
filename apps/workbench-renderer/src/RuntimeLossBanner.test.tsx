@@ -40,7 +40,7 @@ it("opens a failure card that stays folded until a different failure arrives", (
 });
 
 it("shows a failed reconnect reason once when Runtime reports the same failure", async () => {
-  const reason = "Studio Bridge disconnected or Runtime exited before startup completed";
+  const reason = "Tarness Bridge disconnected or Runtime exited before startup completed";
   vi.mocked(ensureRuntimeConnection).mockResolvedValue({ ok: false, message: reason });
   render(<RuntimeLossBanner
     client={{} as StudioClient}

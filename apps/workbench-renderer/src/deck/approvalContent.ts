@@ -40,15 +40,15 @@ const TOOL_LABELS: Record<string, string> = {
 };
 
 const TOOL_TITLE_PAIRS: Record<string, readonly [string, string]> = {
-  bash: ["OMP 想要执行 Bash 命令", "OMP wants to run a Bash command"],
-  write: ["OMP 想要写入文件", "OMP wants to write a file"],
-  edit: ["OMP 想要编辑文件", "OMP wants to edit a file"],
-  ast_edit: ["OMP 想要做 AST 编辑", "OMP wants to run an AST edit"],
-  eval: ["OMP 想要执行代码", "OMP wants to evaluate code"],
-  computer: ["OMP 想要操作桌面", "OMP wants to control the desktop"],
-  browser: ["OMP 想要操作浏览器", "OMP wants to control the browser"],
-  debug: ["OMP 想要使用调试器", "OMP wants to use the debugger"],
-  github: ["OMP 想要调用 GitHub", "OMP wants to call GitHub"],
+  bash: ["Tarness 想要执行 Bash 命令", "Tarness wants to run a Bash command"],
+  write: ["Tarness 想要写入文件", "Tarness wants to write a file"],
+  edit: ["Tarness 想要编辑文件", "Tarness wants to edit a file"],
+  ast_edit: ["Tarness 想要做 AST 编辑", "Tarness wants to run an AST edit"],
+  eval: ["Tarness 想要执行代码", "Tarness wants to evaluate code"],
+  computer: ["Tarness 想要操作桌面", "Tarness wants to control the desktop"],
+  browser: ["Tarness 想要操作浏览器", "Tarness wants to control the browser"],
+  debug: ["Tarness 想要使用调试器", "Tarness wants to use the debugger"],
+  github: ["Tarness 想要调用 GitHub", "Tarness wants to call GitHub"],
 };
 
 function toolKey(value: string | undefined): string {

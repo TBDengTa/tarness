@@ -6,7 +6,7 @@ import { I18nProvider } from "./i18n";
 afterEach(cleanup);
 
 for (const preview of [false, true]) it(`keeps the Linux installer dialog and its notice localized while switching languages (${preview ? "preview" : "real"})`, () => {
-  const update = { currentVersion: "0.2.1", version: "0.2.2", manualInstallUrl: "https://github.com/tangbo-tech/tarness/releases/download/v0.2.2/OMP-Studio-0.2.2-linux-x64.deb" };
+  const update = { currentVersion: "0.2.1", version: "0.2.2", manualInstallUrl: "https://github.com/tangbo-tech/tarness/releases/download/v0.2.2/Tarness-0.2.2-linux-x64.deb" };
   const view = (language: "zh" | "en") => <I18nProvider forcedLanguage={language}><AppUpdateDialog preview={preview} update={update} onClose={vi.fn()} /></I18nProvider>;
   const { rerender } = render(view("zh"));
   expect(screen.getByRole("button", { name: "下载安装包" })).toBeTruthy();
@@ -76,7 +76,7 @@ it("renders GitHub Markdown nesting and fences without exposing raw HTML, images
 it("opens the Linux manual installer without preparing or restarting the app", async () => {
   const download = vi.fn(), apply = vi.fn();
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
-  const url = "https://github.com/tangbo-tech/tarness/releases/download/v0.2.2/OMP-Studio-0.2.2-linux-x64.deb";
+  const url = "https://github.com/tangbo-tech/tarness/releases/download/v0.2.2/Tarness-0.2.2-linux-x64.deb";
   try {
     render(<AppUpdateDialog update={{ currentVersion: "0.2.1", version: "0.2.2", manualInstallUrl: url }} onClose={vi.fn()} onDownloadAndInstall={download} onApply={apply} />);
     fireEvent.click(screen.getByRole("button", { name: "下载安装包" }));

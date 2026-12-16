@@ -107,8 +107,8 @@ export function StatisticsPage({ client }: { client: StudioClient }) {
         {marks ? (
           <p className="stats-demo-note">
             {zh
-              ? "统计面板由本机 OMP Runtime 提供，需关闭预览后查看；下面是演示汇总。"
-              : "The statistics panel is served by the local OMP Runtime. Turn preview off to view it; demo aggregates follow."}
+              ? "统计面板由本机 Tarness Runtime 提供，需关闭预览后查看；下面是演示汇总。"
+              : "The statistics panel is served by the local Tarness Runtime. Turn preview off to view it; demo aggregates follow."}
           </p>
         ) : null}
         <div className="stats-demo">
@@ -145,7 +145,7 @@ export function StatisticsPage({ client }: { client: StudioClient }) {
           <iframe
             className="stats-frame-body"
             src={url}
-            title={zh ? "OMP 统计面板" : "OMP statistics panel"}
+            title={zh ? "Tarness 统计面板" : "Tarness statistics panel"}
             onLoad={onFrameLoad}
           />
         ) : null}

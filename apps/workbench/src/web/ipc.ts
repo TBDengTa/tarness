@@ -52,7 +52,7 @@ export function registerWebAccessIpc(options: {
           );
           if (!value) throw new Error("Enable LAN access first");
           const destination = await dialog.showSaveDialog({
-            defaultPath: "OMP-Studio-CA.cer",
+            defaultPath: "Tarness-CA.cer",
           });
           if (destination.canceled || !destination.filePath) return false;
           await writeFile(destination.filePath, Buffer.from(value, "base64"));

@@ -169,7 +169,7 @@ function manifestAvailability(entry: OperatorCommandManifestEntry, metadata: Stu
 
 function manifestDisabledReason(entry: OperatorCommandManifestEntry, metadata: StudioSlashCommand | undefined, zh: boolean): string | undefined {
   if (entry.presentation === "terminal" && !hasLocalSlashMapping(metadata)) {
-    return zh ? "此指令需要终端交互，暂不能在 Studio 中执行" : "This command requires an interactive terminal and cannot run in Studio yet";
+    return zh ? "此指令需要终端交互，暂不能在 Tarness 中执行" : "This command requires an interactive terminal and cannot run in Tarness yet";
   }
   if (entry.availability === "available") return undefined;
   return entry.availability === "blocked"

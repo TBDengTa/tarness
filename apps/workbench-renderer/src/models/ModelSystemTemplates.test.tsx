@@ -98,7 +98,7 @@ it("preserves a native Jinja TemplateError line and translates fallback guidance
   expect((await screen.findByRole("alert")).textContent).toContain("TemplateError: Legacy syntax");
   expect(screen.getByRole("alert").textContent).toContain("line 7:3");
   mounted.rerender(surface("en"));
-  expect(screen.getByRole("alert").textContent).toContain("Studio never rewrites template files automatically");
+  expect(screen.getByRole("alert").textContent).toContain("Tarness never rewrites template files automatically");
   expect(screen.getByRole("alert").textContent).toContain("{{#if tools}}");
   mounted.rerender(surface("zh"));
   expect(screen.getByRole("alert").textContent).toContain("原生错误和行号保留如上");

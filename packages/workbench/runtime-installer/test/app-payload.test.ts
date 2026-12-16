@@ -36,7 +36,7 @@ async function createValidAppArtifact(
   parent: string,
   version = "0.1.4",
   preloadContent = "console.log('preload');",
-  rendererContent = "<!DOCTYPE html><html><body>OMP</body></html>",
+  rendererContent = "<!DOCTYPE html><html><body>Tarness</body></html>",
 ): Promise<string> {
   const directory = join(parent, `artifact-${version}`);
   await mkdir(join(directory, "renderer"), { recursive: true });

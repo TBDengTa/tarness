@@ -266,10 +266,10 @@ describe("omp-discovery scope alignment", () => {
 
       const service = createOmpExtensibilityService({ home, cwd, now: () => NOW });
       const result = await service.get();
-      assert.equal(result.skills.find((skill) => skill.name === "a")?.sourceLabel, "OMP");
+      assert.equal(result.skills.find((skill) => skill.name === "a")?.sourceLabel, "Tarness");
       assert.equal(result.skills.find((skill) => skill.name === "b")?.sourceLabel, "Plugin");
       const c = result.skills.find((skill) => skill.name === "c");
-      assert.equal(c?.sourceLabel, "OMP");
+      assert.equal(c?.sourceLabel, "Tarness");
       assert.equal(c?.scope, "global");
       assert.equal(result.managedSkills?.find((skill) => skill.name === "c")?.desc, "managed");
     } finally {
@@ -380,7 +380,7 @@ describe("omp-discovery scope alignment", () => {
       const matches = result.skills.filter((entry) => entry.name === "clash");
       assert.equal(matches.length, 1);
       assert.equal(matches[0]?.enabled, true);
-      assert.equal(matches[0]?.sourceLabel, "OMP");
+      assert.equal(matches[0]?.sourceLabel, "Tarness");
     } finally {
       await rm(home, { recursive: true, force: true });
     }

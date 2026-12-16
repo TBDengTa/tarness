@@ -389,7 +389,7 @@ export async function listClaudePluginRoots(
         }
       }
     } else {
-      warnings.push({ message: `Failed to parse OMP plugin registry: ${ompRegistryPath}` });
+      warnings.push({ message: `Failed to parse Tarness plugin registry: ${ompRegistryPath}` });
     }
   }
 

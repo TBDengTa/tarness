@@ -275,7 +275,7 @@ export class DesktopManagedBrowser {
     this.store.update(page.id, { descriptor: { targetId: `electron:${contents.id}`, ownerSessionId: page.sessionId, sessionId: page.sessionId, generation: randomUUID(), ownership: "owned",
       engine: process.versions.chrome ? "chromium" : "unknown", transport: "embedded", embeddedPageId: page.id,
       capabilities: { observe: true, control: true, nativeViewer: false, history: true, console: true, network: true, downloads: true, webmcp: !!process.versions.chrome, pdf: true, cdp: true, tracing: true, zoom: true, find: true, pick: true, devtools: true, settings: true,
-        reasons: { nativeViewer: "The embedded adapter presents this same WebContentsView inside Studio, not in a separate native viewer.", network: "Request metadata is captured while Network is visible; response bodies are not copied to Studio." } } } });
+        reasons: { nativeViewer: "The embedded adapter presents this same WebContentsView inside Tarness, not in a separate native viewer.", network: "Request metadata is captured while Network is visible; response bodies are not copied to Tarness." } } } });
     contents.setZoomFactor(page.zoom);
     const update = () => {
       if (live.closed || contents.isDestroyed()) return;

@@ -53,7 +53,7 @@ function buildDocsItems(zh: boolean): ConversationItem[] {
       parentId: "preview-docs-user",
       createdAt: T2,
       role: "assistant",
-      content: [{ type: "text", text: zh ? "Release Notes 里和 Studio 相关的是 conversation live projector 与 session telemetry。" : "Relevant items in the Release Notes for Studio are conversation live projector and session telemetry." }],
+      content: [{ type: "text", text: zh ? "Release Notes 里和 Tarness 相关的是 conversation live projector 与 session telemetry。" : "Relevant items in the Release Notes for Tarness are conversation live projector and session telemetry." }],
     },
   ];
 }
@@ -110,7 +110,7 @@ export function previewSubagentConversationStream(agentId: string, sessionId: Se
     ? "**兼容性检查**\n\n- `pi-core`：导出保持兼容\n- `pi-agent`：会话接口保持兼容\n\n```ts\nconst compatible = packages.every(pkg =>\n"
     : "**Compatibility check**\n\n- `pi-core`: exports remain compatible\n- `pi-agent`: session APIs remain compatible\n\n```ts\nconst compatible = packages.every(pkg =>\n";
   const textEnd = "  pkg.version === \"0.82.1\"\n);\n```\n";
-  const summary = zh ? "\n\n检查已完成，Studio Bridge 与会话目录保持一致。" : "\n\nCheck complete: Studio Bridge stays aligned with the session catalog.";
+  const summary = zh ? "\n\n检查已完成，Tarness Bridge 与会话目录保持一致。" : "\n\nCheck complete: Tarness Bridge stays aligned with the session catalog.";
   const output = "Checking pi-core exports…\nChecking pi-agent session API…\nTypeScript check passed.\n";
   const events: ConversationRuntimeEvent[] = [
     { kind: "conversation.message.started", sessionId, turnId, messageId, role: "assistant", createdAt: T2 },

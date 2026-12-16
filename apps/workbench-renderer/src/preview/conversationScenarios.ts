@@ -145,7 +145,7 @@ function buildMarkdown(zh: boolean): readonly ConversationItem[] {
         "   - 观察段落、行内代码和工具按钮是否互相遮挡。",
         "3. 展开工具结果，再回到正文继续阅读。",
         "",
-        "- [x] 保留 Studio Bridge 与本地会话目录",
+        "- [x] 保留 Tarness Bridge 与本地会话目录",
         "- [x] 补充依赖与文档差异",
         "- [ ] 确认全屏拖拽惯性",
         "- [ ] 检查 400px 阅读列的长内容",
@@ -200,7 +200,7 @@ function buildMarkdown(zh: boolean): readonly ConversationItem[] {
         "   - Check that paragraphs, inline code, and toolbar buttons do not overlap.",
         "3. Expand a tool result, then return to reading the main response.",
         "",
-        "- [x] Keep Studio Bridge and the local sessions directory intact",
+        "- [x] Keep Tarness Bridge and the local sessions directory intact",
         "- [x] Document dependency and guide diffs",
         "- [ ] Confirm fullscreen drag inertia behavior",
         "- [ ] Inspect long content inside a 400px reading column",
@@ -501,9 +501,9 @@ export function getPreviewThreadItems(zh = isZh()): Readonly<Record<string, read
     ]),
     t5: buildArchive(zh),
     t6: conversation("upstream-diff", zh ? [
-      { user: "对比 v0.8.0 和 v0.8.1，告诉我需要同步哪些内容。", answer: "## 版本对比\n\n| 范围 | v0.8.0 | v0.8.1 | 本地处理 |\n| --- | --- | --- | --- |\n| 主题 | 字符串参数 | 明确主题类型 | 对齐类型 |\n| 会话 | 单页读取 | 支持分页游标 | 保留本地目录 |\n| 工具输出 | 纯文本 | 结构化结果 | 补齐展开视图 |\n| 文档 | 分散说明 | 同步记录入口 | 合并到 README |\n\n先同步类型和文档，再验证会话恢复；Studio Bridge 的接缝独立保留。" },
+      { user: "对比 v0.8.0 和 v0.8.1，告诉我需要同步哪些内容。", answer: "## 版本对比\n\n| 范围 | v0.8.0 | v0.8.1 | 本地处理 |\n| --- | --- | --- | --- |\n| 主题 | 字符串参数 | 明确主题类型 | 对齐类型 |\n| 会话 | 单页读取 | 支持分页游标 | 保留本地目录 |\n| 工具输出 | 纯文本 | 结构化结果 | 补齐展开视图 |\n| 文档 | 分散说明 | 同步记录入口 | 合并到 README |\n\n先同步类型和文档，再验证会话恢复；Tarness Bridge 的接缝独立保留。" },
     ] : [
-      { user: "Compare v0.8.0 and v0.8.1 and tell me what needs syncing.", answer: "## Version Comparison\n\n| Area | v0.8.0 | v0.8.1 | Local Handling |\n| --- | --- | --- | --- |\n| Themes | Untyped strings | Strict theme union | Align type signatures |\n| Sessions | Single-page load | Cursor pagination | Keep local directory layout |\n| Tool output | Plain text | Structured views | Keep expandable cards |\n| Docs | Scattered notes | Central sync log | Link from README |\n\nSync types and documentation first, then verify session resume; keep Studio Bridge seams isolated." },
+      { user: "Compare v0.8.0 and v0.8.1 and tell me what needs syncing.", answer: "## Version Comparison\n\n| Area | v0.8.0 | v0.8.1 | Local Handling |\n| --- | --- | --- | --- |\n| Themes | Untyped strings | Strict theme union | Align type signatures |\n| Sessions | Single-page load | Cursor pagination | Keep local directory layout |\n| Tool output | Plain text | Structured views | Keep expandable cards |\n| Docs | Scattered notes | Central sync log | Link from README |\n\nSync types and documentation first, then verify session resume; keep Tarness Bridge seams isolated." },
     ]),
     t7: conversation("mermaid", zh ? [
       { user: "画一下缩放状态在普通视图和全屏视图之间的关系。", answer: ["## 共享视口状态", fence("mermaid", 'flowchart LR\n  A[普通视图] --> C[共享 pan / zoom]\n  B[全屏视图] --> C\n  C --> D[拖拽与滚轮]\n  D --> E[更新视口]\n  E --> A\n  E --> B'), "两个入口读取同一份视口状态，切换全屏时保留当前位置。", "- [x] 普通视图缩放\n- [x] 全屏切换保留位置\n- [ ] 触控板惯性复查"].join("\n\n") },

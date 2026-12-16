@@ -537,8 +537,8 @@ export function registerChromeUpdatesIpc(options: ChromeUpdatesIpcOptions): Chro
             receivedBytes: received,
             totalBytes: total,
             message: desktopText(
-              `正在下载 OMP Runtime (${Math.round((received / total) * 100)}%)...`,
-              `Downloading OMP Runtime (${Math.round((received / total) * 100)}%)...`,
+              `正在下载 Tarness Runtime (${Math.round((received / total) * 100)}%)...`,
+              `Downloading Tarness Runtime (${Math.round((received / total) * 100)}%)...`,
             ),
           });
         });
@@ -681,14 +681,14 @@ export function registerChromeUpdatesIpc(options: ChromeUpdatesIpcOptions): Chro
     let dialogOpts: OpenDialogOptionsLike;
     if (input.source === "directory") {
       dialogOpts = {
-        title: desktopText("选择 OMP Runtime 目录", "Select OMP Runtime Directory"),
+        title: desktopText("选择 Tarness Runtime 目录", "Select Tarness Runtime Directory"),
         properties: ["openDirectory"],
       };
     } else {
       dialogOpts = {
-        title: desktopText("选择 OMP Runtime 清单", "Select OMP Runtime Manifest"),
+        title: desktopText("选择 Tarness Runtime 清单", "Select Tarness Runtime Manifest"),
         properties: ["openFile"],
-        filters: [{ name: desktopText("OMP Runtime 工件", "OMP Runtime Artifact"), extensions: ["zip", "json"] }],
+        filters: [{ name: desktopText("Tarness Runtime 工件", "Tarness Runtime Artifact"), extensions: ["zip", "json"] }],
       };
     }
 

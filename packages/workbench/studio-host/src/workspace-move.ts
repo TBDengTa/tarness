@@ -37,7 +37,7 @@ export function createWorkspaceMoveService(options: {
     }
     const registryDirectory = await realpath(dirname(options.registry.path));
     if (relativeWorkspacePath(source, registryDirectory) !== undefined) {
-      throw new StudioHostError("COMMAND_BLOCKED", hostText("不能移动包含 Studio 配置目录的项目", "The project contains the Studio profile and cannot be moved"));
+      throw new StudioHostError("COMMAND_BLOCKED", hostText("不能移动包含 Tarness 配置目录的项目", "The project contains the Tarness profile and cannot be moved"));
     }
     const existing = await lstat(target).catch(error => {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;

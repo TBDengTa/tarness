@@ -125,9 +125,9 @@ export function ResumeScopePane({ client, context, onOpen, onPreviewOpen }: {
 
   return <>
     <button type="button" className="btn small outline" disabled={!enabled}
-      data-tip={!enabled ? zh ? "连接 Runtime 后可浏览 OMP 会话" : "Connect the Runtime to browse OMP sessions" : undefined}
-      onClick={() => setOpened(true)}><Icon name="history" extra="sm" />{zh ? "恢复 OMP 会话" : "Resume OMP session"}</button>
-    {opened ? <WorkspaceDialog title={zh ? "恢复 OMP 会话" : "Resume OMP session"} onClose={() => setOpened(false)}>
+      data-tip={!enabled ? zh ? "连接 Runtime 后可浏览 Tarness 会话" : "Connect the Runtime to browse Tarness sessions" : undefined}
+      onClick={() => setOpened(true)}><Icon name="history" extra="sm" />{zh ? "恢复 Tarness 会话" : "Resume Tarness session"}</button>
+    {opened ? <WorkspaceDialog title={zh ? "恢复 Tarness 会话" : "Resume Tarness session"} onClose={() => setOpened(false)}>
       <div className="session-picker">
         <div className="session-picker-intro"><p>{zh ? "查找已保存的会话，预览后继续对话。" : "Find a saved session, preview it, and continue the conversation."}</p>{preview && marks ? <span className="chip gray xs">{t("common.demo")}</span> : null}</div>
         <div className="session-picker-toolbar">
@@ -135,13 +135,13 @@ export function ResumeScopePane({ client, context, onOpen, onPreviewOpen }: {
           <Select className="select" aria-label={zh ? "恢复范围" : "Resume scope"} value={scope ?? resolvedScope} disabled={loading || resuming} onChange={event => setScope(event.target.value as "directory" | "repo")}>
             <option value="directory">{zh ? "仅当前目录" : "This directory"}</option><option value="repo">{zh ? "同仓库 Worktree" : "Repository worktrees"}</option>
           </Select>
-          <button type="button" className="icon-btn" aria-label={zh ? "刷新 OMP 会话" : "Refresh OMP sessions"} data-tip={t("common.refresh")} disabled={loading || resuming} onClick={() => setRefresh(value => value + 1)}><Icon name="refresh" extra="sm" /></button>
+          <button type="button" className="icon-btn" aria-label={zh ? "刷新 Tarness 会话" : "Refresh Tarness sessions"} data-tip={t("common.refresh")} disabled={loading || resuming} onClick={() => setRefresh(value => value + 1)}><Icon name="refresh" extra="sm" /></button>
         </div>
         <div className="session-picker-columns">
           <section className="session-picker-catalog" aria-label={zh ? "可恢复会话" : "Resumable sessions"}>
             <div className="session-picker-list-heading"><span>{zh ? "最近会话" : "Recent sessions"}</span><output aria-live="polite">{loading ? "…" : visibleRows.length}</output></div>
             {loading ? <div className="session-picker-loading" role="status"><Icon name="refresh" extra="sm" />{t("common.loading")}</div>
-              : visibleRows.length ? <SessionPickerList listRef={listRef} label={zh ? "OMP 会话列表" : "OMP sessions"} selectedId={selected?.sessionId} onSelect={setSelectedId} onAccept={() => void resume()} disabled={resuming}
+              : visibleRows.length ? <SessionPickerList listRef={listRef} label={zh ? "Tarness 会话列表" : "Tarness sessions"} selectedId={selected?.sessionId} onSelect={setSelectedId} onAccept={() => void resume()} disabled={resuming}
                 items={visibleRows.map(row => ({ id: row.sessionId, title: row.title, metadata: metadata(row), excerpt: row.firstMessage, marker: row.continuationOf ? <span role="img" aria-label={zh ? "继续副本" : "Continuing copy"}><Icon name="fork" extra="sm" /></span> : undefined }))} />
               : <WorkspaceEmpty icon="history" title={!enabled || error ? zh ? "会话暂时不可用" : "Sessions unavailable" : needle ? t("history.noMatches") : zh ? "这个范围内还没有会话" : "No sessions in this scope"} />}
           </section>
@@ -165,7 +165,7 @@ export function ResumeScopePane({ client, context, onOpen, onPreviewOpen }: {
           <div className="resume-placement-copy">
             <b>{zh ? "原记录目录已不可用" : "The recorded directory is unavailable"}</b>
             <code title={activePlacement.recordedCwd}>{activePlacement.recordedCwd}</code>
-            <p>{zh ? "OMP 不会把记录目录当作执行目录。选择一个工作区，会话会在那里继续读写文件；对话记录本身不变。" : "OMP never treats the recorded directory as the execution directory. Pick a workspace and the session reads and writes files there; the conversation itself stays unchanged."}</p>
+            <p>{zh ? "Tarness 不会把记录目录当作执行目录。选择一个工作区，会话会在那里继续读写文件；对话记录本身不变。" : "Tarness never treats the recorded directory as the execution directory. Pick a workspace and the session reads and writes files there; the conversation itself stays unchanged."}</p>
           </div>
           <Select className="select" aria-label={zh ? "继续执行的工作区" : "Execution workspace"} value={executionWorkspaceId} disabled={resuming} onChange={event => setExecutionWorkspaceId(event.target.value)}>
             <option value="">{zh ? "选择工作区…" : "Choose a workspace…"}</option>

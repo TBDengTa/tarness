@@ -156,8 +156,8 @@ export function BrowserStartPanel({ nativeClient, relayClient, relaySessionId, r
       <div className="mb-actions">
         <button type="button" className="btn small ghost" onClick={() => setView("relay-host")}><Icon name="globe" extra="sm" />{copy("Chrome 扩展", "Chrome extension")}</button>
         {session && state?.pages.length && !session.nativeAvailable ? <BrowserControlToggle session={session} snap={snap} copy={copy} compact={false} /> : null}
-        {session?.embeddedAvailable ? <><button type="button" className="icon-btn" aria-label={copy("Embedded 下载", "Embedded downloads")} data-tip={copy("Studio embedded 下载；原生下载在各页面中查看", "Studio embedded downloads; native downloads belong to each page")} onClick={() => setView("downloads")}><Icon name="download" extra="sm" /></button>
-        <button type="button" className="icon-btn" aria-label={copy("Embedded 浏览器设置", "Embedded browser settings")} data-tip={copy("仅作用于明确选择的 Studio embedded adapter", "Only applies to the explicitly selected Studio embedded adapter")} onClick={() => setView("settings")}><Icon name="settings" extra="sm" /></button></> : null}
+        {session?.embeddedAvailable ? <><button type="button" className="icon-btn" aria-label={copy("Embedded 下载", "Embedded downloads")} data-tip={copy("Tarness embedded 下载；原生下载在各页面中查看", "Tarness embedded downloads; native downloads belong to each page")} onClick={() => setView("downloads")}><Icon name="download" extra="sm" /></button>
+        <button type="button" className="icon-btn" aria-label={copy("Embedded 浏览器设置", "Embedded browser settings")} data-tip={copy("仅作用于明确选择的 Tarness embedded adapter", "Only applies to the explicitly selected Tarness embedded adapter")} onClick={() => setView("settings")}><Icon name="settings" extra="sm" /></button></> : null}
       </div>
     </div> : null}
     <div className="mb-stage"><div className="mb-viewport" role="region" aria-label={copy("新标签页", "New tab")}>

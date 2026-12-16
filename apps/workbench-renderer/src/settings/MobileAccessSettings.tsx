@@ -182,7 +182,7 @@ export function MobileAccessSettings({ preview }: { preview: boolean }) {
             <div className="mas-cert">
               <span className="mas-file" aria-hidden="true"><CertIcon /></span>
               <div className="mas-cert-main">
-                <code className="mas-cert-name">OMP-Studio-Mobile-CA.cer</code>
+                <code className="mas-cert-name">Tarness-Mobile-CA.cer</code>
                 <span className="mas-cert-sub">{exported ? text.exported : text.certHint}</span>
               </div>
               <button type="button" className={`btn ${exported ? "outline" : "primary"}`} disabled={busy} onClick={exportCertificate}>
@@ -315,7 +315,7 @@ const ZH = {
   desktopOnly: "请在 Tarness 桌面端开启此功能。", demo: "演示", demoScan: "演示：模拟扫码",
   off: "未开启", waiting: "等待配对", paired: "已配对", expired: "配对码已过期",
   flowAria: "配对步骤", s1: "选择项目", s2: "信任证书", s3: "扫码配对",
-  s1Hint: "选择手机可以访问的本地项目和网络", s2Hint: "首次使用时，在手机上安装并信任 Studio 证书", s3Hint: "用手机相机扫描右侧的二维码",
+  s1Hint: "选择手机可以访问的本地项目和网络", s2Hint: "首次使用时，在手机上安装并信任 Tarness 证书", s3Hint: "用手机相机扫描右侧的二维码",
   projectLabel: "共享项目", ipLabel: "局域网地址", start: "开启手机访问", scopeNote: "手机只能访问这一个项目",
   needProject: "请先打开本地项目并连接局域网。", change: "更改", view: "查看", back: "返回",
   certHint: "用 AirDrop、数据线或其他可信方式传到手机", export: "导出证书", exported: "已导出，传到手机后安装", exportAgain: "再次导出",
@@ -340,7 +340,7 @@ const EN: typeof ZH = {
   desktopOnly: "Enable this feature from the Tarness desktop app.", demo: "Demo", demoScan: "Demo: simulate a scan",
   off: "Off", waiting: "Waiting for phone", paired: "Paired", expired: "Code expired",
   flowAria: "Pairing steps", s1: "Choose a project", s2: "Trust the certificate", s3: "Scan to pair",
-  s1Hint: "Pick the local project and network your phone can reach", s2Hint: "On first use, install and trust the Studio certificate on your phone", s3Hint: "Scan the code on the right with your phone camera",
+  s1Hint: "Pick the local project and network your phone can reach", s2Hint: "On first use, install and trust the Tarness certificate on your phone", s3Hint: "Scan the code on the right with your phone camera",
   projectLabel: "Shared project", ipLabel: "LAN address", start: "Enable mobile access", scopeNote: "Your phone can open this project only",
   needProject: "Open a local project and connect to the local network first.", change: "Change", view: "View", back: "Back",
   certHint: "Send it to your phone with AirDrop, a cable or another trusted channel", export: "Export certificate", exported: "Exported. Install it on your phone", exportAgain: "Export again",

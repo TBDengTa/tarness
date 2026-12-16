@@ -2,6 +2,7 @@ import { CLIENT_CONTRACT_VERSION } from "@tarness/client-contract";
 import { STUDIO_PROTOCOL_VERSION } from "@tarness/studio-protocol";
 import { rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { resolveRendererDist } from "./renderer-paths.js";
 import {
   APP_PAYLOAD_ARTIFACT_LAYOUT,
   APP_PAYLOAD_FORMAT,
@@ -43,7 +44,7 @@ export interface ResolveAppResourceLayoutInput {
 export async function resolveAppResourceLayout(
   input: ResolveAppResourceLayoutInput,
 ): Promise<AppResourceLayout> {
-  const baselineRenderer = resolve(input.appPath, "..", "renderer", "dist");
+  const baselineRenderer = resolveRendererDist(input.appPath);
   const baselinePreload = resolve(input.appPath, PRELOAD_OUTPUT);
 
   const fallback = (bootNotice?: "payload-rolled-back" | "payload-rejected"): AppResourceLayout => ({

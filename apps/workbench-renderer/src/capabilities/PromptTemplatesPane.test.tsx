@@ -49,7 +49,7 @@ it("keeps the native TemplateError line, original source and arguments across li
   expect(screen.queryByLabelText("展开的提示词")).toBeNull();
   expect(screen.getByRole("button", { name: "放入主对话输入框" })).toHaveProperty("disabled", true);
   mounted.rerender(surface("en"));
-  expect(screen.getByRole("alert").textContent).toContain("Studio never rewrites template files automatically");
+  expect(screen.getByRole("alert").textContent).toContain("Tarness never rewrites template files automatically");
   expect(screen.getByLabelText("Arguments (quote values containing spaces)")).toHaveProperty("value", '"two words" {{not_a_template}}');
   expect(screen.getByRole("alert").textContent).toContain("line 2:3");
   mounted.rerender(surface("zh"));

@@ -44,7 +44,7 @@ export class ManagedBrowserInspection {
     this.#starting ??= this.#startNetwork().finally(() => { this.#starting = undefined; });
     await this.#starting;
     if (this.#owner !== owner || this.#closed) return { view, rows: [], reason: "The inspection window changed; refresh this view before reading it." };
-    return { view, rows: [...this.#network.values()], reason: "Request metadata received while this view is open; response bodies are not copied to Studio." };
+    return { view, rows: [...this.#network.values()], reason: "Request metadata received while this view is open; response bodies are not copied to Tarness." };
   }
   async #startNetwork(): Promise<void> {
     if (this.#session) return;

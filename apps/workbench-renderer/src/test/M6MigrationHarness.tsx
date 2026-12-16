@@ -103,7 +103,7 @@ export function M6MigrationHarness() {
   const [uri, setUri] = useState("");
   const t = (cn: string, en: string) => zh ? cn : en;
   return <main style={{ maxWidth: 1080, margin: "24px auto", padding: 24, display: "grid", gap: 28 }}>
-    <header><p className="feature-eyebrow">OMP 19.4.3 · M6</p><h1>{t("产品能力验收", "Product capability checks")}</h1>
+    <header><p className="feature-eyebrow">Tarness 19.4.3 · M6</p><h1>{t("产品能力验收", "Product capability checks")}</h1>
       <p className="small muted">{preview ? (marks ? t("演示数据", "Demo data") : "") : t("受控真实路径 · 本地隔离端口", "Controlled Real · isolated local port")}</p>
       <nav aria-label={t("验收数据模式", "Acceptance data mode")} style={{ display: "flex", gap: 16 }}>
         <a href="?surface=m6">{t("受控真实路径", "Controlled Real")}</a><a href="?surface=m6&preview=1&marks=on">{t("预览 · 显示标记", "Preview · marks on")}</a><a href="?surface=m6&preview=1&marks=off">{t("预览 · 隐藏标记", "Preview · marks off")}</a>

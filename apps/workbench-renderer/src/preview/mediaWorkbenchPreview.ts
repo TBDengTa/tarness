@@ -209,7 +209,7 @@ const PREVIEW_MEDIA_DETAILS_REST: MediaDetail[] = [
     request: {
       type: "speech",
       model: "openai/gpt-4o-mini-tts",
-      text: "Studio audio preview",
+      text: "Tarness audio preview",
       format: "wav",
     },
     outputs: [

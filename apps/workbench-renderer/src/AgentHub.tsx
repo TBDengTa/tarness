@@ -459,7 +459,7 @@ export function AgentHubPage({
         return false;
       }
       if (!client) {
-        setNotice({ kind: "warn", text: zhRef.current ? "无 Studio client（桌面桥未注入）" : "No Studio client (desktop bridge not injected)" });
+        setNotice({ kind: "warn", text: zhRef.current ? "无 Tarness client（桌面桥未注入）" : "No Tarness client (desktop bridge not injected)" });
         return false;
       }
       busyCountRef.current += 1;
@@ -1003,7 +1003,7 @@ export function AgentHubPage({
 
   const runtimeLabel =
     mapped.runtimeLabel ??
-    (limited ? "Limited Runtime" : (runtime?.classification ?? "OMP Runtime"));
+    (limited ? "Limited Runtime" : (runtime?.classification ?? "Tarness Runtime"));
   const mainName =
     mapped.mainName === "主对话" && !zh ? "Main conversation" : mapped.mainName;
   const mainTask = mapped.mainTask;

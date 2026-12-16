@@ -553,7 +553,7 @@ export function getPreviewProblems(zh = isZh()): PreviewProblem[] {
     { sev: "error", src: "Preview", msg: "Failed to resolve import \"@earendil-works/pi-mermaid\"", file: "components/MermaidBlock.tsx", line: 12 },
     { sev: "warn", src: "ESLint", msg: "'onDrag' is defined but never used", file: "components/MermaidBlock.tsx", line: 204 },
     { sev: "warn", src: "ESLint", msg: "React Hook useCallback has a missing dependency", file: "hooks/useCodeTheme.ts", line: 31 },
-    { sev: "info", src: zh ? "OMP 诊断" : "OMP Diagnostics", msg: zh ? 'RPC capability "preview.dom" 协商成功 (v2)' : 'RPC capability "preview.dom" negotiated (v2)', file: null, line: null },
+    { sev: "info", src: zh ? "Tarness 诊断" : "Tarness Diagnostics", msg: zh ? 'RPC capability "preview.dom" 协商成功 (v2)' : 'RPC capability "preview.dom" negotiated (v2)', file: null, line: null },
     { sev: "warn", src: "Git", msg: zh ? "config.yml 未被跟踪，可能被意外提交" : "config.yml is untracked and could be committed accidentally", file: "config.yml", line: null },
     { sev: "error", src: "Vitest", msg: zh ? "切换会话后阅读位置未恢复：expected scrollTop 842, received 0" : "Reading position not restored after session switch: expected scrollTop 842, received 0", file: "tests/conversation-workspace-restore-reading-position.test.tsx", line: 128 },
     { sev: "info", src: zh ? "文档" : "Docs", msg: zh ? "检查记录含中文和空格文件名，等待补充 macOS 验收结果" : "Notes include UTF-8 & spaced filename; waiting on macOS sign-off", file: zh ? "docs/上游同步检查记录 v0.8.1.md" : "docs/upstream sync notes v0.8.1.md", line: 24 },
@@ -633,7 +633,7 @@ export const PREVIEW_HISTORY_THREADS: Readonly<Record<string, string>> = {
 export function getPreviewTimeTravel(zh = isZh()): PreviewTtNode[] {
   return zh ? [
     { kind: "user", title: "用户请求", detail: "整理上游同步过程为文档，并验证类型检查", time: "14:02" },
-    { kind: "plan", title: "OMP 计划", detail: "4 步：阅读 docs → 整理三阶段 → 新建文档 → 运行验证", time: "14:03" },
+    { kind: "plan", title: "Tarness 计划", detail: "4 步：阅读 docs → 整理三阶段 → 新建文档 → 运行验证", time: "14:03" },
     { kind: "tool", title: "工具执行", detail: "Read ×3 · Grep ×1 · Write UPSTREAM-SYNC.md · Edit README.md", time: "14:04" },
     { kind: "file", title: "文件变化", detail: "+2 文件（docs/UPSTREAM-SYNC.md +214 · README.md +3/-1）", time: "14:04" },
     { kind: "test", title: "测试 / 检查", detail: "npm run typecheck → 1 个错误（TS2322）", time: "14:05" },
@@ -643,7 +643,7 @@ export function getPreviewTimeTravel(zh = isZh()): PreviewTtNode[] {
     { kind: "checkpoint", title: "Checkpoint #13", detail: "4 文件 · +221/-5 · 0 错误", time: "14:09", restorable: true },
   ] : [
     { kind: "user", title: "User prompt", detail: "Document the upstream sync process and verify typecheck", time: "14:02" },
-    { kind: "plan", title: "OMP Plan", detail: "4 steps: read docs → outline three phases → write doc → verify", time: "14:03" },
+    { kind: "plan", title: "Tarness Plan", detail: "4 steps: read docs → outline three phases → write doc → verify", time: "14:03" },
     { kind: "tool", title: "Tool execution", detail: "Read ×3 · Grep ×1 · Write UPSTREAM-SYNC.md · Edit README.md", time: "14:04" },
     { kind: "file", title: "File changes", detail: "+2 files (docs/UPSTREAM-SYNC.md +214 · README.md +3/-1)", time: "14:04" },
     { kind: "test", title: "Tests / checks", detail: "npm run typecheck → 1 error (TS2322)", time: "14:05" },
@@ -767,7 +767,7 @@ export type PreviewAppUpdate = {
 
 export function getPreviewAppUpdate(zh = isZh()): PreviewAppUpdate {
   const version = PLATFORM === "linux" ? "0.2.2" : "0.2.0";
-  const assetName = PLATFORM === "darwin" ? `OMP-Studio-${version}-macos-arm64.dmg` : PLATFORM === "linux" ? `OMP-Studio-${version}-linux-x64.deb` : `OMP-Studio-Setup-${version}-windows-x64.exe`;
+  const assetName = PLATFORM === "darwin" ? `Tarness-${version}-macos-arm64.dmg` : PLATFORM === "linux" ? `Tarness-${version}-linux-x64.deb` : `Tarness-Setup-${version}-windows-x64.exe`;
   return {
     available: true,
     currentVersion: "0.1.0",
@@ -963,7 +963,7 @@ export function getPreviewMobileChats(zh: boolean, now = Date.now()) {
     ["整理 0.2.5 发布说明", "已经按模块分组，等你确认措辞。", 95, 12],
     ["Agent Hub 列表虚拟滚动", "改动已提交到 codex/hub-virtual，测试全部通过。", 260, 44],
     ["终端字体回退", "macOS 上的中文字形改用 PingFang SC。", 60 * 26, 9],
-    ["解释 Studio Bridge 能力协商", "总结了初次连接、重连和旧版兼容三条路径。", 60 * 30, 6],
+    ["解释 Tarness Bridge 能力协商", "总结了初次连接、重连和旧版兼容三条路径。", 60 * 30, 6],
     ["为设置页补齐英文文案", "共 38 条，菜单、空态和错误提示都已覆盖。", 60 * 24 * 4, 22],
   ] : [
     ["Fix mobile approval layout", "The approval is its own sheet now; the title collapses when the keyboard opens.", 2, 18, true],
@@ -971,7 +971,7 @@ export function getPreviewMobileChats(zh: boolean, now = Date.now()) {
     ["Draft 0.2.5 release notes", "Grouped by area and ready for your wording pass.", 95, 12],
     ["Virtualize the Agent Hub list", "Committed to codex/hub-virtual; all tests pass.", 260, 44],
     ["Terminal font fallback", "CJK glyphs now fall back to PingFang SC on macOS.", 60 * 26, 9],
-    ["Explain Studio Bridge capability negotiation", "Summarized first connect, reconnect and legacy fallback paths.", 60 * 30, 6],
+    ["Explain Tarness Bridge capability negotiation", "Summarized first connect, reconnect and legacy fallback paths.", 60 * 30, 6],
     ["Add English copy to Settings", "38 strings, covering menus, empty states and errors.", 60 * 24 * 4, 22],
   ];
   return rows.map(([title, summary, ago, messageCount, pinned], index) => ({
@@ -980,7 +980,7 @@ export function getPreviewMobileChats(zh: boolean, now = Date.now()) {
 }
 export function getPreviewMobileApproval(zh: boolean) {
   return {
-    title: zh ? "OMP 想要执行 Bash 命令" : "OMP wants to run a Bash command",
+    title: zh ? "Tarness 想要执行 Bash 命令" : "Tarness wants to run a Bash command",
     toolLabel: "Bash",
     command: "npm run check -- --only renderer",
     reason: zh ? "运行渲染层的类型检查和核心测试，不会修改文件。" : "Runs the renderer type check and core tests. No files are changed.",

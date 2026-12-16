@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n";
-import { OnboardingHost, ONBOARDING_STEPS } from "./OnboardingTour";
+import { OnboardingHost } from "./OnboardingTour";
 import {
   ONBOARDING_STORAGE_KEY,
   ONBOARDING_TOUR_ID,
@@ -30,27 +30,18 @@ describe("workbench onboarding tour", () => {
     __resetOnboardingForTests();
   });
 
-  it("first run cannot be dismissed until every step has been shown", async () => {
+  it("does not open automatically on first launch; Help opens it closable at any step", async () => {
     mount();
-    expect(await screen.findByRole("dialog")).toBeTruthy();
-    expect(closeButton()).toBeNull();
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.getByRole("dialog")).toBeTruthy();
-
-    const next = () => screen.getByRole("button", { name: /^Next/ });
-    for (let step = 1; step < ONBOARDING_STEPS.length; step += 1) {
-      expect(closeButton()).toBeNull();
-      fireEvent.click(next());
-    }
-    expect(closeButton()).toBeTruthy();
-    expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Get started" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe(ONBOARDING_TOUR_ID);
+
+    act(() => openOnboardingTour());
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(closeButton()).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("does not open again once completed, and Help reopens it as closable at any step", async () => {
+  it("does not open again once completed, and opens from Help without touching storage", async () => {
     localStorage.setItem(ONBOARDING_STORAGE_KEY, ONBOARDING_TOUR_ID);
     mount();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -62,15 +53,9 @@ describe("workbench onboarding tour", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("shows the startup notice only after the first-run tour is finished", async () => {
+  it("shows the startup notice on first launch without forcing the tutorial", async () => {
     localStorage.removeItem(STARTUP_NOTICE_STORAGE_KEY);
     mount();
-    await screen.findByRole("dialog");
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    for (let step = 1; step < ONBOARDING_STEPS.length; step += 1) {
-      fireEvent.keyDown(window, { key: "ArrowRight" });
-    }
-    fireEvent.click(screen.getByRole("button", { name: "Get started" }));
     expect(screen.getByRole("dialog").getAttribute("aria-labelledby")).toBe("startupNoticeTitle");
   });
 });

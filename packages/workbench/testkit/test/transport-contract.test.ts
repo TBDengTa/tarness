@@ -10,7 +10,7 @@
 import { createDesktopTransport } from "@tarness/transport-desktop";
 import { createWebTransport } from "@tarness/transport-web";
 
-import { runTransportContract } from "../src/index.js";
+import { runTransportContract } from "../src/suite.js";
 
 runTransportContract("desktop", (api) => createDesktopTransport(api));
 runTransportContract("web", (api) => createWebTransport(api));

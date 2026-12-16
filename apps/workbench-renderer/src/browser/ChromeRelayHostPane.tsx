@@ -144,7 +144,7 @@ export function ChromeRelayHostPane({ client, sessionId, remote = false, visible
 
       {status ? <>
         <section className="cr-card" aria-labelledby="cr-install-title">
-          <header className="cr-card-head"><h3 id="cr-install-title">{copy("安装与维护", "Installation")}</h3><span className="cr-meta">OMP {status.ompVersion}</span></header>
+          <header className="cr-card-head"><h3 id="cr-install-title">{copy("安装与维护", "Installation")}</h3><span className="cr-meta">Tarness {status.ompVersion}</span></header>
           <div className="cr-selection">
             <label><span>{copy("浏览器", "Browser")}</span><Select value={currentBrowser} aria-label={copy("浏览器", "Browser")} disabled={!status.browsers.length || !!busy} onChange={event => { setBrowser(event.target.value); setProfile(""); }}><option value="">{copy("自动选择", "Automatic")}</option>{status.browsers.map(row => <option key={row.name} value={row.name}>{row.name}</option>)}</Select></label>
             <label><span>Profile</span><Select value={currentProfile} aria-label="Profile" disabled={!profiles.length || !!busy} onChange={event => setProfile(event.target.value)}><option value="">{copy("最近使用", "Last used")}</option>{profiles.map(row => <option key={row.profileDir} value={row.profileDir}>{row.profile} · {row.profileDir}</option>)}</Select></label>
@@ -198,7 +198,7 @@ export function ChromeRelayHostPane({ client, sessionId, remote = false, visible
 
         <section className="cr-card cr-remove" data-open={confirmUninstall || undefined} aria-labelledby="cr-remove-title">
           <div className="cr-remove-row">
-            <span className="cr-list-copy"><strong id="cr-remove-title">{copy("移除连接", "Remove connection")}</strong><small>{copy("移除本机 Native Host 注册后，Chrome 将无法再通过此扩展连接 OMP。", "Removing the native host registration disconnects this extension from OMP.")}</small></span>
+            <span className="cr-list-copy"><strong id="cr-remove-title">{copy("移除连接", "Remove connection")}</strong><small>{copy("移除本机 Native Host 注册后，Chrome 将无法再通过此扩展连接 Tarness。", "Removing the native host registration disconnects this extension from Tarness.")}</small></span>
             <button type="button" className="btn small outline danger" aria-expanded={confirmUninstall} disabled={!!busy || !installed && !status.nativeHost.registered} onClick={() => setConfirmUninstall(value => !value)}>{actionNames.uninstall}</button>
           </div>
           {confirmUninstall ? <div className="cr-remove-options">

@@ -67,7 +67,7 @@ export function previewConnectionCheck(): NativeConnectionCheck {
   return {
     checkedAt: Date.now(),
     checks: [
-      { id: "bridge", status: "ok", detail: "Studio Bridge" },
+      { id: "bridge", status: "ok", detail: "Tarness Bridge" },
       { id: "session", status: "ok", detail: "demo-session" },
       { id: "model", status: "warning", detail: "example/retired-model" },
     ],

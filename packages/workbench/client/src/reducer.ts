@@ -184,6 +184,7 @@ export function createInitialClientState(ui: ClientUiState = EMPTY_UI): ClientSt
  */
 const SENSITIVE_COMMANDS: Readonly<Record<CommandName, boolean>> = {
   "richText.submit": true,
+  "review.annotate": true,
   "session.schedule.list": false,
   "session.schedule.add": true,
   "session.schedule.cancel": true,

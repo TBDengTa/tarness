@@ -53,7 +53,7 @@ const DIFFS: Record<string, string> = {
     "+",
     "+## Sync Scope",
     "+- Align dependencies and lockfile.",
-    "+- Preserve Studio Bridge and session directory.",
+    "+- Preserve Tarness Bridge and session directory.",
     "+",
     "+## Verification Log",
     "+- [x] Windows typecheck",

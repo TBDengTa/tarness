@@ -9,12 +9,12 @@ export function previewBrowserDescriptor(engine: BrowserEngine, embedded = false
     capabilities.reasons.pdf = capabilities.reasons.cdp = capabilities.reasons.tracing = zh ? "WebKit 不提供 PDF、完整 CDP、响应体或 tracing。" : "WebKit does not provide PDF, full CDP, response bodies, or tracing.";
     capabilities.reasons.network = zh ? "WebKit 只提供原生请求元数据，没有响应体。" : "WebKit only provides native request metadata without response bodies.";
   }
-  for (const key of ["zoom", "find", "pick", "devtools", "settings"] as const) if (!capabilities[key]) capabilities.reasons[key] = zh ? "此操作属于明确选择的 Studio embedded adapter。" : "This action belongs to the explicit Studio embedded adapter.";
+  for (const key of ["zoom", "find", "pick", "devtools", "settings"] as const) if (!capabilities[key]) capabilities.reasons[key] = zh ? "此操作属于明确选择的 Tarness embedded adapter。" : "This action belongs to the explicit Tarness embedded adapter.";
   return { targetId: `preview-${engine}-target`, ownerSessionId: "preview-native-owner", sessionId: "preview-session", generation: engine === "webkit" ? "22222222-2222-4222-8222-222222222222" : "11111111-1111-4111-8111-111111111111",
     engine, ownership: "owned", transport: embedded ? "embedded" : "frames", capabilities };
 }
 export function getPreviewBrowserTab(zh = isZh()): StudioBrowserTab {
-  return { ...previewBrowserDescriptor("chromium", false, zh), id: "11111111-1111-4111-8111-111111111111", name: "workspace", title: "Studio component preview", url: "http://localhost:5173", kind: "headless", busy: false, frozen: false, observable: true };
+  return { ...previewBrowserDescriptor("chromium", false, zh), id: "11111111-1111-4111-8111-111111111111", name: "workspace", title: "Tarness component preview", url: "http://localhost:5173", kind: "headless", busy: false, frozen: false, observable: true };
 }
 export const PREVIEW_BROWSER_TAB: StudioBrowserTab = getPreviewBrowserTab();
 export function previewBrowserFrame(tabId: string, generation: string): Extract<BrowserObservationEvent, { kind: "frame" }> {

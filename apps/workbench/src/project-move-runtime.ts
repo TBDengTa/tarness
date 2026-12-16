@@ -34,8 +34,8 @@ export function runProjectMoveRuntime(executable: string, workingDirectory: stri
         if (reply.schemaVersion !== 1 || reply.requestId !== requestId) throw new Error("Invalid project move envelope");
         if (reply.ok) resolve();
         else reject(new Error(desktopText(
-          "OMP 未能迁移项目。请检查是否有其他 OMP 会话占用该项目。",
-          "OMP could not move the project. Check whether another OMP session has the project open.",
+          "Tarness 未能迁移项目。请检查是否有其他 Tarness 会话占用该项目。",
+          "Tarness could not move the project. Check whether another Tarness session has the project open.",
         ) + (reply.message ? " " + reply.message : "")));
       } catch (cause) { reject(cause); }
     });

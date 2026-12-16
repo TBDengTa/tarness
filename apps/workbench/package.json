@@ -6,7 +6,7 @@
   "private": true,
   "type": "module",
   "main": "./dist/src/main.js",
-  "author": "snowpear",
+  "author": "河北唐博科技有限公司",
   "description": "Tarness desktop shell (Electron Main) for Windows, macOS and Linux",
   "scripts": {
     "dev": "electron .",

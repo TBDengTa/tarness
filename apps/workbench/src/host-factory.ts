@@ -590,7 +590,7 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
   const canvasWorkspace = async (workspaceId: string) => {
     await ensureRegistry();
     const workspace = registry.get(workspaceId);
-    if (workspace && workspace.managed !== "canvas") throw new Error(desktopText("画布工作区已不再由 Studio 管理", "The canvas workspace is no longer managed by Studio"));
+    if (workspace && workspace.managed !== "canvas") throw new Error(desktopText("画布工作区已不再由 Tarness 管理", "The canvas workspace is no longer managed by Tarness"));
     return workspace;
   };
   const canvas = new CanvasProjectStore(join(stateRoot, "canvas", "v1"), {

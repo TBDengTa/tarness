@@ -145,7 +145,7 @@ test("RT-001 signed-equivalent managed full-parity installation resolves as mana
   assert.equal(resolution.smokeStatus, "passed");
 });
 
-test("RT-002 system runtime with a full Studio profile resolves as compatible-system", async () => {
+test("RT-002 system runtime with a full Tarness profile resolves as compatible-system", async () => {
   const { path } = await executableFile();
   const calls: RuntimeProbeContext[] = [];
   const resolution = await resolveRuntime(
@@ -163,7 +163,7 @@ test("RT-002 system runtime with a full Studio profile resolves as compatible-sy
   assert.ok(calls[0]!.workspaceDirectory.length > 0);
 });
 
-test("RT-003 a runtime without a Studio protocol is rejected", async () => {
+test("RT-003 a runtime without a Tarness protocol is rejected", async () => {
   const { path } = await executableFile();
   const resolution = await resolveRuntime(
     { kind: "system", executable: path, allowLimited: true },

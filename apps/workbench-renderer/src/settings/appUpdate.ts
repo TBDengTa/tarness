@@ -125,7 +125,7 @@ function receiveUnifiedUpdate(snapshot: import("@tarness/runtime-installer").Uni
     updateInfo: {
       component: current.component,
       available: Boolean(current.version), currentVersion: current.currentVersion ?? "",
-      version: current.version, name: current.component === "runtime" ? `OMP Runtime ${current.version ?? ""}` : `Tarness ${current.version ?? ""}`,
+      version: current.version, name: current.component === "runtime" ? `Tarness Runtime ${current.version ?? ""}` : `Tarness ${current.version ?? ""}`,
       reason: "restart-update", blockedReason: current.blockedReason, htmlUrl: snapshot.releaseNotesUrl, manualInstallUrl: current.manualInstallUrl,
       requiresSystemAuthorization: snapshot.app.requiresSystemAuthorization === true && (snapshot.app.phase === "ready" || snapshot.app.phase === "applying"),
       releaseNotes: parts.filter(p => p.version).map(p => `${p.component === "app" ? "Tarness" : "Runtime"}: ${p.currentVersion ?? "—"} → ${p.version}${p.method === "differential" ? ` · ${updateCopy("appUpdate.downloadDifferential")}` : p.method === "reuse" ? ` · ${updateCopy("appUpdate.downloadReuse")}` : p.method === "full" ? ` · ${updateCopy("appUpdate.downloadFull")}` : ""}${p.message ? `\n${p.message}` : ""}`).join("\n\n"),

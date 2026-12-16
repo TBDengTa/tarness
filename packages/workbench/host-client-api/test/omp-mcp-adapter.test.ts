@@ -156,7 +156,7 @@ describe("createOmpMcpService", () => {
     });
   });
 
-  test("discovers Codex config.toml mcp_servers (OMP cross-tool parity)", async () => {
+  test("discovers Codex config.toml mcp_servers (Tarness cross-tool parity)", async () => {
     await withTempHome(async (home, cwd) => {
       const codexDir = path.join(home, ".codex");
       await fs.mkdir(codexDir, { recursive: true });

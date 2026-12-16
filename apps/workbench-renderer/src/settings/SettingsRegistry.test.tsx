@@ -157,7 +157,7 @@ it("hides every demo label with marks=off and preserves older-Runtime fallback w
   expect(command).not.toHaveBeenCalled();
 });
 
-it("uses Studio's OTLP restart notice instead of generic GUI copy", () => {
+it("uses Tarness's OTLP restart notice instead of generic GUI copy", () => {
   const telemetry = item("telemetry.otlpExportEnabled");
   expect(localizeRegistryItem(telemetry, "en")).toMatchObject({
     label: "OTLP export", description: "Export traces, logs, and metrics using OTEL_* endpoints. Changes require a Runtime restart.",
@@ -167,7 +167,7 @@ it("uses Studio's OTLP restart notice instead of generic GUI copy", () => {
   });
 });
 
-it("resolves overlapping copy in Studio → feature → GUI → Runtime order", () => {
+it("resolves overlapping copy in Tarness → feature → GUI → Runtime order", () => {
   const telemetry = item("telemetry.otlpExportEnabled");
   const gui = item("retry.enabled");
   const runtimeOnly = item("speech.mode");

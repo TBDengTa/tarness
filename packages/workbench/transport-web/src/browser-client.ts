@@ -160,11 +160,11 @@ export class BrowserWebClientTransport implements ClientTransport {
     if (this.#closed) throw new Error('transport_closed');
     if (this.#reconnecting && path === '/api/v1/command') throw new Error('connection_lost');
     const headers: Record<string, string> = { ...this.#options.headers?.() };
-    if (this.#contextId) headers['X-Studio-Context'] = this.#contextId;
+    if (this.#contextId) headers['X-Tarness-Context'] = this.#contextId;
     const init: RequestInit = { method, credentials: 'include', headers };
     if (body !== undefined) {
       headers['content-type'] = 'application/json';
-      headers['X-Studio-CSRF'] = this.#csrf ?? '';
+      headers['X-Tarness-CSRF'] = this.#csrf ?? '';
       init.body = JSON.stringify(body);
     }
     const response = await this.#fetch(this.#base + path, init);

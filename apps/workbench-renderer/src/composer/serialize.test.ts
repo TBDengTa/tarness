@@ -432,7 +432,7 @@ describe("displayDocFromSerializedText", () => {
 });
 
 describe("trusted session text", () => {
-  it("preserves the native selector and query, Studio excerpts, and exact surrounding prose on restore", () => {
+  it("preserves the native selector and query, Tarness excerpts, and exact surrounding prose on restore", () => {
     const prefix = "019344b4-5c0";
     const url = `session://${prefix}?detail=user:full,call:brief&turns=-4,-1:L2-L5,-2:raw`;
     const messages = [{ role: "user" as const, text: "Leave session://face, @team and [Img2] quoted." }];
@@ -477,7 +477,7 @@ describe("trusted session text", () => {
     expect(serializeDoc({ nodes: parseSessionText(text, false) }).text).toBe(text);
   });
 
-  it("restores real Studio frames but leaves framed Markdown examples literal in history and rich text", () => {
+  it("restores real Tarness frames but leaves framed Markdown examples literal in history and rich text", () => {
     const messages = [{ role: "assistant" as const, text: "An unbalanced ` inside a genuine excerpt." }];
     const frame = serializeSessionReference({ sessionId: "past", messages });
     const examples = "Inline: `" + frame + "`\n~~~md\n" + frame + "\n~~~\nActual: ";

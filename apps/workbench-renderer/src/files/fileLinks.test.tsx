@@ -18,7 +18,7 @@ afterEach(() => {
 const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const files = (paths: readonly string[]) => paths.map(path => ({ path, kind: "file" as const }));
 
-it("routes git, session and mr file links to Studio and never calls an external URL opener", () => {
+it("routes git, session and mr file links to Tarness and never calls an external URL opener", () => {
   const open = vi.fn(), openUrl = vi.fn(), openExternal = vi.fn();
   vi.stubGlobal("ompStudioChrome", { openUrl, openExternal });
   const uris = ["git://status", "session://recent", "mr://gitlab.example.com/group/project/41/diff/all"];

@@ -205,7 +205,7 @@ function ProfileEditDialog({
               autoFocus
               value={draftName}
               maxLength={DISPLAY_NAME_MAX}
-              placeholder="Studio"
+              placeholder="Tarness"
               onChange={(event) => setDraftName(event.target.value)}
             />
           </div>

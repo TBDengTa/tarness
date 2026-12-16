@@ -467,7 +467,7 @@ describe("DiagnosticsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "预览：有可用更新" }));
     fireEvent.click(screen.getByRole("button", { name: "预览：环境正常" }));
     expect(screen.getByText("Runtime 安装失败")).toBeTruthy();
-    expect(screen.getAllByText(/Runtime 启动失败：Studio Bridge handshake timed out/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Runtime 启动失败：Tarness Bridge handshake timed out/).length).toBeGreaterThan(0);
   });
 
   it("shows a Chinese unavailable reason from the Host read model", () => {

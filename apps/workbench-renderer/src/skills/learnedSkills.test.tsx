@@ -40,7 +40,7 @@ function fixture() {
       }] : [] };
     } else if (name === "session.skills.list") {
       result = { skills: (installed ? [authored, managed] : [authored]).map(skill => ({
-        id: skill.name, name: skill.name, description: skill.desc, scope: skill.scope, source: "OMP", conflict: false,
+        id: skill.name, name: skill.name, description: skill.desc, scope: skill.scope, source: "Tarness", conflict: false,
       })) };
     }
     const requestId = String(Object.keys(receipts).length);

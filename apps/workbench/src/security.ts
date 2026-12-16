@@ -16,6 +16,7 @@
 
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { resolveRendererDist } from "./renderer-paths.js";
 
 /**
  * Content-Security-Policy for the renderer. No `unsafe-eval` anywhere.
@@ -96,7 +97,7 @@ export type RendererTarget =
  * `app.asar` → `resources/renderer/dist/index.html`.
  */
 export function resolveRendererEntry(appPath: string, devServerUrl?: string): RendererTarget {
-  return resolveRendererEntryFrom(join(appPath, "..", "renderer", "dist"), devServerUrl);
+  return resolveRendererEntryFrom(resolveRendererDist(appPath), devServerUrl);
 }
 
 /** 与 resolveRendererEntry 同语义，但直接给 renderer/dist 目录。 */

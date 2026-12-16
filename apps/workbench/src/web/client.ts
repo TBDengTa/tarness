@@ -83,7 +83,7 @@ async function connectExistingSharedHost(state: string, expectedVersion: string)
     );
     if (identity.bundleVersion === expectedVersion) return existing;
     throw new Error(
-      "The running Host has a different version. Finish its tasks and terminals, run tarness-web stop, then reopen Studio.",
+      "The running Host has a different version. Finish its tasks and terminals, run tarness-web stop, then reopen Tarness.",
     );
   } catch (error) {
     existing.close();

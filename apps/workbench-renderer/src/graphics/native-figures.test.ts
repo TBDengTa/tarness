@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nativeTableFigure } from "./native-table-chart";
 import { validateSvgFigure } from "./SvgFigureImage";
 import { closePartialSvg } from "@omp-vendor/svg-source";
-describe("native Studio figures", () => {
+describe("native Tarness figures", () => {
   it("uses native numeric inference and safely escapes table labels in generated charts", () => {
     const figure = nativeTableFigure({
       header: ["Model", "Latency"],

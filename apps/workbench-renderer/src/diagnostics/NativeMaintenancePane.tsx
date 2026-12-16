@@ -364,8 +364,8 @@ export function NativeMaintenancePane({
           </h2>
           <p>
             {zh
-              ? "执行 OMP 原生导出与清理，保留实际结果和失败原因。"
-              : "Run native OMP exports and cleanup with their actual results and errors."}
+              ? "执行 Tarness 原生导出与清理，保留实际结果和失败原因。"
+              : "Run native Tarness exports and cleanup with their actual results and errors."}
           </p>
           <div className="mx-pills">
             <button type="button" className={`mx-pill tone-${exportTone}`} onClick={() => jump("mxExport")}><i aria-hidden="true" />{zh ? "导出" : "Export"}<b>{exportWord}</b></button>
@@ -496,8 +496,8 @@ export function NativeMaintenancePane({
             <h3>{zh ? "清理预览" : "Cleanup preview"}</h3>
             <p>
               {zh
-                ? "范围为当前 Runtime 的 OMP 数据目录，与 CLI 共用，不只当前会话或工作区。先查看原生扫描结果，再确认执行。"
-                : "Applies to this Runtime's OMP data directory shared with the CLI, not only the current session or workspace. Review the native scan before applying."}
+                ? "范围为当前 Runtime 的 Tarness 数据目录，与 CLI 共用，不只当前会话或工作区。先查看原生扫描结果，再确认执行。"
+                : "Applies to this Runtime's Tarness data directory shared with the CLI, not only the current session or workspace. Review the native scan before applying."}
             </p>
           </div>
           <button
@@ -701,7 +701,7 @@ export function NativeMaintenancePane({
         <header className="mx-card-head">
           <span className="mx-card-icon" aria-hidden="true"><Icon name="plug" /></span>
           <div className="mx-card-copy">
-            <h3>{zh ? "Studio 连接诊断" : "Studio connection check"}</h3>
+            <h3>{zh ? "Tarness 连接诊断" : "Tarness connection check"}</h3>
             <p>
               {zh
                 ? "检查 Bridge、会话归属和当前模型可用性，不发送模型请求。"
@@ -731,7 +731,7 @@ export function NativeMaintenancePane({
                   <span className="mx-check-name">
                     <i aria-hidden="true" />
                     {check.id === "bridge"
-                      ? "Studio Bridge"
+                      ? "Tarness Bridge"
                       : check.id === "session"
                         ? zh
                           ? "会话"
@@ -770,7 +770,7 @@ export function NativeMaintenancePane({
             className="modal"
             role="dialog"
             aria-modal="true"
-            aria-label={zh ? "确认 OMP 数据清理" : "Confirm OMP data cleanup"}
+            aria-label={zh ? "确认 Tarness 数据清理" : "Confirm Tarness data cleanup"}
             onClick={(event) => event.stopPropagation()}
           >
             <header className="modal-head">
@@ -781,17 +781,17 @@ export function NativeMaintenancePane({
             <div className="modal-body">
               <p>
                 {zh
-                  ? "原生清理器会在当前 Runtime 的 OMP 数据目录内，按预览范围重新检查文件与活动会话。"
-                  : "The native collector rechecks files and live sessions in this Runtime's OMP data directory, within the previewed scope."}
+                  ? "原生清理器会在当前 Runtime 的 Tarness 数据目录内，按预览范围重新检查文件与活动会话。"
+                  : "The native collector rechecks files and live sessions in this Runtime's Tarness data directory, within the previewed scope."}
               </p>
               {plan.summary.rows.length ? <p>{plan.summary.rows.map(row => label(row.category)).join(" · ")}</p> : null}
               {plan.summary.rows.some(row => row.category === "blobs" || row.category === "stale") ? <p>{zh
-                ? "删除无引用附件或过期文件后，无法通过 Studio 撤销。"
-                : "Deleting unreferenced attachments or expired files cannot be undone in Studio."}</p> : null}
+                ? "删除无引用附件或过期文件后，无法通过 Tarness 撤销。"
+                : "Deleting unreferenced attachments or expired files cannot be undone in Tarness."}</p> : null}
               {plan.summary.strip ? <p>
                 {zh
-                  ? `移除空闲至少 ${plan.summary.strip.idleDays} 天的供应商回放信息：${plan.summary.strip.candidates} 个记录文件、${plan.summary.strip.records} 条记录。正文和最新回放轮次保留；移除的回放信息无法由 Studio 撤销。`
-                  : `Remove provider replay data after ${plan.summary.strip.idleDays} idle days: ${plan.summary.strip.candidates} transcripts, ${plan.summary.strip.records} records. Content and the latest replay turn are kept; removed replay data cannot be restored by Studio.`}
+                  ? `移除空闲至少 ${plan.summary.strip.idleDays} 天的供应商回放信息：${plan.summary.strip.candidates} 个记录文件、${plan.summary.strip.records} 条记录。正文和最新回放轮次保留；移除的回放信息无法由 Tarness 撤销。`
+                  : `Remove provider replay data after ${plan.summary.strip.idleDays} idle days: ${plan.summary.strip.candidates} transcripts, ${plan.summary.strip.records} records. Content and the latest replay turn are kept; removed replay data cannot be restored by Tarness.`}
               </p> : null}
               {preview && marks ? (
                 <p>

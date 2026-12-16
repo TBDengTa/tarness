@@ -112,5 +112,5 @@ export const PREVIEW_FEATURE_SETTINGS = PREVIEW_INHERITED_FEATURE_SETTINGS.map(r
 export const PREVIEW_POOL_ACCOUNTS: PoolAccountOption[] = [
   { provider: "anthropic", identityKey: "email:review@example.test", label: "Review · Team" },
   { provider: "anthropic", identityKey: "email:personal@example.test", label: "Personal" },
-  { provider: "openai-codex", identityKey: "account:studio-pro", label: "Studio · Pro" },
+  { provider: "openai-codex", identityKey: "account:studio-pro", label: "Tarness · Pro" },
 ];
