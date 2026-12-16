@@ -13,18 +13,21 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 | orca 能力 | Tarness 现状 | 本轮动作 |
 | --- | --- | --- |
 | 并行 worktree（一任务一 worktree） | 已有：`@tarness/git` 的 `addWorktree` / `listWorktrees` / `removeWorktree`，宿主侧 `apps/workbench/src/git-service.ts` 已注入 | 无 |
-| **SSH Worktree**（Agent 跑在远端） | **已打通到面板**：`worktree.createRemote` 协议操作 + `DesktopGitService.execute` 分发 + Git 面板菜单项（不依赖 prompt，用 confirm 说清目标机 / 基线 / 新分支），14 条 `git-service` 测试、19 条模块测试 | 待做：窗口内实点验证、`SessionWorktreesPane` 里的「在远端」开关、远端 worktree 的移除入口 |
-| **标注 AI Diff**（按行批注 → 回灌 Agent） | 无（全库 `annotation` 命中 0） | **已补**：新包 `@tarness/review` |
-| **Bots**（Slack / GitHub / Linear / 定时触发） | 无独立包 | **已补**：新包 `@tarness/bot` |
+| **SSH Worktree**（Agent 跑在远端） | **已完成（P3-30）**：session-worktree 契约新增 `transport: "local" \| "ssh"`，`SessionWorktreesPane` 增加「在远端」开关，远端 list/create/remove（含确认 token）走独立端口；8 + 8 条测试 | 真实远端主机 / Electron 实点待人工验收 |
+| **标注 AI Diff**（按行批注 → 回灌 Agent） | **已完成（P3-29）**：`review.annotate` 写回行地址注记，`annotations.prepare` 生成 prompt；`@tarness/review` 只做行地址解析，`DiffReviewPatch` 接入 Git 面板 | 无 |
+| **Bots**（Slack / GitHub / Linear / 定时触发） | **已完成（P3-32）**：`bot-service.ts` 接 webhook / GitHub 事件流 / schedule，`bot.list` 查询 + `BotsPanel`（P3-34） | 真实外部 webhook / schedule 源尚未挂进默认宿主，示例见 `docs/bots/triage.md` |
 | GitHub 原生集成 | 已有：`github-service.ts` + `GitHubPanel.tsx`，另有 `GitLabPipelines` | 无 |
-| Linear 原生集成 | 只读层已落地：`@tarness/linear`（`client` + `prompt`，33/33），无消费者 | 待做：`linear-service.ts` + 渲染层 issue 选择器 + 从 issue 开 worktree |
-| 设计模式（点元素取 HTML/CSS/截图进 prompt） | 逻辑层已落地：`@tarness/design-mode`（校验 + 选择器 + 裁 CSS + 洗 HTML，39/39），无消费者 | 待做：渲染层内嵌 `WebContentsView` + 拾取遮罩 + `capturePage` 截图 |
+| Linear 原生集成 | **已完成（P3-31）**：`apps/workbench/src/linear-service.ts` 复用 `@tarness/linear`，`LinearIssuePicker` 可从 issue 开远端 worktree | 无 |
+| 设计模式（点元素取 HTML/CSS/截图进 prompt） | **已完成（P3-33）**：`DesktopDesignMode` 内嵌 `WebContentsView` + 拾取遮罩 + `capturePage`，经 `@tarness/design-mode` 校验清洗后写入 composer；Electron 实测通过 | 完整桌面交互可人工复看 |
 | 终端分屏（WebGL、滚动保留） | 有 `packages/terminal` | 无 |
-| 统一 UI 组件 | 渲染层样式仍沿用 omp-studio 历史选择器，未 keyed | 待做，见下节 |
+| 统一 UI 组件 | **主体完成（P3-34）**：CSS 选择器门禁已扫描整个 `apps/workbench-renderer`；`Select/Dialog/Toast/Table/Split` 原子补齐；历史/Bots 面板套入 `PanelFrame`，能力页按 P3-24 排除；颜色基线 320/48 → 273/47 | 剩余 273 处字面量按文件继续 token 化 |
 | 移动端伴随 App | 明确不做 | — |
 | Web 端 | 明确不做（只要桌面端） | — |
 
-## 本轮新增的三个件
+## 能力落地记录
+
+> 后续复核：`@tarness/git` 已在 P3-28 整体删除（与宿主 `git-service.ts` 重叠且无消费者），SSH worktree argv 逻辑留在宿主 `git-service.ts` / `remote-session-worktrees.ts`；`@tarness/review` 与 `@tarness/bot` 已分别由 `review-service.ts`、`bot-service.ts` 消费。以下保留最初设计记录。
+
 
 ### `@tarness/git` 的 `remote.ts` —— SSH Worktree
 
@@ -67,52 +70,32 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
    `--fs-*`、`--bg`/`--surface`/`--text`/`--border`/`--accent`，浅色块 + `[data-theme="dark"]`
    块 + 一段旧名别名）。所以这一层不是新建，是**加锁**：`verify-design-tokens` 门禁三条 ——
    `tokens.css` 内不许有悬空的 `var()`、颜色字面量必须深浅成对、调色板文件之外的字面量按文件
-   记账只减不增（当前 439 处 / 50 个文件，见 `docs/P3-13.md`）。新增 `--tarness-*` 命名空间
+   记账只减不增（P3-34 后当前 273 处 / 47 个文件，见 `scripts/design-tokens.baseline.json`）。新增 `--tarness-*` 命名空间
    会直接违反「禁止第五种写法」。
-2. **原子层**：`Button`、`Field`、`Badge`、`EmptyState` 已落地（`apps/workbench-renderer/src/ui/`，
-   见 `docs/P3-14.md`）—— 位置定在 Renderer 内部而非新包，因为加依赖边要动 lockfile 与
-   `pnpm install`，Windows 那份 `node_modules` 是空的，加了就彻底构建不了。样式一律写在
-   `styles/components.css`，不新增 CSS 入口。剩下八个（`IconButton`、`Select`、`Toggle`、
-   `Tabs`、`Dialog`、`Toast`、`Table`、`Split`）未开工；`Select` 要先和已有的自绘
-   `AppSelect.tsx` 合并，属于「看界面才能定」的一类。
-3. **面板层**：`PanelFrame`（标题栏 + 工具栏 + 内容区 + 空态）、`PanelToolbar`、
-   `PanelList`。Git / 能力 / 历史 / 评审 / Bots 全部套同一个 frame，保证左侧导航切换时
-   骨架不动。
+2. **原子层**：`Button`、`Field`、`Badge`、`EmptyState`、`IconButton`、`Toggle`、`Tabs`、`Select`、`Dialog`、`Toast`、`Table`、`Split` 均已落地（`apps/workbench-renderer/src/ui/`，见 `docs/P3-14.md`、`docs/P3-34.md`）—— 位置定在 Renderer 内部而非新包，因为加依赖边要动 lockfile 与 `pnpm install`。样式一律写在 `styles/components.css`，不新增 CSS 入口。`Select` 已与旧自绘 `AppSelect.tsx` 合并，保留 `SurfaceContext` document/window 与 dialog/body portal 语义，所有调用点改名后删除了旧实现。
+3. **面板层**：`PanelFrame`（标题栏 + 工具栏 + 内容区 + 空态）。Git / 历史 / 评审 / Bots 均套同一个 frame（评审随 `GitWorkbench`，历史 `NativeArchivePane` 已迁，Bots 为新建 `BotsPanel`）；能力页是带自己的 `h1` 与页面级 tabs 的二级页面，按 P3-24 口径明确排除，不套 PanelFrame。
 4. **Diff 层**：`DiffViewer` 由 `@tarness/review` 的行地址驱动，批注气泡挂在行上而不是
    浮层里；行高、等宽字体、增删底色三处固定，不随面板变。
 
-迁移顺序：**token 层已用门禁锁住**（`docs/P3-13.md`），原子层与 `PanelFrame` 已就位
-（`docs/P3-14.md`、`docs/P3-15.md`），`DiffViewer` 已落地（`docs/P3-16.md`）——四层都有代码与
-测试，缺的是把五个既有面板搬进 `PanelFrame`、把 `GitPatch.tsx` 换成 `DiffViewer`。
-「开窗口逐屏对照」不再是空话：`apps/workbench-renderer/ui-gallery/` 用 esbuild + 无头
-Chromium 把组件层渲染成图（`docs/P3-18.md`），第一张截图就抓出批注带缩进算错字体上下文。
-每步把新选择器 keyed，keyed 一批就从 `verify-css-selectors` 的豁免名单里
-收回一批，直到 `apps/workbench-renderer/` 整个回到扫描范围。
-颜色侧并行推进的是那 439 处字面量，按 baseline 头部（`styles/workbench.css` 92 处起）逐文件还。
+迁移状态：**token 层已用门禁锁住**（`docs/P3-13.md`），原子层与 `PanelFrame` 已就位
+（`docs/P3-14.md`、`docs/P3-15.md`），`DiffViewer` 已落地（`docs/P3-16.md`）；P3-34 把
+`verify-css-selectors` 的豁免名单收回，`apps/workbench-renderer/` 整个目录进入扫描范围
+（6 处改写为 keyed，其余 75 行规则带 `css-selector-gate:` 说明注释），并把
+`preview/managedBrowserDemo.css` 的固定演示调色板移入 `tokens.css` 的 `.mbd-page` 变量，
+颜色基线从 320 处 / 48 文件降到 273 处 / 47 文件。剩余颜色字面量继续按 baseline 头部文件
+逐个映射到语义 token，不做会破坏 `oklch` 色相派生或 mask 的机械替换。
 
 ## 下一步
 
-1. SSH Worktree：**已打通到面板**（`docs/P3-11.md` + `docs/P3-12.md`）—— 协议操作
-   `worktree.createRemote`、宿主分发、Git 面板入口都有了，剩下只有「开窗口实点一次」。
-   两轮各修掉一个真 bug：`sshArgv` 把 `--` 放在 destination 之后（所有远端命令必失败）；
-   `git worktree list -z` 需要 Git ≥ 2.36（Ubuntu 22.04 的 2.34 上整个 worktree 读取抛错）。
-   下一步是接到 `SessionWorktreesPane`（那里有真输入框），并补 `worktree.removeRemote`。
-2. `review` 接渲染层：**DiffViewer 已落地**（`docs/P3-16.md`），渲染侧那份手写补丁
-   解析器已删（`docs/P3-17.md`：`GitPatch.tsx` 整个删掉，`FilePane` 走同一个解析器；顺带让
-   解析器接受「只剩 hunk」的片段，否则切头之后的输入会被整段丢掉；两处上游 bug 顺手修掉：
-   六个包 `main: lib/index.js` 从来没被生成过（`outDir` 是 `lib/types`），`parseUnifiedDiff`
-   读不了以换行结尾的真实补丁）。`split` 双栏也已进 `DiffViewer`（`docs/P3-19.md`；
-   `docs/P3-20.md` 纠正了那一轮的结论并补出 `PatchView`）。剩的是把批注写回
-   `client.command("review.annotate")`——`annotations.capture` / `annotations.prepare` 的契约
-   已在 `studio-protocol` 里，渲染层还没接。
-3. `bot` 接调度：`packages/schedule` 已有定时能力，`webhook` 触发直接复用；
-   GitHub 触发复用 `github-service.ts` 的事件流。
-4. Linear：**只读部分已落地**（`@tarness/linear`，见 `docs/P3-7.md`）；还差宿主
-   `linear-service.ts` 与渲染层 issue 选择器。「从 issue 开 worktree」不再被卡住：
-   `worktree.createRemote` 现在能直接吃 issue 的分支名，缺的只是那个选择器。
-5. 设计模式：**逻辑层已落地**（`@tarness/design-mode`，见 `docs/P3-8.md`：校验、选择器、
-   裁剪 CSS、清洗 HTML、prompt 块）；还差渲染层的内嵌 `WebContentsView` + 拾取遮罩 +
-   `capturePage` 截图，以及把四元组送进 composer。
+1. 颜色预算收尾：剩余 273 处字面量 / 47 个文件（`onboarding.css` 26、`canvas.css` 24、
+   `thinkingSlider.css` 21、`mobile.css` 19、`files.css` 16 等），按 baseline 头部文件
+   逐个换成语义 token，每步 `verify-design-tokens.ts --update` 只减不增。
+2. 真机验收：在 Windows 桌面环境起 Electron 把 Git / 能力 / 历史 / 评审 / Bots 面板与
+   SSH worktree 实点一遍（P3-30 的真实远端主机同样需要一台可连的 SSH 目标机）。
+3. 宿主默认栈补齐：把真实 `packages/experimental/webhook` runtime 与 schedule 调度源
+   挂进默认桌面宿主；给 `BotsPanel` 接导航入口。
+4. 另一条线：根 `tsconfig.host.json` 仍红（`@tarness/dsh-sdk-protocol` 缺导出、
+   `apps/web/tests` 引用不存在文件），以及根 `pnpm install` 尚未跑通，另行处理。
 ## 复核补充：协议里已经有标注与 worktree 契约
 
 写完上面三节后核对 `packages/workbench/studio-protocol/src/contracts/`，发现两件事必须先说明，
