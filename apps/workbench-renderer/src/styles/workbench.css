@@ -7626,14 +7626,14 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 .convo-wrap[data-reading-column].is-empty .ce-pi { max-width: 100%; }
 
 .convo-empty {
-  --pi-line: rgba(124, 92, 240, 0.35);
-  --pi-line-soft: rgba(124, 92, 240, 0.2);
-  --pi-sat: #8b5cf6;
-  --ce-l0: #efecf7;
-  --ce-l1: #ddd2f4;
-  --ce-l2: #b8a2ea;
-  --ce-l3: #8f6bda;
-  --ce-l4: #6a3fc4;
+  --pi-line: var(--heat-line);
+  --pi-line-soft: var(--heat-line-soft);
+  --pi-sat: var(--heat-sat);
+  --ce-l0: var(--heat-0);
+  --ce-l1: var(--heat-1);
+  --ce-l2: var(--heat-2);
+  --ce-l3: var(--heat-3);
+  --ce-l4: var(--heat-4);
 
   display: flex;
   flex-direction: column;
@@ -7920,24 +7920,15 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 }
 .ce-meta-sep { width: 1px; height: 10px; background: var(--border-strong); }
 
-:root[data-theme="dark"] .convo-empty {
-  --pi-line: rgba(139, 108, 246, 0.5);
-  --pi-line-soft: rgba(139, 108, 246, 0.3);
-  --ce-l0: rgba(139, 108, 246, 0.1);
-  --ce-l1: #3a2a6b;
-  --ce-l2: #58409e;
-  --ce-l3: #7e5ccf;
-  --ce-l4: #a78bf0;
-}
 :root[data-theme="dark"] .convo-wrap.is-empty .convo-scroll {
   background: radial-gradient(620px 340px at 50% 16%, rgba(124, 92, 240, 0.1), transparent 72%);
 }
-:root[data-theme="dark"] .ce-hc[data-l="3"] { box-shadow: 0 0 5px rgba(126, 92, 207, 0.35); }
-:root[data-theme="dark"] .ce-hc[data-l="4"] { box-shadow: 0 0 7px rgba(167, 139, 240, 0.55); }
+:root[data-theme="dark"] .ce-hc[data-l="3"] { box-shadow: 0 0 5px color-mix(in srgb, var(--heat-3) 35%, transparent); }
+:root[data-theme="dark"] .ce-hc[data-l="4"] { box-shadow: 0 0 7px color-mix(in srgb, var(--heat-4) 55%, transparent); }
 :root[data-theme="dark"] .ce-hc:hover {
-  box-shadow: 0 0 0 1px rgba(167, 139, 240, 0.7), 0 2px 12px rgba(167, 139, 240, 0.5);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--heat-4) 70%, transparent), 0 2px 12px color-mix(in srgb, var(--heat-4) 50%, transparent);
 }
-:root[data-theme="dark"] .ce-heat-pi { color: #a78bf0; }
+:root[data-theme="dark"] .ce-heat-pi { color: var(--heat-4); }
 
 @media (max-width: 640px) {
   .ce-heat-board { grid-template-columns: max-content; }
