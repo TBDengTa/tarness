@@ -1938,6 +1938,9 @@ importers:
       '@tarness/dsh-fs-local':
         specifier: workspace:*
         version: link:../../fs/fs-local
+      '@tarness/dsh-harness-session-registry':
+        specifier: workspace:*
+        version: link:../../harness/harness-session-registry
       '@tarness/dsh-llm':
         specifier: workspace:*
         version: link:../../llm/llm
@@ -16885,6 +16888,112 @@ importers:
       '@tarness/dsh-tools':
         specifier: workspace:*
         version: link:../../core/tools
+
+  packages/harness/harness:
+    devDependencies:
+      '@tarness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+
+  packages/harness/harness-acp:
+    devDependencies:
+      '@tarness/dsh-harness':
+        specifier: workspace:*
+        version: link:../harness
+
+  packages/harness/harness-acp-plugin:
+    dependencies:
+      '@tarness/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@tarness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@tarness/dsh-harness':
+        specifier: workspace:*
+        version: link:../harness
+      '@tarness/dsh-harness-acp':
+        specifier: workspace:*
+        version: link:../harness-acp
+      '@tarness/dsh-subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+
+  packages/harness/harness-config: {}
+
+  packages/harness/harness-dispatch:
+    devDependencies:
+      '@tarness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@tarness/dsh-harness':
+        specifier: workspace:~
+        version: link:../harness
+      '@tarness/dsh-harness-acp':
+        specifier: workspace:~
+        version: link:../harness-acp
+      '@tarness/dsh-harness-resolver':
+        specifier: workspace:~
+        version: link:../harness-resolver
+      '@tarness/dsh-harness-routes':
+        specifier: workspace:~
+        version: link:../harness-routes
+
+  packages/harness/harness-handoff:
+    devDependencies:
+      '@tarness/dsh-harness-resolver':
+        specifier: workspace:~
+        version: link:../harness-resolver
+
+  packages/harness/harness-loop-bridge:
+    devDependencies:
+      '@tarness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@tarness/dsh-harness':
+        specifier: workspace:~
+        version: link:../harness
+      '@tarness/dsh-harness-handoff':
+        specifier: workspace:~
+        version: link:../harness-handoff
+      '@tarness/dsh-harness-routes':
+        specifier: workspace:~
+        version: link:../harness-routes
+      '@tarness/dsh-harness-session-registry':
+        specifier: workspace:~
+        version: link:../harness-session-registry
+      '@tarness/dsh-llm':
+        specifier: workspace:~
+        version: link:../../llm/llm
+
+  packages/harness/harness-probe: {}
+
+  packages/harness/harness-resolver: {}
+
+  packages/harness/harness-routes:
+    devDependencies:
+      '@tarness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@tarness/dsh-harness':
+        specifier: workspace:~
+        version: link:../harness
+      '@tarness/dsh-harness-resolver':
+        specifier: workspace:~
+        version: link:../harness-resolver
+
+  packages/harness/harness-session-registry:
+    devDependencies:
+      '@tarness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@tarness/dsh-harness':
+        specifier: workspace:~
+        version: link:../harness
+      '@tarness/dsh-harness-resolver':
+        specifier: workspace:~
+        version: link:../harness-resolver
 
   packages/host/authentication-desktop:
     devDependencies:
