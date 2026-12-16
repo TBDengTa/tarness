@@ -1,0 +1,57 @@
+{
+  "name": "@tarness/dsh-harness-codex",
+  "description": "Codex harness driver: drives the Codex app-server over JSON-RPC as a persistent, multi-turn Tarness harness with isolated CODEX_HOME",
+  "version": "0.2.3-alpha.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tangbo-tech/tarness.git",
+    "directory": "packages/harness/harness-codex"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@tarness/schemastery": "workspace:~"
+  },
+  "peerDependencies": {
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-harness": "workspace:*",
+    "@tarness/dsh-harness-acp-plugin": "workspace:*",
+    "@tarness/dsh-harness-config": "workspace:*",
+    "@tarness/dsh-subprocess": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@tarness/dsh-harness-acp-plugin": {
+      "optional": true
+    },
+    "@tarness/dsh-subprocess": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-harness": "workspace:*",
+    "@tarness/dsh-harness-acp-plugin": "workspace:*",
+    "@tarness/dsh-harness-config": "workspace:*",
+    "@tarness/dsh-subprocess": "workspace:*"
+  }
+}

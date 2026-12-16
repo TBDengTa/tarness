@@ -16935,6 +16935,28 @@ importers:
         specifier: workspace:*
         version: link:../../subprocess/subprocess
 
+  packages/harness/harness-codex:
+    dependencies:
+      '@tarness/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@tarness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@tarness/dsh-harness':
+        specifier: workspace:*
+        version: link:../harness
+      '@tarness/dsh-harness-acp-plugin':
+        specifier: workspace:*
+        version: link:../harness-acp-plugin
+      '@tarness/dsh-harness-config':
+        specifier: workspace:*
+        version: link:../harness-config
+      '@tarness/dsh-subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+
   packages/harness/harness-config: {}
 
   packages/harness/harness-dispatch:
