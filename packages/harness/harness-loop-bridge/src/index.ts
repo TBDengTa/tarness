@@ -34,6 +34,10 @@ export interface ToolActivity {
   readonly callId: string
   /** Tool name on the call phase, when the engine reports one. */
   readonly name?: string
+  /** JSON-encoded tool input on the call phase, when the engine reports one. */
+  readonly arguments?: string
+  /** Textual tool output on the result phase, when the engine reports one. */
+  readonly output?: string
   /** Whether the engine reported the finished call as failed. */
   readonly isError?: boolean
 }
@@ -160,6 +164,7 @@ async function* turnStream(input: TurnInput): AsyncGenerator<StreamChunk> {
             phase: 'call',
             callId: event.callId,
             name: event.name,
+            arguments: serializeActivityInput(event.input),
           })
           break
         }
@@ -169,6 +174,7 @@ async function* turnStream(input: TurnInput): AsyncGenerator<StreamChunk> {
             harness: input.harness,
             phase: 'result',
             callId: event.callId,
+            output: serializeActivityOutput(event.output),
             ...event.isError === undefined ? {} : { isError: event.isError },
           })
           break
@@ -194,6 +200,27 @@ async function* turnStream(input: TurnInput): AsyncGenerator<StreamChunk> {
   } finally {
     abort?.removeEventListener('abort', stopOnAbort)
     await sending.catch(() => undefined)
+  }
+}
+
+/** JSON-encode one tool input; absent or unserializable input becomes an empty object. */
+function serializeActivityInput(input: unknown): string {
+  if (input === undefined) return '{}'
+  try {
+    return JSON.stringify(input)
+  } catch {
+    return '{}'
+  }
+}
+
+/** Render one tool output as session text; strings pass through, others become JSON. */
+function serializeActivityOutput(output: unknown): string {
+  if (typeof output === 'string') return output
+  if (output === undefined) return ''
+  try {
+    return JSON.stringify(output)
+  } catch {
+    return ''
   }
 }
 

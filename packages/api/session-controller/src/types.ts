@@ -95,6 +95,25 @@ export type QueueAction =
   | { readonly kind: 'remove' }
   | { readonly kind: 'steer' }
 
+/** Engine diagnostics for one Session row: latest probe, degradation, and switch. */
+export interface HarnessStatusSummary {
+  /** Loop currently serving the Session: the engine id or `native`. */
+  readonly harness: string
+  /** Engine that served the Session before the latest cross-engine switch. */
+  readonly previousHarness?: string
+  /** Selection that was unavailable and degraded into `harness`. */
+  readonly degradedFrom?: string
+  /** Probe that informed the latest selection, when an endpoint was measured. */
+  readonly probe?: {
+    /** Harnesses the probe recommends, most capable first. */
+    readonly recommended: readonly string[]
+    /** True when the endpoint answered nothing. */
+    readonly unreachable: boolean
+    /** Human-readable diagnostics; safe to display. */
+    readonly diagnostics: readonly string[]
+  }
+}
+
 /** One Session list entry. */
 export interface SessionSummary {
   /** Whether this Session currently owns a live Agent. */
@@ -116,6 +135,11 @@ export interface SessionSummary {
    * is not mounted at all, and the Session is being served by the native loop.
    */
   readonly harness?: string
+  /**
+   * Latest engine probe, degradation, and switch diagnostics for this Session.
+   * Absent when no engine layer reported anything for it.
+   */
+  readonly harnessStatus?: HarnessStatusSummary
 }
 
 /** One session-content search result. */

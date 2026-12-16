@@ -80,6 +80,8 @@ export interface SessionNode {
   cwd?: string
   /** Engine serving this Session on the Host; absent while the native loop serves it. */
   harness?: string
+  /** Latest engine probe, degradation, and switch diagnostics reported by the Host. */
+  harnessStatus?: SessionSummary['harnessStatus']
   /** Model the Session's next step uses, when a projection has recorded one. */
   model?: string
 }
@@ -436,6 +438,7 @@ function sessionNode(
     ...(root === undefined || root === '' ? {} : { cwd: root }),
     ...(pendingInteraction === undefined ? {} : { pendingInteraction }),
     ...(s.harness === undefined ? {} : { harness: s.harness }),
+    ...(s.harnessStatus === undefined ? {} : { harnessStatus: s.harnessStatus }),
     ...(model === undefined ? {} : { model }),
   }
 }

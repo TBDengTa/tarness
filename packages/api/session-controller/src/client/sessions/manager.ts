@@ -778,6 +778,7 @@ export class SessionManager {
         && prev.parentSessionId === entry.parentSessionId && prev.cwd === entry.cwd
         && prev.origin === entry.origin && prev.title === entry.title && prev.depth === entry.depth
         && prev.formatStatus === entry.formatStatus && prev.harness === entry.harness
+        && sameHarnessStatus(prev.harnessStatus, entry.harnessStatus)
         && prev.projectionValues === entry.projectionValues
       ) return prev
       this.entryCache.set(entry.sessionId, entry)
@@ -819,6 +820,7 @@ function applyMutation(summaries: readonly SessionSummary[], mutation: SessionLi
           running: mutation.summary.running,
           ...(mutation.summary.formatStatus === undefined ? {} : { formatStatus: mutation.summary.formatStatus }),
           ...(mutation.summary.harness === undefined ? {} : { harness: mutation.summary.harness }),
+          ...(mutation.summary.harnessStatus === undefined ? {} : { harnessStatus: mutation.summary.harnessStatus }),
         } : {}),
         ...(existing.cwd === undefined && mutation.summary.cwd !== undefined ? { cwd: mutation.summary.cwd } : {}),
         ...(existing.parentSessionId === undefined && mutation.summary.parentSessionId !== undefined
@@ -831,6 +833,7 @@ function applyMutation(summaries: readonly SessionSummary[], mutation: SessionLi
         && filled.agentAvailable === existing.agentAvailable && filled.running === existing.running
         && filled.formatStatus === existing.formatStatus
         && filled.harness === existing.harness
+        && sameHarnessStatus(filled.harnessStatus, existing.harnessStatus)
       ) return [...summaries]
       return summaries.map(summary => summary.sessionId === mutation.summary.sessionId ? filled : summary)
     }
@@ -853,6 +856,21 @@ function applyMutation(summaries: readonly SessionSummary[], mutation: SessionLi
         ? { ...summary, blank: false }
         : summary)
   }
+}
+
+/** Structural equality for the optional engine diagnostics carried by a list row. */
+function sameHarnessStatus(
+  left: SessionSummary['harnessStatus'],
+  right: SessionSummary['harnessStatus'],
+): boolean {
+  if (left === right) return true
+  if (left === undefined || right === undefined) return false
+  return left.harness === right.harness
+    && left.previousHarness === right.previousHarness
+    && left.degradedFrom === right.degradedFrom
+    && left.probe?.unreachable === right.probe?.unreachable
+    && left.probe?.recommended.join('\n') === right.probe?.recommended.join('\n')
+    && left.probe?.diagnostics.join('\n') === right.probe?.diagnostics.join('\n')
 }
 
 /** Temporary source-plane bridge while the Host contract and client project build independently. */

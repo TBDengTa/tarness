@@ -4,6 +4,9 @@ import { performance } from 'node:perf_hooks'
 import { scheduler } from 'node:timers/promises'
 import type { Context } from '@tarness/cordis'
 import type {} from '@tarness/dsh-agent-preset-registry'
+import type { HarnessDispatchStatus } from '@tarness/dsh-harness-dispatch'
+import type {} from '@tarness/dsh-harness-dispatch'
+import type { HarnessSwitchRecord } from '@tarness/dsh-harness-session-registry'
 import type {} from '@tarness/dsh-harness-session-registry'
 import type { ImageAttachmentLimits } from '@tarness/dsh-attachment'
 import type { Session, SessionHeader, SessionId, SessionOrigin } from '@tarness/dsh-session'
@@ -17,7 +20,7 @@ import {
   SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS,
 } from './types.ts'
 import type {
-  SessionListMetadata, SessionProjectionHints, SessionSearchItem,
+  HarnessStatusSummary, SessionListMetadata, SessionProjectionHints, SessionSearchItem,
   SessionSearchValue, SessionSummary,
 } from './types.ts'
 
@@ -92,7 +95,14 @@ export class ApiSessionList {
   summaryFor(session: Session): SessionSummary {
     const metadata = this.ctx.sessionQuery.getListMetadata(session)
     const projections = this.projectionsFor(session.header, session)
-    const binding = this.ctx.get('harnessSessions')?.get(session.id)
+    const registry = this.ctx.get('harnessSessions')
+    const binding = registry?.get(session.id)
+    const harnessStatus = harnessStatusOf(
+      session.id,
+      binding?.harness,
+      this.ctx.get('harnessDispatch')?.status(session.id),
+      registry?.history(session.id),
+    )
     return {
       sessionId: session.id,
       updatedAt: updatedAt(session.header, metadata),
@@ -103,6 +113,7 @@ export class ApiSessionList {
       ...listFields(session.header),
       ...(projections === undefined ? {} : { projections }),
       ...(binding === undefined ? {} : { harness: binding.harness }),
+      ...(harnessStatus === undefined ? {} : { harnessStatus }),
     }
   }
 
@@ -333,6 +344,50 @@ function normalizeSearchQuery(query: string): string {
     throw new RemoteError('gateway/bad-request', 'session search query must not contain NUL', {})
   }
   return normalized
+}
+
+/**
+ * Build the compact engine diagnostics shown on a session row.
+ * @param sessionId - session identity (matches switch history records).
+ * @param bound - engine currently bound to the session, when one is.
+ * @param dispatch - latest dispatch status for the session, when recorded.
+ * @param history - engine binding history kept by the registry.
+ * @returns the diagnostics block, or undefined when there is nothing to show.
+ */
+export function harnessStatusOf(
+  sessionId: SessionId,
+  bound: string | undefined,
+  dispatch: HarnessDispatchStatus | undefined,
+  history: readonly HarnessSwitchRecord[] | undefined,
+): HarnessStatusSummary | undefined {
+  const effective = bound ?? dispatch?.harness
+  if (effective === undefined) return undefined
+  let previousHarness: string | undefined
+  if (history !== undefined) {
+    for (let index = history.length - 1; index >= 0; index--) {
+      const record = history[index]
+      if (record?.sessionId === sessionId && record.kind === 'switch' && record.harness === effective) {
+        previousHarness = record.previousHarness
+        break
+      }
+    }
+  }
+  // A dispatch recorded for another engine no longer describes the bound one.
+  const current = dispatch !== undefined && dispatch.harness === effective ? dispatch : undefined
+  const probe = current?.probe === undefined
+    ? undefined
+    : {
+      recommended: [...current.probe.recommended],
+      unreachable: current.probe.unreachable,
+      diagnostics: [...current.probe.diagnostics],
+    }
+  if (previousHarness === undefined && current?.degradedFrom === undefined && probe === undefined) return undefined
+  return {
+    harness: effective,
+    ...(previousHarness === undefined ? {} : { previousHarness }),
+    ...(current?.degradedFrom === undefined ? {} : { degradedFrom: current.degradedFrom }),
+    ...(probe === undefined ? {} : { probe }),
+  }
 }
 
 function updatedAt(header: SessionHeader, metadata: SessionListMetadata | undefined): number {

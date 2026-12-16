@@ -308,4 +308,23 @@ describe('harness dispatch endpoint probe', () => {
     expect(gw.calls).toHaveLength(0)
     expect(result).toMatchObject({ kind: 'native', reason: 'fallback' })
   })
+
+  it('remembers the latest dispatch status for status surfaces', async () => {
+    const offline: typeof fetch = () => Promise.reject(new Error('connect ECONNREFUSED'))
+    const { dispatch } = host({ probeDeps: { fetch: offline } })
+
+    expect(dispatch.status('s-1')).toBeUndefined()
+    await dispatch.open({ ...base, baseUrl: 'https://relay.test/v1', apiKey: 'sk-test' })
+
+    expect(dispatch.status('s-1')).toMatchObject({
+      harness: 'native',
+      requested: 'kimi',
+      reason: 'rule',
+      degradedFrom: 'kimi',
+      rejected: [{ harness: 'kimi', reason: 'missing' }],
+      probe: { unreachable: true },
+    })
+    expect(dispatch.status('s-1')?.at).toEqual(expect.any(Number))
+    expect(dispatch.status('s-other')).toBeUndefined()
+  })
 })

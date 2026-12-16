@@ -25,6 +25,7 @@ import type { WorkspaceId } from '@tarness/dsh-api-workspace-controller/client'
 import type { SessionDragType, WorkspaceBrowserProps } from '../contract/slots.ts'
 import type { GroupNode, SearchResultNode, SessionNode } from '../tree.ts'
 import { harnessLabel } from '../harness.ts'
+import { HarnessStatusNotice, harnessStatusLines } from '../harness-status/HarnessStatusNotice.tsx'
 import css from './Rows.module.css'
 
 /** Sidebar-owned layout values needed by row copies mounted outside the sidebar. */
@@ -410,6 +411,7 @@ function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
             : `${node.model} · ${harnessLabel(node.harness)}`}
         </div>
       )}
+      <HarnessStatusNotice status={node.harnessStatus} t={t} />
       {renderSlot('sidebar.session.row.hover', { sessionId: node.id })}
       {statuses.map(status => (
         <div className={css.hoverStatus} key={status.label}>
@@ -667,7 +669,10 @@ export function SessionNodeItem({
       {node.harness !== undefined && !row.blank && (
         <span
           className={css.engineChip}
-          title={t('row.engine', { name: harnessLabel(node.harness) })}
+          title={[
+            t('row.engine', { name: harnessLabel(node.harness) }),
+            ...(node.harnessStatus === undefined ? [] : harnessStatusLines(node.harnessStatus, t)),
+          ].join(' · ')}
         >
           {harnessLabel(node.harness)}
         </span>

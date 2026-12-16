@@ -26,6 +26,24 @@ export interface DispatchProbeSummary {
   readonly unreachable: boolean
 }
 
+/** Latest dispatch outcome remembered for one session, for status surfaces. */
+export interface HarnessDispatchStatus {
+  /** Wall-clock time of the dispatch, in epoch milliseconds. */
+  readonly at: number
+  /** Loop that actually serves the session: the engine id or `native`. */
+  readonly harness: HarnessId
+  /** Loop routing named before availability filtering. */
+  readonly requested: HarnessId
+  /** Which routing layer decided. */
+  readonly reason: ResolveReason
+  /** Selection that was unavailable and degraded into `harness`. */
+  readonly degradedFrom?: HarnessId
+  /** Engines passed over by capability-aware selection, in the order tried. */
+  readonly rejected?: readonly HarnessRejection[]
+  /** Probe that informed the selection, when the endpoint was measured. */
+  readonly probe?: DispatchProbeSummary
+}
+
 /** Everything dispatch needs to open the right loop. */
 export interface DispatchRequest {
   /** Session identity owned by the caller. */

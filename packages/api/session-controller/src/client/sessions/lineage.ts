@@ -36,6 +36,8 @@ export interface SessionListEntry {
   formatStatus?: SessionSummary['formatStatus']
   /** Engine bound to this Session on the Host, when one is serving it. */
   harness?: string
+  /** Engine probe, degradation, and switch diagnostics for this Session. */
+  harnessStatus?: SessionSummary['harnessStatus']
   cwd?: string
   /**
    * The row's summary projection values, never the full projection set; see

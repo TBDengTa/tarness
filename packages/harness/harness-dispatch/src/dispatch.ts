@@ -26,7 +26,7 @@ import { ProbeCache, probeCached } from '@tarness/dsh-harness-probe'
 import type { EndpointProbeResult, ProbeDeps } from '@tarness/dsh-harness-probe'
 import type { HarnessRoutes } from '@tarness/dsh-harness-routes'
 import type { HarnessSelectionOptions } from '@tarness/dsh-harness-routes'
-import type { DispatchProbeSummary, DispatchRequest, DispatchResult } from './types.ts'
+import type { DispatchProbeSummary, DispatchRequest, DispatchResult, HarnessDispatchStatus } from './types.ts'
 import { harnessCanServeEndpoint, probeUnreachable } from './capability.ts'
 
 /** Probe deadline per request; an unreachable gateway should fail fast, not stall a session. */
@@ -45,11 +45,21 @@ export class HarnessDispatch extends Service {
   /** Probe results this service remembers, exposed for diagnostics and tests. */
   readonly probeCache: ProbeCache
   private readonly probeDeps: ProbeDeps
+  private readonly statuses = new Map<string, HarnessDispatchStatus>()
 
   constructor(ctx: Context, options: HarnessDispatchOptions = {}) {
     super(ctx, 'harnessDispatch')
     this.probeCache = options.probeCache ?? new ProbeCache()
     this.probeDeps = options.probeDeps ?? {}
+  }
+
+  /**
+   * Latest dispatch outcome for one session.
+   * @param sessionId - caller-owned session identity.
+   * @returns the recorded status, or undefined before the first dispatch.
+   */
+  status(sessionId: string): HarnessDispatchStatus | undefined {
+    return this.statuses.get(sessionId)
   }
 
   /**
@@ -114,6 +124,16 @@ export class HarnessDispatch extends Service {
         ? { rejected: [...selection.rejected] }
         : {},
     }
+
+    const status: HarnessDispatchStatus = {
+      at: Date.now(),
+      harness: effective,
+      requested: decision.harness,
+      reason: decision.reason,
+      ...degraded,
+      ...extra,
+    }
+    this.statuses.set(request.sessionId, status)
 
     if (chosen === undefined || chosen === DEFAULT_HARNESS) {
       return {

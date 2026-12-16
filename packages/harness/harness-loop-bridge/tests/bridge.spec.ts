@@ -195,7 +195,7 @@ describe('engineStream', () => {
   })
 
   it('surfaces engine tool traffic without turning it into loop tool blocks', async () => {
-    const seen: string[] = []
+    const seen: unknown[] = []
     const stream = engineStream({
       ...base,
       options: options(),
@@ -203,17 +203,24 @@ describe('engineStream', () => {
       sessions: sessionsWith(sessionWith([
         { type: 'tool-call', callId: 'c1', name: 'bash', input: { command: 'ls' } },
         { type: 'tool-result', callId: 'c1', output: 'a.txt' },
+        { type: 'tool-call', callId: 'c2', name: 'read', input: 'notes.md' },
+        { type: 'tool-result', callId: 'c2', output: { lines: 3 }, isError: true },
         { type: 'chunk', text: '只有一个文件' },
         { type: 'done', reason: 'completed' },
       ], [])),
       onToolActivity: (activity) => {
-        seen.push(`${activity.phase}:${activity.callId}:${activity.name ?? ''}`)
+        seen.push(activity)
       },
     })
 
     const chunks = await collect(stream!)
 
-    expect(seen).toEqual(['call:c1:bash', 'result:c1:'])
+    expect(seen).toEqual([
+      { sessionId: 's1', harness: 'kimi', phase: 'call', callId: 'c1', name: 'bash', arguments: '{"command":"ls"}' },
+      { sessionId: 's1', harness: 'kimi', phase: 'result', callId: 'c1', output: 'a.txt' },
+      { sessionId: 's1', harness: 'kimi', phase: 'call', callId: 'c2', name: 'read', arguments: '"notes.md"' },
+      { sessionId: 's1', harness: 'kimi', phase: 'result', callId: 'c2', output: '{"lines":3}', isError: true },
+    ])
     expect(chunks.some(chunk => chunk.type === 'tool-call-delta')).toBe(false)
   })
 

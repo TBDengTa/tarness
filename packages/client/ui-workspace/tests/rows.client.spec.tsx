@@ -957,6 +957,31 @@ describe('workspace browser rows', () => {
         vi.useRealTimers()
       }
     })
+
+    it('shows probe, degradation, and switch notices on the hover card and chip title', () => {
+      vi.useFakeTimers()
+      try {
+        const node: SessionNode = {
+          ...served,
+          harness: 'codex',
+          harnessStatus: {
+            harness: 'codex',
+            previousHarness: 'kimi',
+            degradedFrom: 'kimi',
+            probe: { recommended: ['codex', 'native'], unreachable: true, diagnostics: [] },
+          },
+        }
+        render(<SessionNodeItem node={node} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
+        expect(screen.getByTitle('Codex 引擎 · 端点探测：推荐 Codex, native（端点不可达） · 已从 Kimi 降级 · 已从 Kimi 切换')).toBeTruthy()
+        fireEvent.pointerEnter(screen.getByRole('treeitem').parentElement as HTMLElement)
+        act(() => { vi.advanceTimersByTime(800) })
+        expect(screen.getByText('端点探测：推荐 Codex, native（端点不可达）')).toBeTruthy()
+        expect(screen.getByText('已从 Kimi 降级')).toBeTruthy()
+        expect(screen.getByText('已从 Kimi 切换')).toBeTruthy()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   it('gives right-click and the shared button the Session row target and omits blank-row actions', () => {
