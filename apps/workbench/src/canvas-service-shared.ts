@@ -6,229 +6,229 @@
  */
 
 export const CANVAS_IPC_CHANNELS = Object.freeze({
-  status: "tarness:canvas:status",
-  attach: "tarness:canvas:attach",
-  setBounds: "tarness:canvas:set-bounds",
-  setVisible: "tarness:canvas:set-visible",
-  navigate: "tarness:canvas:navigate",
-  reload: "tarness:canvas:reload",
-  refreshModels: "tarness:canvas:refresh-models",
-  setTheme: "tarness:canvas:set-theme",
-});
+  status: 'tarness:canvas:status',
+  attach: 'tarness:canvas:attach',
+  setBounds: 'tarness:canvas:set-bounds',
+  setVisible: 'tarness:canvas:set-visible',
+  navigate: 'tarness:canvas:navigate',
+  reload: 'tarness:canvas:reload',
+  refreshModels: 'tarness:canvas:refresh-models',
+  setTheme: 'tarness:canvas:set-theme',
+})
 
 /** 仅画布 preload / 主进程使用的内部通道（渲染层 preload 不暴露）。 */
 export const CANVAS_INTERNAL_IPC_CHANNELS = Object.freeze({
-  bootstrap: "tarness:canvas-internal:bootstrap",
-  pickDirectory: "tarness:canvas-internal:pick-directory",
-  pickFiles: "tarness:canvas-internal:pick-files",
-  theme: "tarness:canvas-internal:theme",
-  workspaceDirectory: "tarness:canvas-internal:workspace-directory",
-});
+  bootstrap: 'tarness:canvas-internal:bootstrap',
+  pickDirectory: 'tarness:canvas-internal:pick-directory',
+  pickFiles: 'tarness:canvas-internal:pick-files',
+  theme: 'tarness:canvas-internal:theme',
+  workspaceDirectory: 'tarness:canvas-internal:workspace-directory',
+})
 
 /** 打开方式，与上游 `?mode=` 取值一致。 */
-export type CanvasWindowOpenMode = "new" | "recent" | "choose";
+export type CanvasWindowOpenMode = 'new' | 'recent' | 'choose'
 
 export interface CanvasBounds {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
 }
 
 export interface CanvasModelSyncStatus {
-  readonly state: "idle" | "syncing" | "synced" | "failed";
-  readonly providerCount: number;
-  readonly modelCount: number;
-  readonly skipped: readonly string[];
-  readonly syncedAt?: number;
-  readonly message?: string;
+  readonly state: 'idle' | 'syncing' | 'synced' | 'failed'
+  readonly providerCount: number
+  readonly modelCount: number
+  readonly skipped: readonly string[]
+  readonly syncedAt?: number
+  readonly message?: string
 }
 
 /** 渲染层可见的画布状态：不含端口、PID、数据目录和 API key。 */
 export interface CanvasWindowStatus {
-  readonly state: "stopped" | "starting" | "running" | "failed";
+  readonly state: 'stopped' | 'starting' | 'running' | 'failed'
   /** 服务就绪后才有值，仅用于判断可用性，不作为渲染层导航目标。 */
-  readonly ready: boolean;
-  readonly error?: string;
-  readonly attached?: boolean;
-  readonly visible?: boolean;
-  readonly modelSync: CanvasModelSyncStatus;
+  readonly ready: boolean
+  readonly error?: string
+  readonly attached?: boolean
+  readonly visible?: boolean
+  readonly modelSync: CanvasModelSyncStatus
 }
 
 /** 主题 token 白名单键（由渲染层从 Tarness 设计 token 读取后传给主进程）。 */
 export const CANVAS_THEME_TOKEN_KEYS = [
-  "bg",
-  "bgInset",
-  "surface",
-  "surface2",
-  "surface3",
-  "surfaceHover",
-  "surfaceActive",
-  "border",
-  "borderStrong",
-  "text",
-  "text2",
-  "text3",
-  "textFaint",
-  "textOnAccent",
-  "accent",
-  "accentHover",
-  "accentSoft",
-  "accentBorder",
-  "green",
-  "amber",
-  "red",
-  "blue",
-  "fontUi",
-  "radius",
-] as const;
+  'bg',
+  'bgInset',
+  'surface',
+  'surface2',
+  'surface3',
+  'surfaceHover',
+  'surfaceActive',
+  'border',
+  'borderStrong',
+  'text',
+  'text2',
+  'text3',
+  'textFaint',
+  'textOnAccent',
+  'accent',
+  'accentHover',
+  'accentSoft',
+  'accentBorder',
+  'green',
+  'amber',
+  'red',
+  'blue',
+  'fontUi',
+  'radius',
+] as const
 
-export type CanvasThemeTokenKey = (typeof CANVAS_THEME_TOKEN_KEYS)[number];
+export type CanvasThemeTokenKey = (typeof CANVAS_THEME_TOKEN_KEYS)[number]
 
 export interface CanvasThemePayload {
-  readonly theme: "light" | "dark";
-  readonly tokens: Readonly<Partial<Record<CanvasThemeTokenKey, string>>>;
+  readonly theme: 'light' | 'dark'
+  readonly tokens: Readonly<Partial<Record<CanvasThemeTokenKey, string>>>
 }
 
 export interface CanvasAttachPayload {
-  readonly bounds: CanvasBounds;
-  readonly mode?: CanvasWindowOpenMode;
-  readonly theme?: CanvasThemePayload;
+  readonly bounds: CanvasBounds
+  readonly mode?: CanvasWindowOpenMode
+  readonly theme?: CanvasThemePayload
 }
 
 export interface CanvasPickDirectoryRequest {
-  readonly title?: string;
+  readonly title?: string
 }
 
 export type CanvasPickDirectoryResult =
   | { readonly canceled: true }
-  | { readonly canceled: false; readonly path: string; readonly name: string };
+  | { readonly canceled: false; readonly path: string; readonly name: string }
 
 export interface CanvasPickFilesRequest {
-  readonly directory?: boolean;
-  readonly multiple?: boolean;
-  readonly accept?: string;
-  readonly title?: string;
+  readonly directory?: boolean
+  readonly multiple?: boolean
+  readonly accept?: string
+  readonly title?: string
 }
 
 export interface CanvasPickedFile {
-  readonly name: string;
-  readonly path: string;
-  readonly relativePath?: string;
-  readonly type: string;
-  readonly size: number;
-  readonly lastModified: number;
-  readonly bytes: Uint8Array;
+  readonly name: string
+  readonly path: string
+  readonly relativePath?: string
+  readonly type: string
+  readonly size: number
+  readonly lastModified: number
+  readonly bytes: Uint8Array
 }
 
 export type CanvasPickFilesResult =
   | { readonly canceled: true }
-  | { readonly canceled: false; readonly files: readonly CanvasPickedFile[]; readonly directory?: string };
+  | { readonly canceled: false; readonly files: readonly CanvasPickedFile[]; readonly directory?: string }
 
 export interface CanvasBootstrap {
-  readonly theme?: CanvasThemePayload;
-  readonly workspaceDirectory?: string;
+  readonly theme?: CanvasThemePayload
+  readonly workspaceDirectory?: string
 }
 
 /** 只接受三种已知打开方式，其余一律忽略。 */
 export function parseCanvasWindowOpenMode(value: unknown): CanvasWindowOpenMode | undefined {
-  if (value === "new" || value === "recent" || value === "choose") return value;
-  return undefined;
+  if (value === 'new' || value === 'recent' || value === 'choose') return value
+  return undefined
 }
 
 export function parseCanvasBounds(value: unknown): CanvasBounds | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const candidate = value as Record<string, unknown>;
-  const numbers = [candidate.x, candidate.y, candidate.width, candidate.height];
-  if (!numbers.every((entry) => typeof entry === "number" && Number.isFinite(entry))) return undefined;
-  const x = candidate.x as number;
-  const y = candidate.y as number;
-  const width = candidate.width as number;
-  const height = candidate.height as number;
-  if (width <= 0 || height <= 0) return undefined;
-  if (Math.abs(x) > 100_000 || Math.abs(y) > 100_000) return undefined;
-  return { x: Math.floor(x), y: Math.floor(y), width: Math.floor(width), height: Math.floor(height) };
+  if (typeof value !== 'object' || value === null) return undefined
+  const candidate = value as Record<string, unknown>
+  const numbers = [candidate.x, candidate.y, candidate.width, candidate.height]
+  if (!numbers.every(entry => typeof entry === 'number' && Number.isFinite(entry))) return undefined
+  const x = candidate.x as number
+  const y = candidate.y as number
+  const width = candidate.width as number
+  const height = candidate.height as number
+  if (width <= 0 || height <= 0) return undefined
+  if (Math.abs(x) > 100_000 || Math.abs(y) > 100_000) return undefined
+  return { x: Math.floor(x), y: Math.floor(y), width: Math.floor(width), height: Math.floor(height) }
 }
 
-const CSS_VALUE_UNSAFE = /[;{}<>\\]|\/\*|\*\//;
+const CSS_VALUE_UNSAFE = /[;{}<>\\]|\/\*|\*\//
 
 export function parseCanvasThemePayload(value: unknown): CanvasThemePayload | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const candidate = value as Record<string, unknown>;
-  const theme = candidate.theme === "dark" ? "dark" : candidate.theme === "light" ? "light" : undefined;
-  if (theme === undefined || typeof candidate.tokens !== "object" || candidate.tokens === null) return undefined;
-  const source = candidate.tokens as Record<string, unknown>;
-  const tokens: Partial<Record<CanvasThemeTokenKey, string>> = {};
+  if (typeof value !== 'object' || value === null) return undefined
+  const candidate = value as Record<string, unknown>
+  const theme = candidate.theme === 'dark' ? 'dark' : candidate.theme === 'light' ? 'light' : undefined
+  if (theme === undefined || typeof candidate.tokens !== 'object' || candidate.tokens === null) return undefined
+  const source = candidate.tokens as Record<string, unknown>
+  const tokens: Partial<Record<CanvasThemeTokenKey, string>> = {}
   for (const key of CANVAS_THEME_TOKEN_KEYS) {
-    const raw = source[key];
-    if (typeof raw !== "string") continue;
-    const text = raw.trim();
-    if (text.length === 0 || text.length > 240 || CSS_VALUE_UNSAFE.test(text)) continue;
-    tokens[key] = text;
+    const raw = source[key]
+    if (typeof raw !== 'string') continue
+    const text = raw.trim()
+    if (text.length === 0 || text.length > 240 || CSS_VALUE_UNSAFE.test(text)) continue
+    tokens[key] = text
   }
-  return { theme, tokens };
+  return { theme, tokens }
 }
 
 export function parseCanvasAttachPayload(value: unknown): CanvasAttachPayload | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const candidate = value as Record<string, unknown>;
-  const bounds = parseCanvasBounds(candidate.bounds);
-  if (bounds === undefined) return undefined;
-  const mode = parseCanvasWindowOpenMode(candidate.mode);
-  const theme = parseCanvasThemePayload(candidate.theme);
+  if (typeof value !== 'object' || value === null) return undefined
+  const candidate = value as Record<string, unknown>
+  const bounds = parseCanvasBounds(candidate.bounds)
+  if (bounds === undefined) return undefined
+  const mode = parseCanvasWindowOpenMode(candidate.mode)
+  const theme = parseCanvasThemePayload(candidate.theme)
   return {
     bounds,
     ...(mode === undefined ? {} : { mode }),
     ...(theme === undefined ? {} : { theme }),
-  };
+  }
 }
 
 /** `undefined` 表示忽略非法载荷。 */
 export function parseCanvasVisibility(value: unknown): boolean | undefined {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "object" && value !== null && typeof (value as { visible?: unknown }).visible === "boolean") {
-    return (value as { visible: boolean }).visible;
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'object' && value !== null && typeof (value as { visible?: unknown }).visible === 'boolean') {
+    return (value as { visible: boolean }).visible
   }
-  return undefined;
+  return undefined
 }
 
 export function parseCanvasPickDirectoryRequest(value: unknown): CanvasPickDirectoryRequest {
-  if (typeof value !== "object" || value === null) return {};
-  const title = (value as { title?: unknown }).title;
-  return typeof title === "string" && title.trim().length > 0 ? { title: title.trim().slice(0, 120) } : {};
+  if (typeof value !== 'object' || value === null) return {}
+  const title = (value as { title?: unknown }).title
+  return typeof title === 'string' && title.trim().length > 0 ? { title: title.trim().slice(0, 120) } : {}
 }
 
 export function parseCanvasPickFilesRequest(value: unknown): CanvasPickFilesRequest {
-  if (typeof value !== "object" || value === null) return {};
-  const candidate = value as Record<string, unknown>;
-  const accept = typeof candidate.accept === "string" ? candidate.accept.slice(0, 500) : undefined;
-  const title = typeof candidate.title === "string" && candidate.title.trim().length > 0 ? candidate.title.trim().slice(0, 120) : undefined;
+  if (typeof value !== 'object' || value === null) return {}
+  const candidate = value as Record<string, unknown>
+  const accept = typeof candidate.accept === 'string' ? candidate.accept.slice(0, 500) : undefined
+  const title = typeof candidate.title === 'string' && candidate.title.trim().length > 0 ? candidate.title.trim().slice(0, 120) : undefined
   return {
     ...(candidate.directory === true ? { directory: true } : {}),
     ...(candidate.multiple === true ? { multiple: true } : {}),
     ...(accept === undefined ? {} : { accept }),
     ...(title === undefined ? {} : { title }),
-  };
+  }
 }
 
 /** preload 暴露给渲染层的画布接口（`window.ompStudioCanvas`）。 */
 export interface CanvasBridgeApi {
-  status(): Promise<CanvasWindowStatus | undefined>;
-  attach(input: CanvasAttachPayload): Promise<CanvasWindowStatus | undefined>;
-  setBounds(bounds: CanvasBounds): Promise<void>;
-  setVisible(visible: boolean): Promise<void>;
-  navigate(mode?: CanvasWindowOpenMode): Promise<CanvasWindowStatus | undefined>;
-  reload(): Promise<CanvasWindowStatus | undefined>;
-  refreshModels(): Promise<CanvasWindowStatus | undefined>;
-  setTheme(theme: CanvasThemePayload): Promise<void>;
+  status(): Promise<CanvasWindowStatus | undefined>
+  attach(input: CanvasAttachPayload): Promise<CanvasWindowStatus | undefined>
+  setBounds(bounds: CanvasBounds): Promise<void>
+  setVisible(visible: boolean): Promise<void>
+  navigate(mode?: CanvasWindowOpenMode): Promise<CanvasWindowStatus | undefined>
+  reload(): Promise<CanvasWindowStatus | undefined>
+  refreshModels(): Promise<CanvasWindowStatus | undefined>
+  setTheme(theme: CanvasThemePayload): Promise<void>
 }
 
 /** 画布 preload 暴露给画布页面主世界的桥（只在画布 WebContentsView 内存在）。 */
 export interface CanvasHostBridge {
-  bootstrap(): Promise<CanvasBootstrap>;
-  pickDirectory(input?: CanvasPickDirectoryRequest): Promise<CanvasPickDirectoryResult>;
-  pickFiles(input?: CanvasPickFilesRequest): Promise<CanvasPickFilesResult>;
-  subscribeTheme(listener: (payload: CanvasThemePayload) => void): () => void;
-  workspaceDirectory(): Promise<string | undefined>;
-  getPathForFile?(file: File): string | null;
+  bootstrap(): Promise<CanvasBootstrap>
+  pickDirectory(input?: CanvasPickDirectoryRequest): Promise<CanvasPickDirectoryResult>
+  pickFiles(input?: CanvasPickFilesRequest): Promise<CanvasPickFilesResult>
+  subscribeTheme(listener: (payload: CanvasThemePayload) => void): () => void
+  workspaceDirectory(): Promise<string | undefined>
+  getPathForFile?(file: File): string | null
 }

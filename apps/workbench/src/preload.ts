@@ -20,29 +20,29 @@
  * - No Node API or Host secret (token/endpoint/Runtime PID) leaks.
  */
 
-import { contextBridge, ipcRenderer, webUtils } from "electron";
-import { MOBILE_ACCESS_CHANNELS, type MobileAccessApi } from "@tarness/transport-desktop";
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { MOBILE_ACCESS_CHANNELS, type MobileAccessApi } from '@tarness/transport-desktop'
 
 import {
   createDesktopIpcBridge,
   DESKTOP_BRIDGE_GLOBAL,
   type DesktopIpcBridge,
-} from "./ipc-validation.js";
+} from './ipc-validation.js'
 import {
   TERMINAL_IPC_CHANNELS,
   type OmpStudioTerminalApi,
   type TerminalDataEvent,
   type TerminalExitEvent,
-} from "./terminal-shared.js";
-import { REMOTE_CHANNELS, type RemoteApi } from "./remote/shared.js";
-import { createOmpStudioChromeApi, subscribeChannel } from "./chrome-api.js";
-import { createPerfProfileApi } from "./perf-profile-shared.js";
-import { DESIGN_MODE_CHANNELS, type DesignModeApi } from "./design-mode-shared.js";
+} from './terminal-shared.js'
+import { REMOTE_CHANNELS, type RemoteApi } from './remote/shared.js'
+import { createOmpStudioChromeApi, subscribeChannel } from './chrome-api.js'
+import { createPerfProfileApi } from './perf-profile-shared.js'
+import { DESIGN_MODE_CHANNELS, type DesignModeApi } from './design-mode-shared.js'
 import {
   CANVAS_IPC_CHANNELS,
   type CanvasBridgeApi,
   type CanvasWindowOpenMode,
-} from "./canvas-service-shared.js";
+} from './canvas-service-shared.js'
 
 /**
  * Electron `ipcRenderer.on` calls `(IpcRendererEvent, payload)`. The Host
@@ -53,27 +53,27 @@ import {
 const hostEventWrappers = new WeakMap<
   (event: unknown, ...args: readonly unknown[]) => void,
   (event: unknown, ...args: readonly unknown[]) => void
->();
+>()
 
 const sender: DesktopIpcBridge = {
   invoke: (channel, ...args) => ipcRenderer.invoke(channel, ...args),
   on: (channel, listener) => {
     const wrapped = (_event: unknown, payload: unknown): void => {
-      listener(payload);
-    };
-    hostEventWrappers.set(listener, wrapped);
-    ipcRenderer.on(channel, wrapped);
+      listener(payload)
+    }
+    hostEventWrappers.set(listener, wrapped)
+    ipcRenderer.on(channel, wrapped)
   },
   removeListener: (channel, listener) => {
-    const wrapped = hostEventWrappers.get(listener) ?? listener;
-    hostEventWrappers.delete(listener);
-    ipcRenderer.removeListener(channel, wrapped);
+    const wrapped = hostEventWrappers.get(listener) ?? listener
+    hostEventWrappers.delete(listener)
+    ipcRenderer.removeListener(channel, wrapped)
   },
-};
+}
 
-const api = createDesktopIpcBridge(sender);
+const api = createDesktopIpcBridge(sender)
 
-contextBridge.exposeInMainWorld(DESKTOP_BRIDGE_GLOBAL, api);
+contextBridge.exposeInMainWorld(DESKTOP_BRIDGE_GLOBAL, api)
 const remoteApi: RemoteApi = {
   wslDistributions: () => ipcRenderer.invoke(REMOTE_CHANNELS.wslDistributions),
   ensureWsl: distro => ipcRenderer.invoke(REMOTE_CHANNELS.ensureWsl, distro),
@@ -91,113 +91,113 @@ const remoteApi: RemoteApi = {
   bootstrap: (id, contextId) => ipcRenderer.invoke(REMOTE_CHANNELS.bootstrap, id, contextId),
   query: (id, request, contextId) => ipcRenderer.invoke(REMOTE_CHANNELS.query, id, request, contextId),
   command: async (id, request, contextId) => {
-    const result = await ipcRenderer.invoke(REMOTE_CHANNELS.command, id, request, contextId);
-    if (!result.ok) throw result.error;
-    return result.accepted;
+    const result = await ipcRenderer.invoke(REMOTE_CHANNELS.command, id, request, contextId)
+    if (!result.ok) throw result.error
+    return result.accepted
   },
   directories: (id, path) => ipcRenderer.invoke(REMOTE_CHANNELS.directories, id, path),
   register: (id, path) => ipcRenderer.invoke(REMOTE_CHANNELS.register, id, path),
   onEvent: listener => subscribeChannel(ipcRenderer, REMOTE_CHANNELS.event, listener),
   onChanged: listener => subscribeChannel(ipcRenderer, REMOTE_CHANNELS.changed, listener),
-};
-contextBridge.exposeInMainWorld("ompStudioRemote", Object.freeze(remoteApi));
-contextBridge.exposeInMainWorld("ompStudioChrome", createOmpStudioChromeApi(ipcRenderer, webUtils));
-contextBridge.exposeInMainWorld("ompStudioMobileAccess", Object.freeze({
+}
+contextBridge.exposeInMainWorld('ompStudioRemote', Object.freeze(remoteApi))
+contextBridge.exposeInMainWorld('ompStudioChrome', createOmpStudioChromeApi(ipcRenderer, webUtils))
+contextBridge.exposeInMainWorld('ompStudioMobileAccess', Object.freeze({
   status: () => ipcRenderer.invoke(MOBILE_ACCESS_CHANNELS.status),
   start: (ip, workspaceId) => ipcRenderer.invoke(MOBILE_ACCESS_CHANNELS.start, ip, workspaceId),
   stop: () => ipcRenderer.invoke(MOBILE_ACCESS_CHANNELS.stop),
   pair: () => ipcRenderer.invoke(MOBILE_ACCESS_CHANNELS.pair),
   revoke: () => ipcRenderer.invoke(MOBILE_ACCESS_CHANNELS.revoke),
   exportCertificate: () => ipcRenderer.invoke(MOBILE_ACCESS_CHANNELS.exportCertificate),
-} satisfies MobileAccessApi));
+} satisfies MobileAccessApi))
 // P0-6: read-only GPU/low-spec profile. `cached` is read synchronously at
 // preload time (sendSync) so the Renderer can pick its first-paint policy
 // without waiting for an IPC round-trip; there is no write method.
 contextBridge.exposeInMainWorld(
-  "ompStudioPerf",
+  'ompStudioPerf',
   createPerfProfileApi({
     invoke: (channel, ...args) => ipcRenderer.invoke(channel, ...args),
-    sendSync: (channel) => ipcRenderer.sendSync(channel),
+    sendSync: channel => ipcRenderer.sendSync(channel),
     on: (channel, listener) => {
-      ipcRenderer.on(channel, listener);
+      ipcRenderer.on(channel, listener)
     },
     removeListener: (channel, listener) => {
-      ipcRenderer.removeListener(channel, listener);
+      ipcRenderer.removeListener(channel, listener)
     },
   }),
-);
+)
 
-import { TMUX_IPC_CHANNELS, type TmuxTopology } from "./tmux/tmux-shared.js";
+import { TMUX_IPC_CHANNELS, type TmuxTopology } from './tmux/tmux-shared.js'
 
 const terminalApi: OmpStudioTerminalApi = {
   persistent: true,
-  list: () => ipcRenderer.invoke("tarness:shared-terminals:list"),
-  onSessions: listener => subscribeChannel(ipcRenderer, "tarness:shared-terminals", listener),
-  tmuxSessions(input) { return ipcRenderer.invoke(TMUX_IPC_CHANNELS.sessions, input); },
-  tmuxAttach(input) { return ipcRenderer.invoke(TMUX_IPC_CHANNELS.attach, input); },
-  tmuxCommand(input) { return ipcRenderer.invoke(TMUX_IPC_CHANNELS.command, input); },
-  tmuxDetach(connectionId) { return ipcRenderer.invoke(TMUX_IPC_CHANNELS.detach, { connectionId }); },
-  onTmux(listener) { return subscribeChannel<TmuxTopology>(ipcRenderer, TMUX_IPC_CHANNELS.topology, listener); },
-  recordingStart(input) { return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.recordingStart, input); },
-  recordingStop(id) { return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.recordingStop, { id }); },
-  recordingStatus(id) { return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.recordingStatus, { id }); },
+  list: () => ipcRenderer.invoke('tarness:shared-terminals:list'),
+  onSessions: listener => subscribeChannel(ipcRenderer, 'tarness:shared-terminals', listener),
+  tmuxSessions(input) { return ipcRenderer.invoke(TMUX_IPC_CHANNELS.sessions, input) },
+  tmuxAttach(input) { return ipcRenderer.invoke(TMUX_IPC_CHANNELS.attach, input) },
+  tmuxCommand(input) { return ipcRenderer.invoke(TMUX_IPC_CHANNELS.command, input) },
+  tmuxDetach(connectionId) { return ipcRenderer.invoke(TMUX_IPC_CHANNELS.detach, { connectionId }) },
+  onTmux(listener) { return subscribeChannel<TmuxTopology>(ipcRenderer, TMUX_IPC_CHANNELS.topology, listener) },
+  recordingStart(input) { return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.recordingStart, input) },
+  recordingStop(id) { return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.recordingStop, { id }) },
+  recordingStatus(id) { return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.recordingStatus, { id }) },
   create(size) {
     return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.create, size ?? {}) as ReturnType<
-      OmpStudioTerminalApi["create"]
-    >;
+      OmpStudioTerminalApi['create']
+    >
   },
   write(id, data) {
-    return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.write, { id, data }) as Promise<void>;
+    return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.write, { id, data }) as Promise<void>
   },
   resize(id, cols, rows) {
-    return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.resize, { id, cols, rows }) as Promise<void>;
+    return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.resize, { id, cols, rows }) as Promise<void>
   },
   rebind(input) {
-    return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.rebind, input) as Promise<void>;
+    return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.rebind, input) as Promise<void>
   },
   dispose(id) {
-    return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.dispose, { id }) as Promise<void>;
+    return ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.dispose, { id }) as Promise<void>
   },
   onData(listener) {
-    return subscribeChannel<TerminalDataEvent>(ipcRenderer, TERMINAL_IPC_CHANNELS.data, listener);
+    return subscribeChannel<TerminalDataEvent>(ipcRenderer, TERMINAL_IPC_CHANNELS.data, listener)
   },
   onExit(listener) {
-    return subscribeChannel<TerminalExitEvent>(ipcRenderer, TERMINAL_IPC_CHANNELS.exit, listener);
+    return subscribeChannel<TerminalExitEvent>(ipcRenderer, TERMINAL_IPC_CHANNELS.exit, listener)
   },
   ack(id, bytes) {
     // Fire-and-forget: an ACK is a credit, not a state change. A window that
     // closed mid-write must not produce an unhandled rejection.
-    void ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.ack, { id, bytes }).catch(() => undefined);
+    void ipcRenderer.invoke(TERMINAL_IPC_CHANNELS.ack, { id, bytes }).catch(() => undefined)
   },
-};
+}
 
-contextBridge.exposeInMainWorld("ompStudioTerminal", Object.freeze(terminalApi));
+contextBridge.exposeInMainWorld('ompStudioTerminal', Object.freeze(terminalApi))
 
 const designModeApi: DesignModeApi = {
   open: input => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.open, input),
   setBounds: (sessionId, bounds) => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.bounds, { sessionId, bounds }),
   pick: sessionId => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.pick, { sessionId }),
   close: sessionId => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.close, { sessionId }),
-};
-contextBridge.exposeInMainWorld("ompStudioDesignMode", Object.freeze(designModeApi));
-contextBridge.exposeInMainWorld("ompStudioCanvas", Object.freeze({
+}
+contextBridge.exposeInMainWorld('ompStudioDesignMode', Object.freeze(designModeApi))
+contextBridge.exposeInMainWorld('ompStudioCanvas', Object.freeze({
   status: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.status),
-  attach: (input: Parameters<CanvasBridgeApi["attach"]>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.attach, input),
-  setBounds: (bounds: Parameters<CanvasBridgeApi["setBounds"]>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setBounds, bounds),
+  attach: (input: Parameters<CanvasBridgeApi['attach']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.attach, input),
+  setBounds: (bounds: Parameters<CanvasBridgeApi['setBounds']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setBounds, bounds),
   setVisible: (visible: boolean) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setVisible, visible),
-  navigate: (mode?: CanvasWindowOpenMode) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.navigate, mode ?? "new"),
+  navigate: (mode?: CanvasWindowOpenMode) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.navigate, mode ?? 'new'),
   reload: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.reload),
   refreshModels: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.refreshModels),
-  setTheme: (theme: Parameters<CanvasBridgeApi["setTheme"]>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setTheme, theme),
-} satisfies CanvasBridgeApi));
+  setTheme: (theme: Parameters<CanvasBridgeApi['setTheme']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setTheme, theme),
+} satisfies CanvasBridgeApi))
 
-contextBridge.exposeInMainWorld("ompStudioWebAccess", Object.freeze({
-  status: () => ipcRenderer.invoke("tarness:web-access", "status"),
-  takeControl: () => ipcRenderer.invoke("tarness:web-access", "take"),
-  pair: () => ipcRenderer.invoke("tarness:web-access", "pair"),
-  revoke: (id: string) => ipcRenderer.invoke("tarness:web-access", "revoke", { id }),
-  rename: (id: string, name: string) => ipcRenderer.invoke("tarness:web-access", "rename", { id, name }),
-  listen: (ip?: string) => ipcRenderer.invoke("tarness:web-access", "listen", { ip }),
-  exportCertificate: () => ipcRenderer.invoke("tarness:web-access", "certificate"),
-  onControl: (listener: (state: unknown) => void) => subscribeChannel(ipcRenderer, "tarness:web-control", listener),
-}));
+contextBridge.exposeInMainWorld('ompStudioWebAccess', Object.freeze({
+  status: () => ipcRenderer.invoke('tarness:web-access', 'status'),
+  takeControl: () => ipcRenderer.invoke('tarness:web-access', 'take'),
+  pair: () => ipcRenderer.invoke('tarness:web-access', 'pair'),
+  revoke: (id: string) => ipcRenderer.invoke('tarness:web-access', 'revoke', { id }),
+  rename: (id: string, name: string) => ipcRenderer.invoke('tarness:web-access', 'rename', { id, name }),
+  listen: (ip?: string) => ipcRenderer.invoke('tarness:web-access', 'listen', { ip }),
+  exportCertificate: () => ipcRenderer.invoke('tarness:web-access', 'certificate'),
+  onControl: (listener: (state: unknown) => void) => subscribeChannel(ipcRenderer, 'tarness:web-control', listener),
+}))
