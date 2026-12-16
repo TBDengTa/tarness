@@ -182,15 +182,22 @@ const selection = await ctx.harnessRoutes.select(
 - **多 Agent 协作**：`@tarness/dsh-agent-team` 的 `resolveTeamMemberProvider` / `TeamService.resolveMemberProvider` 在成员只写 `model` 时经 `harnessRoutes.resolve()` 映射到同名 subagent provider，手写 `provider` 原样保留；新增 `@tarness/dsh-mcp-server-tarness`，以 MCP stdio server 暴露技能、画布、团队任务板（工具统一 `tarness_` 前缀），Codex 引擎配置可通过 `EngineProfile.mcpServers` 挂接。
 - **Worktree cwd 联动**：`harness-dispatch.open()` 在未显式传 `cwd` 时读取会话 `workingDirectory` 投影（含本地 worktree 变更与 `environment` 选中的 SSH 远端目录），自动作为引擎 `cwd` 传入。
 - **WIP 模型配置**：`llm-pi-ai` 模型条目支持可选 `harness` / `alias`；`core/session` 的 `SessionSetup.harness` 记录跨引擎切换历史。详见 [引擎接入配置核实](harness-engine-configs.md)。
+- **桌面端内置引擎运行时**：新增 `@tarness/dsh-harness-runtime` 与 `scripts/desktop-engines.json` / `vendor-desktop-engines.mjs`，打包时把 Codex 0.151.0（原生 exe）、Kimi Code 2.10.1、MiniMax Code 0.8.8 与 Node 24.24.0 固化到 `resources/engines/<platform>-<arch>/`，随程序分发到 `TARNESS_BUNDLED_ENGINES_ROOT`；`package-desktop.mjs` 自动复制并写入使用说明。引擎命令优先解析内置绝对路径，找不到才回退 PATH；子进程 `windowsHide` 静默运行，`CODEX_HOME` / `KIMI_CODE_HOME` / `MINIMAX_DATA_DIR` 全部隔离在 `~/.tarness/engines/<engine>/<profile>`，不读写用户本机 CLI 配置，不写 PATH/注册表/全局 npm。
+- **默认 bundle 配置**：`packages/bundle/web-app/cordis.patch.yml`（dsh Web profile）已包含 `harness-registry`、`harness-sessions`、`harness-routes`、`harness-dispatch`、`engine-native`、`engine-codex`、`engine-kimi`、`engine-minimax`、`harness-loop-bridge` 与 `skill-builtin`；外部 `harness-engines.patch.yml` 同步更新。**注意**：桌面端 `apps/workbench` 当前仍走自己的 studio-host/OMP Runtime，尚未加载 `@tarness/dsh-web-app` 组合；`package-desktop.mjs` 已把 `resources/engines` 放进压缩包，但内置 MCP / SKILL 的运行时入口依赖 dsh bundle，需在桌面与 dsh 的融合接线完成后才会在桌面会话中自动挂载。
+- **内置 SKILL**：新增 `@tarness/dsh-skill-builtin`，提供 `database-design`、`database-optimization`、`backend-api`、`backend-architecture`、`backend-security`、`frontend-ui`、`design-system`、`ui-ux-review`、`testing-strategy`、`devops-delivery` 十个按需加载技能，项目/用户同名技能优先覆盖。
+- **内置 MCP**：新增 `@tarness/dsh-mcp-server-database`（方言、DDL 生成与 SQL 静态审查）、`@tarness/dsh-mcp-server-api`（OpenAPI 生成、Mock/请求片断与接口设计审查）、`@tarness/dsh-mcp-server-design`（对比度、色板、字号比例与设计 token 校验），与 `mcp-server-tarness` 一并通过 `resolveBuiltinMcpServers()` 自动挂载到 ACP `session/new` 与 Codex `config.toml`（`mountBuiltinMcp` 默认开启）；`tarness` MCP 自动读取 `skill-builtin/assets` 中的技能。
 
 ### 还没做的（需人工或真机验证）
 
+- **真实 CLI 协议握手**：三套内置引擎已实测 `--version` 可执行（Codex `codex-cli 0.151.0`、Kimi `2.10.1`、MiniMax `0.8.8`），Codex 已有假 app-server 的真子进程端到端测试；真实 Codex `initialize` + `thread/start` 与 Kimi / MiniMax 的 ACP `initialize` + `session/new`（无 API Key 至少完成协议初始化）仍需真机验证。Kimi 在 Windows 上完整运行是否需要系统 Git Bash、MiniMax 的 `better-sqlite3` 原生模块在无构建工具机器上能否加载，也列为真机验证项。
+- **内置 MCP 能力边界**：当前 database / api / design 三个内置 MCP 是离线、确定性的生成与静态检查工具（不连接真实数据库、不发 HTTP 请求、不扫描工作区 CSS）；真实数据库只读查询、白名单接口调试与工作区 token 扫描仍待后续补齐，不能在未配置连接/白名单时误报为可用。
 - **浏览器端交互式权限对话框 UI**：当前 waterfall 事件已可从工作台 host 侧承接，但浏览器端对话框组件尚未接入，`permission: 'ask'` 需宿主注册监听器（默认 `deny`）。
-- **真实 CLI 端到端**：本机未安装 `@openai/codex`、Kimi Code CLI、MiniMax `mcode`，真实 CLI 握手与中转站实测仍待有环境的机器验证；Gemini CLI / Qwen Code 的专用配置格式尚未核实，暂用模板兜底。
 - **引擎市场页**：工作台目前没有引擎列表/市场页位置，本轮只落了数据层、配置示例与文档。
+- **Gemini CLI / Qwen Code**：未核实官方 npm 包许可证、ACP 启动参数与配置格式，本轮不纳入内置清单，仍用模板兜底。
 - **引擎工具事件切回 native 后的历史**：`tool/result` 是 surface event，引擎轮次写入的 tool 消息在随后切回 native loop 时可能需要历史清理（当前未处理）。
 - **状态记录时机**：`HarnessDispatch.status()` 在引擎 `start()` 之前写入，启动失败时仍会记下最近一次状态。
 - **handoff 模式串接**：`harness-handoff` 已有摘要交接能力，但 dispatch 的切换流程尚未自动触发 handoff（当前由调用方传入 systemPrompt / 摘要）。
+- **桌面安装包体积**：内置引擎目录约 835MB（Codex 约 395MB、MiniMax 约 296MB、Kimi 约 57MB、Node 约 87MB），压缩包会显著增大；当前只产出 Windows x64，macOS/Linux 需在对应平台执行 vendor 脚本。
 
 ### 探测缓存的两个取舍
 
@@ -199,4 +206,3 @@ const selection = await ctx.harnessRoutes.select(
 - **key 是 `baseUrl + model + 凭据指纹`**。`model` 参与是因为工具与流式探测是模型相关的；凭据参与是因为同一个中转站的免费 key 和付费 key 能力可以不同。凭据本身不进缓存，只存 FNV-1a 的 32 位摘要加长度——够区分，不够还原。这不是防攻击的哈希，是分区用的。
 - **什么算「探到空」**：`probeEndpoint()` 遇到连不上时返回五个 `false` 而不是抛错。这种结果默认**不缓存**：端点很可能只是断了一下，把它记成「什么都不会」会让恢复后的网关在整个 TTL 里都不能用。真要缓存这类结果，用 `probeCached(..., { cacheUnreachable: true })`。
 - 并发的两次请求共用一次探测（in-flight 去重），不会打两遍；`probeEndpoint` 真抛错时（只可能是程序错误）不留下半条缓存。TTL 默认 5 分钟、最多记 32 个端点，插入顺序即淘汰顺序。
-- **没有 `worktree` 与引擎的联动**：SSH worktree 起来之后，引擎的 `cwd` 目前还得手工传。
