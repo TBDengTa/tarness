@@ -9,9 +9,9 @@ kind: "package-reference"
 
 ## 概述
 
-一条 provider 记录——协议、base_url、凭据变量、模型——会被渲染成各家外部引擎读取的配置。Codex 得到 `config.toml`，OpenCode 得到 `opencode.json`，Claude 得到环境变量，其余引擎通过调用方提供的模板渲染。
+一条 provider 记录——协议、base_url、凭据变量、模型——会被渲染成各家外部引擎读取的配置。Codex 得到 `config.toml`，OpenCode 得到 `opencode.json`，Claude 得到环境变量，Kimi Code 得到 `config.toml`（`default_model`、`[providers.*]`、`[models.*]`），MiniMax Code 及其余引擎通过调用方提供的模板渲染（MiniMax 未提供模板时会显式拒绝）。
 
-凭据永远不出现在输出里：文件只写环境变量名，真正的值由宿主在启动时注入。每个引擎还会分配独立的 home 目录，绝不读取用户自己的 `~/.codex` 或 `~/.kimi`。
+凭据永远不出现在输出里：文件只写环境变量名，真正的值由宿主在启动时注入。每个引擎还会分配独立的 home 目录，绝不读取用户自己的 `~/.codex` 或 `~/.kimi-code`。
 
 ## 目录
 
@@ -51,7 +51,11 @@ const homeVar = engineHomeVariable('codex')
 | `codex` | `config.toml` 的 `model_providers.<id>` | `env_key = "<apiKeyEnv>"` |
 | `opencode` | `opencode.json` + `@ai-sdk/openai-compatible` | `"apiKey": "{env:<apiKeyEnv>}"` |
 | `claude` | 环境变量：`ANTHROPIC_BASE_URL`、`ANTHROPIC_MODEL` | `secretFrom: { target: ANTHROPIC_AUTH_TOKEN }` |
+| `kimi` | `config.toml`：`default_model`、`[providers.<id>]`（`type`、`base_url`、`api_key_env`）、`[models.<alias>]`（`max_context_size`） | `api_key_env = "<apiKeyEnv>"`；必须提供 `maxContextSize` |
+| `minimax` | 调用方模板，否则返回说明 `mcode provider add` 的 `unsupported` | 模板中的 `{{apiKeyEnv}}` 占位符 |
 | 其他 | 调用方模板，写到指定路径 | `{{apiKeyEnv}}` 占位符 |
+
+home 变量：`CODEX_HOME`、`CLAUDE_CONFIG_DIR`、`KIMI_CODE_HOME`（Kimi Code CLI 官方）、`MINIMAX_DATA_DIR`（MiniMax Code CLI 官方；旧兼容回退 `MAVIS_DATA_DIR`）、`OPENCODE_CONFIG_DIR`。
 
 ### 模板占位符
 
@@ -94,7 +98,8 @@ const homeVar = engineHomeVariable('codex')
 
 ## 已知限制与延期工作
 
-- **两个引擎暂无原生渲染器**：Kimi 与 MiniMax 的配置格式尚未核实，目前只能通过调用方模板渲染。
+- **MiniMax 暂无文件渲染器**：`mcode` 通过 `mcode provider add`（凭据来自 `MCODE_PROVIDER_API_KEY`）注册自定义 Provider，官方只公开了 `<data-dir>/config.yaml` 的运行时默认值，落盘的 Provider 存储格式无法核实，因此不猜测，需提供模板。
+- **Kimi 必须给出上下文窗口**：Kimi Code 的 `max_context_size` 为必填项，记录缺少 `maxContextSize` 时回退模板或显式拒绝。
 - **不负责写入**：本包只返回内容与路径，不创建文件、不启动进程；持久化与清理归宿主。
 - **渲染后不校验格式**：模板仍可能产出非法 TOML 或 JSON，本包不会拦截。
 - **一次只渲染一个 provider**：多 provider 合入同一文件需要的合并步骤尚未实现。

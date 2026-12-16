@@ -40,8 +40,10 @@ export function engineHomeVariable(engine: string): string | undefined {
   switch (engine) {
     case 'codex': return 'CODEX_HOME'
     case 'claude': return 'CLAUDE_CONFIG_DIR'
-    case 'kimi': return 'KIMI_HOME'
-    case 'minimax': return 'MMX_HOME'
+    // Official Kimi Code CLI docs (configuration/env-vars): KIMI_CODE_HOME relocates ~/.kimi-code.
+    case 'kimi': return 'KIMI_CODE_HOME'
+    // Official MiniMax Code CLI docs (configuration): MINIMAX_DATA_DIR relocates ~/.minimax.
+    case 'minimax': return 'MINIMAX_DATA_DIR'
     case 'opencode': return 'OPENCODE_CONFIG_DIR'
     default: return undefined
   }

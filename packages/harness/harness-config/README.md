@@ -9,9 +9,9 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-One provider record — protocol, base URL, credential variable, model — becomes the configuration each external engine reads. Codex receives `config.toml`, OpenCode receives `opencode.json`, Claude receives environment variables, and anything else renders through a caller-supplied template.
+One provider record — protocol, base URL, credential variable, model — becomes the configuration each external engine reads. Codex receives `config.toml`, OpenCode receives `opencode.json`, Claude receives environment variables, Kimi Code receives `config.toml` (`default_model`, `[providers.*]`, `[models.*]`), and anything else (including MiniMax) renders through a caller-supplied template or is refused explicitly.
 
-Credentials never appear in an output: files carry an environment-variable name, and the host injects the value at launch. Each engine also gets its own isolated home, so it never reads the user's own `~/.codex` or `~/.kimi`.
+Credentials never appear in an output: files carry an environment-variable name, and the host injects the value at launch. Each engine also gets its own isolated home, so it never reads the user's own `~/.codex` or `~/.kimi-code`.
 
 ## Contents
 
@@ -51,7 +51,11 @@ const homeVar = engineHomeVariable('codex')
 | `codex` | `config.toml` with `model_providers.<id>` | `env_key = "<apiKeyEnv>"` |
 | `opencode` | `opencode.json` with `@ai-sdk/openai-compatible` | `"apiKey": "{env:<apiKeyEnv>}"` |
 | `claude` | Environment: `ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL` | `secretFrom: { target: ANTHROPIC_AUTH_TOKEN }` |
+| `kimi` | `config.toml`: `default_model`, `[providers.<id>]` (`type`, `base_url`, `api_key_env`), `[models.<alias>]` (`max_context_size`) | `api_key_env = "<apiKeyEnv>"`; requires `maxContextSize` |
+| `minimax` | Caller template, otherwise `unsupported` explaining `mcode provider add` | `{{apiKeyEnv}}` placeholder in template |
 | any other | Caller template at the given path | `{{apiKeyEnv}}` placeholder |
+
+Home variables: `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `KIMI_CODE_HOME` (official Kimi Code CLI), `MINIMAX_DATA_DIR` (official MiniMax Code CLI; `MAVIS_DATA_DIR` is its legacy fallback), `OPENCODE_CONFIG_DIR`.
 
 ### Template placeholders
 
@@ -94,7 +98,8 @@ None. The bridge runs before a session exists and never touches request content.
 
 ## Known Limitations and Deferred Work
 
-- **Two engines without a native renderer**: Kimi and MiniMax configuration formats are not verified yet, so they render only through a caller template.
+- **MiniMax has no file renderer**: `mcode` registers custom providers through `mcode provider add` (credential from `MCODE_PROVIDER_API_KEY`) and only documents `<data-dir>/config.yaml` runtime defaults, so the on-disk provider store format is not rendered; supply a template.
+- **Kimi requires a context window**: Kimi Code's `max_context_size` is mandatory, so a record without `maxContextSize` falls back to its template or is refused.
 - **No write-through**: the package returns contents and paths but does not create files or launch processes; the host owns persistence and cleanup.
 - **No format validation after render**: a template can still produce invalid TOML or JSON, and the bridge will not catch it.
 - **One provider per render**: multi-provider files need a merge step that is not implemented here.

@@ -11,7 +11,7 @@
  */
 
 /** Engines with a known configuration format. */
-export type KnownEngine = 'codex' | 'opencode' | 'claude'
+export type KnownEngine = 'codex' | 'opencode' | 'claude' | 'kimi' | 'minimax'
 
 /** Any engine id; `KnownEngine` lists the ones with a dedicated renderer. */
 export type EngineId = string
@@ -34,6 +34,11 @@ export interface EngineProfile {
   model: string
   /** Codex-only wire selection; defaults to `chat` for relay gateways. */
   wireApi?: 'chat' | 'responses'
+  /**
+   * Context window in tokens. Required by Kimi Code (`max_context_size` in its
+   * `config.toml` must be an integer ≥ 1); ignored by other renderers.
+   */
+  maxContextSize?: number
   /** Fallback rendering for engines without a known format. */
   template?: { path: string; contents: string }
 }

@@ -90,7 +90,7 @@ describe('renderEngineConfig', () => {
   it('renders an unknown engine through a template', () => {
     const rendered = renderEngineConfig({
       ...relay,
-      engine: 'kimi',
+      engine: 'gemini-cli',
       template: {
         path: 'config.toml',
         contents: 'base_url = "{{baseUrl}}"\nmodel = "{{model}}"\nkey_env = "{{apiKeyEnv}}"\n',
@@ -124,6 +124,78 @@ describe('renderEngineConfig', () => {
       reason: 'no renderer for engine "gemini" and no template supplied',
     })
   })
+
+  it('renders Kimi Code config.toml with provider, alias, and context window', () => {
+    const rendered = renderEngineConfig({ ...relay, engine: 'kimi', maxContextSize: 262144 })
+    if (rendered.kind !== 'file') throw new Error('expected a file')
+
+    expect(rendered.path).toBe('config.toml')
+    expect(rendered.format).toBe('toml')
+    expect(rendered.contents).toBe([
+      'default_model = "my-relay/gpt-5-codex"',
+      '',
+      '[providers.my-relay]',
+      'type = "openai"',
+      'display_name = "我的中转站"',
+      'base_url = "https://relay.example.com/v1"',
+      'api_key_env = "TARNESS_ENGINE_KEY"',
+      '',
+      '[models."my-relay/gpt-5-codex"]',
+      'provider = "my-relay"',
+      'model = "gpt-5-codex"',
+      'max_context_size = 262144',
+      '',
+    ].join('\n'))
+    expect(rendered.contents).not.toContain('sk-')
+  })
+
+  it('maps Kimi provider types from protocol and wire selection', () => {
+    const anthropic = renderEngineConfig({
+      ...relay,
+      engine: 'kimi',
+      protocol: 'anthropic',
+      displayName: undefined,
+      maxContextSize: 200000,
+    })
+    if (anthropic.kind !== 'file') throw new Error('expected a file')
+    expect(anthropic.contents).toContain('type = "anthropic"')
+    expect(anthropic.contents).not.toContain('display_name')
+
+    const responses = renderEngineConfig({
+      ...relay,
+      engine: 'kimi',
+      wireApi: 'responses',
+      maxContextSize: 200000,
+    })
+    if (responses.kind !== 'file') throw new Error('expected a file')
+    expect(responses.contents).toContain('type = "openai_responses"')
+  })
+
+  it('refuses Kimi without maxContextSize or falls back to a template', () => {
+    expect(renderEngineConfig({ ...relay, engine: 'kimi' })).toEqual({
+      kind: 'unsupported',
+      reason: 'Kimi Code config.toml requires max_context_size (an integer ≥ 1): '
+        + 'set maxContextSize on the provider record or supply a template',
+    })
+    expect(renderEngineConfig({ ...relay, engine: 'kimi', maxContextSize: 0 }).kind).toBe('unsupported')
+    expect(renderEngineConfig({ ...relay, engine: 'kimi', maxContextSize: 1.5 }).kind).toBe('unsupported')
+
+    const fallback = renderEngineConfig({
+      ...relay,
+      engine: 'kimi',
+      template: { path: 'config.toml', contents: 'model = "{{model}}"\n' },
+    })
+    if (fallback.kind !== 'file') throw new Error('expected a template fallback')
+    expect(fallback.contents).toBe('model = "gpt-5-codex"\n')
+  })
+
+  it('refuses MiniMax without a template instead of guessing its provider store', () => {
+    const rendered = renderEngineConfig({ ...relay, engine: 'minimax' })
+    expect(rendered.kind).toBe('unsupported')
+    if (rendered.kind !== 'unsupported') return
+    expect(rendered.reason).toContain('mcode provider add')
+    expect(rendered.reason).toContain('MCODE_PROVIDER_API_KEY')
+  })
 })
 
 describe('isolatedEngineHome', () => {
@@ -141,7 +213,8 @@ describe('isolatedEngineHome', () => {
   it('maps engines to their home variable', () => {
     expect(engineHomeVariable('codex')).toBe('CODEX_HOME')
     expect(engineHomeVariable('claude')).toBe('CLAUDE_CONFIG_DIR')
-    expect(engineHomeVariable('kimi')).toBe('KIMI_HOME')
+    expect(engineHomeVariable('kimi')).toBe('KIMI_CODE_HOME')
+    expect(engineHomeVariable('minimax')).toBe('MINIMAX_DATA_DIR')
     expect(engineHomeVariable('unknown-engine')).toBeUndefined()
   })
 })
