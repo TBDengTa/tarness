@@ -98,12 +98,43 @@ export interface CodexHarnessOptions {
  * @param spec - executable, arguments, working directory, and environment.
  * @returns a promise of the minimal child handle the provider needs.
  */
+/**
+ * Resolve the executable and argument vector used to launch an engine command.
+ *
+ * On Windows, npm installs global CLIs as `.cmd` shims without an extensionless
+ * executable, and `spawn('codex')` fails with ENOENT. A bare command therefore
+ * runs through `cmd.exe /d /s /c` so PATHEXT resolves the shim; absolute paths
+ * and non-Windows hosts spawn the command directly.
+ * @param command - configured engine command.
+ * @param args - engine arguments.
+ * @param platform - host platform; defaults to `process.platform`.
+ * @param comspec - Windows command processor; defaults to `ComSpec` or `cmd.exe`.
+ * @returns executable and arguments for `spawn`.
+ */
+export function resolveCodexSpawn(
+  command: string,
+  args: readonly string[],
+  platform: NodeJS.Platform = process.platform,
+  comspec: string | undefined = process.env.ComSpec,
+): { readonly command: string; readonly args: readonly string[]; readonly viaShell: boolean } {
+  const bare = !/[\\/]/u.test(command) && !/^[A-Za-z]:/u.test(command)
+  if (platform !== 'win32' || !bare) return { command, args: [...args], viaShell: false }
+  return {
+    command: comspec ?? 'cmd.exe',
+    args: ['/d', '/s', '/c', command, ...args],
+    viaShell: true,
+  }
+}
+
 export function defaultCodexSpawn(spec: CodexSpawnSpec): Promise<CodexChildProcess> {
-  const child = spawn(spec.command, [...spec.args], {
+  const invocation = resolveCodexSpawn(spec.command, spec.args)
+  const child = spawn(invocation.command, [...invocation.args], {
     cwd: spec.cwd,
     env: { ...process.env, ...spec.env },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
+  // Drain stderr so a chatty engine never blocks on a full pipe.
+  child.stderr.resume()
   const exited = new Promise<void>((resolve) => {
     child.once('exit', () => { resolve() })
     child.once('error', () => { resolve() })

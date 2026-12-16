@@ -10,7 +10,7 @@
  * @module @tarness/dsh-harness-codex
  */
 
-export { CODEX_DEFAULT_ARGS, CodexHarness, defaultCodexSpawn, materializeCodexHome } from './provider.ts'
+export { CODEX_DEFAULT_ARGS, CodexHarness, defaultCodexSpawn, materializeCodexHome, resolveCodexSpawn } from './provider.ts'
 export type {
   CodexChildProcess,
   CodexEngineProfile,
