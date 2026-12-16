@@ -31,17 +31,23 @@
   "license": "Apache-2.0",
   "peerDependencies": {
     "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-brand": "workspace:*",
     "@tarness/dsh-harness": "workspace:~",
     "@tarness/dsh-harness-probe": "workspace:~",
     "@tarness/dsh-harness-resolver": "workspace:~",
-    "@tarness/dsh-harness-routes": "workspace:~"
+    "@tarness/dsh-harness-routes": "workspace:~",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-working-directory": "workspace:*"
   },
   "devDependencies": {
     "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-brand": "workspace:*",
     "@tarness/dsh-harness": "workspace:~",
     "@tarness/dsh-harness-acp": "workspace:~",
     "@tarness/dsh-harness-probe": "workspace:~",
     "@tarness/dsh-harness-resolver": "workspace:~",
-    "@tarness/dsh-harness-routes": "workspace:~"
+    "@tarness/dsh-harness-routes": "workspace:~",
+    "@tarness/dsh-session": "workspace:*",
+    "@tarness/dsh-working-directory": "workspace:*"
   }
 }

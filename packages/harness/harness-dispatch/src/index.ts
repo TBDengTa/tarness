@@ -11,6 +11,8 @@
 export { HarnessDispatch } from './dispatch.ts'
 export type { HarnessDispatchOptions } from './dispatch.ts'
 export { harnessCanServeEndpoint, probeUnreachable } from './capability.ts'
+export { pickDispatchDirectory, readSessionDirectoryFacts } from './cwd.ts'
+export type { DispatchDirectory, DispatchDirectoryFacts } from './cwd.ts'
 export type {
   DispatchProbeSummary, DispatchRequest, DispatchResult, HarnessDispatchStatus,
 } from './types.ts'

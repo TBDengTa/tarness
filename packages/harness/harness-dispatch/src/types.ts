@@ -48,8 +48,14 @@ export interface HarnessDispatchStatus {
 export interface DispatchRequest {
   /** Session identity owned by the caller. */
   sessionId: string
-  /** Working directory the engine may read and write. */
-  cwd: string
+  /**
+   * Working directory the engine may read and write. Omit to follow the live
+   * session's current working directory, including worktree moves (local or
+   * selected non-local environment). Falls back to the host process directory.
+   */
+  cwd?: string
+  /** Selected non-local environment when the session worktree lives on another host. */
+  environment?: { readonly id: string; readonly cwd: string }
   /** Provider route name of the selected model. */
   provider: string
   /** Model identifier as the provider exposes it. */
@@ -89,6 +95,8 @@ export type DispatchResult =
     reason: ResolveReason
     /** Live session, owned by the caller. */
     session: HarnessSession
+    /** Selected non-local environment the session works in, when one was resolved. */
+    environment?: { readonly id: string; readonly cwd: string }
     /** Selection that was unavailable and degraded into `harness`. */
     degradedFrom?: HarnessId
     /** Engines passed over by capability-aware selection, in the order tried. */

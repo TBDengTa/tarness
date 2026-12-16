@@ -16967,6 +16967,9 @@ importers:
       '@tarness/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@tarness/dsh-brand':
+        specifier: workspace:*
+        version: link:../../util/brand
       '@tarness/dsh-harness':
         specifier: workspace:~
         version: link:../harness
@@ -16982,6 +16985,12 @@ importers:
       '@tarness/dsh-harness-routes':
         specifier: workspace:~
         version: link:../harness-routes
+      '@tarness/dsh-session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@tarness/dsh-working-directory':
+        specifier: workspace:*
+        version: link:../../session/working-directory
 
   packages/harness/harness-handoff:
     devDependencies:

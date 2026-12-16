@@ -28,6 +28,7 @@ import type { HarnessRoutes } from '@tarness/dsh-harness-routes'
 import type { HarnessSelectionOptions } from '@tarness/dsh-harness-routes'
 import type { DispatchProbeSummary, DispatchRequest, DispatchResult, HarnessDispatchStatus } from './types.ts'
 import { harnessCanServeEndpoint, probeUnreachable } from './capability.ts'
+import { pickDispatchDirectory, readSessionDirectoryFacts } from './cwd.ts'
 
 /** Probe deadline per request; an unreachable gateway should fail fast, not stall a session. */
 const PROBE_TIMEOUT_MS = 3_000
@@ -144,9 +145,13 @@ export class HarnessDispatch extends Service {
       }
     }
 
+    const directory = request.cwd === undefined
+      ? pickDispatchDirectory(readSessionDirectoryFacts(this.ctx, request.sessionId), process.cwd())
+      : undefined
+    const cwd = request.cwd ?? directory?.cwd ?? process.cwd()
     const session = await this.ctx.harnesses.start(chosen, {
       sessionId: request.sessionId,
-      cwd: request.cwd,
+      cwd,
       provider: request.provider,
       model: request.model,
       ...request.baseUrl === undefined ? {} : { baseUrl: request.baseUrl },
@@ -154,7 +159,16 @@ export class HarnessDispatch extends Service {
       ...request.env === undefined ? {} : { env: request.env },
       ...request.permission === undefined ? {} : { permission: request.permission },
     })
-    return { kind: 'harness', harness: chosen, reason: decision.reason, session, ...degraded, ...extra }
+    const environment = request.environment ?? directory?.environment
+    return {
+      kind: 'harness',
+      harness: chosen,
+      reason: decision.reason,
+      session,
+      ...degraded,
+      ...extra,
+      ...(environment === undefined ? {} : { environment }),
+    }
   }
 
   /** The routing service, required here because dispatch has nothing to decide without it. */
