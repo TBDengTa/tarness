@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { FeatureSettingKey, FeatureSettingRow, FeatureSettingValue } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import type { Definition } from "./registry/featureDefinitions";
 import { SettingRow, Switch, settingSourceBadge } from "./SettingRow";
 import "./taskDelegationSettings.css";
@@ -37,10 +37,10 @@ export function TaskDelegationSettings({ rows, disabled, zh, save, clear, keys, 
       return <SettingRow key={definition.key} label={label} desc={zh ? definition.hint : definition.hintEn} source={settingSourceBadge(row?.source)} {...(!row ? { reason: missing } : {})}>
         <div className="feature-control">
           {definition.key === "task.steps" ? <Switch label={label} checked={row?.value === true} disabled={disabled || !row} onChange={value => save(definition.key, value)} />
-            : <AppSelect className="select" aria-label={label} disabled={disabled || !row} value={row ? String(row.value) : ""} onChange={event => save(definition.key, event.target.value)}>
+            : <Select className="select" aria-label={label} disabled={disabled || !row} value={row ? String(row.value) : ""} onChange={event => save(definition.key, event.target.value)}>
               {!row ? <option value="">—</option> : null}
               {definition.options?.map(([value, cn, en]) => <option key={value} value={value}>{zh ? cn : en}</option>)}
-            </AppSelect>}
+            </Select>}
           {row?.source === "runtime" ? <button type="button" className="btn small ghost" disabled={disabled} onClick={() => clear(definition.key)}>{zh ? "清除会话覆盖" : "Clear session override"}</button> : null}
         </div>
       </SettingRow>;

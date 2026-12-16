@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { previewMediaUrl } from "../preview/mediaFixtureUrls";
 import { GraphicPreview } from "../graphics/GraphicPreview";
 import { graphicFormat } from "../graphics/graphic-types";
@@ -236,7 +236,7 @@ export function ArtifactLibraryPane({
       <div className="media-toolbar">
         <h3>{t("media.library")}</h3>
         {preview && marks ? <span className="chip gray">{t("common.demo")}</span> : null}
-        <AppSelect
+        <Select
           className="select"
           aria-label={t("media.filter")}
           value={kind}
@@ -261,7 +261,7 @@ export function ArtifactLibraryPane({
               {t(`media.kind.${value}`)}
             </option>
           ))}
-        </AppSelect>
+        </Select>
         <button
           type="button"
           className="btn small outline"

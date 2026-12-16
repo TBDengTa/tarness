@@ -399,6 +399,7 @@
   color: var(--text-3);
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), scale var(--dur) var(--ease-spring);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .maintenance-categories label:has(input:checked) .mx-cat-icon { background: color-mix(in srgb, var(--c) 16%, var(--surface)); color: var(--c); scale: 1.06; }
 /* The checkbox sits at the tile's far edge as a round check. */
 .maintenance-categories input,
@@ -481,7 +482,7 @@
 .maintenance-table-wrap tbody tr { transition: background var(--dur-fast) var(--ease); animation: omp-rise-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--stagger) * var(--i, 0)); }
 .maintenance-table-wrap tbody tr:hover { background: var(--surface-hover); }
 .maintenance-table-wrap tbody tr:last-child > * { border-bottom: 0; }
-.maintenance-table-wrap :is(th, td):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.maintenance-table-wrap th:not(:first-child), .maintenance-table-wrap td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .mx-row-label { display: inline-flex; align-items: center; gap: var(--sp-8); color: var(--text); }
 .mx-row-label > .icon { color: var(--c); }
 .mx-size { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--sp-8); }
@@ -499,8 +500,10 @@
 .maintenance-strip-result h4 + p { margin: var(--sp-4) 0 var(--sp-10); font-size: var(--fs-11); color: var(--text-3); }
 .maintenance-strip-result .maintenance-table-wrap { border: 0; border-radius: 0; background: transparent; }
 .maintenance-strip-result table { table-layout: fixed; }
-.maintenance-strip-result .maintenance-table-wrap :is(th, td),
-.maintenance-strip-result .maintenance-table-wrap :is(th, td):not(:first-child) { text-align: left; border-bottom: 0; padding: var(--sp-4) var(--sp-10) var(--sp-4) 0; }
+.maintenance-strip-result .maintenance-table-wrap th,
+.maintenance-strip-result .maintenance-table-wrap td,
+.maintenance-strip-result .maintenance-table-wrap th:not(:first-child),
+.maintenance-strip-result .maintenance-table-wrap td:not(:first-child) { text-align: left; border-bottom: 0; padding: var(--sp-4) var(--sp-10) var(--sp-4) 0; }
 .maintenance-strip-result thead th { background: transparent; color: var(--text-3); white-space: normal; vertical-align: bottom; line-height: 1.4; }
 .maintenance-strip-result tbody tr:hover { background: transparent; }
 .maintenance-strip-result tbody td { color: var(--text); font-size: var(--fs-18); font-weight: var(--fw-semibold); }

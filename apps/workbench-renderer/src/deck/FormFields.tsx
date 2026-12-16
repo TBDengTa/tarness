@@ -3,7 +3,7 @@ import type { FormChoiceField, FormSpan, FormTextField, InteractionForm, Interac
 import { spansText } from "@oh-my-pi/pi-tui/html-form/model";
 import { OTHER_LABEL } from "@oh-my-pi/pi-tui/html-form/data";
 import { askImage } from "./AskImages";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { SvgFigureImage } from "../graphics/SvgFigureImage";
 import { LazyMermaid } from "../conversation/LazyMermaid";
 import { useI18n } from "../i18n";
@@ -216,10 +216,10 @@ function ChoiceFormField({ field, session, disabled, inputId, errorId }: {
   return <>
     <label className="form-field-label" id={`${inputId}-label`} {...(field.select && !field.multi ? { htmlFor: inputId } : {})}><FormSpans spans={field.label.length ? field.label : [{ text: field.question }]} />{field.required ? <span className="form-required" aria-label={zh ? "必选" : "Required"}>*</span> : null}</label>
     {field.select && !field.multi ? <div ref={host} className="form-select-field">
-      <AppSelect id={inputId} className="select form-input" aria-label={field.question} aria-describedby={errorId} aria-invalid={Boolean(errorId)} aria-required={field.required} data-form-control value={picked[0] === undefined ? "" : String(picked[0])} disabled={disabled || !enabled.length} onChange={event => session.choose(field.id, Number(event.target.value))}>
+      <Select id={inputId} className="select form-input" aria-label={field.question} aria-describedby={errorId} aria-invalid={Boolean(errorId)} aria-required={field.required} data-form-control value={picked[0] === undefined ? "" : String(picked[0])} disabled={disabled || !enabled.length} onChange={event => session.choose(field.id, Number(event.target.value))}>
         {picked.length === 0 ? <option value="" disabled>{zh ? "选择一项…" : "Select an option…"}</option> : null}
         {field.options.map((option, index) => <option key={index} value={String(index)} disabled={option.disabled}>{spansText(option.label) || option.value}</option>)}
-      </AppSelect>
+      </Select>
       {picked[0] === undefined ? null : noteFor(picked[0])}
     </div> : <div ref={host} className="dk-opts form-choices" role={field.multi ? "group" : "radiogroup"} aria-label={field.question} aria-describedby={errorId} aria-invalid={Boolean(errorId)}>
       {field.options.map((option, index) => {

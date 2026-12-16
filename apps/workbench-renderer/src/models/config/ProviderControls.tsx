@@ -1,5 +1,5 @@
 import type { ModelExecutionMetadata } from "@tarness/client-contract";
-import { AppSelect } from "../../AppSelect";
+import { Select } from "../../ui/Select"
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ModelAuthType, ModelCatalogEntry, ModelDiscoveryResult, ModelProviderRecord } from "@tarness/client-contract";
@@ -204,12 +204,12 @@ export function AuthTypeSelect({
 
 export function ModelCompatControl({ label, value, onChange }: { label: string; value: "" | "true" | "false"; onChange(value: "" | "true" | "false"): void }) {
   const { t } = useI18n();
-  return <div className="field span2"><label>{label}</label><AppSelect className="select" aria-label={label} value={value} onChange={event => onChange(event.target.value as "" | "true" | "false")}><option value="">{t("common.inherit")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option></AppSelect></div>;
+  return <div className="field span2"><label>{label}</label><Select className="select" aria-label={label} value={value} onChange={event => onChange(event.target.value as "" | "true" | "false")}><option value="">{t("common.inherit")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option></Select></div>;
 }
 
 export function BedrockMessagesControl({value,onChange}:{value:""|"true"|"false";onChange:(value:""|"true"|"false")=>void}) {
   const {t}=useI18n();
-  return <div className="field span2"><label>Bedrock Messages API</label><AppSelect className="select" aria-label="Bedrock Messages API" value={value} onChange={event=>onChange(event.target.value as ""|"true"|"false")}><option value="">{t("common.inherit")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option></AppSelect><span className="desc">{t("modelConfig.bedrockMessagesDesc")}</span></div>;
+  return <div className="field span2"><label>Bedrock Messages API</label><Select className="select" aria-label="Bedrock Messages API" value={value} onChange={event=>onChange(event.target.value as ""|"true"|"false")}><option value="">{t("common.inherit")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option></Select><span className="desc">{t("modelConfig.bedrockMessagesDesc")}</span></div>;
 }
 
 export function ModelCaps({ model }: { model: ModelCatalogEntry }) {

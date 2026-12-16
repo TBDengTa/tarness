@@ -6,7 +6,7 @@ import { PreviewGitPanel } from "../preview/surfaces";
 import { GitStatusPanel } from "./GitStatusPanel";
 import { GitHubPanel } from "./GitHubPanel";
 import { GitLabPipelines } from "./GitLabPipelines";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import type { ForgeProvider, ForgeRepository } from "./forgeTypes";
 import { PREVIEW_GITLAB_REPOSITORIES } from "../preview/githubPreview";
 import { useOptionalGitWorkspace } from "./GitWorkspaceContext";
@@ -75,11 +75,11 @@ function GitWorkbenchBody({ client, workspaceId, workspaceName, visible, worktre
     <PanelFrame
       title={<span className="ellipsis">{workspaceName ?? "Git"}</span>}
       actions={<>
-        {repositories.length ? <AppSelect aria-label={zh ? "协作平台" : "Collaboration provider"} value={provider} onChange={event => {
+        {repositories.length ? <Select aria-label={zh ? "协作平台" : "Collaboration provider"} value={provider} onChange={event => {
           const next = event.target.value as ForgeProvider;
           setChosenProvider(next);
           if (next === "github" && view === "ci") chooseView("pr");
-        }}><option value="github">GitHub</option><option value="gitlab">GitLab</option></AppSelect> : null}
+        }}><option value="github">GitHub</option><option value="gitlab">GitLab</option></Select> : null}
         {worktrees}
       </>}
       toolbar={tabs}

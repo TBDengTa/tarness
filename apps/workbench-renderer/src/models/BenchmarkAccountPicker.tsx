@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { StudioClient } from "@tarness/client-contract";
 import type { BenchmarkAccounts, BenchmarkAccountSelection } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon } from "../icons";
 import { hostErrorMessage, waitReceipt } from "../hostError";
 import { previewBenchmarkAccounts } from "../preview/benchmarksPreview";
@@ -83,10 +83,10 @@ export function BenchmarkAccountPicker({ client, sessionId, preview, zh, provide
     <div className="bench-account-row">
       <label>
         <span>{t("OAuth 账户", "OAuth account")}</span>
-        <AppSelect className="select" aria-label={t("基准使用的 OAuth 账户", "Benchmark OAuth account")} value={value ? String(value.account) : ""} disabled={disabled || loading || !rosters || options.length === 0} onChange={event => pick(event.target.value)}>
+        <Select className="select" aria-label={t("基准使用的 OAuth 账户", "Benchmark OAuth account")} value={value ? String(value.account) : ""} disabled={disabled || loading || !rosters || options.length === 0} onChange={event => pick(event.target.value)}>
           <option value="">{t("原生默认凭证", "Native default credential")}</option>
           {options.map(account => <option key={account} value={String(account)}>{t(`账户 ${account}`, `Account ${account}`)} · {describe(account)}</option>)}
-        </AppSelect>
+        </Select>
       </label>
       <button type="button" className="icon-btn" aria-label={t("重新读取账户", "Reload accounts")} data-tip={t("重新读取账户", "Reload accounts")} disabled={disabled || loading} onClick={() => setReload(count => count + 1)}><Icon name="refresh" extra="sm" /></button>
     </div>

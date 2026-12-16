@@ -1,6 +1,6 @@
 import { previewOfficeState, subscribePreviewOffice, setPreviewOfficeInstalled } from "../preview/filesPreview";
 import { useEffect, useState } from "react";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { SettingRow, SettingSection } from "../settings/SettingRow";
 import { usePreviewMode } from "../preview/PreviewContext";
@@ -12,7 +12,7 @@ export function FileViewerSettings() {
   const zh = resolvedLanguage === "zh";
   const { preview } = usePreviewMode(); const [scope, setScope] = useState(() => readFileScope(preview));
   useEffect(() => setScope(readFileScope(preview)), [preview]);
-  return <SettingSection title={zh ? "文件查看器" : "File Viewer"}><SettingRow label={zh ? "文件窗口默认归属" : "Default file window scope"} desc={zh ? "适用于之后打开的文件。已有窗口可通过 Pin 菜单调整归属。" : "Applies to newly opened files. Existing windows can be reassigned from their Pin menu."} source="user"><AppSelect aria-label={zh ? "文件窗口默认归属" : "Default file window scope"} value={scope} onChange={event => { const value = event.target.value as FileScope; setScope(value); saveFileScope(value, preview); }}><option value="conversation">{zh ? "跟随来源对话" : "Follow source conversation"}</option><option value="workspace">{zh ? "工作区共享" : "Workspace shared"}</option></AppSelect></SettingRow><SettingRow label={zh ? "保存方式" : "Save behavior"} desc={zh ? "Ctrl / Cmd + S 手动保存。磁盘文件被 Agent 或其他程序修改时提示处理冲突。" : "Manual save via Ctrl / Cmd + S. Prompts on disk conflicts caused by the agent or other programs."} source="default"><span>{zh ? "手动保存" : "Manual save"}</span></SettingRow></SettingSection>;
+  return <SettingSection title={zh ? "文件查看器" : "File Viewer"}><SettingRow label={zh ? "文件窗口默认归属" : "Default file window scope"} desc={zh ? "适用于之后打开的文件。已有窗口可通过 Pin 菜单调整归属。" : "Applies to newly opened files. Existing windows can be reassigned from their Pin menu."} source="user"><Select aria-label={zh ? "文件窗口默认归属" : "Default file window scope"} value={scope} onChange={event => { const value = event.target.value as FileScope; setScope(value); saveFileScope(value, preview); }}><option value="conversation">{zh ? "跟随来源对话" : "Follow source conversation"}</option><option value="workspace">{zh ? "工作区共享" : "Workspace shared"}</option></Select></SettingRow><SettingRow label={zh ? "保存方式" : "Save behavior"} desc={zh ? "Ctrl / Cmd + S 手动保存。磁盘文件被 Agent 或其他程序修改时提示处理冲突。" : "Manual save via Ctrl / Cmd + S. Prompts on disk conflicts caused by the agent or other programs."} source="default"><span>{zh ? "手动保存" : "Manual save"}</span></SettingRow></SettingSection>;
 }
 export function OfficeComponentSettings() {
   const { resolvedLanguage } = useI18n();

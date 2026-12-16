@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MODEL_CONFIG_THINKING_EFFORTS, MODEL_THINKING_MODES, MODEL_PARAMETER_FIELDS, mergeModelParameters, type StudioClient, type ModelAdaptationInput, type ModelThinkingConfig, type ModelParameterField } from "@tarness/client-contract";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { Icon } from "../icons";
 import { usePreviewMode } from "../preview/PreviewContext";
@@ -134,13 +134,13 @@ export function ModelParameterEditor({ client, preview, input, value, onChange, 
         setGeneration(n => n + 1);
       }}><Icon name="refresh" extra="sm" /></button>
     </div>
-    {recommendation?.status === "ambiguous" ? <AppSelect className="select mc-adapt-pick" aria-label={t("modelAdaptation.chooseModel")} value="" onChange={event => {
+    {recommendation?.status === "ambiguous" ? <Select className="select mc-adapt-pick" aria-label={t("modelAdaptation.chooseModel")} value="" onChange={event => {
       const selected = recommendation.candidates.find(row => row.key === event.target.value);
       if (!selected) return;
       const nextValues = mergeModelParameters(selected.values, input.endpoint ?? {});
       const nextSources = Object.fromEntries(MODEL_PARAMETER_FIELDS.filter(field => nextValues[field] !== undefined).map(field => [field, input.endpoint?.[field] !== undefined ? { source: "endpoint" as const } : { source: "catalog" as const, catalogVersion: recommendation.catalogVersion, catalogModel: selected.key }]));
       onChange(current => ({ ...current, recommendation: { ...recommendation, status: "matched", candidates: [selected], values: nextValues, sources: nextSources } }));
-    }}><option value="">{t("modelAdaptation.chooseModel")}</option>{recommendation.candidates.map(row => <option key={row.key} value={row.key}>{row.provider} / {row.id}</option>)}</AppSelect> : null}
+    }}><option value="">{t("modelAdaptation.chooseModel")}</option>{recommendation.candidates.map(row => <option key={row.key} value={row.key}>{row.provider} / {row.id}</option>)}</Select> : null}
 
     <div className="mc-param-summary">
       {stat(t("modelAdaptation.statContext"), values.contextWindow === undefined ? undefined : COMPACT.format(values.contextWindow), "contextWindow")}
@@ -158,17 +158,17 @@ export function ModelParameterEditor({ client, preview, input, value, onChange, 
           {capacityField("contextWindow")}
           {capacityField("maxTokens")}
           <div className="field"><label>{t("modelAdaptation.reasoning")} {badge("reasoning")}</label>
-            <AppSelect aria-label={t("modelAdaptation.reasoning")} className={`select${sources.reasoning?.source !== "manual" ? " is-recommended" : ""}`} value={value.values.reasoning === undefined ? "" : String(value.values.reasoning)} onChange={event => set("reasoning", event.target.value === "" ? undefined : event.target.value === "true")}>
+            <Select aria-label={t("modelAdaptation.reasoning")} className={`select${sources.reasoning?.source !== "manual" ? " is-recommended" : ""}`} value={value.values.reasoning === undefined ? "" : String(value.values.reasoning)} onChange={event => set("reasoning", event.target.value === "" ? undefined : event.target.value === "true")}>
               <option value="">{values.reasoning === undefined ? runtimeValue : `${t("modelAdaptation.recommended")} · ${t(values.reasoning ? "common.on" : "common.off")}`}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option>
-            </AppSelect>
+            </Select>
           </div>
           {values.reasoning !== false ? (
             <div className="field"><label>{t("modelAdaptation.defaultLevel")} {thinking ? badge("thinkingConfig") : null}</label>
-              <AppSelect aria-label={t("modelAdaptation.defaultLevel")} className="select" disabled={!thinking} data-tip={thinking ? undefined : t("modelAdaptation.needsThinkingMode")} value={thinking?.defaultLevel ?? ""} onChange={event => {
+              <Select aria-label={t("modelAdaptation.defaultLevel")} className="select" disabled={!thinking} data-tip={thinking ? undefined : t("modelAdaptation.needsThinkingMode")} value={thinking?.defaultLevel ?? ""} onChange={event => {
                 if (!thinking) return;
                 const { defaultLevel: _old, ...rest } = thinking;
                 set("thinkingConfig", event.target.value ? { ...rest, defaultLevel: event.target.value } : rest);
-              }}><option value="">{t("modelAdaptation.defaultThinking")}</option>{thinking?.efforts.map(effort => <option key={effort} value={effort}>{effortLabel(effort)}</option>)}</AppSelect>
+              }}><option value="">{t("modelAdaptation.defaultThinking")}</option>{thinking?.efforts.map(effort => <option key={effort} value={effort}>{effortLabel(effort)}</option>)}</Select>
             </div>
           ) : null}
           {values.reasoning !== false ? (
@@ -185,16 +185,16 @@ export function ModelParameterEditor({ client, preview, input, value, onChange, 
               {capacityField("maxContextWindow")}
               {values.reasoning !== false ? (
                 <div className="field"><label>{t("modelAdaptation.thinkingMode")} {badge("thinkingConfig")}</label>
-                  <AppSelect aria-label={t("modelAdaptation.thinkingMode")} className={`select${sources.thinkingConfig?.source !== "manual" ? " is-recommended" : ""}`} value={thinking?.mode ?? ""} onChange={event => event.target.value ? updateThinking({ mode: event.target.value as ModelThinkingConfig["mode"] }) : set("thinkingConfig", null)}>
+                  <Select aria-label={t("modelAdaptation.thinkingMode")} className={`select${sources.thinkingConfig?.source !== "manual" ? " is-recommended" : ""}`} value={thinking?.mode ?? ""} onChange={event => event.target.value ? updateThinking({ mode: event.target.value as ModelThinkingConfig["mode"] }) : set("thinkingConfig", null)}>
                     <option value="">{t("modelAdaptation.notConfigured")}</option>{MODEL_THINKING_MODES.map(mode => <option key={mode} value={mode}>{t(`modelAdaptation.mode.${mode}`)}</option>)}
-                  </AppSelect>
+                  </Select>
                 </div>
               ) : null}
               {values.reasoning !== false && thinking ? <>
-                {(["supportsDisplay", "requiresEffort"] as const).map(field => <div className="field" key={field}><label>{t(`modelAdaptation.${field}`)}</label><AppSelect aria-label={t(`modelAdaptation.${field}`)} className="select" value={thinking[field] === undefined ? "" : String(thinking[field])} onChange={event => {
+                {(["supportsDisplay", "requiresEffort"] as const).map(field => <div className="field" key={field}><label>{t(`modelAdaptation.${field}`)}</label><Select aria-label={t(`modelAdaptation.${field}`)} className="select" value={thinking[field] === undefined ? "" : String(thinking[field])} onChange={event => {
                   const next = { ...thinking }; if (event.target.value === "") delete next[field]; else next[field] = event.target.value === "true";
                   set("thinkingConfig", next);
-                }}><option value="">{t("modelAdaptation.runtimeDefault")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option></AppSelect></div>)}
+                }}><option value="">{t("modelAdaptation.runtimeDefault")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option></Select></div>)}
                 <div className="field span2"><label>{t("modelAdaptation.effortMap")}</label>
                   <span className="desc">{t("modelAdaptation.effortMapHint")}</span>
                   <div className="mc-effort-map">{thinking.efforts.map(effort => <label key={effort}><span>{effortLabel(effort)}</span><input aria-label={`effortMap.${effort}`} className="input mono" placeholder={effort} value={thinking.effortMap?.[effort] ?? ""} onChange={event => {

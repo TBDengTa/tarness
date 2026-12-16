@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { TodoBackendState, TodoBackendOperation } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { isSystemFilePath } from "@tarness/client-contract";
@@ -77,11 +77,11 @@ export function TodoBackendSettings({ client, context, visible }: FeatureSetting
   const labels = zh ? { native: "仅保存在会话", unavailable: "后端扩展未加载", idle: "等待同步", queued: "同步已排队", syncing: "正在同步", synced: "已同步", failed: "同步失败，下次修改重试" } : { native: "Stored in this session", unavailable: "Backend extension is not loaded", idle: "Waiting to sync", queued: "Sync queued", syncing: "Syncing", synced: "Synced", failed: "Sync failed; retries on the next change" };
   return <SettingSection title={zh ? "Todo 后端" : "Todo backend"} desc={zh ? "原生列表保留在会话中。外部后端由已启用扩展注册，切换后立即同步当前列表。" : "The native list stays in the session. Enabled extensions register external backends; selecting one immediately mirrors the current list."}>
     <SettingRow label={zh ? "同步到" : "Mirror to"} {...(selected?.description ? { desc: selected.description } : {})} source={!enabled ? "unavailable" : state?.source === "global" ? "user" : state?.source ?? "runtime"} reason={zh ? "连接支持 Todo 后端的 Runtime 后可配置。" : "Connect a Runtime that supports Todo backends."}>
-      <AppSelect aria-label={zh ? "Todo 后端" : "Todo backend"} value={state?.selected ?? ""} disabled={!enabled || !state || busy || !supports("todo.backend.set")} onChange={event => void run(event.target.value)}>
+      <Select aria-label={zh ? "Todo 后端" : "Todo backend"} value={state?.selected ?? ""} disabled={!enabled || !state || busy || !supports("todo.backend.set")} onChange={event => void run(event.target.value)}>
         {!state ? <option value="">{zh ? "未读取" : "Not loaded"}</option> : null}
         {state && !selected ? <option value={state.selected}>{state.selected}</option> : null}
         {(previewLabels ?? state?.backends)?.map(row => <option key={row.id} value={row.id}>{row.id === "native" ? (zh ? "原生会话列表" : "Native session list") : row.label}</option>)}
-      </AppSelect>
+      </Select>
       {preview && marks ? <span className="chip gray xs">{zh ? "演示" : "Demo"}</span> : null}
     </SettingRow>
     {selected?.extensionPath ? <SettingRow label={zh ? "后端所属扩展" : "Backend extension"} desc={selected.extensionPath}>

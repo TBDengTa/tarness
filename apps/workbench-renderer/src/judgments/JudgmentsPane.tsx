@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { WorkspaceSection } from "../workspaces/Workspace";
 import { JudgeModelPane } from "./JudgeModelPane";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -637,7 +637,7 @@ export function JudgmentsPane({
               </label>
               <label>
                 {t("输入格式", "Input format")}
-                <AppSelect
+                <Select
                   className="select"
                   value={jsonItems ? "json" : "lines"}
                   onChange={(event) =>
@@ -650,7 +650,7 @@ export function JudgmentsPane({
                   <option value="json">
                     JSON: [{'{"key":"id","state":"text or object"}'}]
                   </option>
-                </AppSelect>
+                </Select>
               </label>
               <label>
                 {t("待评审内容", "Items to judge")}
@@ -710,7 +710,7 @@ export function JudgmentsPane({
                     </label>
                     <label>
                       {t("类型", "Type")}
-                      <AppSelect
+                      <Select
                         className="select"
                         value={question.type}
                         onChange={(event) =>
@@ -727,7 +727,7 @@ export function JudgmentsPane({
                         <option value="score">
                           {t("有序评分", "Ordered score")}
                         </option>
-                      </AppSelect>
+                      </Select>
                     </label>
                     <button
                       className="btn small"

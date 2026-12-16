@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CommandInput } from "@tarness/client-contract";
 import type { ComputerObservationResultMap, StudioComputerStatus } from "@tarness/studio-protocol";
@@ -293,11 +293,11 @@ function LegacyComputerPane({ client, sessionId, available, visible, capabilitie
       <div className="computer-target-section">
         <div className="computer-section-label"><label htmlFor="computer-target">{zh ? "观察目标" : "Observation target"}</label><span>{status?.available ? zh ? `${displays.length} 个屏幕 · ${windows.length} 个窗口` : `${displays.length} displays · ${windows.length} windows` : zh ? "屏幕 / 应用窗口" : "Display / app window"}</span></div>
         <div className="computer-target-tools">
-          <div className="computer-target-select"><Icon name={target?.kind === "window" ? "panel" : "monitor"} /><AppSelect id="computer-target" aria-label={zh ? "屏幕或窗口" : "Screen or window"} value={selected} disabled={!status?.available || configuring} onChange={event => { setSelected(event.target.value); setNotice(""); }}>
+          <div className="computer-target-select"><Icon name={target?.kind === "window" ? "panel" : "monitor"} /><Select id="computer-target" aria-label={zh ? "屏幕或窗口" : "Screen or window"} value={selected} disabled={!status?.available || configuring} onChange={event => { setSelected(event.target.value); setNotice(""); }}>
             <option value="">{!status?.enabled ? zh ? "启用后选择目标" : "Enable to select a target" : zh ? "选择屏幕或窗口" : "Select a screen or window"}</option>
             {displays.length ? <optgroup label={zh ? "屏幕" : "Displays"}>{displays.map(item => <option key={item.id} value={item.id}>{item.name}{item.width && item.height ? ` · ${item.width} × ${item.height}` : ""}</option>)}</optgroup> : null}
             {windows.length ? <optgroup label={zh ? "应用窗口" : "App windows"}>{windows.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup> : null}
-          </AppSelect></div>
+          </Select></div>
           <button type="button" className="computer-button computer-refresh" aria-label={zh ? "刷新截图" : "Refresh capture"} disabled={!selected || !status?.available || capturing || configuring || !can("computer.capture") || !desktopCapture} onClick={() => void refreshCapture()}><Icon name="refresh" extra={capturing ? "computer-spin" : ""} /><span>{capturing ? zh ? "截图中" : "Capturing" : zh ? "刷新截图" : "Refresh"}</span></button>
         </div>
       </div>

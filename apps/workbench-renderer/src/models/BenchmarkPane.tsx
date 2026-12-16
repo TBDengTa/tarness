@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AvailableModelRecord,
@@ -401,7 +401,7 @@ export function BenchmarkPane({
           <div className="benchmark-fields">
             <label>
               {t("工作负载", "Workload")}
-              <AppSelect
+              <Select
                 className="select"
                 value={profile}
                 onChange={(event) => {
@@ -427,7 +427,7 @@ export function BenchmarkPane({
                 <option value="generation">Generation</option>
                 <option value="mix">Mix</option>
                 <option value="cache">Cache · cold / warm</option>
-              </AppSelect>
+              </Select>
             </label>
             <label>
               {profile === "cache"
@@ -466,7 +466,7 @@ export function BenchmarkPane({
             </label>
             <label>
               {t("服务档位", "Service tier")}
-              <AppSelect
+              <Select
                 className="select"
                 value={serviceTier}
                 onChange={(event) => setServiceTier(event.target.value)}
@@ -475,7 +475,7 @@ export function BenchmarkPane({
                 {NATIVE_SERVICE_TIERS.map((tier) => (
                   <option key={tier} value={tier}>{tier}</option>
                 ))}
-              </AppSelect>
+              </Select>
             </label>
             <BenchmarkAccountPicker
               client={client}
@@ -572,7 +572,7 @@ export function BenchmarkPane({
       <div className="benchmark-toolbar">
         <label>
           {t("本 Runtime 的测试", "Runs in this Runtime")}
-          <AppSelect
+          <Select
             className="select"
             value={selected ?? ""}
             onChange={(event) => {
@@ -602,11 +602,11 @@ export function BenchmarkPane({
                 {workspaceStateLabel(run.state, resolvedLanguage)}
               </option>
             ))}
-          </AppSelect>
+          </Select>
         </label>
         <label>
           {t("排名指标", "Rank by")}
-          <AppSelect
+          <Select
             className="select"
             value={metric}
             onChange={(event) => setMetric(event.target.value as Metric)}
@@ -615,7 +615,7 @@ export function BenchmarkPane({
             <option value="tokensPerSecond">Total tok/s ↑</option>
             <option value="generationTps">Decode tok/s ↑</option>
             <option value="prefillTps">Prefill tok/s ↑</option>
-          </AppSelect>
+          </Select>
         </label>
       </div>
       {snapshot ? (

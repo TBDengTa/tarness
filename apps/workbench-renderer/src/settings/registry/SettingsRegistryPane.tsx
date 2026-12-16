@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CommandInput, StudioClient } from "@tarness/client-contract";
 import type { SettingsRegistryItem, SettingsRegistryResultMap, SettingsRegistryScope, SettingsRegistryValue } from "@tarness/studio-protocol";
-import { AppSelect } from "../../AppSelect";
+import { Select } from "../../ui/Select"
 import { hostErrorMessage, waitReceipt } from "../../hostError";
 import { useI18n } from "../../i18n";
 import { usePreviewMode } from "../../preview/PreviewContext";
@@ -116,7 +116,7 @@ export function SettingsRegistryPane({ group, fallback, exclude = registryCustom
   if (!state.modern) return <>{fallback}</>;
   const rows = state.items.filter(item => settingsRegistryGroup(item) === group && !exclude.has(item.id));
   return <section className="feature-settings" aria-label={t("settings.registry.title")}>
-    {!sharedScope ? <label className="small muted">{t("settings.registry.scope")}<AppSelect className="select" aria-label={t("settings.registry.scope")} value={scope} onChange={event => setScope(event.target.value as SettingsRegistryScope)}><option value="global">{t("settings.registry.global")}</option><option value="session">{t("settings.registry.session")}</option></AppSelect></label> : null}
+    {!sharedScope ? <label className="small muted">{t("settings.registry.scope")}<Select className="select" aria-label={t("settings.registry.scope")} value={scope} onChange={event => setScope(event.target.value as SettingsRegistryScope)}><option value="global">{t("settings.registry.global")}</option><option value="session">{t("settings.registry.session")}</option></Select></label> : null}
     {preview && marks ? <span className="feature-eyebrow">{t("common.demo")}</span> : null}
     {state.loading ? <p role="status">{t("settings.registry.loading")}</p> : null}
     {rows.map(item => <RegistryRow key={item.id} item={item} scope={scope} state={state} />)}
@@ -155,7 +155,7 @@ function RegistryRow({ item, scope, state }: { item: SettingsRegistryItem; scope
       {item.secret ? <><span className="small muted">{t(item.configured ? "settings.registry.configured" : "settings.registry.notConfigured")}</span><input className="input" type="password" autoComplete="new-password" aria-label={copy.label} value={draft} disabled={disabled} onChange={event => setDraft(event.target.value)} /><button className="btn small outline" disabled={disabled || !draft} onClick={apply}>{t("settings.registry.apply")}</button></>
         : layered ? <RegistryRuleControl item={item} scope={scope} disabled={disabled || !item.editableLayers} zh={zh} label={copy.label} save={next => void save(next)} />
         : item.type === "boolean" ? <Switch label={copy.label} checked={value === true} disabled={disabled} onChange={next => void save(next)} />
-        : item.type === "enum" ? <AppSelect className="select" aria-label={copy.label} disabled={disabled} value={String(value ?? "")} onChange={event => void save(event.target.value)}>{choices.map(option => <option key={option} value={option}>{copy.options?.[option]?.[zh ? 0 : 1] ?? registryOptionLabel(option, resolvedLanguage, option, item.id)}</option>)}</AppSelect>
+        : item.type === "enum" ? <Select className="select" aria-label={copy.label} disabled={disabled} value={String(value ?? "")} onChange={event => void save(event.target.value)}>{choices.map(option => <option key={option} value={option}>{copy.options?.[option]?.[zh ? 0 : 1] ?? registryOptionLabel(option, resolvedLanguage, option, item.id)}</option>)}</Select>
         : <>{["array", "record", "json"].includes(item.type) ? <textarea className="input mono" rows={4} aria-label={copy.label} value={draft} disabled={disabled} onChange={event => { setDraft(event.target.value); setJsonError(false); }} /> : <input className="input" type={item.type === "number" ? "number" : "text"} aria-label={copy.label} disabled={disabled} value={draft} onChange={event => setDraft(event.target.value)} />}<button className="btn small outline" disabled={disabled} onClick={apply}>{t("settings.registry.apply")}</button></>}
       {sessionOverride && item.scopePolicy === "session_or_global" ? <button className="btn small ghost" disabled={!canClear} onClick={() => void state.clear(item.id, "session")}>{t("settings.registry.clearSession")}</button> : null}
       {scope === "global" && globalOverride ? <button className="btn small ghost" disabled={!canClear} onClick={() => void state.clear(item.id, "global")}>{t("settings.registry.clearGlobal")}</button> : null}

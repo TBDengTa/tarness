@@ -1,7 +1,7 @@
 import { ThinkingProbe } from "./modelPresentation";
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import type { ModelAntigravityReadiness, ModelProviderRoster } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon } from "../icons";
 import { Callout } from "../workspaces/StatusBits";
 import { useI18n } from "../i18n";
@@ -126,10 +126,10 @@ export function NativeModelAccessPane({ context, auth, visible, selected, onSele
   const body = <>
     {!openCode ? <p className="sec-desc">{tr("登录、风险确认与模型发现沿用当前 Runtime。Otari 等授权目录只显示该凭据实际获得的模型，不导入其他工作区的缓存。", "Sign-in, risk challenges and discovery use this Runtime. Authorized rosters such as Otari show only models granted to this credential, never another workspace's cache.")}</p> : null}
     <div className="model-native-toolbar">
-      <AppSelect className={openCode ? "model-native-key-picker" : ""} aria-label={tr("原生供应商", "Native provider")} value={selected} disabled={!auth.providers?.length || busy || !!auth.busyProvider} onChange={event => onSelect(event.target.value)}>
+      <Select className={openCode ? "model-native-key-picker" : ""} aria-label={tr("原生供应商", "Native provider")} value={selected} disabled={!auth.providers?.length || busy || !!auth.busyProvider} onChange={event => onSelect(event.target.value)}>
         {!auth.providers?.length ? <option value="">{auth.supported ? tr("正在读取…", "Loading…") : tr("原生授权不可用", "Native auth unavailable")}</option> : null}
         {auth.providers?.map(row => <option key={row.id} value={row.id}>{row.id === "anthropic-long-lived" ? tr("Anthropic · 1 年期令牌", "Anthropic · 1-year token") : row.name} · {row.id}{row.paused ? tr(" · 已暂停", " · paused") : ""}</option>)}
-      </AppSelect>
+      </Select>
       {provider ? <span className="model-native-status">
         <span className={`chip xs ${provider.authenticated ? "green" : "gray"}`}>{provider.authenticated ? tr("凭据已配置", "Credential configured") : tr("未配置凭据", "No credential")}</span>
         {provider.paused ? <span className="chip xs amber"><Icon name="pause" extra="sm" />{tr("已暂停", "Paused")}</span> : null}

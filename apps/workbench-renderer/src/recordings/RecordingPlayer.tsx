@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useSurfaceDocument } from "../dock/SurfaceContext";
 import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
@@ -344,7 +344,7 @@ export function RecordingPlayer({
             >
               {playing ? (zh ? "暂停" : "Pause") : zh ? "播放" : "Play"}
             </button>
-            <AppSelect
+            <Select
               className="select"
               aria-label={zh ? "回放速度" : "Playback speed"}
               value={speed}
@@ -355,7 +355,7 @@ export function RecordingPlayer({
                   {value}×
                 </option>
               ))}
-            </AppSelect>
+            </Select>
             <span className="small mono">
               {(position / 1000).toFixed(1)} /{" "}
               {(recording.durationMs / 1000).toFixed(1)}s

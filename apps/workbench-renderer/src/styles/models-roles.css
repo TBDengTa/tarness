@@ -149,14 +149,17 @@
   transition: transform var(--dur) var(--ease-ios);
 }
 /* 重排时关掉路过卡片的 hover 光晕，避免外圈阴影跟着指针闪 */
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .pv-list:has(.is-dragging, .is-settling) .pv-card:not(.is-dragging):not(.is-settling):hover,
 .pv-list:has(.is-dragging, .is-settling) .pv-card:not(.is-dragging):not(.is-settling):focus-within {
   box-shadow: none;
   border-color: var(--border);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .pv-list:has(.is-dragging, .is-settling) .pv-card.is-error:not(.is-dragging):not(.is-settling):is(:hover, :focus-within) {
   border-color: color-mix(in srgb, var(--red) 40%, var(--border));
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .pv-list:has(.is-dragging, .is-settling) .pv-card.is-warn:not(.is-dragging):not(.is-settling):is(:hover, :focus-within) {
   border-color: color-mix(in srgb, var(--amber) 40%, var(--border));
 }
@@ -353,6 +356,7 @@ body.is-pv-sorting * {
   white-space: nowrap;
   transition: opacity var(--dur) var(--ease-out);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .pv-card:hover .pv-count,
 .pv-card:focus-within .pv-count,
 .pv-tail:has(.is-testing) .pv-count { opacity: 0; }
@@ -1627,6 +1631,7 @@ details.mp-advanced .adv-body { padding: 0 var(--sp-16) var(--sp-14); }
   flex-shrink: 0;
   transition: background var(--dur-fast) var(--ease);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .role-row:hover .role-icon-area,
 .role-row:has(.role-row-nav:focus-visible) .role-icon-area,
 .role-row:has(.role-chevron:focus-visible) .role-icon-area { background: color-mix(in srgb, var(--role-c) 16%, var(--bg-inset)); }
@@ -2812,6 +2817,7 @@ body.is-wsx-sorting { cursor: grabbing; }
 .mcs-check > .icon { width: 0; opacity: 0; transition: width var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease); }
 .mcs-check:hover { border-color: var(--border-strong); color: var(--text); }
 .mcs-check:has(input:checked) { color: var(--accent); border-color: var(--accent-border); background: var(--accent-softer); }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .mcs-check:has(input:checked) > .icon { width: 12px; opacity: 1; }
 .mcs-check:has(input:focus-visible) { outline: 2px solid var(--accent-border); outline-offset: 1px; }
 

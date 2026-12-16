@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { WebRoleChain } from "./WebRoleChain";
 import { explicitSearchChain, searchChain } from "./webSearchChain";
 /**
@@ -715,9 +715,9 @@ export function WebSearchPanel({ client, preview, sessionId, visible = true, run
                   {provider.siteRoute ? null : <button type="button" className="btn small outline" onClick={() => openCredModal(provider.id)}><Icon name="key" extra="sm" />{t("modelConfig.webSearchConfigure")}</button>}
                 </span>
                 {chainPickerId === provider.id ? <div className="wsx-pool-choice">
-                  <AppSelect aria-label={t("modelConfig.webSearchChooseProviderModel", { name: provider.name })} value={chainPickerSelector} onChange={event => setChainPickerSelector(event.target.value)}>
+                  <Select aria-label={t("modelConfig.webSearchChooseProviderModel", { name: provider.name })} value={chainPickerSelector} onChange={event => setChainPickerSelector(event.target.value)}>
                     {choices.filter(model => !currentChain.includes(model.selector)).map(model => <option value={model.selector} key={model.selector}>{model.name} · {model.selector}</option>)}
-                  </AppSelect>
+                  </Select>
                   {chainButton(chainPickerSelector)}
                 </div> : null}
               </div>
@@ -732,11 +732,11 @@ export function WebSearchPanel({ client, preview, sessionId, visible = true, run
         <div className="wsx-params-grid">
           <div className="wsx-field">
             <span>{t("modelConfig.webSearchTimeoutLabel")}</span>
-            <AppSelect value={draft.timeoutSeconds} onChange={(event) => setDraft((d) => ({ ...d, timeoutSeconds: Number(event.target.value) }))}>
+            <Select value={draft.timeoutSeconds} onChange={(event) => setDraft((d) => ({ ...d, timeoutSeconds: Number(event.target.value) }))}>
               {TIMEOUT_OPTIONS.map((value) => (
                 <option key={value} value={value}>{value}s</option>
               ))}
-            </AppSelect>
+            </Select>
             <em>{t("modelConfig.webSearchTimeoutDesc")}</em>
           </div>
           {webSearch.routing ? null : <div className="wsx-field">
@@ -828,7 +828,7 @@ export function WebSearchPanel({ client, preview, sessionId, visible = true, run
               </label>
               <label className="wsx-field">
                 <span>{t("modelConfig.webSearchSearxngSafesearch")}</span>
-                <AppSelect
+                <Select
                   value={draft.searxngSafesearch === null ? "" : String(draft.searxngSafesearch)}
                   onChange={(event) => setDraft((d) => ({ ...d, searxngSafesearch: event.target.value === "" ? null : Number(event.target.value) }))}
                 >
@@ -836,7 +836,7 @@ export function WebSearchPanel({ client, preview, sessionId, visible = true, run
                   <option value="0">{t("modelConfig.webSearchSafesearch0")}</option>
                   <option value="1">{t("modelConfig.webSearchSafesearch1")}</option>
                   <option value="2">{t("modelConfig.webSearchSafesearch2")}</option>
-                </AppSelect>
+                </Select>
               </label>
             </div>
             <div className="wsx-adv-group wsx-exa-group">

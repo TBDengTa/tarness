@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { useAppSettings } from "../settings/appSettings";
@@ -17,11 +17,11 @@ export function MicrophoneSetup({ visible, demo = false }: { visible: boolean; d
   useEffect(() => { if (!visible) microphone.stop(); }, [visible, microphone.stop]);
   return <div className="dictation-device-setup">
     <label className="small">{t("输入设备", "Input device")}
-      <AppSelect className="select" aria-label={t("听写麦克风", "Dictation microphone")} value={deviceId} disabled={microphone.testing} onChange={event => demo ? setDemoDevice(event.target.value) : update({ dictationDeviceId: event.target.value })}>
+      <Select className="select" aria-label={t("听写麦克风", "Dictation microphone")} value={deviceId} disabled={microphone.testing} onChange={event => demo ? setDemoDevice(event.target.value) : update({ dictationDeviceId: event.target.value })}>
         <option value="">{t("系统默认麦克风", "System default microphone")}</option>
         {deviceId && !microphone.devices.some(device => device.deviceId === deviceId) ? <option value={deviceId}>{t("先前选择的设备（当前未找到）", "Previously selected device (not found)")}</option> : null}
         {microphone.devices.map((device, index) => <option key={device.deviceId} value={device.deviceId}>{device.label || `${t("麦克风", "Microphone")} ${index + 1}`}</option>)}
-      </AppSelect>
+      </Select>
     </label>
     <div className="dictation-device-actions">
       <button type="button" className="btn small outline" disabled={demo} onClick={() => microphone.testing ? microphone.stop() : void microphone.start()}>{microphone.testing ? t("停止测试", "Stop test") : t("测试麦克风", "Test microphone")}</button>

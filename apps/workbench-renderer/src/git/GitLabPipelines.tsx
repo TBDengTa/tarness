@@ -4,7 +4,7 @@ import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { PREVIEW_GITLAB_PIPELINES } from "../preview/githubPreview";
 import { Icon } from "../icons";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { ForgeChecks, ForgeCollection, ForgeStatusPill, forgeTone, forgeToneIcon, useForgeStatus } from "./ForgeCollection";
 import type { ForgePipeline, ForgeRepository } from "./forgeTypes";
 import { useOptionalGitWorkspace } from "./GitWorkspaceContext";
@@ -66,10 +66,10 @@ export function GitLabPipelines({ client, workspaceId, repositories }: { client:
   return <div className="github-panel">
     <div className="gh-repository-row">
       <Icon name="link" extra="sm" />
-      {repo ? <AppSelect aria-label={t("github.remote")} value={remote} onChange={event => {
+      {repo ? <Select aria-label={t("github.remote")} value={remote} onChange={event => {
         setRemote(event.target.value);
         shared?.setRemote(event.target.value);
-      }}>{repositories.map(row => <option value={row.remote} key={row.remote}>{row.ownerRepo} · {row.remote}</option>)}</AppSelect> : null}
+      }}>{repositories.map(row => <option value={row.remote} key={row.remote}>{row.ownerRepo} · {row.remote}</option>)}</Select> : null}
       {preview && marks ? <span className="chip gray xs">{t("github.demo")}</span> : null}
       <button type="button" className="icon-btn small" aria-label={t("github.refresh")} onClick={() => setRevision(value => value + 1)}><Icon name="refresh" extra="sm" /></button>
     </div>

@@ -44,9 +44,11 @@
   min-width: 0;
   margin-left: calc(var(--sp-16) + var(--minimap-w) + 8px);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .convo-wrap:has(> .dock-rail-expanded) > .session-model-recovery {
   margin-right: calc(var(--dock-rail-w, 320px) + var(--sp-12) + var(--sp-16));
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .convo-wrap:has(> .dock-rail-compact) > .session-model-recovery {
   margin-right: calc(48px + var(--sp-16));
 }

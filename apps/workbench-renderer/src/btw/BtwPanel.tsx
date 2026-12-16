@@ -1,6 +1,6 @@
 import type { BtwInjection } from "@tarness/studio-protocol";
 import "./BtwInjection.css";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { ChipComposer, type ChipComposerHandle } from "../composer/ChipComposer";
 import { DictationControl } from "../composer/DictationControl";
@@ -66,11 +66,11 @@ export function BtwPanel({ session, demo, onDemoNext, onClose, visible = true }:
     {!topicList && (session.historyAvailable || (demo && marks)) ? <header className="btw-toolbar">
       {session.historyAvailable ? <div className="btw-topic-row">
         <Icon name="history" extra="sm btw-topic-icon" />
-        <AppSelect disabled={session.pending} className="btw-topic-select" aria-label={t("runtimeUpgrade.btwHistory")} value={session.selectedTopicId ?? ""} onChange={event => { if (event.target.value) void session.selectTopic?.(event.target.value); else session.newTopic?.(); }}>
+        <Select disabled={session.pending} className="btw-topic-select" aria-label={t("runtimeUpgrade.btwHistory")} value={session.selectedTopicId ?? ""} onChange={event => { if (event.target.value) void session.selectTopic?.(event.target.value); else session.newTopic?.(); }}>
           <option value="">{!session.selectedTopicId && snapshot ? topicLabel || t("btw.currentTopic") : t("runtimeUpgrade.btwNew")}</option>
           {session.selectedTopicId && !topics.some(topic => topic.topicId === session.selectedTopicId) ? <option value={session.selectedTopicId}>{topicLabel || t("btw.currentTopic")}</option> : null}
           {topics.map(topic => <option key={topic.topicId} value={topic.topicId}>{topic.title ?? topic.question} · {t("btw.turnCount", { count: topic.turnCount })} · {t(historyStatusKey(topic.status))} · {new Date(topic.updatedAt).toLocaleDateString(resolvedLanguage)}</option>)}
-        </AppSelect>
+        </Select>
         <button type="button" className="btn ghost small btw-new-topic" disabled={anyRunning || session.pending} onClick={() => { session.newTopic?.(); composer.current?.focus(); }}><Icon name="plus" extra="sm" />{t("runtimeUpgrade.btwNew")}</button>
         <button type="button" className="icon-btn small" aria-label={t("common.refresh")} data-tip={t("common.refresh")} onClick={() => void session.refreshHistory?.()}><Icon name="refresh" extra="sm" /></button>
       </div> : null}

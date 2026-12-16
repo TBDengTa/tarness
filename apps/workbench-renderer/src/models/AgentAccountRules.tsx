@@ -3,7 +3,7 @@ import type { ModelConfigReadModel } from "@tarness/client-contract";
 import type { ProviderAccountPools } from "@tarness/studio-protocol";
 import { Icon } from "../icons";
 import { ProviderIcon } from "./providerIcon/ProviderIcon";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { sameAccountPools, type AccountPolicy, type AgentAccountPoolsController } from "./useAgentAccountPools";
 import "./agentAccountPools.css";
@@ -99,10 +99,10 @@ export function AgentAccountRules({ agent, state, models, disabled = false, onMa
               </div> : null}
             </div>;
           })}</div>}
-    {state.available && otherProviders.length > 0 ? <div className="sa-account-add"><AppSelect aria-label={zh ? "添加提供商规则" : "Add provider rules"} className="select" value="" disabled={locked} onChange={event => { setAddedProviders(previous => [...previous, event.target.value]); setExpanded(event.target.value); }}>
+    {state.available && otherProviders.length > 0 ? <div className="sa-account-add"><Select aria-label={zh ? "添加提供商规则" : "Add provider rules"} className="select" value="" disabled={locked} onChange={event => { setAddedProviders(previous => [...previous, event.target.value]); setExpanded(event.target.value); }}>
       <option value="">{zh ? "+ 添加提供商规则" : "+ Add provider rules"}</option>
       {otherProviders.map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
-    </AppSelect></div> : null}
+    </Select></div> : null}
     {differs ? <div className="sa-account-effective" role="note"><Icon name="info" extra="sm" /><div><strong>{zh ? "当前会话另有生效规则" : "This session has additional effective rules"}</strong><p>{zh ? "项目或会话配置优先于全局。保存不会移除这些覆盖。" : "Project or session settings take precedence. Saving preserves those overrides."}</p><div>{Object.entries(effective ?? {}).map(([provider, keys]) => <span key={provider}>{PROVIDER_NAMES[provider] ?? provider} · {policyLabel(keys, zh)}</span>)}{!Object.keys(effective ?? {}).length ? <span>{zh ? "当前使用默认账号规则" : "Currently using default account rules"}</span> : null}</div></div></div> : null}
     {state.error ? <p className="sa-account-validation" role="alert">{state.error}</p> : null}
     {state.truncated ? <p className="sa-accounts-message">{zh ? "账号列表达到显示上限，已有规则仍保留。" : "The account display limit was reached. Existing rules are preserved."}</p> : null}

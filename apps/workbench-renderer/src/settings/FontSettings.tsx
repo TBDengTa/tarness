@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { PREVIEW_FONT_FAMILIES } from "../preview/settingsPreview";
@@ -45,7 +45,7 @@ function FontGroupSettings({ group, app, families, update, reset }: {
       <p className="font-group-desc">{t(`settings.fonts.${group.id}Desc`)}</p>
       <div className="font-controls">
         <label><span>{t("settings.fonts.family")}</span>
-          <AppSelect className="select" value={manual ? CUSTOM : family} aria-label={`${label} · ${t("settings.fonts.family")}`} onChange={event => {
+          <Select className="select" value={manual ? CUSTOM : family} aria-label={`${label} · ${t("settings.fonts.family")}`} onChange={event => {
             if (event.target.value === CUSTOM) { setCustom(true); return; }
             setCustom(false);
             update({ [group.family]: event.target.value });
@@ -53,7 +53,7 @@ function FontGroupSettings({ group, app, families, update, reset }: {
             <option value="">{t("settings.fonts.default")}</option>
             <option value={CUSTOM}>{t("settings.fonts.custom")}</option>
             {families.map(name => <option key={name} value={name}>{name}</option>)}
-          </AppSelect>
+          </Select>
         </label>
         <label className="font-size-control"><span>{t("settings.fonts.size")}</span>
           <input className="input" type="number" min={group.min} max={group.max} step={1} value={sizeDraft} aria-label={`${label} · ${t("settings.fonts.size")}`} onBlur={() => setSizeDraft(String(size))} onChange={event => {
@@ -70,9 +70,9 @@ function FontGroupSettings({ group, app, families, update, reset }: {
         <p>{zh ? "你好，Tarness · The quick brown fox 0123456789" : "Hello, Tarness · The quick brown fox jumps 0123456789"}</p>
         {group.id !== "ui" ? <pre><code>{zh ? 'const message = "字体预览 / Font preview";\n$ echo "Hello, 世界"' : 'const message = "Font preview";\n$ echo "Hello, world"'}</code></pre> : <span>{t("settings.fonts.uiSample")}</span>}
       </div>
-      {group.id === "terminal" ? <label className="tmux-name-label">{t("terminal.tmux.closeSetting")}<AppSelect className="select" value={app.terminalTmuxCloseAction} onChange={event => update({ terminalTmuxCloseAction: event.target.value as AppSettings["terminalTmuxCloseAction"] })}>
+      {group.id === "terminal" ? <label className="tmux-name-label">{t("terminal.tmux.closeSetting")}<Select className="select" value={app.terminalTmuxCloseAction} onChange={event => update({ terminalTmuxCloseAction: event.target.value as AppSettings["terminalTmuxCloseAction"] })}>
         <option value="ask">{t("terminal.tmux.ask")}</option><option value="hide">{t("terminal.tmux.hide")}</option><option value="kill">{t("terminal.tmux.killWindow")}</option>
-      </AppSelect></label> : null}
+      </Select></label> : null}
     </div>
   );
 }

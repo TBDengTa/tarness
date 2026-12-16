@@ -255,3 +255,18 @@
   .ax-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); }
   .ax-key-cell { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
 }
+.native-archive {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.native-archive-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--sp-12);
+}

@@ -101,6 +101,7 @@
 .sk-card:has(.managed-skill-drawer-meta) { height: auto; min-height: 54px; padding-block: 10px; flex-wrap: wrap; }
 /* Keep the state bar on the 54px header row (10px padding + half the row) instead of the card's middle. */
 .sk-card:has(.managed-skill-drawer-meta)::before { top: 37px; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .sk-card:has(.managed-skill-drawer-meta) .sk-action-zone { height: 54px; }
 .managed-skill-drawer-meta { display: grid; gap: var(--sp-6); flex-basis: 100%; min-width: 0; padding: 0 var(--sp-4) var(--sp-4); cursor: default; }
 .managed-skill-drawer-meta .managed-skill-provenance { margin-top: 0; }

@@ -202,6 +202,7 @@
 
 /* ---------- confirm ---------- */
 .scm-confirm-main { gap: var(--sp-12); padding-top: var(--sp-12); }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .scm-confirm-main > :not(.scm-message) { margin-inline: var(--sp-14); }
 .scm-frozen {
   padding: var(--sp-10) var(--sp-12); border: 1px solid var(--tint-teal-border); border-radius: var(--r-10);
@@ -226,6 +227,7 @@
 .scm-instructions b, .scm-notes b { color: var(--text); font-weight: var(--fw-medium); }
 
 .scm-message { display: flex; flex-direction: column; gap: var(--sp-10); flex: 1; }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .scm-message > :not(.scm-foot):not(.scm-error) { margin-inline: var(--sp-14); }
 .scm-field { display: flex; flex-direction: column; gap: var(--sp-4); }
 .scm-field > span { color: var(--text-2); font-size: var(--fs-11); font-weight: var(--fw-medium); }

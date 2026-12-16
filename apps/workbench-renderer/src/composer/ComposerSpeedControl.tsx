@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useEffect, useRef, useState } from "react";
 import type { StudioClient } from "@tarness/client-contract";
 import type {
@@ -129,7 +129,7 @@ export function ComposerSpeedControl({
     <div className="composer-speed">
       <label className="composer-speed-row">
         <span className="am-label">{zh ? "服务档位" : "Service speed"}</span>
-        <AppSelect
+        <Select
           className="select"
           aria-label={zh ? "服务档位" : "Service speed"}
           value={speed?.selected ?? "normal"}
@@ -149,7 +149,7 @@ export function ComposerSpeedControl({
               {labels[value]}
             </option>
           ))}
-        </AppSelect>
+        </Select>
       </label>
       <p className="am-desc">
         {zh

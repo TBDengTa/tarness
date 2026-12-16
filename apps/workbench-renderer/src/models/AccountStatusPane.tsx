@@ -1,5 +1,5 @@
 import { WorkspaceSection } from "../workspaces/Workspace";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { AccountBudgetTable } from "./AccountBudgetTable";
 import { Icon } from "../icons";
 import "./accounts.css";
@@ -390,12 +390,12 @@ export function AccountStatusPane({
                 {account.resetPolicies?.length ? <div className="account-window-policies">
                   {account.resetPolicies.map(policy => <div className="account-reset-window" key={policy.key}>
                     <span className="account-reset-label"><b>{windowLabel(policy.window)}</b><span className="tiny muted" data-tip={policy.key}>{zh ? "自动使用" : "Auto-spend"} · {policy.source}</span></span>
-                    <AppSelect className="select" aria-label={`${account.provider} ${windowLabel(policy.window)} ${zh ? "重置策略" : "reset policy"}`} value={policy.mode} disabled={busy || !canSetPolicy} onChange={event => {
+                    <Select className="select" aria-label={`${account.provider} ${windowLabel(policy.window)} ${zh ? "重置策略" : "reset policy"}`} value={policy.mode} disabled={busy || !canSetPolicy} onChange={event => {
                       const mode = event.target.value as AccountResetPolicy["mode"];
                       if (mode === "yes") setPolicyTarget(policy); else void savePolicy(policy, mode);
                     }}>
                       {policyModes.map(mode => <option key={mode.value} value={mode.value}>{zh ? mode.zh : mode.en}</option>)}
-                    </AppSelect>
+                    </Select>
                   </div>)}
                 </div> : null}
                 {account.resets.credits.length ? <ul className="account-credits">{account.resets.credits.map((credit, index) => <li key={index}>

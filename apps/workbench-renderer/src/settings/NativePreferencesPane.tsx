@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import "../models/sessionOptions.css";
 import { useEffect, useRef, useState } from "react";
 import type {
@@ -393,7 +393,7 @@ export function NativePreferencesPane({
       {!sharedScope ? <div className="session-options-row">
         <label>
           {zh ? "保存范围" : "Save scope"}{" "}
-          <AppSelect
+          <Select
             className="select"
             value={scope}
             onChange={(event) =>
@@ -406,7 +406,7 @@ export function NativePreferencesPane({
             <option value="global">
               {zh ? "原生全局设置" : "Native global settings"}
             </option>
-          </AppSelect>
+          </Select>
         </label>
       </div> : null}
       {error ? (
@@ -452,7 +452,7 @@ export function NativePreferencesPane({
                       disabled={busy || !can("preferences.native.set") || (row.key === "telemetry.otlpExportEnabled" && scope === "session")}
                     />
                   ) : row.type === "enum" ? (
-                    <AppSelect
+                    <Select
                       className="select"
                       aria-label={label(row)}
                       value={JSON.stringify(drafts[row.key] ?? row.value)}
@@ -467,7 +467,7 @@ export function NativePreferencesPane({
                           {choice(value)}
                         </option>
                       ))}
-                    </AppSelect>
+                    </Select>
                   ) : (
                     <input
                       className="input"

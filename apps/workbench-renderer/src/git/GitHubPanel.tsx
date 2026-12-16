@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { ForgeAuthReadModel, ForgeComment, ForgeFile, ForgeFileDiff, ForgeItem, ForgeItemDetail, ForgeItemKind, ForgeItemPage, ForgeListInput, ForgeRepository, GitHubOperation, GitHubReference, StudioClient, WorkspaceId } from "@tarness/client-contract";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon } from "../icons";
 import { MarkdownText } from "../conversation/markdown";
 import { useI18n } from "../i18n";
@@ -102,9 +102,9 @@ export function GitHubPanel({ client, workspaceId, kind, onReference, visible = 
   return <div className="github-panel">
     <div className="gh-repository-row">
       <Icon name="link" extra="sm" />
-      {repositories?.length ? <AppSelect aria-label={t("github.remote")} value={remote} onChange={event => { setDetailIntent(undefined); setRemote(event.target.value); }}>
+      {repositories?.length ? <Select aria-label={t("github.remote")} value={remote} onChange={event => { setDetailIntent(undefined); setRemote(event.target.value); }}>
         {repositories.map(repo => <option value={repo.remote} key={repo.remote}>{repo.ownerRepo} · {repo.remote}</option>)}
-      </AppSelect> : <span className="muted">{gitlab ? "GitLab" : "GitHub"}</span>}
+      </Select> : <span className="muted">{gitlab ? "GitLab" : "GitHub"}</span>}
       {preview && marks ? <span className="chip gray xs">{t("github.demo")}</span> : null}
       <button type="button" className="icon-btn small" aria-label={t("github.refresh")} onClick={() => setRefresh(value => value + 1)}><Icon name="refresh" extra="sm" /></button>
     </div>
@@ -309,9 +309,9 @@ function GitHubCollection({ source, client, workspaceId, repository, kind, provi
   return <>
     <form className={`gh-filters${selected === undefined ? "" : " has-selection"}`} onSubmit={event => { event.preventDefault(); setFilter(prior => ({ ...prior, search, label })); }}>
       <div className="gh-search"><input aria-label={t("github.search")} placeholder={t("github.search")} value={search} onChange={event => setSearch(event.target.value)} /><button className="icon-btn small" aria-label={t("github.search")} type="submit"><Icon name="search" extra="sm" /></button></div>
-      <div className="gh-filter-row"><AppSelect aria-label={t("github.state")} value={filter.state} onChange={event => setFilter(prior => ({ ...prior, state: event.target.value as NonNullable<ForgeListInput["state"]> }))}>
+      <div className="gh-filter-row"><Select aria-label={t("github.state")} value={filter.state} onChange={event => setFilter(prior => ({ ...prior, state: event.target.value as NonNullable<ForgeListInput["state"]> }))}>
         {["open", "closed", ...(kind === "pr" ? ["merged"] : []), "all"].map(state => <option key={state} value={state}>{t(`github.${state}`)}</option>)}
-      </AppSelect><input aria-label={t("github.label")} placeholder={t("github.label")} value={label} onChange={event => setLabel(event.target.value)} onBlur={() => setFilter(prior => ({ ...prior, label }))} />
+      </Select><input aria-label={t("github.label")} placeholder={t("github.label")} value={label} onChange={event => setLabel(event.target.value)} onBlur={() => setFilter(prior => ({ ...prior, label }))} />
       <label><input type="checkbox" checked={filter.assignedToMe ?? false} onChange={event => setFilter(prior => ({ ...prior, assignedToMe: event.target.checked }))} />{t("github.assigned")}</label>
       {kind === "pr" ? <label><input type="checkbox" checked={filter.reviewRequested ?? false} onChange={event => setFilter(prior => ({ ...prior, reviewRequested: event.target.checked }))} />{t("github.reviewRequested")}</label> : null}</div>
     </form>

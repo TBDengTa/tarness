@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useHasSettingsScope, useSettingsScope } from "./SettingsScope";
 import { useEffect, useRef, useState } from "react";
 import type { StudioClient, CommandInput } from "@tarness/client-contract";
@@ -365,7 +365,7 @@ export function PredictionSettingsPane({
       <div className="prediction-settings-form">
         <label>
           {zh ? "引擎" : "Engine"}
-          <AppSelect
+          <Select
             className="select"
             value={method}
             disabled={!has("prediction.configure") || !!busy}
@@ -382,11 +382,11 @@ export function PredictionSettingsPane({
                 {label}
               </option>
             ))}
-          </AppSelect>
+          </Select>
         </label>
         {!sharedScope ? <label>
           {zh ? "保存范围" : "Scope"}
-          <AppSelect
+          <Select
             className="select"
             value={scope}
             disabled={!!busy}
@@ -398,7 +398,7 @@ export function PredictionSettingsPane({
             <option value="global">
               {zh ? "OMP 全局设置" : "Global OMP setting"}
             </option>
-          </AppSelect>
+          </Select>
         </label> : null}
         <button
           className="btn small ghost"

@@ -1,6 +1,6 @@
 import { FEATURE_SETTINGS_DEFINITIONS, type Definition, type FeatureGroup as Group } from "./registry/featureDefinitions";
 import { BashRulesEditor } from "./BashRulesEditor";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useEffect, useState } from "react";
 import type { FeatureSettingKey, FeatureSettingRow, FeatureSettingValue } from "@tarness/studio-protocol";
 import { useI18n } from "../i18n";
@@ -23,7 +23,7 @@ export function FeatureSettingsPane(props: FeatureSettingsProps & { group: Group
   const clear = async (key: FeatureSettingKey) => { await state.clear(key); props.onSaved?.(); };
   return <section className="feature-settings" aria-label={TITLES[props.group][zh ? 0 : 1]}>
     <header className="feature-settings-head"><div><span className="feature-eyebrow">{zh ? "运行偏好" : "RUNTIME PREFERENCES"}{state.preview && marks ? zh ? " · 演示" : " · DEMO" : ""}</span><h3>{TITLES[props.group][zh ? 0 : 1]}</h3></div>
-      {!sharedScope ? <label className="small muted">{zh ? "保存到" : "Save to"}<AppSelect className="select" aria-label={zh ? "新功能设置保存范围" : "Feature settings scope"} value={scope} disabled={state.busy} onChange={event => setScope(event.target.value as typeof scope)}><option value="global">{zh ? "用户配置" : "User settings"}</option><option value="session">{zh ? "当前会话" : "This session"}</option></AppSelect></label> : null}
+      {!sharedScope ? <label className="small muted">{zh ? "保存到" : "Save to"}<Select className="select" aria-label={zh ? "新功能设置保存范围" : "Feature settings scope"} value={scope} disabled={state.busy} onChange={event => setScope(event.target.value as typeof scope)}><option value="global">{zh ? "用户配置" : "User settings"}</option><option value="session">{zh ? "当前会话" : "This session"}</option></Select></label> : null}
     </header>
     {!state.enabled ? <p className="feature-status">{zh ? "连接支持此功能的 Runtime 后可配置。" : "Connect a compatible Runtime to configure these features."}</p> : state.loading ? <p className="feature-status" role="status">{zh ? "正在读取生效配置…" : "Reading effective settings…"}</p> : null}
     {state.enabled && !state.supports("preferences.features.set") ? <p className="feature-status">{zh ? "当前 Runtime 只提供读取。" : "This Runtime provides read-only settings."}</p> : null}
@@ -70,11 +70,11 @@ function FeatureRow({ definition: d, scope, row, disabled, zh, save, clear }: { 
           onChange={event => setDraft(event.target.value)} />
         <button className="btn small outline" disabled={disabled || !row || draft.trim() === (row.value ?? "")}
           onClick={() => save(draft.trim())}>{zh ? "应用" : "Apply"}</button>
-      </div> : d.options ? <AppSelect className="select" aria-label={label} disabled={disabled || !row}
+      </div> : d.options ? <Select className="select" aria-label={label} disabled={disabled || !row}
         value={String(row?.value ?? "")} onChange={event => save(event.target.value)}>
         {!row ? <option value="">—</option> : null}
         {d.options.map(([value, cn, en]) => <option key={value} value={value}>{zh ? cn : en}</option>)}
-      </AppSelect> : d.min !== undefined ? <div className="feature-number">
+      </Select> : d.min !== undefined ? <div className="feature-number">
         <input className="input" type="number" aria-label={label} min={d.min} max={d.max} step={d.step}
           disabled={disabled || !row} value={draft} onChange={event => setDraft(event.target.value)} />
         <button className="btn small outline" disabled={disabled || !row || !draft}

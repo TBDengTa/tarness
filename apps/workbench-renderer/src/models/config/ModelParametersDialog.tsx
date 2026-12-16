@@ -2,7 +2,7 @@ import { useId, type Dispatch, type ReactNode, type SetStateAction } from "react
 import type { TranslationParams } from "../../i18n";
 import { ModelParameterEditor } from "../ModelParameterEditor";
 import { effectiveModelParameters, modelParameterDraftError, setManualModelParameter } from "../modelParameterDraft";
-import { AppSelect } from "../../AppSelect";
+import { Select } from "../../ui/Select"
 import type { AvailableModelRecord, ModelConfigReadModel, ModelCostMeta, StudioClient } from "@tarness/client-contract";
 import type { ModelServiceContext } from "../useModelAuth";
 import { ModelSystemTemplateInspector } from "../ModelSystemTemplates";
@@ -221,10 +221,10 @@ export function ModelParametersDialog({ context, availableModels, modelEditLeavi
               </PurposeField>
               <div className="field"><label htmlFor={`${ids}-name`}>{t("modelConfig.displayName")}</label><input id={`${ids}-name`} className="input" placeholder={t("common.inherit")} value={modelEditView.draft.name} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, name: e.target.value } })} /></div>
               <div className="field"><label>{t("modelConfig.purposeUi.protocol")}</label>
-                <AppSelect className="select" value={modelEditView.draft.api} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, api: e.target.value } })}>
+                <Select className="select" value={modelEditView.draft.api} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, api: e.target.value } })}>
                   <option value="">{t("modelConfig.purposeUi.inheritApi")} · {protocolName(catalogApi ?? modelEditHost.api)}</option>
                   {apiTypesFor(overridePurpose, modelEditView.draft.api).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                </AppSelect>
+                </Select>
               </div>
               {overridePurpose === "chat" ? (
                 <ModelParameterEditor client={client} preview={preview}
@@ -240,14 +240,14 @@ export function ModelParametersDialog({ context, availableModels, modelEditLeavi
                   <MoreGroup title={t("modelConfig.modelSheet.capabilities")}>
                     <div className="f-grid">
                       <div className="field"><label>{t("modelConfig.modelSheet.tools")}</label>
-                        <AppSelect className="select" value={modelEditView.draft.tools} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, tools: e.target.value as DraftOverrideForm["tools"] } })}>
+                        <Select className="select" value={modelEditView.draft.tools} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, tools: e.target.value as DraftOverrideForm["tools"] } })}>
                           <option value="">{t("common.inherit")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option>
-                        </AppSelect>
+                        </Select>
                       </div>
                       <div className="field"><label>{t("modelConfig.purposeUi.imageInputLabel")}</label>
-                        <AppSelect className="select" value={modelEditView.draft.image} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, image: e.target.value as DraftOverrideForm["image"] } })}>
+                        <Select className="select" value={modelEditView.draft.image} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, image: e.target.value as DraftOverrideForm["image"] } })}>
                           <option value="">{t("common.inherit")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option>
-                        </AppSelect>
+                        </Select>
                       </div>
                     </div>
                   </MoreGroup>
@@ -258,9 +258,9 @@ export function ModelParametersDialog({ context, availableModels, modelEditLeavi
                 <MoreGroup title={t("modelConfig.modelSheet.request")}>
                   <div className="f-grid">
                     <div className="field"><label>Omit Max Output Tokens</label>
-                      <AppSelect className="select" value={modelEditView.draft.omitMaxOutputTokens} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, omitMaxOutputTokens: e.target.value as DraftOverrideForm["omitMaxOutputTokens"] } })}>
+                      <Select className="select" value={modelEditView.draft.omitMaxOutputTokens} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, omitMaxOutputTokens: e.target.value as DraftOverrideForm["omitMaxOutputTokens"] } })}>
                         <option value="">{t("common.inherit")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option>
-                      </AppSelect>
+                      </Select>
                     </div>
                     <SharedRequestFields draft={modelEditView.draft} inherited
                       facts={data?.availableModels.find(model => model.provider === (modelEditView.providerId ?? editor?.id) && model.id === modelEditView.modelId)?.compatibility}
@@ -271,9 +271,9 @@ export function ModelParametersDialog({ context, availableModels, modelEditLeavi
                   <div className="f-grid">
                     <SharedCompactionFields draft={modelEditView.draft} onChange={patch => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, ...patch } })} />
                     <div className="field span2"><label>Remote Compaction</label>
-                      <AppSelect className="select" value={modelEditView.draft.rcEnabled} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, rcEnabled: e.target.value as DraftOverrideForm["rcEnabled"] } })}>
+                      <Select className="select" value={modelEditView.draft.rcEnabled} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, rcEnabled: e.target.value as DraftOverrideForm["rcEnabled"] } })}>
                         <option value="">{t("common.inherit")}</option><option value="true">{t("common.on")}</option><option value="false">{t("common.off")}</option>
-                      </AppSelect>
+                      </Select>
                     </div>
                     <RemoteCompactionFields draft={modelEditView.draft} inherited
                       onChange={patch => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, ...patch } })} />
@@ -338,12 +338,12 @@ export function ModelParametersDialog({ context, availableModels, modelEditLeavi
                 <div className="mcs-route-body">
                   <div className="f-grid">
                     <div className="field"><label htmlFor={`${ids}-api`}>{t("modelConfig.purposeUi.protocol")}</label>
-                      <AppSelect id={`${ids}-api`} className="select" value={modelEditView.draft.api} onChange={(e) => setCustomProtocol(customPurpose, e.target.value)}>
+                      <Select id={`${ids}-api`} className="select" value={modelEditView.draft.api} onChange={(e) => setCustomProtocol(customPurpose, e.target.value)}>
                         {canInherit(customPurpose) || modelEditView.draft.api === "inherit"
                           ? <option value="inherit">{t("modelConfig.purposeUi.followsProvider")} · {hostApi ? protocolName(hostApi) : t("modelConfig.purposeUi.noChatProtocol")}</option>
                           : null}
                         {apiTypesFor(customPurpose, modelEditView.draft.api).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                      </AppSelect>
+                      </Select>
                     </div>
                     <div className="field"><label htmlFor={`${ids}-url`}>{t("modelConfig.purposeUi.ownAddressLabel")}</label>
                       <input id={`${ids}-url`} className="input mono" placeholder={modelEditHost.endpointUrl ? modelEditHost.endpointUrl : t("modelConfig.baseUrlInheritPlaceholder")} value={modelEditView.draft.baseUrl} onChange={(e) => setModelEdit({ ...modelEditView, draft: { ...modelEditView.draft, baseUrl: e.target.value } })} />

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { StudioClient } from "@tarness/client-contract";
 import type { ChromeRelayEndpointOutcome, ChromeRelayHostOperation, ChromeRelayHostStatus } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useSurfaceChrome } from "../dock/SurfaceContext";
 import { hostErrorMessage, waitReceipt } from "../hostError";
 import { Icon } from "../icons";
@@ -146,8 +146,8 @@ export function ChromeRelayHostPane({ client, sessionId, remote = false, visible
         <section className="cr-card" aria-labelledby="cr-install-title">
           <header className="cr-card-head"><h3 id="cr-install-title">{copy("安装与维护", "Installation")}</h3><span className="cr-meta">OMP {status.ompVersion}</span></header>
           <div className="cr-selection">
-            <label><span>{copy("浏览器", "Browser")}</span><AppSelect value={currentBrowser} aria-label={copy("浏览器", "Browser")} disabled={!status.browsers.length || !!busy} onChange={event => { setBrowser(event.target.value); setProfile(""); }}><option value="">{copy("自动选择", "Automatic")}</option>{status.browsers.map(row => <option key={row.name} value={row.name}>{row.name}</option>)}</AppSelect></label>
-            <label><span>Profile</span><AppSelect value={currentProfile} aria-label="Profile" disabled={!profiles.length || !!busy} onChange={event => setProfile(event.target.value)}><option value="">{copy("最近使用", "Last used")}</option>{profiles.map(row => <option key={row.profileDir} value={row.profileDir}>{row.profile} · {row.profileDir}</option>)}</AppSelect></label>
+            <label><span>{copy("浏览器", "Browser")}</span><Select value={currentBrowser} aria-label={copy("浏览器", "Browser")} disabled={!status.browsers.length || !!busy} onChange={event => { setBrowser(event.target.value); setProfile(""); }}><option value="">{copy("自动选择", "Automatic")}</option>{status.browsers.map(row => <option key={row.name} value={row.name}>{row.name}</option>)}</Select></label>
+            <label><span>Profile</span><Select value={currentProfile} aria-label="Profile" disabled={!profiles.length || !!busy} onChange={event => setProfile(event.target.value)}><option value="">{copy("最近使用", "Last used")}</option>{profiles.map(row => <option key={row.profileDir} value={row.profileDir}>{row.profile} · {row.profileDir}</option>)}</Select></label>
           </div>
           <label className="cr-check"><input type="checkbox" checked={registerProfile} disabled={!!busy || !status.browsers.length} onChange={event => setRegisterProfile(event.target.checked)} /><span>{copy("同时注册到所选 Profile（会重启该浏览器）", "Also register in the selected profile (restarts that browser)")}</span></label>
           <div className="cr-actions">

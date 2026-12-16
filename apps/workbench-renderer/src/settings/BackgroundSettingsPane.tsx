@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
 
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { Icon } from "../icons";
 import { useBackground } from "../background/BackgroundProvider";
@@ -257,7 +257,7 @@ export function BackgroundSettingsPane({
           desc={t("settings.background.scopeDesc")}
           source={sourceFor(settings, "scope")}
         >
-          <AppSelect
+          <Select
             className="select"
             value={settings.scope}
             aria-label={t("settings.background.scope")}
@@ -265,7 +265,7 @@ export function BackgroundSettingsPane({
           >
             <option value="workbench">{t("settings.background.scopeWorkbench")}</option>
             <option value="app">{t("settings.background.scopeApp")}</option>
-          </AppSelect>
+          </Select>
         </SettingRow>
 
         {visible ? (
@@ -470,7 +470,7 @@ export function BackgroundSettingsPane({
           />
         </SettingRow>
         <SettingRow label={t("settings.background.fit")} desc={t("settings.background.fitDesc")} source={sourceFor(settings, "fit")}>
-          <AppSelect
+          <Select
             className="select"
             value={settings.fit}
             aria-label={t("settings.background.fit")}
@@ -479,10 +479,10 @@ export function BackgroundSettingsPane({
             <option value="cover">{t("settings.background.fitCover")}</option>
             <option value="contain">{t("settings.background.fitContain")}</option>
             <option value="tile">{t("settings.background.fitTile")}</option>
-          </AppSelect>
+          </Select>
         </SettingRow>
         <SettingRow label={t("settings.background.focus")} desc={t("settings.background.focusDesc")} source={sourceFor(settings, "focus")}>
-          <AppSelect
+          <Select
             className="select"
             value={settings.focus}
             aria-label={t("settings.background.focus")}
@@ -494,10 +494,10 @@ export function BackgroundSettingsPane({
             <option value="bottom">{t("settings.background.focusBottom")}</option>
             <option value="left">{t("settings.background.focusLeft")}</option>
             <option value="right">{t("settings.background.focusRight")}</option>
-          </AppSelect>
+          </Select>
         </SettingRow>
         <SettingRow label={t("settings.background.motion")} desc={t("settings.background.motionDesc")} source={sourceFor(settings, "motion")}>
-          <AppSelect
+          <Select
             className="select"
             value={settings.motion}
             aria-label={t("settings.background.motion")}
@@ -506,7 +506,7 @@ export function BackgroundSettingsPane({
             <option value="auto">{t("settings.background.motionAuto")}</option>
             <option value="on">{t("settings.background.motionOn")}</option>
             <option value="off">{t("settings.background.motionOff")}</option>
-          </AppSelect>
+          </Select>
         </SettingRow>
 
         {reducedMotion ? (

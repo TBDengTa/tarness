@@ -1,5 +1,5 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { AppSelect } from "../../AppSelect";
+import { Select } from "../../ui/Select"
 import { Icon } from "../../icons";
 import { useI18n } from "../../i18n";
 import {
@@ -283,7 +283,7 @@ export function FetchedModelsPanel({
                           : t("modelConfig.fetchMatchedHint")}
                       </span>
                     </div>
-                    <AppSelect
+                    <Select
                       aria-label={`${t("modelAdaptation.chooseModel")} · ${item.id}`}
                       className="mc-fetch-adapt-select"
                       value={item.selectedCatalogKey ?? ""}
@@ -319,7 +319,7 @@ export function FetchedModelsPanel({
                           </option>
                         );
                       })}
-                    </AppSelect>
+                    </Select>
                   </div>
                 ) : null}
               </div>

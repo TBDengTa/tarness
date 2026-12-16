@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useI18n } from "./i18n";
 import { Icon } from "./icons";
-import { AppSelect } from "./AppSelect";
+import { Select } from "./ui/Select"
 import { PLATFORM } from "./platform";
 import { previewMemoryHistory } from "./preview/memoryPreview";
 import {
@@ -223,14 +223,14 @@ export function ProcessMemoryPanel({ enabled, preview = false, demo = false }: {
       </header>
       <div className="dx-mem-controls">
         <label htmlFor={metricId}>{zh ? "统计口径" : "Memory metric"}</label>
-        <AppSelect id={metricId} value={metric} onChange={event => {
+        <Select id={metricId} value={metric} onChange={event => {
           setMetric(event.target.value as MemoryMetric);
           setHover(null);
         }}>
           {windows ? <option value="privateWorkingSet">{memoryMetricLabel("privateWorkingSet", zh)}</option> : null}
           <option value="workingSet">{memoryMetricLabel("workingSet", zh)}</option>
           {windows ? <option value="privateBytes">{memoryMetricLabel("privateBytes", zh)}</option> : null}
-        </AppSelect>
+        </Select>
         <span className="dx-mem-scope">{zh ? "仅本机 Electron · 不含 Runtime / PTY" : "Local Electron only · excludes Runtime / PTY"}</span>
       </div>
       <p className="dx-mem-explanation">{memoryMetricDescription(metric, zh)}</p>

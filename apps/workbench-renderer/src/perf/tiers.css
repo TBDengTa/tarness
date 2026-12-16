@@ -73,8 +73,9 @@
 
 /* `box-shadow` is used as a ring on a handful of inputs that also clear their
    own outline; restore the ring for those specifically. */
-:root[data-perf-tier~="L2"]
-  :is(input, textarea, select):is(:focus, :focus-visible):not(.composer-input) {
+:root[data-perf-tier~="L2"] input:is(:focus, :focus-visible):not(.composer-input),
+:root[data-perf-tier~="L2"] textarea:is(:focus, :focus-visible):not(.composer-input),
+:root[data-perf-tier~="L2"] select:is(:focus, :focus-visible):not(.composer-input) {
   outline: 2px solid var(--accent) !important;
   outline-offset: 2px !important;
 }

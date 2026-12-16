@@ -395,6 +395,7 @@
   scroll-behavior: auto !important;
 }
 @media (prefers-reduced-motion: reduce) {
+/* css-selector-gate: document-wide reset or transition pseudo-element applies to every element by design */
   *,
   *::before,
   *::after,

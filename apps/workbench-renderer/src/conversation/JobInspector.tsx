@@ -11,7 +11,7 @@ import { bindTailGestures, distanceFromBottom } from "./useConversationScroll";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { useSurfaceDocument } from "../dock/SurfaceContext";
 import "./jobs.css";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { previewJobStreamOutput } from "../preview/backgroundTasksPreview";
 import { StatePill } from "../workspaces/StatusBits";
 import { formatStreamBytes } from "./outputStreams";
@@ -160,10 +160,10 @@ export function JobInspector({ job, client, sessionId, available, previewInspect
       : inputNotice ? <p className="ji-input-foot is-sent" role="status">{preview && marks ? (zh ? "演示：输入仅在本页处理。" : "Demo: input was handled locally.") : (zh ? "输入已发送" : "Input sent")}</p>
       : shown.inputDetection === "unknown" ? <p className="ji-input-foot">{zh ? "此系统无法自动判断终端是否等待输入，可直接在上方输入。" : "This system cannot detect whether the console is waiting; you can still type above."}</p> : null}
   </form> : null;
-  const streamSelector = shown?.streams?.length ? <AppSelect className="select ji-stream-select" aria-label={zh ? "输出流" : "Output stream"} value={streamId} onChange={event => setStreamId(event.target.value)}>
+  const streamSelector = shown?.streams?.length ? <Select className="select ji-stream-select" aria-label={zh ? "输出流" : "Output stream"} value={streamId} onChange={event => setStreamId(event.target.value)}>
     <option value="">{zh ? "标准输出" : "Command output"}</option>
     {shown.streams.map(stream => <option key={stream.id} value={stream.id}>{stream.kind === "file" ? stream.consumer : `${stream.producer} → ${stream.consumer}`} · {formatStreamBytes(stream.bytes)}</option>)}
-  </AppSelect> : null;
+  </Select> : null;
   const waiting = shown?.waitingForInput ? <span className="ji-waiting" role="status"><StatePill tone="warn" live>{zh ? "等待键盘输入" : "Waiting for input"}</StatePill></span> : null;
   const output = preview && streamId ? previewJobStreamOutput(shown?.streams?.find(stream => stream.id === streamId)?.consumer ?? streamId, zh) : shown?.output;
   const steps = shown ? <>

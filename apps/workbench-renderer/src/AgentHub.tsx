@@ -1,7 +1,7 @@
 import type { RuntimeFeatureResultMap } from "@tarness/studio-protocol";
 import { PREVIEW_TASK_SPAWN_OPTIONS } from "./preview/taskSpawnPreview";
 import { SlidingTabs } from "./SlidingTabs";
-import { AppSelect } from "./AppSelect";
+import { Select } from "./ui/Select"
 import { AgentModelDetails } from "./models/AgentModelDetails";
 import { getPreviewAgentDefinitions } from "./preview/agentSpawnPreview";
 import { ModelDelegationList } from "./ModelDelegationList";
@@ -1802,10 +1802,10 @@ export function AgentHubPage({
                   <div className="hub-na-grid">
                     <div className="field">
                       <label className="tiny muted" htmlFor="naRole">{zh ? "代理定义" : "Agent definition"}</label>
-                      <AppSelect className="select" id="naRole" value={spawnDefinition} onChange={event => setSpawnDefinition(event.target.value)} disabled={spawnControlsLocked || !spawnDefinitions?.length}>
+                      <Select className="select" id="naRole" value={spawnDefinition} onChange={event => setSpawnDefinition(event.target.value)} disabled={spawnControlsLocked || !spawnDefinitions?.length}>
                         {spawnDefinitions === null ? <option value="">{zh ? "读取定义中…" : "Loading definitions…"}</option> : spawnDefinitions.length === 0 ? <option value="">{zh ? "暂无可用代理定义" : "No agent definitions available"}</option>
                           : spawnDefinitions.map(definition => <option key={definition.name} value={definition.name}>{definition.name}{definition.description ? ` — ${definition.description.slice(0, 60)}` : ""}</option>)}
-                      </AppSelect>
+                      </Select>
                     </div>
                     <TaskAssignmentEditor mode={spawnMode} onModeChange={chooseSpawnMode} assignment={spawnTask} onAssignmentChange={setSpawnTask} steps={spawnSteps} onStepsChange={setSpawnSteps} disabled={spawnControlsLocked} stepsSupported={spawnStepsSupported} zh={zh}
                       {...(spawnOptions === undefined ? {} : { stepsAdvertised: spawnOptions.stepsAdvertised })} />
@@ -1815,14 +1815,14 @@ export function AgentHubPage({
                       <div className="hub-na-grid">
                         <div className="hub-na-row">
                           <div className="field"><label className="tiny muted" htmlFor="naModel">{zh ? "单次任务模型" : "Model for this task"}</label>
-                            <AppSelect id="naModel" className="select" value={spawnModel} disabled={spawnControlsLocked || !spawnOptions?.modelSelection} onChange={event => setSpawnModel(event.target.value)}>
+                            <Select id="naModel" className="select" value={spawnModel} disabled={spawnControlsLocked || !spawnOptions?.modelSelection} onChange={event => setSpawnModel(event.target.value)}>
                               <option value="">{zh ? "使用代理配置" : "Use agent configuration"}</option>{spawnOptions?.models.map(model => <option key={model.selector} value={model.selector}>{model.name} · {model.selector}</option>)}
-                            </AppSelect>
+                            </Select>
                           </div>
                           <div className="field"><label className="tiny muted" htmlFor="naEffort">{zh ? "本次思考强度" : "Thinking effort for this run"}</label>
-                            <AppSelect className="select" id="naEffort" value={spawnEffort} onChange={event => setSpawnEffort(event.target.value)} disabled={spawnControlsLocked || !spawnOptions?.effortSelection}>
+                            <Select className="select" id="naEffort" value={spawnEffort} onChange={event => setSpawnEffort(event.target.value)} disabled={spawnControlsLocked || !spawnOptions?.effortSelection}>
                               <option value="">{zh ? "继承代理定义" : "Inherit agent definition"}</option><option value="lo">{zh ? "轻量" : "Low"}</option><option value="med">{zh ? "标准" : "Medium"}</option><option value="hi">{zh ? "深入" : "High"}</option>
-                            </AppSelect>
+                            </Select>
                           </div>
                         </div>
                         <p className="tiny muted">{spawnOptions?.modelSelection ? (zh ? "只显示原生策略授权的精确模型；所有步骤沿用本次任务配置。" : "Only exact models granted by native policy; every step shares this task's configuration.") : (zh ? "模型与备用链继承代理配置；单次模型选择需由原生设置授权。" : "Models and fallbacks come from the agent; per-call selection requires native authorization.")}{spawnOptions ? ` · max effort: ${spawnOptions.maxEffort}` : ""}</p>

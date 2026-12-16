@@ -94,6 +94,7 @@
 .ad-ribbon-seg::before { content: ""; position: absolute; inset: -6px 0; }
 .ad-ribbon-seg:hover { scale: 1 1.6; }
 .ad-ribbon-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .ad-ribbon:has([aria-pressed="true"]) .ad-ribbon-seg:not([aria-pressed="true"]) { opacity: 0.3; }
 .ad-ribbon-empty { flex: 1; border-radius: var(--r-full); background: var(--surface-3); }
 :is(.ad-ribbon-seg, .ad-chip, .ad-section-head, .ad-summary li, .ad-donut-seg)[data-group="running"] { --seg: var(--green); }
@@ -265,6 +266,7 @@
 .ad-card[data-dimmed] { opacity: 0.42; }
 .ad-card-hit { position: absolute; inset: 0; z-index: 0; border: 0; padding: 0; border-radius: inherit; background: transparent; cursor: pointer; }
 .ad-card-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .ad-card > :not(.ad-card-hit) { position: relative; z-index: 1; pointer-events: none; }
 .ad-card :is(.ad-fold, .ad-quick, [data-tip]) { pointer-events: auto; }
 .ad-card-top { display: flex; align-items: center; gap: var(--sp-8); min-width: 0; }

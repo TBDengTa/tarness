@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { AppSelect } from "./AppSelect";
+import { Select } from "./ui/Select"
 import { Icon, type IconName } from "./icons";
 import { useI18n } from "./i18n";
 
@@ -160,7 +160,7 @@ export function SlidingTabs<T extends string>({
         })}
       </div>
       {overflow ? (
-        <AppSelect
+        <Select
           className="page-tabs-all"
           aria-label={`${ariaLabel} · ${allTabsLabel}`}
           data-tip={allTabsLabel}
@@ -171,7 +171,7 @@ export function SlidingTabs<T extends string>({
           }}
         >
           {items.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-        </AppSelect>
+        </Select>
       ) : null}
     </div>
   );

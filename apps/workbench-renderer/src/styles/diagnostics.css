@@ -1119,6 +1119,7 @@
   animation-delay: calc(var(--stagger) * var(--i, 0));
 }
 .dx-proc-fact:has(> .dx-proc-gauge) { grid-template-columns: minmax(0, 1fr) auto; }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .dx-proc-fact > :not(.dx-proc-gauge) { grid-column: 1; }
 .dx-proc-fact[data-tone="ok"] { --c: var(--green); }
 .dx-proc-fact[data-tone="warn"] { --c: var(--amber); }

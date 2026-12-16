@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { PREVIEW_UPDATE_PREFS } from "../preview/settingsPreview";
 import { SettingRow, SettingSection } from "./SettingRow";
@@ -88,7 +88,7 @@ export function AdvancedTab({ demo, runtime }: { demo?: RuntimeDemoApi | undefin
           source={!available ? "unavailable" : (prefs?.runtimeChannel === "canary" ? "user" : "default")}
           {...(!available ? { reason: t("common.unavailable") } : {})}
         >
-          <AppSelect
+          <Select
             className="select"
             aria-label={t("updates.channel")}
             value={prefs?.runtimeChannel ?? "stable"}
@@ -105,7 +105,7 @@ export function AdvancedTab({ demo, runtime }: { demo?: RuntimeDemoApi | undefin
           >
             <option value="stable">Stable</option>
             <option value="canary">Canary</option>
-          </AppSelect>
+          </Select>
         </SettingRow>
         {prefs?.skippedAppVersion ? (
           <SettingRow

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import type { RuntimeSettingsReadModel } from "@tarness/client-contract";
@@ -64,9 +64,9 @@ export function RuntimeUpgradeRows({ runtime, demo }: { runtime?: RuntimeSetting
       <div>
         {tiers.map(([name, tier], index) => <div key={index} className="row">
           <input className="input" aria-label={t("runtimeUpgrade.agent")} value={name} disabled={disabled} onChange={event => setTiers(rows => rows.map((row, i) => i === index ? [event.target.value, row[1]] : row))} />
-          <AppSelect className="select" aria-label={t("runtimeUpgrade.tiers")} value={tier} disabled={disabled} onChange={event => setTiers(rows => rows.map((row, i) => i === index ? [row[0], event.target.value] : row))}>
+          <Select className="select" aria-label={t("runtimeUpgrade.tiers")} value={tier} disabled={disabled} onChange={event => setTiers(rows => rows.map((row, i) => i === index ? [row[0], event.target.value] : row))}>
             {["inherit","none","auto","default","flex","scale","priority","ultrafast"].map(value => <option key={value}>{value}</option>)}
-          </AppSelect>
+          </Select>
           <button className="btn small" disabled={disabled} onClick={() => setTiers(rows => rows.filter((_, i) => i !== index))}>{t("common.delete")}</button>
         </div>)}
         <button className="btn small" disabled={disabled || tiers.length >= 256} onClick={() => setTiers(rows => [...rows, ["", "inherit"]])}>{t("runtimeUpgrade.add")}</button>

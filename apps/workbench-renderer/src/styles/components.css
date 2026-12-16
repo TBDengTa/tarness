@@ -1539,3 +1539,127 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
   color: var(--danger);
   overflow-wrap: anywhere;
 }
+
+/* ---------- Dialog / Table / Split (atom layer) ---------- */
+.tarness-dialog {
+  width: min(560px, calc(100vw - var(--sp-32)));
+}
+.tarness-table-wrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-6);
+  background: var(--surface);
+}
+.tarness-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.tarness-table th,
+.tarness-table td {
+  padding: var(--sp-8) var(--sp-12);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.tarness-table th {
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+.tarness-table tr:last-child td {
+  border-bottom: 0;
+}
+.tarness-table th[data-align="end"],
+.tarness-table td[data-align="end"] {
+  text-align: right;
+}
+.tarness-table th[data-align="center"],
+.tarness-table td[data-align="center"] {
+  text-align: center;
+}
+.tarness-table-empty {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  padding: var(--sp-16);
+  color: var(--text-3);
+}
+.tarness-split {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+}
+.tarness-split.is-horizontal {
+  flex-direction: row;
+}
+.tarness-split.is-vertical {
+  flex-direction: column;
+}
+.tarness-split-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  flex: 1 1 auto;
+}
+.tarness-split-divider {
+  flex: none;
+  background: var(--border);
+  transition: background var(--dur-fast) var(--ease);
+}
+.tarness-split.is-horizontal > .tarness-split-divider {
+  width: 4px;
+  cursor: col-resize;
+}
+.tarness-split.is-vertical > .tarness-split-divider {
+  height: 4px;
+  cursor: row-resize;
+}
+.tarness-split-divider:hover,
+.tarness-split-divider:focus-visible {
+  background: var(--accent);
+  outline: none;
+}
+
+/* ---------- Bots panel ---------- */
+.bots-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--sp-12);
+}
+.bots-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+.bots-panel-section > h3 {
+  margin: 0;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+}
+.bots-panel-error {
+  margin: 0;
+  color: var(--red);
+}
+.bots-panel-diagnostics {
+  padding: var(--sp-8) var(--sp-12);
+  border: 1px solid var(--border);
+  border-radius: var(--r-6);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--fs-11);
+}
+.bots-panel-diagnostics p {
+  margin: 0;
+}

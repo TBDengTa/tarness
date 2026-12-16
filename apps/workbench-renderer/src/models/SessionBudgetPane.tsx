@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClientBootstrap, StudioClient } from "@tarness/client-contract";
 import type { SessionBudgetState, SessionOptionsResultMap } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { hostErrorMessage, waitReceipt } from "../hostError";
@@ -51,7 +51,7 @@ export function SessionBudgetPane({ client, sessionId, available, visible = true
     <p className="muted">{zh ? "按原生 USD 费用统计主会话、子代理和旁路请求。达到上限后拒绝下一次请求，已在运行的请求可能使总额超出上限；留空不限制。" : "Native USD spend covers the main session, subagents and side requests. The cap blocks the next request; requests already in flight may exceed it. Leave blank for no threshold."}</p>
     {budget ? <p role="status">{zh ? "会话树累计" : "Session-tree spend"} ${budget.treeSpent.toFixed(4)} · {budget.limitReached ? zh ? "已到上限，可调整预算后继续" : "Cap reached; adjust it to continue" : zh ? "未到上限" : "Below cap"} · {zh ? "来源" : "Source"}: {budget.warnSource} / {budget.maxSource}</p> : <p className="muted">{supported ? zh ? "正在读取…" : "Loading…" : zh ? "连接支持预算的 Runtime 后可用。" : "Connect a Runtime with budget support."}</p>}
     <form onSubmit={event => { event.preventDefault(); void save(); }}>
-      <div className="session-options-row"><label>{zh ? "警告金额（USD）" : "Warning (USD)"}<input className="input" type="number" min="0.0001" step="any" value={warn} disabled={!budget || busy} onChange={event => setWarn(event.target.value)} /></label><label>{zh ? "费用上限（USD）" : "Cap (USD)"}<input className="input" type="number" min="0.0001" step="any" value={cap} disabled={!budget || busy} onChange={event => setCap(event.target.value)} /></label>{!sharedScope ? <label>{zh ? "保存范围" : "Scope"}<AppSelect className="select" value={scope} disabled={busy} onChange={event => setScope(event.target.value as typeof scope)}><option value="session">{zh ? "当前会话" : "This session"}</option><option value="global">{zh ? "用户配置" : "User settings"}</option></AppSelect></label> : null}</div>
+      <div className="session-options-row"><label>{zh ? "警告金额（USD）" : "Warning (USD)"}<input className="input" type="number" min="0.0001" step="any" value={warn} disabled={!budget || busy} onChange={event => setWarn(event.target.value)} /></label><label>{zh ? "费用上限（USD）" : "Cap (USD)"}<input className="input" type="number" min="0.0001" step="any" value={cap} disabled={!budget || busy} onChange={event => setCap(event.target.value)} /></label>{!sharedScope ? <label>{zh ? "保存范围" : "Scope"}<Select className="select" value={scope} disabled={busy} onChange={event => setScope(event.target.value as typeof scope)}><option value="session">{zh ? "当前会话" : "This session"}</option><option value="global">{zh ? "用户配置" : "User settings"}</option></Select></label> : null}</div>
       <div className="media-toolbar"><button className="btn small outline" disabled={!budget || busy}>{busy ? zh ? "保存中…" : "Saving…" : zh ? "保存预算" : "Save budget"}</button><button type="button" className="btn small ghost" disabled={!budget || busy} onClick={() => void save(true)}>{zh ? "清除会话覆盖" : "Clear session override"}</button></div>
     </form>{error ? <p role="alert">{error}</p> : null}
   </section>;

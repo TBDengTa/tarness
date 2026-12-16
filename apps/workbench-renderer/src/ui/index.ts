@@ -19,3 +19,8 @@ export { PatchView, type PatchViewProps } from "./PatchView";
 export { PromptDialog, type PromptDialogProps, type PromptField, type PromptRequest, type PromptValues } from "./PromptDialog";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs";
 export { Toggle, type ToggleProps } from "./Toggle";
+export { Select, type SelectProps } from "./Select";
+export { Dialog, type DialogProps } from "./Dialog";
+export { Toast, type ToastAction, type ToastProps } from "./Toast";
+export { Table, type TableColumn, type TableProps } from "./Table";
+export { Split, type SplitProps } from "./Split";

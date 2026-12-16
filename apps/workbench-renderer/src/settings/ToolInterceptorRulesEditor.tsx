@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { SettingsRegistryValue } from "@tarness/studio-protocol";
 import { useI18n } from "../i18n";
 import { Icon } from "../icons";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 
 type RuleValue = Record<string, SettingsRegistryValue>;
 type EditableRule = { id: number; kind: "rule"; value: RuleValue; tools: string; threshold: string };
@@ -243,14 +243,14 @@ export function ToolInterceptorRulesEditor({ value, disabled, label, save }: {
             />
             <label className="ti-field">
               <span>{t("toolInterceptor.whenPolicy")}</span>
-              <AppSelect
+              <Select
                 className="select" value={text(rule.value.whenPolicy)} disabled={disabled}
                 onChange={event => updateField(entryId, ruleId, "whenPolicy", event.target.value)}
               >
                 <option value="">{t("toolInterceptor.anyPolicy")}</option>
                 <option value="prompt">prompt</option>
                 <option value="allow">allow</option>
-              </AppSelect>
+              </Select>
             </label>
             <Field
               label={t("toolInterceptor.pattern")} value={text(rule.value.pattern)} disabled={disabled} mono
@@ -356,7 +356,7 @@ export function ToolInterceptorRulesEditor({ value, disabled, label, save }: {
                 {remainingPathKeys.length ? (
                   <label className="ti-field">
                     <span>{t("toolInterceptor.addPathKey")}</span>
-                    <AppSelect
+                    <Select
                       className="select" aria-label={t("toolInterceptor.addPathKey")} value="" disabled={disabled}
                       onChange={event => {
                         const key = event.target.value as PathKey;
@@ -366,7 +366,7 @@ export function ToolInterceptorRulesEditor({ value, disabled, label, save }: {
                     >
                       <option value="">{t("toolInterceptor.choosePathKey")}</option>
                       {remainingPathKeys.map(key => <option key={key} value={key}>{key}</option>)}
-                    </AppSelect>
+                    </Select>
                   </label>
                 ) : null}
                 </div>

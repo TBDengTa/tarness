@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { NamedSecretsPane } from "./NamedSecretsPane";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { SettingRow, SettingSection, Switch } from "./SettingRow";
 import { appSource, runtimeHasValue, RuntimeBooleanRow, RuntimePlanDirectoryRow, RuntimeScalarRow, RuntimeMethodOrderRow, RuntimeSpeculationRow } from "./tabs";
@@ -51,7 +51,7 @@ export function PermissionsTab({ ctl, demo, runtime, registry = false }: { ctl: 
           source={approvalMode === undefined ? "unavailable" : "runtime"}
           reason={t("settings.permissions.approvalModeReason")}
         >
-          <AppSelect
+          <Select
             className={`select${approvalMode === "yolo" ? " danger" : ""}`}
             value={approvalMode === undefined ? "" : approvalMode}
             disabled={approvalMode === undefined}
@@ -67,7 +67,7 @@ export function PermissionsTab({ ctl, demo, runtime, registry = false }: { ctl: 
             <option value="always-ask-cached">Ask and remember</option>
             <option value="write">Write</option>
             <option value="yolo">Yolo</option>
-          </AppSelect>
+          </Select>
         </SettingRow>
         <SettingRow
           label={t("settings.permissions.forgetApprovals")}

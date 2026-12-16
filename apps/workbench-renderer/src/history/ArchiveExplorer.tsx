@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { StudioClient } from "@tarness/client-contract";
 import type { ArchiveTranscriptDetail, ArchiveStatsGroup, NativeArchiveTranscript, NativeArchiveCall, NativeArchiveGrepHit, ArchiveQueryResultMap } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon, type IconName } from "../icons";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
@@ -52,17 +52,17 @@ export function ArchiveTranscriptInspector({ client, sessionId, targetSessionId,
       {result && !busy ? <span className="ax-meta">{zh ? `${result.turns} 轮 · ${result.records} 条记录${result.omitted ? ` · 省略 ${result.omitted} 条` : ""}` : `${result.turns} turns · ${result.records} records${result.omitted ? ` · ${result.omitted} omitted` : ""}`}</span> : null}
     </header>
     <div className="ax-controls">
-      <label className="ax-field"><span>{zh ? "详细程度" : "Detail"}</span><AppSelect value={detail} onChange={event => setPreferences({ detail: event.target.value as ArchiveTranscriptDetail, budget, lastTurns })}>
+      <label className="ax-field"><span>{zh ? "详细程度" : "Detail"}</span><Select value={detail} onChange={event => setPreferences({ detail: event.target.value as ArchiveTranscriptDetail, budget, lastTurns })}>
         <option value="auto">{zh ? "自动" : "Auto"}</option><option value="brief">{zh ? "简要" : "Brief"}</option>
         <option value="normal">{zh ? "标准" : "Normal"}</option><option value="full">{zh ? "完整" : "Full"}</option>
-      </AppSelect></label>
-      <label className="ax-field"><span>{zh ? "字符预算" : "Character budget"}</span><AppSelect value={budget} onChange={event => setPreferences({ detail, budget: Number(event.target.value), lastTurns })}>
+      </Select></label>
+      <label className="ax-field"><span>{zh ? "字符预算" : "Character budget"}</span><Select value={budget} onChange={event => setPreferences({ detail, budget: Number(event.target.value), lastTurns })}>
         {[4000, 16000, 64000].map(value => <option key={value} value={value}>{value.toLocaleString()}</option>)}
-      </AppSelect></label>
-      <label className="ax-field"><span>{zh ? "回合" : "Turns"}</span><AppSelect value={lastTurns} onChange={event => setPreferences({ detail, budget, lastTurns: Number(event.target.value) })}>
+      </Select></label>
+      <label className="ax-field"><span>{zh ? "回合" : "Turns"}</span><Select value={lastTurns} onChange={event => setPreferences({ detail, budget, lastTurns: Number(event.target.value) })}>
         <option value={0}>{zh ? "全部" : "All"}</option><option value={1}>{zh ? "最后 1 轮" : "Last turn"}</option>
         <option value={5}>{zh ? "最后 5 轮" : "Last 5 turns"}</option><option value={20}>{zh ? "最后 20 轮" : "Last 20 turns"}</option>
-      </AppSelect></label>
+      </Select></label>
     </div>
     {busy ? <p className="ax-state" role="status"><i className="ax-spinner" aria-hidden /><span>{zh ? "读取转录…" : "Loading transcript…"}</span></p>
       : error ? <ArchiveState icon="alert-c" tone="error">{error}</ArchiveState>
@@ -164,9 +164,9 @@ export function ArchiveActivityPane({ client, sessionId, scope, active, availabl
         {views.map(([value, icon, label]) => <button key={value} type="button" className={view === value ? "active" : ""} aria-pressed={view === value} onClick={() => setView(value)}><Icon name={icon} extra="sm" />{label}</button>)}
       </div>
       <div className="ax-filters">
-        {view === "stats" ? <label className="ax-field"><span>{zh ? "分组" : "Group by"}</span><AppSelect value={group} onChange={event => setGroup(event.target.value as ArchiveStatsGroup)}>
+        {view === "stats" ? <label className="ax-field"><span>{zh ? "分组" : "Group by"}</span><Select value={group} onChange={event => setGroup(event.target.value as ArchiveStatsGroup)}>
           {groups.map(([value, chinese, english]) => <option key={value} value={value}>{zh ? chinese : english}</option>)}
-        </AppSelect></label> : null}
+        </Select></label> : null}
         <label className="ax-field"><span>{zh ? "开始" : "Since"}</span><input className="input" type="datetime-local" value={since} onChange={event => setSince(event.target.value)} /></label>
         <label className="ax-field"><span>{zh ? "结束" : "Until"}</span><input className="input" type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} /></label>
         <label className="ax-check"><input type="checkbox" checked={subagents} onChange={event => setSubagents(event.target.checked)} /><span>{zh ? "包含子代理" : "Include subagents"}</span></label>

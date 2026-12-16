@@ -1,5 +1,5 @@
 import { ArchiveTranscriptInspector, ArchiveActivityPane, initialArchiveTranscriptPreferences } from "./ArchiveExplorer";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useEffect, useRef, useState } from "react";
 import type {
   ClientBootstrap,
@@ -22,6 +22,7 @@ import {
 } from "../preview/archivePreview";
 import { hostErrorMessage, waitReceipt } from "../hostError";
 import { WorkspaceEmpty, WorkspaceStatus } from "../workspaces/Workspace";
+import { PanelFrame } from "../ui/PanelFrame";
 import "./archive.css";
 type View = "sessions" | "recaps" | "prompts" | "activity";
 export interface NativeHistoryContext {
@@ -214,25 +215,12 @@ export function NativeArchivePane({
     </article>
   );
   return (
-    <section
-      className="native-archive"
-      aria-label={zh ? "原生历史查询" : "Native history"}
-    >
-      <header className="workspace-section-heading">
-        <div>
-          <h2>
-            Archive / Recap{" "}
-            {preview && marks ? (
-              <span className="chip gray xs">{zh ? "演示" : "Demo"}</span>
-            ) : null}
-          </h2>
-          <p>
-            {zh
-              ? "查询 OMP 保存的会话、空闲回顾和提示词历史。结果保留原始会话身份。"
-              : "Browse native sessions, idle recaps and prompt history with their original session identities."}
-          </p>
-        </div>
-      </header>
+    <div className="native-archive">
+      <PanelFrame
+        title={<>Archive / Recap {preview && marks ? <span className="chip gray xs">{zh ? "演示" : "Demo"}</span> : null}</>}
+        subtitle={zh ? "查询 OMP 保存的会话、空闲回顾和提示词历史。结果保留原始会话身份。" : "Browse native sessions, idle recaps and prompt history with their original session identities."}
+        flush
+        toolbar={
       <form
         className="archive-toolbar"
         onSubmit={(event) => {
@@ -243,7 +231,7 @@ export function NativeArchivePane({
       >
         <label>
           {zh ? "内容" : "Content"}
-          <AppSelect
+          <Select
             className="select"
             value={view}
             onChange={(event) => setView(event.target.value as View)}
@@ -252,11 +240,11 @@ export function NativeArchivePane({
             <option value="recaps">{zh ? "回顾" : "Recaps"}</option>
             <option value="prompts">{zh ? "提示词" : "Prompts"}</option>
             <option value="activity">{zh ? "调用与统计" : "Calls and statistics"}</option>
-          </AppSelect>
+          </Select>
         </label>
         <label>
           {zh ? "范围" : "Scope"}
-          <AppSelect
+          <Select
             className="select"
             value={scope}
             onChange={(event) =>
@@ -267,7 +255,7 @@ export function NativeArchivePane({
               {zh ? "当前工作区" : "Current workspace"}
             </option>
             <option value="all">{zh ? "全部工作区" : "All workspaces"}</option>
-          </AppSelect>
+          </Select>
         </label>
         {view === "prompts" || view === "sessions" ? (
           <label className="archive-search">
@@ -291,6 +279,9 @@ export function NativeArchivePane({
               : "Refresh"}
         </button>
       </form>
+        }
+      >
+      <div className="native-archive-body">
       {view === "activity" ? (
         <ArchiveActivityPane client={client} sessionId={context?.sessionId} active={active} available={context?.available === true} scope={scope} />
       ) : !enabled ? (
@@ -439,6 +430,8 @@ export function NativeArchivePane({
           ) : null}
         </div>
       )}
-    </section>
+      </div>
+      </PanelFrame>
+    </div>
   );
 }

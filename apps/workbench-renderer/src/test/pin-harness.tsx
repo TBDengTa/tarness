@@ -10,7 +10,7 @@ import { WORKBENCH_PANELS } from "../panels/registry";
 import { ChipComposer, type ChipComposerHandle } from "../composer/ChipComposer";
 import { TerminalSessionsProvider } from "../terminalSessions";
 import { TerminalPane } from "../TerminalPane";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { TipHost } from "../TipHost";
 import "../styles/tokens.css";
 import "../styles/base.css";
@@ -22,7 +22,7 @@ function Draft() {
   const composer = useRef<ChipComposerHandle>(null);
   const [selection, setSelection] = useState("one");
   return <section style={{ padding: 18 }}><h3>Explorer · 面板连续性验收</h3><label>保留输入 <input aria-label="保留输入" defaultValue="未保存草稿" /></label>
-    <AppSelect aria-label="浮窗下拉" value={selection} onChange={event => setSelection(event.target.value)}><option value="one">第一项</option><option value="two">第二项</option></AppSelect>
+    <Select aria-label="浮窗下拉" value={selection} onChange={event => setSelection(event.target.value)}><option value="one">第一项</option><option value="two">第二项</option></Select>
     <ChipComposer ref={composer} ariaLabel="浮窗编辑器" placeholder="弹出前后继续输入" onChange={() => {}} onSubmit={() => {}} />
     <button onClick={() => composer.current?.insertChip({ kind: "file", label: "example.ts", path: "example.ts" })}>插入文件引用</button>
   </section>;

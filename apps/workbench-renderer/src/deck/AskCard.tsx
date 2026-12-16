@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { MarkdownInline } from "../conversation/markdown";
 import { useI18n } from "../i18n";
 import { PLATFORM } from "../platform";
@@ -157,10 +157,10 @@ export function AskBody({
           hint={<div id={noteId} className="ask-note-target" data-tip={zh ? "补充说明附加在当前回答后，不会替代回答" : "Additional note is appended to your current answer without replacing it"}>
             {noteTargetCount ? <>
               <span>{zh ? "附加到" : "Attach to"}</span>
-              {noteTargetCount > 1 ? <AppSelect className="select" aria-label={zh ? "备注对象 / Note on" : "Note on"} value={noteOption === undefined ? "custom" : `option:${picked.indexOf(noteOption)}`} disabled={choicesDisabled} data-tip={zh ? "选择这条补充说明的归属" : "Choose which answer this note applies to"} onChange={event => onPatch({ noteOption: event.target.value === "custom" ? undefined : picked[Number(event.target.value.slice(7))] })}>
+              {noteTargetCount > 1 ? <Select className="select" aria-label={zh ? "备注对象 / Note on" : "Note on"} value={noteOption === undefined ? "custom" : `option:${picked.indexOf(noteOption)}`} disabled={choicesDisabled} data-tip={zh ? "选择这条补充说明的归属" : "Choose which answer this note applies to"} onChange={event => onPatch({ noteOption: event.target.value === "custom" ? undefined : picked[Number(event.target.value.slice(7))] })}>
                 {picked.map((label, index) => <option key={label} value={`option:${index}`}>{label}</option>)}
                 {hasCustom ? <option value="custom">{zh ? "自定义回答" : "Custom answer"}</option> : null}
-              </AppSelect> : <strong data-tip={noteOption ?? (zh ? "自定义回答" : "Custom answer")}>{noteOption ?? (zh ? "自定义回答" : "Custom answer")}</strong>}
+              </Select> : <strong data-tip={noteOption ?? (zh ? "自定义回答" : "Custom answer")}>{noteOption ?? (zh ? "自定义回答" : "Custom answer")}</strong>}
               <span>{zh ? "· 不替代回答" : "· Does not replace answer"}</span>
             </> : <span>{zh ? "先选择或填写回答" : "Select or enter an answer first"}</span>}
           </div>}

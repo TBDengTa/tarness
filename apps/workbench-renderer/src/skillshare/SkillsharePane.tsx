@@ -1,5 +1,5 @@
 import { SlidingTabs } from "../SlidingTabs";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useCallback, useEffect, useRef, useState } from "react";
 import { WorkspaceDialog } from "../workspaces/Workspace";
 import type { CommandInput, StudioClient } from "@tarness/client-contract";
@@ -534,7 +534,7 @@ export function SkillsharePane({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-            <AppSelect
+            <Select
               className="select"
               aria-label={t("搜索排序", "Search order")}
               value={sort}
@@ -543,7 +543,7 @@ export function SkillsharePane({
               <option value="relevance">{t("相关性", "Relevance")}</option>
               <option value="downloads">{t("下载量", "Downloads")}</option>
               <option value="recent">{t("最近更新", "Recent")}</option>
-            </AppSelect>
+            </Select>
             <button
               className="btn small"
               disabled={busy || !enabled}
@@ -648,7 +648,7 @@ export function SkillsharePane({
             </label>
             <label>
               {t("安装范围", "Install scope")}
-              <AppSelect
+              <Select
                 className="select"
                 value={scope}
                 onChange={(event) =>
@@ -657,7 +657,7 @@ export function SkillsharePane({
               >
                 <option value="project">{t("当前项目", "Project")}</option>
                 <option value="user">{t("当前用户", "User")}</option>
-              </AppSelect>
+              </Select>
             </label>
             <button
               className="btn small primary"
@@ -674,7 +674,7 @@ export function SkillsharePane({
       {tab === "installed" ? (
         <>
           <div className="skillshare-toolbar">
-            <AppSelect
+            <Select
               className="select"
               aria-label={t("更新范围", "Update scope")}
               value={scope}
@@ -682,7 +682,7 @@ export function SkillsharePane({
             >
               <option value="project">{t("当前项目", "Project")}</option>
               <option value="user">{t("当前用户", "User")}</option>
-            </AppSelect>
+            </Select>
             <button
               className="btn small"
               disabled={busy || !enabled}
@@ -775,7 +775,7 @@ export function SkillsharePane({
         <div className="skillshare-form">
           <label>
             {t("维护动作", "Maintenance action")}
-            <AppSelect
+            <Select
               className="select"
               value={actionType}
               onChange={(event) =>
@@ -814,7 +814,7 @@ export function SkillsharePane({
                   }
                 </option>
               ))}
-            </AppSelect>
+            </Select>
           </label>
           {["publish", "version", "import"].includes(actionType) ? (
             <label>

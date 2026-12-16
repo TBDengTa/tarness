@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { StudioClient, ThreadId, WorkspaceId, WorkspaceRecord } from "@tarness/client-contract";
 import type { SessionResumeRow, SessionWorktreeResultMap } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon } from "../icons";
 import { MarkdownText } from "../conversation/markdown";
 import { usePreviewMode } from "../preview/PreviewContext";
@@ -132,9 +132,9 @@ export function ResumeScopePane({ client, context, onOpen, onPreviewOpen }: {
         <div className="session-picker-intro"><p>{zh ? "查找已保存的会话，预览后继续对话。" : "Find a saved session, preview it, and continue the conversation."}</p>{preview && marks ? <span className="chip gray xs">{t("common.demo")}</span> : null}</div>
         <div className="session-picker-toolbar">
           <SessionPickerSearch value={query} onChange={setQuery} onAccept={() => void resume()} label={zh ? "搜索会话标题、目录或摘要…" : "Search titles, folders or excerpts…"} listRef={listRef} inputRef={searchRef} disabled={resuming} />
-          <AppSelect className="select" aria-label={zh ? "恢复范围" : "Resume scope"} value={scope ?? resolvedScope} disabled={loading || resuming} onChange={event => setScope(event.target.value as "directory" | "repo")}>
+          <Select className="select" aria-label={zh ? "恢复范围" : "Resume scope"} value={scope ?? resolvedScope} disabled={loading || resuming} onChange={event => setScope(event.target.value as "directory" | "repo")}>
             <option value="directory">{zh ? "仅当前目录" : "This directory"}</option><option value="repo">{zh ? "同仓库 Worktree" : "Repository worktrees"}</option>
-          </AppSelect>
+          </Select>
           <button type="button" className="icon-btn" aria-label={zh ? "刷新 OMP 会话" : "Refresh OMP sessions"} data-tip={t("common.refresh")} disabled={loading || resuming} onClick={() => setRefresh(value => value + 1)}><Icon name="refresh" extra="sm" /></button>
         </div>
         <div className="session-picker-columns">
@@ -167,10 +167,10 @@ export function ResumeScopePane({ client, context, onOpen, onPreviewOpen }: {
             <code title={activePlacement.recordedCwd}>{activePlacement.recordedCwd}</code>
             <p>{zh ? "OMP 不会把记录目录当作执行目录。选择一个工作区，会话会在那里继续读写文件；对话记录本身不变。" : "OMP never treats the recorded directory as the execution directory. Pick a workspace and the session reads and writes files there; the conversation itself stays unchanged."}</p>
           </div>
-          <AppSelect className="select" aria-label={zh ? "继续执行的工作区" : "Execution workspace"} value={executionWorkspaceId} disabled={resuming} onChange={event => setExecutionWorkspaceId(event.target.value)}>
+          <Select className="select" aria-label={zh ? "继续执行的工作区" : "Execution workspace"} value={executionWorkspaceId} disabled={resuming} onChange={event => setExecutionWorkspaceId(event.target.value)}>
             <option value="">{zh ? "选择工作区…" : "Choose a workspace…"}</option>
             {workspaces.map(workspace => <option key={workspace.workspaceId} value={workspace.workspaceId}>{workspace.name}{workspace.active ? zh ? " · 当前" : " · current" : ""}</option>)}
-          </AppSelect>
+          </Select>
         </section> : null}
         {error ? <div className="session-picker-error" role="alert"><Icon name="alert-c" extra="sm" /><p>{error}</p><button type="button" className="btn small outline" disabled={loading || resuming} onClick={() => setRefresh(value => value + 1)}>{zh ? "重新读取" : "Retry"}</button></div> : null}
         <footer className="session-picker-foot">

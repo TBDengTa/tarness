@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import type { CommandInput } from "@tarness/client-contract";
 import type { DisassemblerBackend, DisassemblerEdit, DisassemblerResultMap, DisassemblerStatus } from "@tarness/studio-protocol";
 import type { SessionOptionsProps } from "../models/SessionOptionsPane";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { PREVIEW_BINARY_HEADER, PREVIEW_DISASSEMBLER, PREVIEW_DISASSEMBLER_PYTHON, PREVIEW_DISASSEMBLER_RESULT } from "../preview/disassemblerPreview";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { useI18n } from "../i18n";
@@ -279,9 +279,9 @@ export function DisassemblerPane({ client, sessionId, available, visible = true,
     {dock ? <div className="disassembler-dock-toolbar">
       {db ? <div className="disassembler-db-picker">
         <Icon name="database" />
-        <AppSelect aria-label={zh ? "项目数据库" : "Project databases"} data-tip={db.module} value={db.id} disabled={busy} onChange={event => setSelected(event.target.value)}>
+        <Select aria-label={zh ? "项目数据库" : "Project databases"} data-tip={db.module} value={db.id} disabled={busy} onChange={event => setSelected(event.target.value)}>
           {status?.databases.map(row => <option key={row.id} value={row.id}>{row.module}</option>)}
-        </AppSelect>
+        </Select>
         {db.dirty ? <span className="disassembler-dirty disassembler-picker-dirty" role="img" aria-label={unsaved} data-tip={unsaved} /> : null}
       </div> : null}
       <button type="button" className="btn ghost disassembler-icon-action" aria-label={fileTitle} data-tip={fileTitle} onClick={() => setFileDialog(true)}><Icon name="folder-open" /><span>{zh ? "文件" : "File"}</span></button>
@@ -295,10 +295,10 @@ export function DisassemblerPane({ client, sessionId, available, visible = true,
       </header>
       <div className={`disassembler-environment ${status?.available ? "is-ready" : ""}`}>
         <label className="disassembler-engine-select"><Icon name="cpu" /><strong>{zh ? "分析引擎" : "Analysis engine"}</strong>
-          <AppSelect aria-label={zh ? "分析引擎" : "Analysis engine"} value={status?.backend ?? "auto"} disabled={!status || busy || !can("disassembler.configure")} onChange={event => {
+          <Select aria-label={zh ? "分析引擎" : "Analysis engine"} value={status?.backend ?? "auto"} disabled={!status || busy || !can("disassembler.configure")} onChange={event => {
             const choice = event.target.value as DisassemblerBackend;
             setConfirm({ kind: "configure", backend: choice, maxOpen: status!.maxOpen, idleCloseSec: status!.idleCloseSec });
-          }}><option value="auto">{zh ? "自动" : "Auto"}{status?.backend === "auto" && status.activeBackend ? ` · ${status.activeBackend === "binja" ? "Binary Ninja" : status.activeBackend === "ida" ? "IDA Pro" : "Ghidra"}` : ""}</option><option value="ida">IDA Pro</option><option value="ghidra">Ghidra</option><option value="binja">Binary Ninja</option><option value="none">{zh ? "仅文件头" : "Metadata only"}</option></AppSelect>
+          }}><option value="auto">{zh ? "自动" : "Auto"}{status?.backend === "auto" && status.activeBackend ? ` · ${status.activeBackend === "binja" ? "Binary Ninja" : status.activeBackend === "ida" ? "IDA Pro" : "Ghidra"}` : ""}</option><option value="ida">IDA Pro</option><option value="ghidra">Ghidra</option><option value="binja">Binary Ninja</option><option value="none">{zh ? "仅文件头" : "Metadata only"}</option></Select>
         </label>
         {engineStates}
       </div>
@@ -348,9 +348,9 @@ export function DisassemblerPane({ client, sessionId, available, visible = true,
       <form className="disassembler-edit-form" onSubmit={event => { event.preventDefault(); setConfiguration(false); setConfirm({ kind: "configure", backend, maxOpen, idleCloseSec, binjaInstallDir, binjaPython }); }}>
         {errorNotice}
         {dock ? <div className="disassembler-environment">{engineStates}</div> : null}
-        <label>{zh ? "后端" : "Backend"}<AppSelect value={backend} onChange={event => setBackend(event.target.value as DisassemblerBackend)}>
+        <label>{zh ? "后端" : "Backend"}<Select value={backend} onChange={event => setBackend(event.target.value as DisassemblerBackend)}>
           <option value="auto">{zh ? "自动 · 优先 IDA Pro" : "Auto · prefer IDA Pro"}</option><option value="ida">IDA Pro</option><option value="ghidra">Ghidra</option><option value="binja">Binary Ninja</option><option value="none">{zh ? "仅查看文件头" : "Metadata only"}</option>
-        </AppSelect></label>
+        </Select></label>
         {backend === "binja" || backend === "auto" ? <fieldset className="disassembler-engine-paths">
           <legend>Binary Ninja{backend === "auto" ? <small>{zh ? " · 自动选择时使用" : " · used when chosen automatically"}</small> : null}</legend>
           <label>{zh ? "安装目录" : "Install directory"}<input className="input mono" aria-label={zh ? "Binary Ninja 安装目录" : "Binary Ninja install directory"} value={binjaInstallDir} placeholder={zh ? "留空自动检测" : "Leave empty to auto-detect"} onChange={event => setBinjaInstallDir(event.target.value)} /></label>

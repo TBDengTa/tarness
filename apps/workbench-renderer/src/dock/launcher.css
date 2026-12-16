@@ -4,6 +4,7 @@
 .dock-launcher-tab > .dock-tab-label { padding-right: 12px; cursor: default; }
 .dock-launcher-strip > .dock-toolbar-spacer { align-self: stretch; }
 .dock-group-region-bottom .dock-launcher-strip { padding-right: 62px; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .dock-group-region-bottom:has(> .dock-region-toolbar > .dock-group-picker) .dock-launcher-strip { padding-right: 230px; }
 .dock-fullscreen-toggle { flex: 0 0 26px; }
 .dock-fullscreen-toggle.is-on { color: var(--text); }
@@ -41,11 +42,11 @@
 :is(.dock-launcher-card, .dock-launcher-chip)[data-tint="indigo"] { --c: var(--tint-indigo); --soft: var(--tint-indigo-soft); }
 :is(.dock-launcher-card, .dock-launcher-chip)[data-tint="cyan"] { --c: var(--tint-cyan); --soft: var(--tint-cyan-soft); }
 :is(.dock-launcher-card, .dock-launcher-chip)[data-tint="lime"] { --c: var(--tint-lime); --soft: var(--tint-lime-soft); }
-:is(.dock-launcher-card, .dock-launcher-chip):hover:not(:disabled) {
+.dock-launcher-card:hover:not(:disabled), .dock-launcher-chip:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--c) 38%, var(--border));
   background: color-mix(in srgb, var(--c) 4%, var(--bg));
 }
-:is(.dock-launcher-card, .dock-launcher-chip):active:not(:disabled) { transform: scale(0.985); }
+.dock-launcher-card:active:not(:disabled), .dock-launcher-chip:active:not(:disabled) { transform: scale(0.985); }
 :is(.dock-launcher-card, .dock-launcher-chip):disabled { opacity: 0.55; cursor: default; }
 :is(.dock-launcher-card, .dock-launcher-chip, .dock-launcher-tab > .dock-tab-label):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 

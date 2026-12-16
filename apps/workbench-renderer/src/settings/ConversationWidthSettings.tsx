@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { Icon } from "../icons";
 import { usePreviewMode } from "../preview/PreviewContext";
@@ -21,9 +21,9 @@ export function ConversationWidthSettings() {
     <SettingSection title={label} desc={t("settings.conversationWidth.desc")}>
       {preview && marks ? <span className="chip amber xs demo-chip">{t("common.demo")}</span> : null}
       <SettingRow label={t("settings.conversationWidth.mode")} desc={t("settings.conversationWidth.modeDesc")} source={mode === DEFAULT_APP_SETTINGS.conversationWidthMode ? "default" : "user"}>
-        <AppSelect className="select" aria-label={label} value={mode} onChange={event => update({ conversationWidthMode: event.target.value as ConversationWidthMode })}>
+        <Select className="select" aria-label={label} value={mode} onChange={event => update({ conversationWidthMode: event.target.value as ConversationWidthMode })}>
           {CONVERSATION_WIDTH_MODES.map(option => <option key={option} value={option}>{t(`settings.conversationWidth.options.${option}`)}</option>)}
-        </AppSelect>
+        </Select>
       </SettingRow>
       {mode === "custom" ? (
         <SettingRow label={t("settings.conversationWidth.customWidth")} desc={t("settings.conversationWidth.customDesc")} source={customWidth === DEFAULT_APP_SETTINGS.conversationCustomWidth ? "default" : "user"}>

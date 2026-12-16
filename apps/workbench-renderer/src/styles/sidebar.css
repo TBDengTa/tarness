@@ -283,12 +283,14 @@
   pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-out), visibility var(--dur-fast) var(--ease-out);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .thread-row[data-trailing-hover="reveal"]:is(:hover, :has(:focus-visible), :has(.t-actions :focus-within)) .t-actions {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
 }
 /* 阻断态保留等待胶囊；整行右键仍可打开操作菜单。 */
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .thread-row[data-trailing-hover="keep"]:is(:hover, :has(:focus-visible), :has(.t-actions :focus-within)) .t-actions {
   opacity: 0;
   visibility: hidden;
@@ -322,6 +324,7 @@
    时间戳收 0 后，标题右缘距行右缘 = .thread 右内边距 8px（--sp-8），
    换算标题坐标：clear = 48 - 8 = 40px，带宽 18px → fade = 58px。
    即：文字恰好在 ⋯ 按钮左缘前完全消失，之前保持可见。 */
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .thread-row[data-trailing-hover="reveal"]:is(:hover, :has(:focus-visible), :has(.t-actions :focus-within)) .t-meta,
 .thread-row[data-trailing-hover="reveal"]:is(:hover, :has(:focus-visible), :has(.t-actions :focus-within)) .t-wait {
   opacity: 0;
@@ -329,11 +332,13 @@
   /* 宽度归零后抵消 flex gap，标题右缘仍对齐 --sp-8 内边距。 */
   margin-left: calc(-1 * var(--sp-6));
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .thread-row[data-trailing-hover="reveal"]:is(:hover, :has(:focus-visible), :has(.t-actions :focus-within)) .t-wait {
   padding-inline: 0;
   border-width: 0;
   visibility: hidden;
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .thread-row[data-trailing-hover="reveal"]:is(:hover, :has(:focus-visible), :has(.t-actions :focus-within)) .t-title {
   --title-fade: 58px;
   --title-clear: 40px;
@@ -369,10 +374,12 @@
   display: inline-block;
   white-space: nowrap;
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .thread-row[data-trailing-hover]:is(:hover, :has(:focus-visible), :has(.t-actions :focus-within)) .t-scroll {
   transform: translateX(min(100cqw - 100% - 58px, 0px));
   transition: transform var(--dur-marquee) var(--ease-out) calc(var(--tip-delay) + var(--dur-slower));
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .thread-row[data-trailing-hover="keep"]:is(:hover, :has(:focus-visible), :has(.t-actions :focus-within)) .t-scroll {
   transform: translateX(min(100cqw - 100% - 18px, 0px));
 }
@@ -1476,6 +1483,7 @@
               padding var(--dur) var(--ease-out),
               background var(--dur) var(--ease);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .sk-card:hover .sk-action-zone,
 .sk-card:focus-visible .sk-action-zone,
 .sk-card:has(:focus-visible) .sk-action-zone,
@@ -1485,12 +1493,14 @@
   background:linear-gradient(to right,transparent 0%,color-mix(in srgb,var(--bg-inset) 70%,var(--surface) 30%) 26px);
 }
 .sk-actions { display:flex; align-items:center; gap:2px; transform:translateX(12px); opacity:0; transition:transform var(--dur) var(--ease-out),opacity var(--dur) var(--ease); }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .sk-card:hover .sk-actions,
 .sk-card:focus-visible .sk-actions,
 .sk-card:has(:focus-visible) .sk-actions,
 .sk-card.is-retrying .sk-actions { transform:translateX(0); opacity:1; }
 .sk-actions .hover-action,
 .sk-actions .open-hub { display:inline-flex; pointer-events:auto; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .sk-card:hover .sk-persistent,
 .sk-card:focus-visible .sk-persistent,
 .sk-card:has(:focus-visible) .sk-persistent,

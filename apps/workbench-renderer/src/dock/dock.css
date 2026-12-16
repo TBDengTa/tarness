@@ -168,6 +168,7 @@ body.dock-modal-active .dock-menu-popover { z-index: 87; }
 .dock-card-region-left .dock-card-body { border-top: 0; flex: 1 1 0; min-height: 0; }
 .dock-card-region-left .dock-card-body > .dock-slot { height: 100% !important; }
 .dock-card-region-left > .dock-card-list > .dock-card > .dock-card-resizer { display: block; flex: 0 0 6px; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .dock-card-region-left > .dock-card-list[data-dock-cards] > .dock-card:not(:has(~ .dock-card:not(.is-collapsed):not(.is-drag-away))) > .dock-card-resizer { display: none; }
 .dock-card-region-left .dock-card-placeholder:not(.is-collapsed) { height: auto !important; flex-basis: 34px; }
 .dock-left-cards.is-folded :is(.dock-card-region, .dock-card-list) { flex: 0 0 auto; height: auto; }
@@ -198,7 +199,9 @@ body.dock-modal-active .dock-menu-popover { z-index: 87; }
 .dock-groups { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
 .dock-group-region-bottom > .dock-groups { flex-direction: row; }
 .dock-group { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .dock-groups:not(.is-constrained):has(> .dock-group-separator) > .dock-group:first-child { flex: var(--dock-group-ratio, 0.5) 1 0; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .dock-groups:not(.is-constrained):has(> .dock-group-separator) > .dock-group:last-child { flex: calc(1 - var(--dock-group-ratio, 0.5)) 1 0; }
 .dock-group-body { position: relative; display: flex; flex: 1 1 0; min-height: 0; min-width: 0; overflow: hidden; background: var(--bg-inset); }
 .dock-group-body > .dock-slot { flex: 1 1 0; height: auto; }
@@ -252,6 +255,7 @@ body.dock-modal-active .dock-menu-popover { z-index: 87; }
 .dock-group-region-bottom > .dock-region-toolbar { position: absolute; right: 0; top: 0; height: 36px; min-height: 36px; box-sizing: border-box; padding: 2px; z-index: 1; background: var(--surface-2); }
 .dock-group-region-bottom > .dock-groups > .dock-group:last-child > .dock-tab-strip,
 .dock-group-region-bottom > .dock-groups.is-constrained > .dock-group:not([hidden]) > .dock-tab-strip { padding-right: 62px; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .dock-group-region-bottom:has(> .dock-region-toolbar > .dock-group-picker) > .dock-groups > .dock-group:not([hidden]) > .dock-tab-strip { padding-right: 230px; }
 .dock-group-region.is-folded > .dock-groups { flex: 0 0 36px; }
 .dock-rail-expanded { position: absolute; right: 12px; display: flex; flex-direction: column; width: var(--dock-rail-w, 320px); min-width: 0; min-height: 0; pointer-events: none; }
@@ -266,6 +270,7 @@ body.dock-modal-active .dock-menu-popover { z-index: 87; }
 .dock-rail-expanded :is(.dock-empty, .dock-rail-width-resizer) { pointer-events: auto; }
 .dock-rail-toolbar { min-height: 28px; padding: 0 2px 4px; border: 0; background: transparent; pointer-events: auto; opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
 :is(.dock-rail-expanded, .dock-rail-compact):is(:hover, :focus-within) .dock-rail-toolbar { opacity: 1; }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .dock-rail-toolbar > :not(.dock-toolbar-spacer) { background: var(--surface); border-radius: var(--r-6); }
 .dock-rail-toolbar > button:nth-of-type(1) { view-transition-name: dock-rail-add; }
 .dock-rail-toolbar > button:nth-of-type(2) { view-transition-name: dock-rail-mode; }
@@ -343,6 +348,7 @@ body.dock-modal-active .dock-menu-popover { z-index: 87; }
 @keyframes dock-rail-round { from { border-radius: var(--r-12); } to { border-radius: 18px; } }
 @keyframes dock-rail-morph-out { 0% { opacity: 1; } 65%, 100% { opacity: 0; } }
 @keyframes dock-rail-morph-in { 0%, 25% { opacity: 0; } 100% { opacity: 1; } }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .convo-wrap:has(> .dock-rail-expanded) > :is(.convo-scroll, .composer-region) { box-sizing: border-box; width: max(0px, calc(100% - var(--dock-rail-w, 320px) - 12px)); }
 .dock-rail-width-resizer { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; z-index: 15; cursor: ew-resize; touch-action: none; }
 .dock-rail-width-resizer:hover,

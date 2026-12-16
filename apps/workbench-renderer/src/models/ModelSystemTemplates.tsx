@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AvailableModelRecord } from "@tarness/client-contract";
 import type { ModelSystemTemplateBinding, ModelSystemTemplateFile, ModelSystemTemplateInspection, ModelSystemTemplateWriteResult, ModelSystemTemplatesList } from "@tarness/studio-protocol";
 import { CapabilityEditor } from "../capabilities/CapabilityEditor";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon } from "../icons";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
@@ -136,7 +136,7 @@ export function ModelSystemTemplates({ context, visible, models = [], onDirty, o
         {file ? <><p className="small muted mono">{file.file}{file.exists ? "" : zh ? " · 尚不存在，保存将创建" : " · Not found; saving creates it"}</p><CapabilityEditor label={zh ? "系统模板文件内容" : "System template file content"} language="markdown" value={text} onChange={setText} readOnly={busy || !file.editable || !canWrite} onSubmit={() => void saveFile()} /><div className="model-native-toolbar"><button className="btn small primary" disabled={!bodyDirty || busy || !canWrite} onClick={() => void saveFile()}>{zh ? "保存文件并原生重渲染" : "Save file and rebuild natively"}</button><button className="btn small outline" disabled={!bodyDirty || busy} onClick={() => setText(file.content)}>{zh ? "撤销草稿" : "Discard draft"}</button></div></> : null}
       </div> : null}
     </div>
-    <div className="model-template-preview-choice"><label>{zh ? "检查模型" : "Inspect model"}<AppSelect className="select" value={previewSelector} disabled={!models.length} onChange={event => setPreviewSelector(event.target.value)}><option value="">{zh ? "选择实际模型…" : "Choose an available model…"}</option>{models.filter(model => model.kind === "chat" || !model.kind).map(model => <option key={model.selector} value={model.selector}>{model.name} · {model.provider}</option>)}</AppSelect></label></div>
+    <div className="model-template-preview-choice"><label>{zh ? "检查模型" : "Inspect model"}<Select className="select" value={previewSelector} disabled={!models.length} onChange={event => setPreviewSelector(event.target.value)}><option value="">{zh ? "选择实际模型…" : "Choose an available model…"}</option>{models.filter(model => model.kind === "chat" || !model.kind).map(model => <option key={model.selector} value={model.selector}>{model.name} · {model.provider}</option>)}</Select></label></div>
     {previewSelector ? <ModelSystemTemplateInspector key={list?.version + (file?.version ?? "")} context={context} selector={previewSelector} visible={visible} /> : null}
     {discard ? <div className="session-options-confirm" role="dialog" aria-label={zh ? "放弃模板草稿" : "Discard template draft"}><p>{zh ? "模板关联或文件有未保存改动。放弃后继续？" : "The association or file has unsaved changes. Discard them to continue?"}</p><button className="btn danger" onClick={() => { const run = discard; setDiscard(undefined); run(); }}>{zh ? "放弃改动" : "Discard changes"}</button><button className="btn outline" onClick={() => setDiscard(undefined)}>{zh ? "保留草稿" : "Keep draft"}</button></div> : null}
   </section>;

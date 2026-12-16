@@ -6,6 +6,7 @@
 .env-project-copy { display: flex; flex: 1; align-items: baseline; gap: 10px; min-width: 0; }
 .env-name, .env-address, .env-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .env-name { flex: 0 1 auto; min-width: 0; font-size: var(--fs-14); font-weight: var(--fw-semibold); line-height: 1.4; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .env-project-copy:has(.env-address) .env-name { max-width: 60%; }
 .env-address { flex: 1 1 0; min-width: 0; color: var(--text-3); font-size: var(--fs-11); line-height: 1.4; text-align: right; }
 .env-hero.is-empty .env-name { color: var(--text-3); font-weight: var(--fw-medium); }
@@ -42,6 +43,7 @@
 @keyframes env-breathe { 0%, 100% { opacity: 0.4; } 85% { opacity: 0.9; } }
 
 /* Content-sized card; retain the dock header and its controls. */
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .dock-card:has([data-dock-base="environment"]) > .dock-card-resizer { display: none; }
 /* The body is portalled outside .dock-card, so it needs its own inner radius. */
 .dock-panel-content[data-dock-base="environment"][data-dock-region="rail"] {

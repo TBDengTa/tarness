@@ -2,7 +2,7 @@ import { ProviderLimitField, useProviderLimits, type ProviderLimitEdit } from ".
 import { useProviderDiscovery } from "./models/config/useProviderDiscovery";
 import "./styles/models-roles.css";
 import { useListReorder } from "./models/useListReorder";
-import { AppSelect } from "./AppSelect";
+import { Select } from "./ui/Select"
 import { PageTabBar } from "./PageTabBar";
 import { ModelCompactionPane } from "./models/ModelCompactionPane";
 import { ModelPresetsPane } from "./models/ModelPresetsPane";
@@ -1771,7 +1771,7 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                           <span className={`chip ${authed ? "green" : "gray"} xs`}>{authed ? t("modelConfig.credentialValid") : t("modelConfig.notLoggedIn")}</span>
                         </div>
                         <div className="auth-actions">
-                          {preview && data?.loginProviders.find(item => item.id === editor.id)?.flows?.length ? <AppSelect aria-label={resolvedLanguage === "zh" ? "登录方式" : "Login method"} className="select" value={loginFlowByProvider[editor.id] ?? ""} disabled={busy} onChange={event => setLoginFlowByProvider(current => ({ ...current, [editor.id]: event.target.value }))}>{data.loginProviders.find(item => item.id === editor.id)?.flows?.map(flow => <option key={flow.id} value={flow.id}>{flow.name}</option>)}</AppSelect> : null}
+                          {preview && data?.loginProviders.find(item => item.id === editor.id)?.flows?.length ? <Select aria-label={resolvedLanguage === "zh" ? "登录方式" : "Login method"} className="select" value={loginFlowByProvider[editor.id] ?? ""} disabled={busy} onChange={event => setLoginFlowByProvider(current => ({ ...current, [editor.id]: event.target.value }))}>{data.loginProviders.find(item => item.id === editor.id)?.flows?.map(flow => <option key={flow.id} value={flow.id}>{flow.name}</option>)}</Select> : null}
                           <button type="button" className={`btn small ${authed ? "outline" : "primary"}`} disabled={busy || !nativeAuth.canLogin || (!preview && !login?.available)} onClick={() => void startLogin(editor.id, loginFlowByProvider[editor.id])}>
                             <Icon name="key" extra="sm" />
                             {authed ? t("modelConfig.relogin") : t("modelConfig.login")}
@@ -1866,10 +1866,10 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                 </div>
                 <div className="field mp-proto-field">
                   <label htmlFor="f-api">{t("modelConfig.purposeUi.chatProtocol")}</label>
-                  <AppSelect id="f-api" className="select" value={editor.api} onChange={(event) => setEditor({ ...editor, api: event.target.value })}>
+                  <Select id="f-api" className="select" value={editor.api} onChange={(event) => setEditor({ ...editor, api: event.target.value })}>
                     <option value="">{t("modelConfig.purposeUi.noChatProtocol")}</option>
                     {apiTypesFor("chat", editor.api || undefined).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                  </AppSelect>
+                  </Select>
                   <span className="desc">{editor.api ? t("modelConfig.purposeUi.chatProtocolDesc")
                     : editor.type ? (zh ? "由服务引擎默认使用 OpenAI Chat Completions。" : "This engine defaults to OpenAI Chat Completions.")
                     : t("modelConfig.purposeUi.noChatProtocolDesc")}</span>
@@ -2066,10 +2066,10 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                     </div>
                     <div className="field">
                       <label>Transport</label>
-                      <AppSelect className="select" value={editor.transport} onChange={(event) => setEditor({ ...editor, transport: event.target.value as "" | "pi-native" })}>
+                      <Select className="select" value={editor.transport} onChange={(event) => setEditor({ ...editor, transport: event.target.value as "" | "pi-native" })}>
                         <option value="">{t("modelConfig.httpSseDefault")}</option>
                         <option value="pi-native">pi-native</option>
-                      </AppSelect>
+                      </Select>
                     </div>
                     <div className="kv-row span2" style={{ border: "none", padding: "4px 0" }}>
                       <span className="k">Remote Compaction</span>
@@ -2463,14 +2463,14 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                   <div className="kv-row">
                     <span className="k">Recovery</span>
                     <span className="v">
-                      <AppSelect
+                      <Select
                         className="select"
                         value={revertPolicyDraft ?? data?.fallbackRevertPolicy ?? "cooldown-expiry"}
                         onChange={(event) => setRevertPolicyDraft(event.target.value as ModelFallbackRevertPolicy)}
                       >
                         <option value="cooldown-expiry">cooldown-expiry</option>
                         <option value="never">never</option>
-                      </AppSelect>
+                      </Select>
                     </span>
                   </div>
                 </div>
@@ -2576,7 +2576,7 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                           groups={groupModelsByProvider(usable.filter(model => modelAcceptsRole(role.id, model)), orderedProviders)}
                           onChange={(primary) => { void saveRole(withRoleModel(role, primary, availableBySelector.get(primary))); }}
                         />
-                        <AppSelect className="effort-select" value={thinking.value} disabled={busy || thinking.disabled || Boolean(role.issue) || !role.primary} aria-label={t("modelConfig.thinkingEffort")} onChange={(event) => {
+                        <Select className="effort-select" value={thinking.value} disabled={busy || thinking.disabled || Boolean(role.issue) || !role.primary} aria-label={t("modelConfig.thinkingEffort")} onChange={(event) => {
                           const { thinkingAdjustment: _mapping, ...next } = role as ModelRoleDraft;
                           if (event.target.value === "") delete next.thinking;
                           else next.thinking = event.target.value;
@@ -2584,7 +2584,7 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                         }}>
                           <option value="">{t("modelAdaptation.defaultThinking")}</option>
                           {thinking.items.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                        </AppSelect>
+                        </Select>
                   </span>
                   <span className="role-actions">
                     {!role.builtin ? (

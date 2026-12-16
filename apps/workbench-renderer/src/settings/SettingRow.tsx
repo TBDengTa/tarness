@@ -3,7 +3,7 @@
  * 缺少运行能力时同时提供可见原因，供鼠标和键盘用户阅读。
  */
 
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import type { ReactNode } from "react";
 import { useI18n } from "../i18n";
 
@@ -161,14 +161,14 @@ export function StaticSelect({
 }) {
   const { t } = useI18n();
   return (
-    <AppSelect className="select" value={value} disabled aria-label={label} data-tip={title ?? `（${t("common.notImplemented")}）`}>
+    <Select className="select" value={value} disabled aria-label={label} data-tip={title ?? `（${t("common.notImplemented")}）`}>
       {options.map((option) => {
         const [optVal, optLabel] = Array.isArray(option) ? option : [option, option];
         return (
           <option key={optVal} value={optVal}>{optLabel}</option>
         );
       })}
-    </AppSelect>
+    </Select>
   );
 }
 

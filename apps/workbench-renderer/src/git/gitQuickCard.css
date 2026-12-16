@@ -1,4 +1,5 @@
 .git-quick { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-width: 0; min-height: 0; padding: 8px 12px 3px; color: var(--text); font-size: var(--fs-12); }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .git-quick > :not(.git-quick-body) { flex-shrink: 0; }
 /* Keep automatic rail cards stable across tabs; user-sized cards still fill their slot. */
 .dock-panel-content[data-dock-auto-height]:is([data-dock-region="left"], [data-dock-region="rail"]) > .git-quick { height: 290px; }

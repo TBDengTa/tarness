@@ -13,7 +13,7 @@ import {
   type ReactNode, type RefObject,
 } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon } from "../icons";
 import { translate, useI18n } from "../i18n";
 import { PLATFORM } from "../platform";
@@ -463,10 +463,10 @@ function DockTabs({ group, region, expanded = true, trailing, fullscreen }: { gr
         a few tabs it hugs the last one, and once the strip fills it stays at the
         strip's right edge instead of scrolling away. */}
     {region !== "float" && <DockToolsButton className="dock-tab-add" label={text("新建标签", "New tab")} exclude={group.panels} onPick={add} />}
-    <AppSelect className="dock-all-tabs" value={group.active} aria-label={text("全部标签", "All tabs")} data-tip={text("全部标签", "All tabs")}
+    <Select className="dock-all-tabs" value={group.active} aria-label={text("全部标签", "All tabs")} data-tip={text("全部标签", "All tabs")}
       onChange={event => activate(event.target.value as PanelId, true)}>
       {group.panels.map(id => <option value={id} key={id}>{definitionFor(definitions, id).title}</option>)}
-    </AppSelect>
+    </Select>
     {fullscreen && <DockFullscreenButton active={fullscreen.active} onToggle={fullscreen.toggle} />}
     {trailing}
     {menu.menu}
@@ -538,9 +538,9 @@ export function DockGroupRegion({ region, visible, expanded = true }: { region: 
       root.style.setProperty("--dock-group-ratio", String(next));
     }, () => store.dispatch({ type: "resize", region, ratio: next }), () => root.style.setProperty("--dock-group-ratio", String(start)));
   };
-  const groupPicker = constrained ? <AppSelect className="dock-group-picker" value={chosen?.id} aria-label={text("切换标签组（空间不足）", "Choose group (limited space)")}
+  const groupPicker = constrained ? <Select className="dock-group-picker" value={chosen?.id} aria-label={text("切换标签组（空间不足）", "Choose group (limited space)")}
     onChange={event => setSelected(event.target.value)}>{groups.map((group, index) => <option value={group.id} key={group.id}>
-      {`${index + 1} · ${definitionFor(definitions, group.active).title}`}</option>)}</AppSelect> : null;
+      {`${index + 1} · ${definitionFor(definitions, group.active).title}`}</option>)}</Select> : null;
   const renderGroup = (group: DockGroup) => {
     const full = fullId === group.id;
     const active = sourceActive(group, source);
@@ -1101,10 +1101,10 @@ export function DockCapsules() {
         {group.panels.length > 1 && <span className="dock-count">{group.panels.length}</span>}<Icon name="restore" extra="sm" />
       </MinimizedCapsule>;
     })}
-    {overflow && <AppSelect className="dock-capsule-overflow" value="" placeholder={text(`全部浮窗（${minimized.length}）`, `All windows (${minimized.length})`)}
+    {overflow && <Select className="dock-capsule-overflow" value="" placeholder={text(`全部浮窗（${minimized.length}）`, `All windows (${minimized.length})`)}
       aria-label={text("还原最小化浮窗", "Restore minimized window")} onChange={event => {
         const group = minimized.find(item => item.id === event.target.value); if (group) restore(group);
-      }}>{minimized.map(group => <option key={group.id} value={group.id}>{floatTitle(definitionFor(definitions, group.active).title, conversationTitle)}{group.panels.length > 1 ? ` (${group.panels.length})` : ""}</option>)}</AppSelect>}
+      }}>{minimized.map(group => <option key={group.id} value={group.id}>{floatTitle(definitionFor(definitions, group.active).title, conversationTitle)}{group.panels.length > 1 ? ` (${group.panels.length})` : ""}</option>)}</Select>}
   </div>;
 }
 

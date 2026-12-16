@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { CommandInput, StudioClient } from "@tarness/client-contract";
 import { DISASSEMBLER_VIEWS, type DisassemblerView, type DisassemblerEdit, type DisassemblerStatus, type DisassemblerResultMap } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon } from "../icons";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { useI18n } from "../i18n";
@@ -176,18 +176,18 @@ export function DisassemblerDatabaseTools({ client, sessionId, available, initia
   return <section className={`disassembler-browser ${databaseId ? "is-embedded" : ""}`} aria-label={zh ? "数据库视图与编辑" : "Database views and edits"}>
     {!databaseId ? <div className="disassembler-standalone-head">
       <div><h3>{zh ? "数据库视图与编辑" : "Database views and edits"}</h3><p>{zh ? "由当前分析引擎（IDA Pro、Ghidra 或 Binary Ninja）提供。所有修改均先核对再执行。" : "Served by the active analysis engine (IDA Pro, Ghidra or Binary Ninja). Review every edit before execution."}</p></div>
-      <div className="disassembler-browser-toolbar"><AppSelect className="select" aria-label={zh ? "IDA 数据库" : "IDA database"} value={selected} disabled={busy} onChange={event => setSelected(event.target.value)}>
+      <div className="disassembler-browser-toolbar"><Select className="select" aria-label={zh ? "IDA 数据库" : "IDA database"} value={selected} disabled={busy} onChange={event => setSelected(event.target.value)}>
         <option value="">{zh ? "选择数据库" : "Select database"}</option>{state?.databases.map(row => <option key={row.id} value={row.id}>{row.label} · {row.state}</option>)}
-      </AppSelect><button className="btn outline small" disabled={!can("disassembler.status") || busy} onClick={() => void run(refresh)}><Icon name="refresh" />{zh ? "检测 / 刷新" : "Detect / refresh"}</button></div>
+      </Select><button className="btn outline small" disabled={!can("disassembler.status") || busy} onClick={() => void run(refresh)}><Icon name="refresh" />{zh ? "检测 / 刷新" : "Detect / refresh"}</button></div>
       <details className="disassembler-disclosure"><summary>{zh ? "打开其他文件" : "Open another file"}</summary><div className="disassembler-open-row"><label>{zh ? "二进制 / 数据库路径" : "Binary / database path"}<input className="input" value={path} onChange={event => setPath(event.target.value)} /></label><button className="btn outline" disabled={!can("disassembler.edit.prepare") || !state?.available || busy || !path.trim()} onClick={() => prepare({ action: "open", path })}>{zh ? "检查打开操作" : "Review open"}</button></div></details>
     </div> : null}
     {error && !editing ? <div className="disassembler-notice is-error" role="alert"><Icon name="alert-c" /><span>{error}</span><button className="btn small ghost" disabled={busy || !can("disassembler.status")} onClick={() => void run(refresh)}>{zh ? "刷新状态" : "Refresh"}</button></div> : null}
     {state?.reason ? <p className="disassembler-hint" role="status">{state.reason}</p> : null}
     {!can("disassembler.query") ? <WorkspaceEmpty icon="plug" title={zh ? "当前 Runtime 未提供数据库视图" : "Database views are unavailable"}>{zh ? "连接支持反汇编分页查看的 Runtime 后使用。" : "Connect a Runtime with disassembler view support."}</WorkspaceEmpty> : <>
       <div className="disassembler-browser-toolbar disassembler-query-toolbar">
-        <label className="disassembler-view-field"><span className="disassembler-field-label">{zh ? "查看内容" : "View"}</span><AppSelect className="select" aria-label={zh ? "查看内容" : "View"} aria-describedby={functionsUnavailable ? viewNoteId : undefined} value={view} disabled={busy} onChange={event => { setView(event.target.value as DisassemblerView); setPage(undefined); }}>
+        <label className="disassembler-view-field"><span className="disassembler-field-label">{zh ? "查看内容" : "View"}</span><Select className="select" aria-label={zh ? "查看内容" : "View"} aria-describedby={functionsUnavailable ? viewNoteId : undefined} value={view} disabled={busy} onChange={event => { setView(event.target.value as DisassemblerView); setPage(undefined); }}>
           {DISASSEMBLER_VIEWS.map(id => <option key={id} value={id} disabled={functionsUnavailable && id === "functions"}>{label(id)}</option>)}
-        </AppSelect></label>
+        </Select></label>
         <label className="disassembler-target-field"><span className="disassembler-field-label">{addressLabel}</span><input className="input mono" aria-label={addressLabel} value={target} disabled={busy} onChange={event => setTarget(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && canView && !busy && (!requiresTarget || target.trim())) read(); }} placeholder={requiresTarget ? "main / 0x140001000" : addressLabel} /></label>
         <button type="button" className="btn outline disassembler-icon-action" aria-label={zh ? "读取" : "Read"} data-tip={zh ? "读取" : "Read"} disabled={!canView || busy || requiresTarget && !target.trim()} onClick={() => read()}><Icon name="search" /><span>{busy ? (zh ? "读取中…" : "Reading…") : (zh ? "读取" : "Read")}</span></button>
       </div>
@@ -218,9 +218,9 @@ export function DisassemblerDatabaseTools({ client, sessionId, available, initia
     {editing ? <WorkspaceDialog title={zh ? "修改数据库" : "Edit database"} onClose={() => { if (!busy) setEditing(false); }}><div className="disassembler-edit-form">
       {error ? <div className="disassembler-notice is-error" role="alert">{error}</div> : null}
       <p className="disassembler-hint">{db?.label} · {zh ? "修改与其他代理共享。下一步核对具体操作与数据库版本。" : "Changes are shared with other agents. Review the operation and database version next."}</p>
-      <label>{zh ? "操作" : "Operation"}<AppSelect className="select" aria-label={zh ? "IDA 操作" : "IDA action"} value={action} disabled={busy} onChange={event => { setAction(event.target.value as DisassemblerEdit["action"]); setValue(""); }}>
+      <label>{zh ? "操作" : "Operation"}<Select className="select" aria-label={zh ? "IDA 操作" : "IDA action"} value={action} disabled={busy} onChange={event => { setAction(event.target.value as DisassemblerEdit["action"]); setValue(""); }}>
         {(["rename", "comment", "set_type", "make_function", "exec", "save", "close"] as const).map(id => <option key={id} value={id}>{editLabel(id)}</option>)}
-      </AppSelect></label>
+      </Select></label>
       {!["exec", "save", "close"].includes(action) ? <label>{zh ? "目标地址 / 符号" : "Target address / symbol"}<input className="input mono" value={target} disabled={busy} onChange={event => setTarget(event.target.value)} placeholder="main / 0x140001000" /></label> : null}
       {["rename", "comment", "set_type", "exec"].includes(action) ? <label>{action === "rename" ? (zh ? "新名称" : "New name") : action === "set_type" ? (zh ? "C 类型声明" : "C declaration") : action === "exec" ? "Python" : (zh ? "注释内容" : "Comment")}
         <CapabilityEditor label={zh ? "操作内容" : "Operation content"} value={value} onChange={setValue} language={action === "exec" ? "python" : action === "set_type" ? "cpp" : "text"} readOnly={busy} />

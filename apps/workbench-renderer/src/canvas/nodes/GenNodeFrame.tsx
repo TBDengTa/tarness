@@ -11,7 +11,7 @@ import {
   type MediaModelChoice,
   type MediaRequest,
 } from "@tarness/studio-protocol";
-import { AppSelect } from "../../AppSelect";
+import { Select } from "../../ui/Select"
 import { useI18n } from "../../i18n";
 import { Icon } from "../../icons";
 import { LuxOrbit } from "../../lux/LuxOrbit";
@@ -258,7 +258,7 @@ export function GenNodeFrame({ item }: { item: CanvasNode }) {
       <div className="cnv-gen-body nodrag nowheel">
         <label className="cnv-field">
           <span>{t("canvas.model")}</span>
-          <AppSelect
+          <Select
             value={item.model ?? ""}
             onChange={(e) => {
               const { prompt, text } = params;
@@ -274,7 +274,7 @@ export function GenNodeFrame({ item }: { item: CanvasNode }) {
                 {m.name} · {m.selector}
               </option>
             ))}
-          </AppSelect>
+          </Select>
         </label>
         {type !== "transcription" && (
           <DraftText
@@ -308,7 +308,7 @@ export function GenNodeFrame({ item }: { item: CanvasNode }) {
                   <label key={k} className={k === "generateAudio" ? "cnv-field cnv-field-inline" : "cnv-field"}>
                     <span>{t(`canvas.${k}`)}</span>
                     {options ? (
-                      <AppSelect
+                      <Select
                         value={String(params[k] ?? (k === "format" ? "mp3" : k === "timestamps" ? "none" : ""))}
                         onChange={(e) => setParam(k, e.target.value)}
                       >
@@ -318,7 +318,7 @@ export function GenNodeFrame({ item }: { item: CanvasNode }) {
                             {label}
                           </option>
                         ))}
-                      </AppSelect>
+                      </Select>
                     ) : k === "generateAudio" ? (
                       <input
                         type="checkbox"

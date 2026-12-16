@@ -1,5 +1,5 @@
 import { SessionBudgetPane } from "./SessionBudgetPane";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import {
   PREVIEW_SPEED,
   PREVIEW_WARMING,
@@ -258,7 +258,7 @@ export function SessionOptionsPane({
           </label>
           <label>
             {zh ? "服务档位" : "Service tier"}
-            <AppSelect
+            <Select
               className="select"
               aria-label={zh ? "处理速度" : "Serving speed"}
               value={speed?.selected ?? "normal"}
@@ -294,7 +294,7 @@ export function SessionOptionsPane({
                   }
                 </option>
               ))}
-            </AppSelect>
+            </Select>
           </label>
         </div>
         <p className="muted">
@@ -342,7 +342,7 @@ export function SessionOptionsPane({
         <div className="session-options-row">
           <label>
             {zh ? "模式" : "Mode"}
-            <AppSelect
+            <Select
               className="select"
               aria-label={zh ? "缓存保温模式" : "Cache warming mode"}
               value={warming?.mode ?? "off"}
@@ -362,7 +362,7 @@ export function SessionOptionsPane({
               <option value="idle">
                 {zh ? "执行与空闲期间" : "During runs and idle"}
               </option>
-            </AppSelect>
+            </Select>
           </label>
           <label className="session-options-check">
             <input

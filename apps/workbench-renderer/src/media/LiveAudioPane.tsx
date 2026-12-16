@@ -1,5 +1,5 @@
 import { openWebRtcCapture } from "./webrtcCapture";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CommandInput, StudioClient } from "@tarness/client-contract";
 import type { LiveAudioResultMap, LiveAudioState, LiveAudioOperation } from "@tarness/studio-protocol";
@@ -159,12 +159,12 @@ export function LiveAudioPane({ client, sessionId, available, visible = true, re
     <p className="small muted">{t("使用自定义服务端或 Codex OAuth 实时语音；任务交给当前对话，麦克风和播放设备来自此窗口，账户与任务使用当前工作环境。隐藏窗口、离开此页面、切换会话或连接中断会停止麦克风，需要手动重新开始。", "Uses a custom endpoint or Codex OAuth for realtime audio and delegates tasks to this conversation. Audio devices belong to this window; credentials and tasks belong to the selected work environment. Hiding the window, leaving this page, switching sessions or disconnecting stops the microphone; restart is always manual.")}</p>
     {!enabled ? <p className="muted">{t("Live 需要麦克风权限、支持实时语音的 Runtime，以及桌面音频通道或安全来源中的 WebRTC。", "Live requires microphone access, a supported Runtime, and desktop audio or WebRTC on a secure origin.")}</p> : null}
     <div className="media-parameter-grid">
-      <label>{t("麦克风", "Microphone")}<AppSelect className="select" value={device} disabled={active || busy} onChange={event => setDevice(event.target.value)}><option value="">{t("系统默认", "System default")}</option>{devices.map((item, index) => <option key={item.deviceId} value={item.deviceId}>{item.label || t("麦克风", "Microphone") + " " + (index + 1)}</option>)}</AppSelect></label>
+      <label>{t("麦克风", "Microphone")}<Select className="select" value={device} disabled={active || busy} onChange={event => setDevice(event.target.value)}><option value="">{t("系统默认", "System default")}</option>{devices.map((item, index) => <option key={item.deviceId} value={item.deviceId}>{item.label || t("麦克风", "Microphone") + " " + (index + 1)}</option>)}</Select></label>
       <label>{t("音色", "Voice")}
-        <AppSelect className="select" aria-label={t("音色", "Voice")} value={voice} disabled={active || busy || !voiceOptions.length} onChange={event => changeVoice(event.target.value)}>
+        <Select className="select" aria-label={t("音色", "Voice")} value={voice} disabled={active || busy || !voiceOptions.length} onChange={event => changeVoice(event.target.value)}>
           {!voiceOptions.includes(voice) ? <option value={voice}>{voice || t("由服务端选择", "Server default")}</option> : null}
           {voiceOptions.map(id => <option key={id} value={id}>{id}</option>)}
-        </AppSelect>
+        </Select>
       </label>
     </div>
     <form className="live-connection" aria-label={t("服务端连接", "Server connection")} onSubmit={async event => {

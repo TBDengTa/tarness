@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AppSelect } from "./AppSelect";
+import { Select } from "./ui/Select"
 import { Icon, type IconName } from "./icons";
 import { pageDir, pagePhaseClass, useDeferredKey } from "./pageTransition";
 import { useI18n } from "./i18n";
@@ -207,7 +207,7 @@ export function SecondaryPage({
               <span className="nav-mirror" ref={mirrorRef}>{row("mirror")}</span>
             </span>
           </nav>
-          <AppSelect
+          <Select
             className="page-route-switch"
             aria-label={t("home.switchPage")}
             data-tip={t("home.switchPage")}
@@ -220,7 +220,7 @@ export function SecondaryPage({
             }}
           >
             {PAGE_NAV_DEFS.map((item) => <option key={item.id} value={item.id}>{t(item.key)}</option>)}
-          </AppSelect>
+          </Select>
           <span className="spacer" />
           {status ? <span className="page-status">{status}</span> : null}
           <button className="icon-btn" data-tip={t("shell.theme")} aria-label={t("shell.toggleTheme")} onClick={onToggleTheme}>

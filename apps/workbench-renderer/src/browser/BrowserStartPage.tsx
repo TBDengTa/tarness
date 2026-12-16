@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ManagedBrowserPage } from "@tarness/studio-protocol";
 import { Icon } from "../icons";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useOptionalDock } from "../dock/DockContext";
 import { useSurfaceDocument } from "../dock/SurfaceContext";
 import { browserPagePanelId } from "../dock/types";
@@ -62,11 +62,11 @@ export function BrowserStartPage({ session, snap, copy, pageId, unbound = false,
       <div className="mb-start-mark" aria-hidden="true"><Icon name="globe" /></div>
       <h2 className="mb-start-title">{copy("新标签页", "New tab")}</h2>
       {!pageId ? <div className="mb-open-options">
-        <label className="mb-field"><span>{copy("本次打开方式", "Open this page with")}</span><AppSelect aria-label={copy("本次浏览器适配器", "Browser adapter for this open")} value={selectedApp} disabled={working || unbound} onChange={event => { setApp(event.target.value); setInsecure(false); }}>
+        <label className="mb-field"><span>{copy("本次打开方式", "Open this page with")}</span><Select aria-label={copy("本次浏览器适配器", "Browser adapter for this open")} value={selectedApp} disabled={working || unbound} onChange={event => { setApp(event.target.value); setInsecure(false); }}>
           <option value="inherit" disabled={!session?.nativeAvailable}>{copy("继承 CLI（默认）", "Inherit CLI (default)")}</option>
           <option value="webkit" disabled={!session?.nativeAvailable}>Native WebKit</option><option value="chromium" disabled={!session?.nativeAvailable}>Native Chromium</option><option value="relay" disabled={!session?.nativeAvailable}>Native Chrome relay</option>
           <option value="custom" disabled={!session?.nativeAvailable}>{copy("CDP 地址 / 可执行文件", "CDP endpoint / executable")}</option><option value="embedded" disabled={!session?.embeddedAvailable}>Studio embedded</option>
-        </AppSelect></label>
+        </Select></label>
         <p>{selectedApp === "embedded" ? copy("明确选择本机 WebContentsView；它有独立的浏览空间和下载管理，不替换已打开的 CLI 页面。", "Explicit local WebContentsView with its own spaces and downloads. It does not replace any open CLI page.") : copy("保留原生优先级、实际引擎和同一个标签。选择只作用于本次新开，不改变已经登录的页面。", "Preserves native priority and the actual engine/tab. This choice affects only the new open, not signed-in pages.")}</p>
         {selectedApp === "custom" ? <><label className="mb-field"><span>{copy("app（字符串）", "app (string)")}</span><input className="input" aria-label={copy("CDP 地址或浏览器可执行文件", "CDP endpoint or browser executable")} spellCheck={false} value={customApp} disabled={working} onChange={event => setCustomApp(event.target.value)} /></label>
           <label className="mb-field"><span>argv</span><textarea className="input mono" aria-label={copy("浏览器 argv，每行一个参数", "Browser argv, one argument per line")} rows={2} value={argv} disabled={working} onChange={event => setArgv(event.target.value)} /></label></> : null}

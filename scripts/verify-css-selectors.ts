@@ -327,14 +327,12 @@ export function checkStylesheet(file: string, source: string): CssSelectorFindin
 /**
  * Stylesheet directories this gate does not scan.
  *
- * `apps/workbench-renderer` is the Electron workbench ported from omp-studio:
- * its stylesheets were outside the scan before the port and keep that status
- * until their selectors are keyed. Everything else in the repository, including
- * every published package, stays in scope.
+ * Only vendored code is out of scope: the Electron workbench stylesheets were
+ * keyed (or carry documented `css-selector-gate:` exceptions) and are scanned
+ * like every published package.
  */
 const EXEMPT_STYLESHEET_PREFIXES: readonly string[] = [
   'vendor/',
-  'apps/workbench-renderer/',
 ]
 
 function isScannedStylesheet(file: string): boolean {

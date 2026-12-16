@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useEffect, useRef, useState } from "react";
 import type {
   ClientBootstrap,
@@ -189,7 +189,7 @@ export function SessionModelRecovery({
       {error ? <p role="alert">{error}</p> : null}
       {showNotice ? <p role="status">{zh ? "演示：已选择替代模型。" : "Demo: replacement model selected."}</p> : null}
       <div className="session-recovery-actions">
-        <AppSelect
+        <Select
           className="select"
           aria-label={zh ? "替代模型" : "Replacement model"}
           value={model}
@@ -207,7 +207,7 @@ export function SessionModelRecovery({
               {preview ? (zh ? "可用模型" : "Available model") : row.label} · {row.model}
             </option>
           ))}
-        </AppSelect>
+        </Select>
         <button
           className="btn primary"
           disabled={busy || !model || (!preview && !threadId)}

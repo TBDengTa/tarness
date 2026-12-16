@@ -9,7 +9,7 @@ import { usePreviewMode } from "../preview/PreviewContext";
 import { previewAgentModel } from "../preview/agentModelPreview";
 import { hostErrorMessage, waitReceipt } from "../hostError";
 import { Icon } from "../icons";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import "./agentModelDetails.css";
 export function AgentModelDetails({
   client,
@@ -207,15 +207,15 @@ export function AgentModelDetails({
               {changing ? <span className="amd-controls-state" role="status"><i className="amd-spinner" aria-hidden />{zh ? "正在应用…" : "Applying…"}</span> : null}
             </header>
             <div className="amd-controls-fields">
-              <label className="amd-field amd-field-model"><span>{zh ? "切换模型" : "Change model"}</span><AppSelect value={data.selectedModel ?? ""}
+              <label className="amd-field amd-field-model"><span>{zh ? "切换模型" : "Change model"}</span><Select value={data.selectedModel ?? ""}
                 disabled={changing || !data.models?.length} onChange={event => void change("agent.model.set", event.target.value)}>
                 {data.selectedModel && !data.models?.some(row => row.selector === data.selectedModel) ? <option value={data.selectedModel}>{data.selectedModel}</option> : null}
                 {data.models?.map(model => <option key={model.selector} value={model.selector}>{model.name} · {model.selector}</option>)}
-              </AppSelect></label>
-              {data.thinkingLevels?.length ? <label className="amd-field"><span>{zh ? "思考档位" : "Thinking effort"}</span><AppSelect value={data.configuredThinking ?? data.effectiveThinking ?? "auto"}
+              </Select></label>
+              {data.thinkingLevels?.length ? <label className="amd-field"><span>{zh ? "思考档位" : "Thinking effort"}</span><Select value={data.configuredThinking ?? data.effectiveThinking ?? "auto"}
                 disabled={changing} onChange={event => void change("agent.effort.set", event.target.value)}>
                 {data.thinkingLevels.map(level => <option key={level} value={level}>{level === "auto" ? zh ? "自动" : "Auto" : level === "off" ? zh ? "关闭" : "Off" : level}</option>)}
-              </AppSelect></label> : null}
+              </Select></label> : null}
             </div>
             <p className="amd-controls-hint"><Icon name="info" extra="sm" />{zh ? "立即用于此代理后续请求，保留当前任务。" : "Applies to this agent’s next request while keeping its task."}</p>
           </section> : null}

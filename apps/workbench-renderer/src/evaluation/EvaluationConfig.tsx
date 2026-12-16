@@ -5,7 +5,7 @@ import type {
   EvaluationContext,
   EvaluationQuestion,
 } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { WorkspaceDialog } from "../workspaces/Workspace";
 import { hostErrorMessage } from "../hostError";
 import { useExecutionTarget } from "../workspaces/ExecutionTargets";
@@ -497,7 +497,7 @@ export function EvaluationConfig({
           <h3>{t("测试设置", "Workload")}</h3>
           <div className="eval-fields">
             <Field label={t("工作负载", "Profile")}>
-              <AppSelect
+              <Select
                 value={spec.profile}
                 onChange={(e) => {
                   const next = { ...spec, profile: e.target.value as typeof spec.profile };
@@ -518,7 +518,7 @@ export function EvaluationConfig({
                 <option value="detailed">
                   Detailed · {t("完整阶段", "single / parallel / prefill")}
                 </option>
-              </AppSelect>
+              </Select>
             </Field>
             {numeric(
               "runs",
@@ -564,7 +564,7 @@ export function EvaluationConfig({
               </>
             ) : null}
             <Field label={t("服务档位", "Service tier")}>
-              <AppSelect
+              <Select
                 value={spec.serviceTier ?? ""}
                 onChange={(e) => set("serviceTier", e.target.value)}
               >
@@ -574,7 +574,7 @@ export function EvaluationConfig({
                     <option key={tier}>{tier}</option>
                   ),
                 )}
-              </AppSelect>
+              </Select>
             </Field>
             <BenchmarkAccountPicker
               client={client}
@@ -833,7 +833,7 @@ export function EvaluationConfig({
                   <strong>
                     {index + 1}. {id}
                   </strong>
-                  <AppSelect
+                  <Select
                     aria-label={`${id} ${t("题型", "type")}`}
                     value={q.type}
                     onChange={(e) => {
@@ -852,7 +852,7 @@ export function EvaluationConfig({
                     <option value="bool">{t("是／否概率", "Yes / no")}</option>
                     <option value="choice">{t("分类选择", "Choice")}</option>
                     <option value="score">{t("分级评分", "Score")}</option>
-                  </AppSelect>
+                  </Select>
                   <button
                     className="btn small"
                     disabled={Object.keys(spec.questions).length === 1}
@@ -1044,7 +1044,7 @@ export function EvaluationConfig({
                   />
                 </Field>
                 <Field label={t("准备方式", "Preparation")}>
-                  <AppSelect
+                  <Select
                     value={spec.assist ? "assist" : "existing"}
                     onChange={(e) => set("assist", e.target.value === "assist")}
                   >
@@ -1052,7 +1052,7 @@ export function EvaluationConfig({
                     <option value="assist">
                       {t("让原生代理辅助准备", "Prepare with the native agent")}
                     </option>
-                  </AppSelect>
+                  </Select>
                 </Field>
               </div>
               <Field label={t("希望改进什么", "Objective")}>
@@ -1172,13 +1172,13 @@ export function EvaluationConfig({
                   />
                 </Field>
                 <Field label={t("优化方向", "Direction")}>
-                  <AppSelect
+                  <Select
                     value={spec.direction}
                     onChange={(e) => set("direction", e.target.value)}
                   >
                     <option value="higher">{t("越高越好", "Higher is better")}</option>
                     <option value="lower">{t("越低越好", "Lower is better")}</option>
-                  </AppSelect>
+                  </Select>
                 </Field>
                 {numeric("reps", t("每案例重复数", "Repetitions per case"), "1")}
                 {numeric("plateau", t("停滞轮数", "Plateau rounds"), "3", 2)}

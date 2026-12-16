@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AppSelect } from "../AppSelect";
+import { Select as AppSelect } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { detectPlatform } from "../platform";
 import { DockSettings } from "../dock/DockSettings";

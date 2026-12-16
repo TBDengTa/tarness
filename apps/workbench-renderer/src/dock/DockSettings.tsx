@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon } from "../icons";
 import { formatShortcut } from "../keyboard/shortcuts";
 import { PLATFORM } from "../platform";
@@ -46,12 +46,12 @@ function DockSettingsContent({ dock }: { dock: NonNullable<ReturnType<typeof use
     <SettingSection title={copy("工作台布局", "Workbench layout")} desc={copy("每个会话自动保存自己的布局。预设只保存工具位置与显示偏好，不包含会话或运行资源。", "Each session saves its own layout automatically. Presets contain tool positions and display preferences, not sessions or running resources.")}>
       {preview && marks ? <span className="chip amber xs demo-chip">{copy("演示", "Demo")}</span> : null}
       <SettingRow label={copy("应用默认预设", "Application default preset")} desc={copy("用于未指定项目默认的新会话及无布局记录的会话；不改变当前会话。", "Used for new sessions and sessions without a saved layout when no project default is set. Does not change this session.")} source={preferences.appDefault === "default" ? "default" : "user"}>
-        <AppSelect className="select" aria-label={copy("应用默认预设", "Application default preset")} value={preferences.appDefault} onChange={event => store.updatePreferences({ appDefault: event.target.value })}>{options}</AppSelect>
+        <Select className="select" aria-label={copy("应用默认预设", "Application default preset")} value={preferences.appDefault} onChange={event => store.updatePreferences({ appDefault: event.target.value })}>{options}</Select>
       </SettingRow>
       <SettingRow label={copy("当前项目默认预设", "Current project default preset")} desc={scope.project === null ? copy("当前没有项目。选择项目后可设置；不会改动应用默认。", "No project is selected. Select a project to set its default; the application default is unchanged.") : copy("优先于应用默认；选择跟随应用可移除项目覆盖。", "Takes precedence over the application default. Follow application to remove the project override.")} source={scope.project === null ? "unavailable" : projectDefault ? "project" : "default"} reason={copy("当前没有项目。", "No project is selected.")}>
-        <AppSelect className="select" aria-label={copy("当前项目默认预设", "Current project default preset")} disabled={scope.project === null} value={projectDefault} onChange={event => updateProjectDefault(event.target.value)}>
+        <Select className="select" aria-label={copy("当前项目默认预设", "Current project default preset")} disabled={scope.project === null} value={projectDefault} onChange={event => updateProjectDefault(event.target.value)}>
           <option value="">{copy("跟随应用默认", "Follow application default")}</option>{options}
-        </AppSelect>
+        </Select>
       </SettingRow>
       <SettingRow label={copy("新会话沿用最近布局", "Inherit the last layout for new sessions")} desc={copy("原窗新会话保留工具状态；新开窗口沿用本项目上次布局，无项目时使用当前连接最近布局。各会话独立保存。", "New sessions in the current window keep its tools. New windows inherit this project's last layout, or the connection's last layout when no project is selected. Layouts remain independent.")} source={preferences.inherit ? "default" : "user"}>
         <Switch label={copy("新会话沿用最近布局", "Inherit the last layout for new sessions")} checked={preferences.inherit} onChange={inherit => store.updatePreferences({ inherit })} />
@@ -63,17 +63,17 @@ function DockSettingsContent({ dock }: { dock: NonNullable<ReturnType<typeof use
         <Switch label={copy("锁定布局", "Lock layout")} checked={preferences.locked} onChange={locked => store.updatePreferences({ locked })} />
       </SettingRow>
       <SettingRow label={copy("对话工具区模式", "Conversation tools mode")} desc={copy("完整卡片列占用宽度；空间不足时临时变为悬浮图标，窗口变宽后恢复。自动紧凑不会覆盖此偏好。", "Full cards use layout width. When space is tight, they temporarily become floating icons and return when space allows. Automatic compacting does not overwrite this preference.")} source={layout.rail.mode === "hidden" ? "default" : "user"}>
-        <AppSelect className="select" aria-label={copy("对话工具区模式", "Conversation tools mode")} value={layout.rail.mode} onChange={event => store.dispatch({ type: "railMode", mode: event.target.value as RailMode })}>
+        <Select className="select" aria-label={copy("对话工具区模式", "Conversation tools mode")} value={layout.rail.mode} onChange={event => store.dispatch({ type: "railMode", mode: event.target.value as RailMode })}>
           <option value="hidden">{copy("完全隐藏", "Hidden")}</option>
           <option value="expanded">{copy("完整卡片列", "Full cards")}</option>
           <option value="compact">{copy("悬浮图标", "Floating icons")}</option>
-        </AppSelect>
+        </Select>
       </SettingRow>
       <div className="dock-preset-manager">
         <div className="dock-preset-heading"><strong>{copy("预设管理", "Manage presets")}</strong><span className="dock-current-preset">{copy("当前", "Current")}: {currentName}{modified ? <span className="chip xs">{copy("已修改", "Modified")}</span> : null}</span></div>
         <p className="set-section-desc">{copy("切换或恢复只影响当前会话，可用布局撤销找回。内置预设不可覆盖、重命名或删除。", "Applying or restoring affects this session only and can be undone. Built-in presets cannot be overwritten, renamed or deleted.")}</p>
         <div className="dock-preset-actions">
-          <AppSelect className="select" aria-label={copy("管理预设", "Manage preset")} value={selected.id} onChange={event => { setSelectedId(event.target.value); setEditing(null); setNotice(""); }}>{options}</AppSelect>
+          <Select className="select" aria-label={copy("管理预设", "Manage preset")} value={selected.id} onChange={event => { setSelectedId(event.target.value); setEditing(null); setNotice(""); }}>{options}</Select>
           <button type="button" className="btn small" onClick={() => { store.applyPreset(selected.id); setNotice(copy("已应用到当前会话。", "Applied to the current session.")); }}>{copy("应用到当前会话", "Apply to this session")}</button>
           <button type="button" className="btn small outline" onClick={() => { setEditing("save"); setNotice(""); }}><Icon name="plus" extra="sm" />{copy("另存为…", "Save as…")}</button>
         </div>

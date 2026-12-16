@@ -1,4 +1,4 @@
-import { AppSelect } from "./AppSelect";
+import { Select } from "./ui/Select"
 import { useEffect, useId, useRef, useState } from "react";
 import type { ForeignSessionSummary, ForeignSource, StudioClient, WorkspaceRecord, WorkspaceId } from "@tarness/client-contract";
 import { invokeUpgrade, useUpgradeAvailable } from "./runtimeUpgrade";
@@ -153,9 +153,9 @@ export function SessionImportPanel({ client, onOpen, onImported, onPreviewOpen }
               </div> : <WorkspaceEmpty icon="message" title={zh ? "选择会话查看预览" : "Select a session to preview"} />}
             </div>
             {summary && !summary.cwdExists && !imported ? <div className="session-picker-destination"><label><span className="session-picker-missing"><Icon name="alert" extra="sm" /> {t("runtimeUpgrade.importCwd")}</span>
-              <AppSelect className="select" aria-label={zh ? "导入目标工作区" : "Import workspace"} value={fallback} disabled={importing} onChange={event => setFallback(event.target.value)}>
+              <Select className="select" aria-label={zh ? "导入目标工作区" : "Import workspace"} value={fallback} disabled={importing} onChange={event => setFallback(event.target.value)}>
                 <option value="">{zh ? "选择目标工作区…" : "Choose a workspace…"}</option>{workspaces.map(workspace => <option key={workspace.workspaceId} value={workspace.workspaceId}>{workspace.name}{workspace.active ? zh ? " · 当前" : " · current" : ""}</option>)}
-              </AppSelect>
+              </Select>
             </label></div> : null}
             {imported ? <div className="session-picker-result" role="status"><Icon name="check" extra="sm" /><span>{t("runtimeUpgrade.importDone")}</span></div> : null}
           </aside>

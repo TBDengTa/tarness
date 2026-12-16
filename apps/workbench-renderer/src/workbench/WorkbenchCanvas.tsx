@@ -37,7 +37,7 @@ import { PromptHistoryButton } from "../composer/PromptHistory";
 import { executionTargetLabel } from "../workspaces/remoteStatus";
 import { useExecutionTarget, useTargetMemory } from "../workspaces/ExecutionTargets";
 import { ExecutionTargetPicker } from "../workspaces/ExecutionTargetPicker";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { PlanExecutionPicker, useNativePlanReview } from "../deck/PlanExecutionPicker";
 import { WorktreeLaunchGate } from "../workspaces/SessionWorktreesPane";
 import { BrowserPane } from "../browser/BrowserPane";
@@ -212,10 +212,10 @@ function OperatorCommandForm({ manifest, busy, enabled, onInvoke }: { manifest: 
       <h3 className="dock-group-label">{t("shell.operatorCommandForm")}</h3>
       <p className="dock-group-hint">{t("shell.operatorCommandFormHint")}</p>
       <div className="dock-form-row">
-        <AppSelect className="select" value={selected} onChange={(event) => setSelected(event.target.value)}>
+        <Select className="select" value={selected} onChange={(event) => setSelected(event.target.value)}>
           <option value="">{t("shell.operatorCommandSelect")}</option>
           {manifest.commands.filter((entry) => entry.presentation === "generic-form" && entry.availability === "available").map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-        </AppSelect>
+        </Select>
         <input className="input" value={args} onChange={event => {
           setArgs(event.target.value);
           setInvalidJson(false);

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total": 320,
+  "total": 273,
   "files": {
     "apps/workbench-renderer/src/App.css": 5,
     "apps/workbench-renderer/src/agents/agents.css": 1,
@@ -35,7 +35,6 @@
     "apps/workbench-renderer/src/models/benchmark.css": 1,
     "apps/workbench-renderer/src/models/providerIcon/providerIcon.css": 7,
     "apps/workbench-renderer/src/onboarding/onboarding.css": 26,
-    "apps/workbench-renderer/src/preview/managedBrowserDemo.css": 47,
     "apps/workbench-renderer/src/settings/featureSettings.css": 1,
     "apps/workbench-renderer/src/settings/mobileAccess.css": 12,
     "apps/workbench-renderer/src/structured-editor/structured-editor.css": 2,

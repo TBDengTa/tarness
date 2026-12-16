@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./icons";
 import { useSurfaceDocument } from "./dock/SurfaceContext";
+import { Toast } from "./ui/Toast";
 import { MOTION_MS, MOTION_SLACK_MS, motionReduced } from "./motion";
 
 /** 提示停留时长（ms）。 */
@@ -166,27 +167,7 @@ export function pushGlobalToast(
 }
 
 function ToastItemView({ item, onActionDone }: { item: QueuedToast; onActionDone?: () => void }) {
-  return (
-    <div
-      key={`${item.id}:${item.message}`}
-      className={`toast${item.sticky ? " is-busy" : ""}${item.leaving ? " leaving" : ""}${item.variant === "capsule" ? " is-capsule" : ""}${item.action ? " has-action" : ""}`}
-    >
-      {item.sticky ? <span className="spinner" aria-hidden="true" /> : <Icon name={item.icon} extra="sm" />}
-      <span>{item.message}</span>
-      {item.action ? (
-        <button
-          type="button"
-          className="toast-action"
-          onClick={() => {
-            item.action?.onClick();
-            onActionDone?.();
-          }}
-        >
-          {item.action.label}
-        </button>
-      ) : null}
-    </div>
-  );
+  return <Toast key={`${item.id}:${item.message}`} message={item.message} icon={item.icon} sticky={item.sticky} leaving={item.leaving} variant={item.variant} action={item.action} onAction={onActionDone} />;
 }
 
 /**
@@ -310,15 +291,7 @@ export function ToastHost({
   if (!message || hasGlobalStack) return null;
   return createPortal(
     <div className={`toast-wrap${placement === "top" ? " is-top" : ""}`} role="status" aria-live="polite">
-      <div key={message} className={`toast${sticky ? " is-busy" : ""}${leaving ? " leaving" : ""}${variant === "capsule" ? " is-capsule" : ""}${action ? " has-action" : ""}`}>
-        {sticky ? <span className="spinner" aria-hidden="true" /> : <Icon name={icon} extra="sm" />}
-        <span>{message}</span>
-        {action ? (
-          <button type="button" className="toast-action" onClick={() => { action.onClick(); dismissRef.current(); }}>
-            {action.label}
-          </button>
-        ) : null}
-      </div>
+      <Toast message={message} icon={icon} sticky={sticky} leaving={leaving} variant={variant} action={action} onAction={() => dismissRef.current()} />
     </div>,
     doc.body,
   );

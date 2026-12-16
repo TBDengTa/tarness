@@ -15,6 +15,7 @@ import { PreviewModeProvider } from "../src/preview/PreviewContext";
 import { GitWorkspaceProvider } from "../src/git/GitWorkspaceContext";
 import { GitQuickCard } from "../src/git/GitQuickCard";
 import { TokenCounterPane } from "../src/usage/TokenCounterPane";
+import { BotsPanel } from "../src/bots/BotsPanel";
 
 /** Three agents: one main, two children, one of them finished. */
 const AGENTS: StudioAgentSnapshot[] = [
@@ -112,6 +113,19 @@ createRoot(document.getElementById("root")!).render(
           <PreviewModeProvider>
             <TokenCounterPane client={null} />
           </PreviewModeProvider>
+        </I18nProvider>
+      </section>
+      <section className="panels-frame panels-frame--bots">
+        <I18nProvider forcedLanguage="zh">
+          <BotsPanel initial={{
+            bots: [
+              { id: "triage", name: "分诊助手", purpose: "归类新 issue 并启动修复会话", triggers: ["github.issue", "webhook"], labels: ["bug"], agent: "main", baseBranch: "main", worktreeRoot: "bots/triage" },
+            ],
+            runs: [
+              { id: "run-1", botId: "triage", eventKind: "github.issue", eventId: "tarness#42", branch: "bot/triage/tarness-42", worktreePath: "bots/triage/tarness-42", status: "started", at: "2026-12-16T03:00:00.000Z" },
+            ],
+            diagnostics: [],
+          }} />
         </I18nProvider>
       </section>
     </div>

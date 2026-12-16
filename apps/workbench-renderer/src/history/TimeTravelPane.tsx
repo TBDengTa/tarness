@@ -7,7 +7,7 @@ import type {
   TimeTravelRestoreResult,
   TimeTravelTimeline,
 } from "@tarness/client-contract";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { hostErrorMessage, waitReceipt } from "../hostError";
 import { useI18n } from "../i18n";
 import { Icon } from "../icons";
@@ -293,7 +293,7 @@ export function TimeTravelPane({
       {timeline ? (
         <>
           {timeline.branches.length > 1 ? (
-            <AppSelect
+            <Select
               className="select tt-branches"
               disabled={busy}
               aria-label={zh ? "会话分支" : "Session branch"}
@@ -312,7 +312,7 @@ export function TimeTravelPane({
                   {formatTime(item.createdAt)}
                 </option>
               ))}
-            </AppSelect>
+            </Select>
           ) : null}
           {archived ? (
             <p className="tt-muted">

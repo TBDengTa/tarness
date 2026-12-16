@@ -59,7 +59,7 @@ import type {
 import { LocalSettings } from "./settings/LocalSettings";
 import { LegacyRuntimeRows, RegistryCustomControls } from "./settings/registry/customControls";
 import { SettingsRegistryProvider, SettingsRegistryPane, useSettingsRegistry } from "./settings/registry/SettingsRegistryPane";
-import { AppSelect } from "./AppSelect";
+import { Select } from "./ui/Select"
 import { SettingsScopeProvider, useSettingsScope } from "./settings/SettingsScope";
 import { UnsupportedSettings } from "./settings/UnsupportedSettings";
 import { GUI_GROUPS, SETTINGS_CATALOG, buildSettingsCatalog, SETTINGS_GROUPS, resolveSettingsGroup, type ActiveSettingsGroup } from "./settings/catalog";
@@ -422,7 +422,7 @@ function SettingsPageContent({
               id={`set-${id}`} key={id} role="tabpanel" aria-labelledby={`setTab-${id}`} tabIndex={0}>
               {id !== "unsupported" ? <><h3>{label}{preview && marks ? <span className="chip amber xs demo-chip">{t("common.demo")}</span> : null}</h3>
                 <p className="desc">{zh ? "本机外观和应用偏好保存在此设备；运行设置可选择用户配置或当前会话。" : "Appearance and app preferences are stored on this device; Runtime settings can target user configuration or the current session."}</p></> : null}
-              {id !== "unsupported" && (registry.modern || id !== "general" && id !== "appearance") ? <label className="settings-scope small muted">{zh ? "运行设置保存到" : "Save Runtime settings to"}<AppSelect className="select" aria-label={zh ? "运行设置保存范围" : "Runtime setting scope"} value={scope} onChange={event => setScope(event.target.value as "global" | "session")}><option value="global">{zh ? "用户配置" : "User configuration"}</option><option value="session">{zh ? "仅当前会话" : "Current session only"}</option></AppSelect></label> : null}
+              {id !== "unsupported" && (registry.modern || id !== "general" && id !== "appearance") ? <label className="settings-scope small muted">{zh ? "运行设置保存到" : "Save Runtime settings to"}<Select className="select" aria-label={zh ? "运行设置保存范围" : "Runtime setting scope"} value={scope} onChange={event => setScope(event.target.value as "global" | "session")}><option value="global">{zh ? "用户配置" : "User configuration"}</option><option value="session">{zh ? "仅当前会话" : "Current session only"}</option></Select></label> : null}
               {groupContent(id)}
             </div>)}
         </div>

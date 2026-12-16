@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type ComponentProps, type CSSProperties, type Ref } from "react";
 import type { CommandInput } from "@tarness/client-contract";
 import type { ScheduledPromptsOperation, ScheduledPromptsReadModel, ScheduledPromptsResultMap, ScheduledPromptWhen } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { hostErrorMessage, waitReceipt } from "../hostError";
 import { Icon } from "../icons";
 import { useI18n } from "../i18n";
@@ -196,9 +196,9 @@ export function ScheduledPromptsBar({ client, sessionId, capabilities, available
       void act({ kind: "session.schedule.add", when, text });
     }}>
       <div className="scheduled-when">
-        <label className="scheduled-field"><span>{t("schedule.when")}</span><AppSelect className="select" aria-label={t("schedule.when")} value={kind} onChange={event => setKind(event.target.value as typeof kind)}>
+        <label className="scheduled-field"><span>{t("schedule.when")}</span><Select className="select" aria-label={t("schedule.when")} value={kind} onChange={event => setKind(event.target.value as typeof kind)}>
           <option value="duration">{t("schedule.delay")}</option><option value="clock">{t("schedule.clock")}</option><option value="reset">{t("schedule.reset")}</option>
-        </AppSelect></label>
+        </Select></label>
         {kind === "reset" ? <p className="scheduled-reset-note"><Icon name="info" extra="sm" /><span>{t("schedule.resetDelay")}</span></p>
           : <label className="scheduled-field"><span>{timeLabel}</span><input className="input" aria-label={timeLabel} type={kind === "clock" ? "time" : "text"} value={kind === "clock" ? clock : duration} placeholder="10m / 1h30m" onChange={event => kind === "clock" ? setClock(event.target.value) : setDuration(event.target.value)} /></label>}
         {kind === "duration" ? <div className="scheduled-presets" role="group" aria-label={t("schedule.presets")}>

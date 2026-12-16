@@ -742,8 +742,11 @@ img.profile-edit-avatar-img { display: block; }
   .hist-row > .chip { grid-column: 1; justify-self: start; }
   .hist-row > .h-acts { grid-column: 2; justify-self: end; }
   .hist-row:not(:has(.history-checkbox-label)) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main main" "chip acts"; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
   .hist-row:not(:has(.history-checkbox-label)) > .h-main { grid-area: main; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
   .hist-row:not(:has(.history-checkbox-label)) > .chip { grid-area: chip; grid-row: auto; grid-column: auto; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
   .hist-row:not(:has(.history-checkbox-label)) > .h-acts { grid-area: acts; grid-row: auto; grid-column: auto; }
 }
 
@@ -811,15 +814,18 @@ img.profile-edit-avatar-img { display: block; }
   flex-direction: column;
   overflow: hidden;
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .page-body:has(.hub-page.is-chat-preview) > .hub-page {
   flex: 1;
   min-height: 0;
   width: 100%;
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .page-body:has(.hub-page.is-chat-closing) > .hub-page {
   width: 100%;
   min-height: 0;
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .page-body:has(.cap-layout) > .page-wide {
   flex: 1;
   min-height: 0;
@@ -827,9 +833,11 @@ img.profile-edit-avatar-img { display: block; }
   display: flex;
   flex-direction: column;
 }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .page-body:has(.cap-layout) > .page-wide > :not(.cap-layout) {
   flex-shrink: 0;
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .page-body:has(.set-layout) > .page-wide {
   flex: 1;
   min-height: 0;

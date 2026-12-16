@@ -17,8 +17,11 @@
   width: min(960px, calc(100vw - 48px));
   max-height: calc(100dvh - 64px);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .workspace-dialog:has(.session-picker) .workspace-dialog-head { padding: var(--sp-20) var(--sp-24); }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .workspace-dialog:has(.session-picker) .workspace-dialog-head h2 { font-size: var(--fs-16); font-weight: var(--fw-semibold); }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .workspace-dialog:has(.session-picker) .workspace-dialog-body { padding: 0; overflow: hidden; display: flex; }
 .session-picker { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .session-picker-intro {

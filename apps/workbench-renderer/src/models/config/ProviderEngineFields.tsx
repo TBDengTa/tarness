@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { PROVIDER_ENGINE_TYPES, type StudioClient } from "@tarness/client-contract";
 import type { ProviderEngineDetection } from "@tarness/studio-protocol";
-import { AppSelect } from "../../AppSelect";
+import { Select } from "../../ui/Select"
 import { Icon, isIconName } from "../../icons";
 import { useI18n } from "../../i18n";
 import { ProviderIcon, ProviderIconView, type ProviderIconVariant } from "../providerIcon/ProviderIcon";
@@ -89,11 +89,11 @@ export function ProviderEngineFields({ client, preview, id, type, icon, engine, 
     <div className="pv-runtime-fields">
       <div className="field pv-engine-field">
         <label htmlFor="f-engine">{zh ? "服务引擎／网关" : "Serving engine / gateway"}</label>
-        <AppSelect id="f-engine" className="select" value={type} onChange={event => onType(event.target.value)}>
+        <Select id="f-engine" className="select" value={type} onChange={event => onType(event.target.value)}>
           <option value="">{zh ? "自动识别" : "Detect automatically"}</option>
           {type && !types.includes(type) ? <option value={type}>{type}</option> : null}
           {types.map(value => <option key={value} value={value}>{value}</option>)}
-        </AppSelect>
+        </Select>
         <div className="pv-engine-meta"><ProviderEngineStatus engine={type ? { type, source: "explicit" } : engine} /></div>
         <p className="pv-field-note"><Icon name="info" extra="xs" /><span>{zh
           ? "引擎探测通过免费的只读 GET 请求获取端点元数据。Thinking 协议探测会发起小型推理请求，时限为 45 秒。"

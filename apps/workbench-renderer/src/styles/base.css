@@ -2,6 +2,7 @@
    Tarness — Base reset & shared primitives
    ============================================================ */
 
+/* css-selector-gate: document-wide reset or transition pseudo-element applies to every element by design */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
@@ -37,6 +38,7 @@ body {
 /* 页面切换（.page-in / .page-out）在 styles/motion.css 的 Surfaces 一节：
    二级页只作用在 .page-body（页头不动）；工作台 ↔ 二级页作用在 .page / .app-body。 */
 
+/* css-selector-gate: document-wide reset or transition pseudo-element applies to every element by design */
 ::selection { background: var(--selection); }
 
 a { color: var(--accent); text-decoration: none; }
@@ -81,7 +83,9 @@ code, pre, .mono { font-family: var(--font-mono); }
    force permanent classic ones. Elsewhere these match every element, the root
    included, exactly like the former bare `*`; :where() keeps them at zero
    specificity, so per-element overrides still win as before. */
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 :where(:root:not([data-platform="darwin"]), :root:not([data-platform="darwin"]) *) { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 :where(:root:not([data-platform="darwin"]), :root:not([data-platform="darwin"]) *)::-webkit-scrollbar { width: 8px; height: 8px; }
 :where(:root:not([data-platform="darwin"]), :root:not([data-platform="darwin"]) *)::-webkit-scrollbar-thumb {
   background: var(--scrollbar);

@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 /** Shared controls for Runtime and desktop preferences. */
 
 import { useEffect, useState } from "react";
@@ -248,7 +248,7 @@ export function RuntimeScalarRow({
       source={runtimeSource(available, runtime, keyName)}
       {...(available ? {} : { reason: t("settings.runtime.unavailable") })}
     >
-      <AppSelect
+      <Select
         className="select"
         aria-label={label}
         value={value}
@@ -256,7 +256,7 @@ export function RuntimeScalarRow({
         onChange={(event) => runtime?.set?.(keyName, event.target.value as StudioRuntimeSettingValue)}
       >
         {options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}
-      </AppSelect>
+      </Select>
       <RuntimePending runtime={runtime} />
     </SettingRow>
   );
@@ -321,7 +321,7 @@ export function RuntimeMethodOrderRow({ runtime, demo, label, desc }: {
       source={runtimeSource(available, runtime, keyName)}
       {...(available ? {} : { reason: t("settings.runtime.unavailable") })}
     >
-      <AppSelect
+      <Select
         className="select"
         aria-label={label}
         value={selected}
@@ -329,7 +329,7 @@ export function RuntimeMethodOrderRow({ runtime, demo, label, desc }: {
         onChange={(event) => runtime?.set?.(keyName, event.target.value.split(",") as StudioRuntimeSettingValue)}
       >
         {displayOptions.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}
-      </AppSelect>
+      </Select>
       <RuntimePending runtime={runtime} />
     </SettingRow>
   );

@@ -1,4 +1,4 @@
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import {
   WorkspaceEmpty,
   WorkspaceStatus,
@@ -497,7 +497,7 @@ export function MediaWorkbench({
   ) => (
     <label>
       {label}
-      <AppSelect
+      <Select
         className="select"
         value={value}
         onChange={(event) => update(event.target.value)}
@@ -510,7 +510,7 @@ export function MediaWorkbench({
               {row.name}
             </option>
           ))}
-      </AppSelect>
+      </Select>
     </label>
   );
   const inputList =
@@ -576,7 +576,7 @@ export function MediaWorkbench({
         <div className="media-request-form">
           <label>
             {t("模型", "Model")}
-            <AppSelect
+            <Select
               className="select"
               value={model}
               onChange={(event) => {
@@ -596,7 +596,7 @@ export function MediaWorkbench({
                   {row.local ? " · local" : ""}
                 </option>
               ))}
-            </AppSelect>
+            </Select>
           </label>
           <p className="small muted">
             {choice
@@ -653,7 +653,7 @@ export function MediaWorkbench({
                 </label>
                 <label>
                   {t("输出格式", "Output format")}
-                  <AppSelect
+                  <Select
                     className="select"
                     value={format}
                     onChange={(event) => setFormat(event.target.value)}
@@ -661,7 +661,7 @@ export function MediaWorkbench({
                     {(choice?.formats ?? ["wav"]).map((format) => (
                       <option key={format}>{format}</option>
                     ))}
-                  </AppSelect>
+                  </Select>
                 </label>
                 {show("speed") ? (
                   <label>
@@ -741,7 +741,7 @@ export function MediaWorkbench({
               ) : null}
               <label>
                 {t("音频产物", "Audio artifact")}
-                <AppSelect
+                <Select
                   className="select"
                   value={audio}
                   onChange={(event) => setAudio(event.target.value)}
@@ -759,7 +759,7 @@ export function MediaWorkbench({
                         {row.name}
                       </option>
                     ))}
-                </AppSelect>
+                </Select>
               </label>
               <div className="media-parameter-grid">
                 <label>
@@ -775,7 +775,7 @@ export function MediaWorkbench({
                 {show("timestamps") ? (
                   <label>
                     {t("时间戳", "Timestamps")}
-                    <AppSelect
+                    <Select
                       className="select"
                       value={timestamps}
                       onChange={(event) => setTimestamps(event.target.value)}
@@ -783,7 +783,7 @@ export function MediaWorkbench({
                       <option value="none">{t("无", "None")}</option>
                       <option value="segment">{t("段落", "Segments")}</option>
                       <option value="word">{t("词", "Words")}</option>
-                    </AppSelect>
+                    </Select>
                   </label>
                 ) : null}
                 {show("temperature") ? (
@@ -808,7 +808,7 @@ export function MediaWorkbench({
               <div className="media-parameter-grid">
                 <label>
                   {t("宽高比（可选）", "Aspect ratio (optional)")}
-                  <AppSelect
+                  <Select
                     className="select"
                     value={aspect}
                     onChange={(event) => setAspect(event.target.value)}
@@ -826,7 +826,7 @@ export function MediaWorkbench({
                     ].map((value) => (
                       <option key={value}>{value}</option>
                     ))}
-                  </AppSelect>
+                  </Select>
                 </label>
                 <label>
                   {t(
@@ -875,7 +875,7 @@ export function MediaWorkbench({
                     </label>
                     <label>
                       {t("分辨率（可选）", "Resolution (optional)")}
-                      <AppSelect
+                      <Select
                         className="select"
                         value={resolution}
                         onChange={(event) => setResolution(event.target.value)}
@@ -893,13 +893,13 @@ export function MediaWorkbench({
                         ].map((value) => (
                           <option key={value}>{value}</option>
                         ))}
-                      </AppSelect>
+                      </Select>
                     </label>
                     {imagePicker(t("首帧", "First frame"), first, setFirst)}
                     {imagePicker(t("尾帧", "Last frame"), last, setLast)}
                     <label>
                       {t("生成音频", "Generate audio")}
-                      <AppSelect
+                      <Select
                         className="select"
                         value={withAudio}
                         onChange={(event) => setWithAudio(event.target.value)}
@@ -909,7 +909,7 @@ export function MediaWorkbench({
                         </option>
                         <option value="yes">{t("是", "Yes")}</option>
                         <option value="no">{t("否", "No")}</option>
-                      </AppSelect>
+                      </Select>
                     </label>
                     <label>
                       Seed

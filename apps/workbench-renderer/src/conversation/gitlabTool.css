@@ -133,6 +133,7 @@
 .tc-forge-log > summary > .icon:first-child { flex: none; color: var(--text-3); transition: rotate var(--dur) var(--ease); }
 .tc-forge-log[open] > summary > .icon:first-child { rotate: 90deg; }
 .tc-forge-log > summary:focus-visible { outline: 1.5px solid var(--accent-border); outline-offset: -1.5px; }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .tc-forge-log > :not(summary) { margin: var(--sp-2) var(--sp-4) var(--sp-6) 44px; }
 
 .tc-forge-checkout {

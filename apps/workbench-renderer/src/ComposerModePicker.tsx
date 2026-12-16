@@ -12,7 +12,7 @@
  * Host 切模式等本轮结束后再生效。
  */
 
-import { AppSelect } from "./AppSelect";
+import { Select } from "./ui/Select"
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type MouseEvent as ReactMouseEvent } from "react";
 
 import type { CommandInput, CommandName } from "@tarness/client-contract";
@@ -657,7 +657,7 @@ export function ComposerModePicker({
                     </span>
                   </label>
                   <div className="cmp-mode-params">
-                    <AppSelect
+                    <Select
                       aria-label={t("composer.loopLimitType")}
                       value={loopKind}
                       disabled={!loopReady}
@@ -666,7 +666,7 @@ export function ComposerModePicker({
                       <option value="none">{t("composer.loopUnlimited")}</option>
                       <option value="turns">turns</option>
                       <option value="minutes">minutes</option>
-                    </AppSelect>
+                    </Select>
                     {loopKind !== "none" ? (
                       <input
                         type="number"
@@ -683,11 +683,11 @@ export function ComposerModePicker({
                     ) : null}
                   </div>
                   <div className="cmp-mode-params">
-                    <AppSelect aria-label={t("composer.loopCondition")} value={local.loopConditionMode} disabled={!loopReady || loopOn} onChange={event => setLocal(current => ({ ...current, loopConditionMode: event.target.value as PreviewLayer3["loopConditionMode"] }))}>
+                    <Select aria-label={t("composer.loopCondition")} value={local.loopConditionMode} disabled={!loopReady || loopOn} onChange={event => setLocal(current => ({ ...current, loopConditionMode: event.target.value as PreviewLayer3["loopConditionMode"] }))}>
                       <option value="none">{t("composer.loopNoCondition")}</option>
                       <option value="while">while</option>
                       <option value="until">until</option>
-                    </AppSelect>
+                    </Select>
                   </div>
                   {local.loopConditionMode !== "none" ? (
                     <div className="cmp-mode-params">

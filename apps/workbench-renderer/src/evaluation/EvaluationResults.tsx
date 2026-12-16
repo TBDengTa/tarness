@@ -5,7 +5,7 @@ import type {
   EvaluationMetricRow,
 } from "@tarness/studio-protocol";
 import { evaluationComparable } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { asObject, displayNumber as number, configDifferences } from "./model";
 
 type T = (cn: string, en: string) => string;
@@ -192,7 +192,7 @@ export function EvaluationResults({
         <div className="eval-toolbar eval-ranking">
           <label>
             {t("排名指标", "Rank by")}
-            <AppSelect value={effectiveMetric} onChange={(e) => setMetric(e.target.value)}>
+            <Select value={effectiveMetric} onChange={(e) => setMetric(e.target.value)}>
               <option value="ttft">TTFT p50 ↓</option>
               {record.spec.kind === "benchmark" && record.spec.profile === "cache" ? (
                 <>
@@ -206,7 +206,7 @@ export function EvaluationResults({
                 {t("并发吞吐 ↑", "Parallel throughput ↑")}
               </option>
               <option value="cost">USD ↓</option>
-            </AppSelect>
+            </Select>
           </label>
         </div>
       ) : null}

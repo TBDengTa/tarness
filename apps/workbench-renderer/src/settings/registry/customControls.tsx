@@ -1,4 +1,4 @@
-import { AppSelect } from "../../AppSelect";
+import { Select } from "../../ui/Select"
 import { Fragment, useEffect, useState } from "react";
 import { GUI_SETTING_DEFINITIONS, GUI_SETTING_KEYS, type GuiSettingKey } from "@tarness/studio-protocol";
 import type { StudioRuntimeSettingValue } from "@tarness/client-contract";
@@ -34,10 +34,10 @@ export function LegacyRuntimeRows({ runtime, names = GUI_SETTING_KEYS, title, in
   const firstInspected = inspectBackend && backend !== inspectBackend ? names.find(key => key.startsWith(`${inspectBackend}.`)) : undefined;
   return <SettingSection title={title ?? (zh ? "运行与模型偏好" : "Runtime and model preferences")}>
     {!sharedScope ? <label className="small muted settings-scope">{zh ? "修改保存到 " : "Save changes to "}
-      <AppSelect className="select" aria-label={zh ? "运行设置保存范围" : "Runtime setting scope"} value={scope} onChange={e => setScope(e.target.value as "global" | "session")}>
+      <Select className="select" aria-label={zh ? "运行设置保存范围" : "Runtime setting scope"} value={scope} onChange={e => setScope(e.target.value as "global" | "session")}>
         <option value="global">{zh ? "用户配置" : "User configuration"}</option>
         <option value="session">{zh ? "仅当前会话" : "Current session only"}</option>
-      </AppSelect>
+      </Select>
     </label> : null}
     {names.filter(key => !key.startsWith("mnemopi.") && !key.startsWith("hindsight.") || key.startsWith("mnemopi.") && (backend === "mnemopi" || inspectBackend === "mnemopi" || backend === undefined && key === "mnemopi.scoping") || key.startsWith("hindsight.") && (backend === "hindsight" || inspectBackend === "hindsight")).map(key => <Fragment key={key}>
       {key === firstInspected ? <p className="small muted">{zh ? `当前未启用 ${inspectBackend}；以下配置在选择该后端后生效。` : `${inspectBackend} is not active; these settings apply when it is selected.`}</p> : null}
@@ -82,10 +82,10 @@ function RuntimeSetting({ name, runtime, persist }: { name: GuiSettingKey; runti
     reason={zh ? "连接支持此设置的 Runtime 后可配置。" : "Connect a Runtime that supports this setting."}>
     <div className="runtime-setting-control">
       {definition.type === "boolean" ? <Switch label={label} disabled={disabled} checked={value === true} onChange={save} /> :
-        definition.type === "enum" ? <AppSelect className="select" aria-label={label} disabled={disabled} value={String(value ?? "")} onChange={e => save(e.target.value)}>
+        definition.type === "enum" ? <Select className="select" aria-label={label} disabled={disabled} value={String(value ?? "")} onChange={e => save(e.target.value)}>
           {!enabled ? <option value="">—</option> : null}
           {definition.values.map(option => <option key={option} value={option} disabled={name === "spelling.autocomplete" && option === "apple" && !/Mac/i.test(navigator.platform)}>{registryOptionLabel(option, resolvedLanguage, option, name)}</option>)}
-        </AppSelect> : <>
+        </Select> : <>
           {definition.type === "thresholds" || definition.type === "strings" ? <textarea className="input" aria-label={label} disabled={disabled} rows={3} value={draft} onChange={e => setDraft(e.target.value)} /> :
             <input className="input" aria-label={label} disabled={disabled} type={definition.type === "number" ? "number" : "text"} min={definition.type === "number" ? ("min" in definition ? definition.min : 0) : undefined} max={definition.type === "number" && "max" in definition ? definition.max : undefined} step={definition.type === "number" && "step" in definition ? definition.step : undefined} value={draft} onChange={e => setDraft(e.target.value)} />}
           <button className="btn small" disabled={disabled || (definition.type !== "string" && definition.type !== "strings" && draft.trim() === "")} onClick={() => { try { save(definition.type === "thresholds" ? JSON.parse(draft) : definition.type === "strings" ? draft.split(/\r?\n/u).map(line => line.trim()).filter(Boolean) : definition.type === "number" ? Number(draft) : draft); } catch (cause) { setError(String(cause)); } }}>{zh ? "应用" : "Apply"}</button>

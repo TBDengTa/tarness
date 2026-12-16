@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { McpMountConfig } from "@tarness/studio-protocol";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 
 /** A process-local mount is deliberately separate from the persistent configuration editor. */
@@ -26,7 +26,7 @@ export function McpMountForm({ busy, error, demo, onMount, onCancel }: {
     <p className="muted small">{t("mcpRuntime.mountDescription")}</p>
     {demo ? <p className="muted small">{t("mcpRuntime.mountDemo")}</p> : null}
     <label>{t("mcpRuntime.name")}<input autoFocus value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label>
-    <label>{t("mcpRuntime.transport")}<AppSelect value={transport} disabled={busy} onChange={event => setTransport(event.target.value)}><option value="stdio">stdio</option><option value="http">HTTP</option></AppSelect></label>
+    <label>{t("mcpRuntime.transport")}<Select value={transport} disabled={busy} onChange={event => setTransport(event.target.value)}><option value="stdio">stdio</option><option value="http">HTTP</option></Select></label>
     {transport === "stdio" ? <>
       <label>{t("mcpRuntime.executable")}<input value={command} disabled={busy} onChange={event => setCommand(event.target.value)} /></label>
       <label>{t("mcpRuntime.arguments")}<textarea rows={3} value={args} disabled={busy} onChange={event => setArgs(event.target.value)} /></label>

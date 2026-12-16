@@ -5,7 +5,7 @@ import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
 import { previewBrowserInspection } from "../preview/browserPreview";
 import { useBrowserVisible } from "./useNativeBrowserObservation";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { Icon } from "../icons";
 import { Switch } from "../settings/SettingRow";
 import type { BrowserSession, BrowserSessionSnapshot } from "./browserSessions";
@@ -126,9 +126,9 @@ function Settings({ session, snap, copy }: { session: BrowserSession; snap: Brow
       <h3>{copy("浏览空间", "Browser spaces")}</h3>
       <p>{copy("每个空间有独立的 Cookie 和站点存储，适合隔离测试账号。新标签使用下面选中的空间，已打开的网页不受影响。", "Each space keeps its own cookies and site storage, which helps isolate test accounts. New tabs use the space chosen below; open pages keep theirs.")}</p>
       <label className="mb-field"><span>{copy("新标签使用", "New tabs use")}</span>
-        <AppSelect aria-label={copy("新标签使用的浏览空间", "Browser space for new tabs")} value={snap.newTabSpaceId} onChange={event => session.setNewTabSpace(event.target.value)}>
+        <Select aria-label={copy("新标签使用的浏览空间", "Browser space for new tabs")} value={snap.newTabSpaceId} onChange={event => session.setNewTabSpace(event.target.value)}>
           {state.spaces.map(space => <option key={space.id} value={space.id}>{space.name}</option>)}
-        </AppSelect>
+        </Select>
       </label>
       <form className="mb-inline" onSubmit={event => { event.preventDefault(); void session.execute({ action: "space-create", name }).then(result => { if (result) { setName(""); const created = result.spaces.at(-1); if (created) session.setNewTabSpace(created.id); } }); }}>
         <input className="input" aria-label={copy("新空间名称", "New space name")} placeholder={copy("新空间名称，例如：测试账号", "New space name, such as Test account")} value={name} onChange={event => setName(event.target.value)} />

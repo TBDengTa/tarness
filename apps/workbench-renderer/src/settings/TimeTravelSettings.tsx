@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { StudioClient } from "@tarness/client-contract";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
 import { useTimeTravelSettings } from "../history/useTimeTravelSettings";
 import { SettingRow, SettingSection, Switch } from "./SettingRow";
@@ -117,7 +117,7 @@ export function TimeTravelSettings({
         />
       </SettingRow>
       <SettingRow label={zh ? "快照保留期限" : "Snapshot retention"}>
-        <AppSelect
+        <Select
           className="select"
           disabled={!settings || busy}
           aria-label={zh ? "快照保留期限" : "Snapshot retention"}
@@ -146,7 +146,7 @@ export function TimeTravelSettings({
           <option value="90">90 {zh ? "天" : "days"}</option>
           <option value="365">365 {zh ? "天" : "days"}</option>
           <option value="custom">{zh ? "自定义" : "Custom"}</option>
-        </AppSelect>
+        </Select>
       </SettingRow>
       {customRetention ||
       (settings?.retentionDays != null &&

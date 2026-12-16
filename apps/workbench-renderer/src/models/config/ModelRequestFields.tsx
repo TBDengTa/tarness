@@ -1,5 +1,5 @@
 import { MODEL_SPEECH_FORMATS, MODEL_THINKING_FORMATS } from "@tarness/client-contract";
-import { AppSelect } from "../../AppSelect";
+import { Select } from "../../ui/Select"
 import { useI18n } from "../../i18n";
 import { ModelCompatControl } from "./ProviderControls";
 import type { SharedModelForm } from "./types";
@@ -17,11 +17,11 @@ export function ModelRequestFields({ draft, onChange }: {
     <ModelCompatControl label={zh ? "支持提示缓存断点" : "Supports prompt cache breakpoints"} value={draft.supportsPromptCacheBreakpoints} onChange={supportsPromptCacheBreakpoints => onChange({ supportsPromptCacheBreakpoints })} />
     <ModelCompatControl label={zh ? "转义 DeepSeek 特殊标记" : "Neutralize DeepSeek special tokens"} value={draft.neutralizeDeepseekSpecialTokens} onChange={neutralizeDeepseekSpecialTokens => onChange({ neutralizeDeepseekSpecialTokens })} />
     <label className="field">{zh ? "思考请求格式" : "Thinking request format"}
-      <AppSelect value={draft.thinkingFormat} onChange={event => onChange({ thinkingFormat: event.target.value })}
+      <Select value={draft.thinkingFormat} onChange={event => onChange({ thinkingFormat: event.target.value })}
         aria-label={zh ? "思考请求格式" : "Thinking request format"}>
         <option value="">{t("common.inherit")}</option>
         {formats.map(value => <option key={value} value={value}>{value}</option>)}
-      </AppSelect>
+      </Select>
     </label>
     <label className="field">{zh ? "提示缓存会话请求头" : "Prompt cache session header"}
       <input className="input mono" placeholder={t("common.inherit")} value={draft.promptCacheSessionHeader} onChange={event => onChange({ promptCacheSessionHeader: event.target.value })} />

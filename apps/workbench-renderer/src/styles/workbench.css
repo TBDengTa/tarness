@@ -278,7 +278,9 @@
 .convo-wrap[data-reading-minimap="off"] > .notice-anchor.is-float {
   left: var(--sp-10);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .convo-wrap:has(> .dock-rail-compact) > .notice-anchor.is-float { right: calc(var(--sp-10) + 48px); }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .convo-wrap:has(> .dock-rail-expanded) > .notice-anchor.is-float { right: calc(var(--dock-rail-w, 320px) + var(--sp-12) + var(--sp-8)); }
 .convo-scroll {
   flex: 1;
@@ -382,7 +384,10 @@
   white-space: break-spaces;
   overflow-wrap: anywhere;
 }
-:is(.convo-wrap[data-reading-column] > .convo-scroll, .conversation-surface) .ev-body :is(img, svg:not(.icon)) {
+.convo-wrap[data-reading-column] > .convo-scroll .ev-body img,
+.convo-wrap[data-reading-column] > .convo-scroll .ev-body svg:not(.icon),
+.conversation-surface .ev-body img,
+.conversation-surface .ev-body svg:not(.icon) {
   max-width: 100%;
   height: auto;
 }
@@ -2754,6 +2759,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   z-index: calc(var(--z-scroll-aid) + 1);
 }
 /* 任务进度展开成整宽面板时，右下角是它的「审阅」位；回到最新先让开。 */
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .composer-region:has(> .task-dock.open) > .composer-queues > .new-content-pill.composer-jump-latest {
   display: none;
 }
@@ -2885,6 +2891,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   pointer-events: none;
 }
 /* The empty space around the tray belongs to the conversation beneath it. */
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .composer-region > :not(.task-dock, .composer-queues) {
   pointer-events: auto;
 }
@@ -2910,17 +2917,21 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
    对话列不再有右侧 chrome 让位，而紧凑模式只在主列不足 880px 时出现——此时正文必然填满
    可用宽、右留白只剩 gutter，浮层会压住最后一行文字。正文与 Composer 同时再让 48px：
    两侧加同样的量，净宽与中线仍与 `.convo-doc` 一致（欢迎态由后面的 is-empty 规则覆盖）。 */
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .convo-wrap[data-reading-column]:has(> .dock-rail-compact) > .convo-scroll > .convo-doc,
 .convo-wrap[data-reading-column]:has(> .dock-rail-compact) > .convo-scroll > .new-content-pill-row {
   max-width: calc(var(--reading-doc-max) + 48px);
   padding-right: calc(var(--reading-gutter) + 48px);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .convo-wrap[data-reading-column]:has(> .dock-rail-compact) > .composer-region {
   padding-right: calc(var(--reading-composer-end) + 48px);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .convo-wrap[data-reading-column]:has(> .dock-rail-compact) > .composer-region > :is(.task-dock, .deck) {
   right: calc(var(--reading-composer-end) + 48px);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .convo-wrap[data-reading-column]:has(> .dock-rail-compact) .convo-notice.xdev-mount {
   right: calc(var(--sp-32) + 48px);
 }
@@ -3407,6 +3418,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   max-height: var(--deck-cap);
   overflow: visible;
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .composer-region:has(> .composer .composer-mode-hint) > .deck.is-ask {
   bottom: calc(100% - var(--sp-4));
   /* 手动拖高时沿用 QuestionHeightHandle 的上界，默认高度只限制自动布局。 */
@@ -3454,6 +3466,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   min-height: 0;
   max-height: var(--deck-cap);
 }
+/* css-selector-gate: styles anonymous child slots or mixed tag groups; adding per-slot classes would change shared markup */
 .convo-wrap[data-reading-column] > .composer-region > .deck :is(.deck-card, .dk-stage):not([hidden]),
 .convo-wrap[data-reading-column] > .composer-region > .deck :is(.deck-card, .dk-stage) > :is(.ask-card, .approval-card) {
   display: flex;
@@ -4129,11 +4142,13 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   padding: var(--sp-10) var(--sp-20);
 }
 /* Deck 激活时被覆盖的 composer：变暗并禁止交互（参照 ver1） */
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .composer-region:has(.deck.active) .composer:not(:has(.composer-mode-hint)) {
   opacity: 0.35;
   pointer-events: none;
   box-shadow: none;
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .composer-region:has(.deck.is-ask) .composer:has(.composer-mode-hint) {
   pointer-events: auto;
 }
@@ -4990,6 +5005,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   overflow-y: auto;
 }
 .cmp-tools-options > .am-desc { margin: 3px 6px; font-size: var(--fs-11); line-height: 1.4; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .cmp-tools-menu:has(> .cmp-tools-options) > .cmp-mode-menu-scroll { flex: none; }
 .menu.rms-pop.cmp-flyout.cmp-mode-flyout {
   width: 280px;
@@ -5931,8 +5947,10 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   border-radius: 0;
 }
 .composer-tray > .queue-strip:first-child .qs-head { border-radius: var(--r-8) var(--r-8) 0 0; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .composer-tray > .queue-strip:last-child:not(:has(.qs-list)) .qs-head,
 .composer-tray > .queue-strip.collapsed:last-child .qs-head { border-radius: 0 0 var(--r-8) var(--r-8); }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .composer-tray > .queue-strip:only-child:not(:has(.qs-list)) .qs-head,
 .composer-tray > .queue-strip.collapsed:only-child .qs-head { border-radius: var(--r-8); }
 .composer-tray .qs-head:hover { background: var(--surface-hover); }
@@ -6264,6 +6282,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 .test-open-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .test-suite { font-size: var(--fs-11); min-width: 0; }
 /* Failure detail block, previously a 6-property inline style. */
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .test-block:has(.test-fail) .test-row {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
@@ -6554,6 +6573,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--git-subject-fade)), transparent calc(100% - var(--git-subject-clear)));
   transition: --git-subject-fade var(--dur-fast) var(--ease-out), --git-subject-clear var(--dur-fast) var(--ease-out);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .git-graph-row:has(.git-graph-op):is(:hover, :focus-within, .is-menu) .git-graph-subject {
   --git-subject-fade: 38px;
   --git-subject-clear: 20px;
@@ -6567,6 +6587,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   transform: translateX(min(100cqw - 100% - 18px, 0px));
   transition: transform var(--dur-marquee) linear calc(var(--tip-delay) + var(--dur-slower));
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .git-graph-row:has(.git-graph-op):is(:hover, :focus-within, .is-menu) .git-graph-subject-scroll {
   transform: translateX(min(100cqw - 100% - 38px, 0px));
 }
@@ -6580,6 +6601,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   margin-left: auto;
   transition: transform var(--dur-fast) var(--ease-out);
 }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .git-graph-row:has(.git-graph-op):is(:hover, :focus-within, .is-menu) .git-graph-refs {
   transform: translateX(-26px);
 }
@@ -6594,6 +6616,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   transition: opacity var(--dur-fast) var(--ease-out), visibility var(--dur-fast) var(--ease-out);
 }
 .git-graph-op[data-tip] { position: absolute; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .git-graph-row:has(.git-graph-op):is(:hover, :focus-within, .is-menu) .git-graph-op {
   opacity: 1;
   visibility: visible;

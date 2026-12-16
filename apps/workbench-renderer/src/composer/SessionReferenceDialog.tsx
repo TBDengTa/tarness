@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSurfaceDocument } from "../dock/SurfaceContext";
-import { AppSelect } from "../AppSelect";
+import { Select } from "../ui/Select"
 import { hostErrorMessage } from "../hostError";
 import { Icon } from "../icons";
 import { useI18n } from "../i18n";
@@ -148,7 +148,7 @@ export function SessionReferenceDialog({ reference, initialSources, nativeAvaila
         </button>
       </div>
       <div className="session-reference-origin-actions">
-        {matches && matches.length > 1 ? <AppSelect
+        {matches && matches.length > 1 ? <Select
           aria-label={t("sessionReference.chooseSource")}
           value={sourceKey}
           placeholder={t("sessionReference.chooseSource")}
@@ -157,7 +157,7 @@ export function SessionReferenceDialog({ reference, initialSources, nativeAvaila
           {[actions?.environmentName(match.targetId), match.workspaceName, match.title,
             matches.some(other => other !== match && other.workspaceId === match.workspaceId && other.targetId === match.targetId) && match.sessionId,
           ].filter(Boolean).join(" · ")}
-        </option>)}</AppSelect> : source ? <span className="session-reference-source">
+        </option>)}</Select> : source ? <span className="session-reference-source">
           <Icon name={source.targetId === null ? "folder" : "server"} extra="sm" />
           {[actions?.environmentName(source.targetId), source.workspaceName].filter(Boolean).join(" · ")}
         </span> : <span className="session-reference-muted" role="status">

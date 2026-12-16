@@ -6,6 +6,7 @@
 .dock-files-content > .sb-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .adaptive-workbench #sbDivider[hidden] { display: none; }
 .dock-left-cards { display: flex; flex-direction: column; }
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .adaptive-workbench .sidebar:has(.dock-left-cards) .sb-section { flex-shrink: 1; }
 .dock-panel-content { display: flex; flex-direction: column; }
 .dock-panel-content > :is(.muted, .empty) { height: auto; flex: 0 0 auto; }

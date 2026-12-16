@@ -37,6 +37,7 @@ html[data-workbench-transition] :is(.cw-sidebar-slot,.cw-conversation-title-row,
 .dock-conversation-window{container-type:inline-size;container-name:conversation-window}
 .cw-window-title-slot,.cw-window-title-content{display:flex;align-items:center;gap:4px;min-width:0;flex:1}
 .cw-window-actions-slot,.cw-window-actions-content{display:flex;align-items:center;gap:3px;flex:none}
+/* css-selector-gate: ancestor :has() state drives descendant visibility/layout; keying the subject would need extra wrapper markup or JS state attributes */
 .cw-window-title-slot:has(.cw-window-title-content>*)>.cw-window-title-placeholder{display:none}
 .cw-window-title-menu.dock-icon-button{display:flex;align-items:center;gap:5px;flex:1;width:auto;min-width:60px;padding:0 4px;height:26px;font-size:var(--fs-12);font-weight:var(--fw-medium);text-align:left;cursor:grab;touch-action:none}
 .cw-window-title-menu .session-title-card{margin-right:0}.cw-window-title-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.cw-window-title-menu>.icon:last-child{flex:none;width:11px;height:11px;opacity:.55}

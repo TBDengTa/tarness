@@ -666,3 +666,37 @@
     --ftype-secret: var(--amber);
   }
 }
+
+/* Preview-only demo web pages keep their own light palette (they stand in for
+   an arbitrary website, not the app theme). */
+.mbd-page {
+  --mbd-c0: #fff;
+  --mbd-c1: #23252b;
+  --mbd-c2: #6e56cf;
+  --mbd-c3: rgb(110 86 207 / 8%);
+  --mbd-c4: #e7e7ec;
+  --mbd-c5: #f7f6fc;
+  --mbd-c6: #5b4bb3;
+  --mbd-c7: #5a45b8;
+  --mbd-c8: #5f48c0;
+  --mbd-c9: #d9d9e0;
+  --mbd-c10: #33353c;
+  --mbd-c11: #f4f4f7;
+  --mbd-c12: #ececf1;
+  --mbd-c13: #a78bfa;
+  --mbd-c14: #6b6e78;
+  --mbd-c15: #f1eefb;
+  --mbd-c16: #8a8d97;
+  --mbd-c17: #575a63;
+  --mbd-c18: #fafafc;
+  --mbd-c19: #3f4149;
+  --mbd-c20: #1f6ba3;
+  --mbd-c21: #eef5fb;
+  --mbd-c22: #1f4e74;
+  --mbd-c23: #22242b;
+  --mbd-c24: #e4e6ec;
+  --mbd-c25: #f6f7f9;
+  --mbd-c26: #5e616b;
+  --mbd-c27: #d94f6c;
+  --mbd-c28: #f0f0f4;
+}
