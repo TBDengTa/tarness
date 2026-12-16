@@ -61,6 +61,8 @@
   "peerDependencies": {
     "@tarness/cordis": "workspace:~",
     "@tarness/dsh-agent": "workspace:*",
+    "@tarness/dsh-harness": "workspace:*",
+    "@tarness/dsh-harness-routes": "workspace:*",
     "@tarness/dsh-llm": "workspace:*",
     "@tarness/dsh-session": "workspace:*",
     "@tarness/dsh-session-persistence": "workspace:*",
@@ -73,6 +75,8 @@
     "@tarness/dsh-agent": "workspace:*",
     "@tarness/dsh-agent-loop": "workspace:*",
     "@tarness/dsh-agent-loop-testkit": "workspace:*",
+    "@tarness/dsh-harness": "workspace:*",
+    "@tarness/dsh-harness-routes": "workspace:*",
     "@tarness/dsh-llm": "workspace:*",
     "@tarness/dsh-session": "workspace:*",
     "@tarness/dsh-session-store": "workspace:*",

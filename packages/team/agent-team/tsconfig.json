@@ -16,6 +16,9 @@
     { "path": "../../core/session-store" },
     { "path": "../../core/agent" },
     { "path": "../../subagent/subagent" },
+    { "path": "../../harness/harness" },
+    { "path": "../../harness/harness-resolver" },
+    { "path": "../../harness/harness-routes" },
     { "path": "../../session/session-persistence" },
     { "path": "../../session/session-projection" }
   ]

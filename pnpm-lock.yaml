@@ -22502,6 +22502,12 @@ importers:
       '@tarness/dsh-commands':
         specifier: workspace:*
         version: link:../../interaction/commands
+      '@tarness/dsh-harness':
+        specifier: workspace:*
+        version: link:../../harness/harness
+      '@tarness/dsh-harness-routes':
+        specifier: workspace:*
+        version: link:../../harness/harness-routes
       '@tarness/dsh-llm':
         specifier: workspace:*
         version: link:../../llm/llm

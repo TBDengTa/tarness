@@ -7,11 +7,17 @@ import type { ProjectionHandle } from '@tarness/dsh-session-projection'
 import type { Agent } from '@tarness/dsh-agent'
 import type {} from '@tarness/dsh-session-persistence'
 import type {} from '@tarness/dsh-subagent'
+import type {} from '@tarness/dsh-harness-routes'
 import { TeamError } from './error.ts'
 import { TeamJournal } from './journal.ts'
 import { teamProjectionDefinition, type TeamProjectionState } from './projection.ts'
 import { TeamTaskBoard } from './task-board.ts'
 import type { TeamTaskId } from './types.ts'
+import {
+  resolveTeamMemberProvider,
+  type TeamMemberEngineInput,
+  type TeamMemberProviderResolution,
+} from './member-provider.ts'
 import type {
   Config,
   CreateTeamTaskRequest,
@@ -22,6 +28,13 @@ import type {
 export type * from './types.ts'
 export { TeamId, TeamMessageId, TeamTaskId } from './types.ts'
 export { TeamError } from './error.ts'
+export {
+  NATIVE_MEMBER_PROVIDER,
+  resolveTeamMemberProvider,
+  type TeamMemberEngineInput,
+  type TeamMemberProviderDeps,
+  type TeamMemberProviderResolution,
+} from './member-provider.ts'
 
 declare module '@tarness/cordis' {
   interface Context {
@@ -84,6 +97,23 @@ export class TeamService extends TypertRemoteService {
         await this.setEnabled(agent, true, signal)
       })
     }
+  }
+
+  /**
+   * Resolve the subagent provider for one Team member declaration.
+   *
+   * A member that only declares `model` maps through `harnessRoutes.resolve()`
+   * to the subagent provider registered under the same engine name; a member
+   * with a hand-written `provider` keeps it unchanged.
+   * @param member - member engine declaration (model plus optional manual provider).
+   * @returns the provider to start the member on, plus where the choice came from.
+   */
+  resolveMemberProvider(member: TeamMemberEngineInput): TeamMemberProviderResolution {
+    const routes = this.ctx.get('harnessRoutes')
+    return resolveTeamMemberProvider(member, {
+      ...(routes === undefined ? {} : { routes }),
+      hasProvider: name => this.ctx.subagents.getProvider(name) !== undefined,
+    })
   }
 
   /**
