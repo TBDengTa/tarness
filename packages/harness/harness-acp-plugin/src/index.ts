@@ -19,6 +19,24 @@ import z from '@tarness/schemastery'
 import type {} from '@tarness/dsh-harness'
 import type {} from '@tarness/dsh-subprocess'
 import { AcpHarness, connectProcess } from '@tarness/dsh-harness-acp'
+import type { AcpPermissionVerdict } from '@tarness/dsh-harness-acp'
+
+declare module '@tarness/cordis' {
+  interface Events {
+    /**
+     * One external engine asks whether a tool call may run. Answerers are the
+     * workbench dialog and any host policy; the waterfall returns the verdict
+     * the engine receives. With no answerer, or when one throws, the prompt is
+     * denied rather than leaving the engine waiting.
+     * @param prompt - engine session, tool, and the options the engine offered.
+     * @mode waterfall
+     */
+    'harness/permission-request'(
+      prompt: import('@tarness/dsh-harness-acp').AcpPermissionPrompt,
+      next: () => Promise<AcpPermissionVerdict>,
+    ): Promise<AcpPermissionVerdict>
+  }
+}
 
 export const name = 'harness-acp'
 export const inject = ['harnesses', 'subprocess']
@@ -33,8 +51,8 @@ export interface Config {
   command: string
   /** Arguments appended to the command; `acp` is the common subcommand. */
   args: string[]
-  /** Permission answer policy. */
-  permission: 'never' | 'auto'
+  /** Permission answer policy; `ask` routes each prompt to the workbench. */
+  permission: 'never' | 'auto' | 'ask'
   /** Extra child environment, typically gateway credentials or a home override. */
   env: Record<string, string>
   /** Termination grace for the managed process range, in milliseconds. */
@@ -46,7 +64,7 @@ export const Config: z<Config> = z.object({
   family: z.string().default('acp'),
   command: z.string().required(),
   args: z.array(z.string()).default(['acp']),
-  permission: z.union(['never', 'auto'] as const).default('never'),
+  permission: z.union(['never', 'auto', 'ask'] as const).default('never'),
   env: z.dict(z.string()).default({}),
   graceMs: z.number().default(5_000),
 })
@@ -63,6 +81,17 @@ export function apply(ctx: Context, config: Config): void {
     args: config.args,
     env: config.env,
     permission: config.permission,
+    // `ask` hands every permission prompt to the `harness/permission-request`
+    // waterfall: the workbench dialog (or any host policy) answers, and the
+    // verdict travels back to the engine. No answerer, or a throwing one,
+    // denies — a prompt must never hang a turn.
+    ...config.permission === 'ask'
+      ? {
+        ask: (prompt: import('@tarness/dsh-harness-acp').AcpPermissionPrompt): Promise<AcpPermissionVerdict> =>
+          ctx.waterfall('harness/permission-request', prompt, () => Promise.resolve<AcpPermissionVerdict>('deny'))
+            .catch((): AcpPermissionVerdict => 'deny'),
+      }
+      : {},
     spawn: (spec) => {
       const handle = ctx.subprocess.spawn({
         argv: [spec.command, ...spec.args],

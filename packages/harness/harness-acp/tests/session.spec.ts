@@ -7,7 +7,7 @@ import {
   EventQueue,
   AcpMethods,
 } from '../src/index.ts'
-import type { AcpAgentConnection, AcpChildProcess, AcpSpawnSpec } from '../src/index.ts'
+import type { AcpAgentConnection, AcpChildProcess, AcpPermissionPrompt, AcpSpawnSpec } from '../src/index.ts'
 
 interface FakeConnection {
   connection: AcpAgentConnection
@@ -206,6 +206,105 @@ describe('AcpHarnessSession', () => {
     await session.dispose()
   })
 
+  it('asks the host under the ask policy and selects the option it approved', async () => {
+    const fake = fakeConnection()
+    const prompts: AcpPermissionPrompt[] = []
+    const session = new AcpHarnessSession(fake.connection, 's1', {
+      permission: 'ask',
+      ask: (prompt) => {
+        prompts.push(prompt)
+        return Promise.resolve('allow')
+      },
+    })
+    const iterator = session.events[Symbol.asyncIterator]()
+
+    const answer = await fake.ask(AcpMethods.requestPermission, {
+      toolCall: { toolCallId: 'c1', kind: 'edit' },
+      options: [
+        { optionId: 'deny', kind: 'reject_once', name: 'Reject' },
+        { optionId: 'allow', kind: 'allow_once', name: 'Allow once' },
+      ],
+    })
+
+    expect(prompts).toEqual([{
+      sessionId: 's1',
+      requestId: 'c1',
+      tool: 'edit',
+      options: [
+        { optionId: 'deny', kind: 'reject_once', name: 'Reject' },
+        { optionId: 'allow', kind: 'allow_once', name: 'Allow once' },
+      ],
+    }])
+    expect(answer).toEqual({ outcome: { outcome: 'selected', optionId: 'allow' } })
+    expect(await drain(iterator, 1)).toEqual([
+      { type: 'permission', requestId: 'c1', tool: 'edit', allow: true },
+    ])
+    await session.dispose()
+  })
+
+  it('selects the reject option when the host denies under the ask policy', async () => {
+    const fake = fakeConnection()
+    const session = new AcpHarnessSession(fake.connection, 's1', {
+      permission: 'ask',
+      ask: () => Promise.resolve('deny'),
+    })
+    const iterator = session.events[Symbol.asyncIterator]()
+
+    const answer = await fake.ask(AcpMethods.requestPermission, {
+      toolCall: { toolCallId: 'c1', kind: 'edit' },
+      options: [{ optionId: 'allow', kind: 'allow_once' }, { optionId: 'deny', kind: 'reject_once' }],
+    })
+
+    expect(answer).toEqual({ outcome: { outcome: 'selected', optionId: 'deny' } })
+    expect(await drain(iterator, 1)).toEqual([
+      { type: 'permission', requestId: 'c1', tool: 'edit', allow: false },
+    ])
+    await session.dispose()
+  })
+
+  it('answers cancelled without picking an option when the host cancels the prompt', async () => {
+    const fake = fakeConnection()
+    const session = new AcpHarnessSession(fake.connection, 's1', {
+      permission: 'ask',
+      ask: () => Promise.resolve('cancelled'),
+    })
+    const iterator = session.events[Symbol.asyncIterator]()
+
+    const answer = await fake.ask(AcpMethods.requestPermission, {
+      toolCall: { toolCallId: 'c1', kind: 'edit' },
+      options: [{ optionId: 'allow', kind: 'allow_once' }, { optionId: 'deny', kind: 'reject_once' }],
+    })
+
+    expect(answer).toEqual({ outcome: { outcome: 'cancelled' } })
+    expect(await drain(iterator, 1)).toEqual([
+      { type: 'permission', requestId: 'c1', tool: 'edit', allow: false },
+    ])
+    await session.dispose()
+  })
+
+  it('fails closed under ask when no answerer is wired or the answerer throws', async () => {
+    const unwiredFake = fakeConnection()
+    const unasked = new AcpHarnessSession(unwiredFake.connection, 's1', { permission: 'ask' })
+    const unwired = await unwiredFake.ask(AcpMethods.requestPermission, {
+      toolCall: { toolCallId: 'c1', kind: 'edit' },
+      options: [{ optionId: 'allow', kind: 'allow_once' }],
+    })
+    expect(unwired).toEqual({ outcome: { outcome: 'cancelled' } })
+    await unasked.dispose()
+
+    const fake = fakeConnection()
+    const throwing = new AcpHarnessSession(fake.connection, 's1', {
+      permission: 'ask',
+      ask: () => Promise.reject(new Error('dialog crashed')),
+    })
+    const answer = await fake.ask(AcpMethods.requestPermission, {
+      toolCall: { toolCallId: 'c1', kind: 'edit' },
+      options: [{ optionId: 'allow', kind: 'allow_once' }, { optionId: 'deny', kind: 'reject_once' }],
+    })
+    expect(answer).toEqual({ outcome: { outcome: 'selected', optionId: 'deny' } })
+    await throwing.dispose()
+  })
+
   it('sends a cancel notification', async () => {
     const fake = fakeConnection()
     const session = new AcpHarnessSession(fake.connection, 's1')
@@ -336,5 +435,36 @@ describe('AcpHarness', () => {
     await expect(harness.start({ sessionId: 's', cwd: '/w', provider: 'p', model: 'm' }))
       .rejects.toThrow(/no session id/u)
     expect(spawned.kill).toHaveBeenCalledOnce()
+  })
+
+  it('honours a request-level permission policy over the provider default', async () => {
+    const fake = fakeConnection()
+    fake.connection.request = async (method, params) => {
+      fake.requests.push({ method, params })
+      return method === 'session/new' ? { sessionId: 'acp-1' } : {}
+    }
+    const harness = new AcpHarness('kimi', {
+      family: 'moonshot',
+      command: 'kimi',
+      permission: 'never',
+      spawn: async () => child(),
+      connect: async () => fake.connection,
+    })
+
+    const session = await harness.start({
+      sessionId: 's',
+      cwd: '/w',
+      provider: 'p',
+      model: 'm',
+      permission: 'auto',
+    })
+    const answer = await fake.ask(AcpMethods.requestPermission, {
+      toolCall: { toolCallId: 'c1', kind: 'edit' },
+      options: [{ optionId: 'deny', kind: 'reject_once' }, { optionId: 'allow', kind: 'allow_once' }],
+    })
+
+    expect(answer).toEqual({ outcome: { outcome: 'selected', optionId: 'allow' } })
+    expect(harness.capabilities.permission).toBe('interactive')
+    await session.dispose()
   })
 })

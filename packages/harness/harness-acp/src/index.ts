@@ -15,6 +15,12 @@ export type { AcpAgentConnection } from './connection.ts'
 export { connectProcess, NdjsonConnection } from './ndjson.ts'
 export { EventQueue } from './queue.ts'
 export { AcpHarnessSession } from './session.ts'
-export type { AcpHarnessSessionOptions, AcpPermissionPolicy } from './session.ts'
+export type {
+  AcpHarnessSessionOptions,
+  AcpPermissionChoice,
+  AcpPermissionPolicy,
+  AcpPermissionPrompt,
+  AcpPermissionVerdict,
+} from './session.ts'
 export { ACP_PROTOCOL_VERSION, AcpHarness } from './provider.ts'
 export type { AcpChildProcess, AcpHarnessOptions, AcpSpawnSpec } from './provider.ts'

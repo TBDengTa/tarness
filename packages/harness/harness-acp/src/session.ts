@@ -19,12 +19,43 @@ import type { AcpAgentConnection } from './connection.ts'
 import { EventQueue } from './queue.ts'
 
 /** How the session answers a permission request. */
-export type AcpPermissionPolicy = 'never' | 'auto'
+export type AcpPermissionPolicy = 'never' | 'auto' | 'ask'
+
+/** One choice an engine offered for a permission request. */
+export interface AcpPermissionChoice {
+  /** Option id returned to the engine when this choice is selected. */
+  readonly optionId: string
+  /** Semantic kind, e.g. `allow_once` or `reject_once`. */
+  readonly kind?: string
+  /** Human-readable label, when the engine sent one. */
+  readonly name?: string
+}
+
+/** A permission request handed to the host for an interactive decision. */
+export interface AcpPermissionPrompt {
+  /** ACP session id the request belongs to. */
+  readonly sessionId: string
+  /** Tool call id the engine reported; empty when it sent none. */
+  readonly requestId: string
+  /** Tool kind or title, for display. */
+  readonly tool: string
+  /** Choices the engine offered; the host's verdict is mapped onto these. */
+  readonly options: readonly AcpPermissionChoice[]
+}
+
+/** What the host answered for one interactive permission prompt. */
+export type AcpPermissionVerdict = 'allow' | 'deny' | 'cancelled'
 
 /** Session options owned by the caller. */
 export interface AcpHarnessSessionOptions {
   /** Answer policy for agent permission prompts; defaults to `never`. */
   permission?: AcpPermissionPolicy
+  /**
+   * Ask the host to decide one permission prompt; consulted when the policy is
+   * `ask`. Without it, or when it throws, an `ask` session fails closed and
+   * denies the prompt rather than hanging the engine.
+   */
+  ask?: (prompt: AcpPermissionPrompt) => Promise<AcpPermissionVerdict>
 }
 
 interface AcpContentBlock {
@@ -46,6 +77,7 @@ interface AcpSessionUpdate {
 interface AcpPermissionOption {
   readonly optionId?: string
   readonly kind?: string
+  readonly name?: string
 }
 
 interface AcpPermissionRequest {
@@ -60,6 +92,10 @@ function contentText(content: AcpContentBlock | undefined): string {
 
 function selectAllowOption(options: readonly AcpPermissionOption[] | undefined): AcpPermissionOption | undefined {
   return options?.find(option => option.kind === 'allow_once' || option.kind === 'allow_always')
+}
+
+function selectRejectOption(options: readonly AcpPermissionOption[] | undefined): AcpPermissionOption | undefined {
+  return options?.find(option => option.kind === 'reject_once' || option.kind === 'reject_always')
 }
 
 function stopReasonOf(result: unknown): HarnessStopReason {
@@ -170,19 +206,58 @@ export class AcpHarnessSession implements HarnessSession {
     }
   }
 
-  private answer(method: string, params: unknown): Promise<unknown> {
+  private async answer(method: string, params: unknown): Promise<unknown> {
     const denied = { outcome: { outcome: 'cancelled' } }
-    if (method !== AcpMethods.requestPermission) return Promise.resolve(denied)
+    if (method !== AcpMethods.requestPermission) return denied
 
     const request = params as AcpPermissionRequest
-    const allow = this.options.permission === 'auto' ? selectAllowOption(request.options) : undefined
-    this.queue.push({
-      type: 'permission',
-      requestId: request.toolCall?.toolCallId ?? '',
-      tool: request.toolCall?.kind ?? request.toolCall?.title ?? 'unknown',
-      allow: allow !== undefined,
-    })
-    if (allow === undefined || allow.optionId === undefined) return Promise.resolve(denied)
-    return Promise.resolve({ outcome: { outcome: 'selected', optionId: allow.optionId } })
+    const requestId = request.toolCall?.toolCallId ?? ''
+    const tool = request.toolCall?.kind ?? request.toolCall?.title ?? 'unknown'
+    const policy = this.options.permission ?? 'never'
+
+    if (policy === 'never') {
+      this.queue.push({ type: 'permission', requestId, tool, allow: false })
+      return denied
+    }
+    if (policy === 'auto') {
+      const allow = selectAllowOption(request.options)
+      this.queue.push({ type: 'permission', requestId, tool, allow: allow !== undefined })
+      return this.selected(allow) ?? denied
+    }
+
+    // Interactive: the host decides; an absent or failing answerer fails
+    // closed so the engine is never left waiting on a prompt no one saw.
+    const verdict = await this.askHost(request, requestId, tool)
+    if (verdict === 'cancelled') {
+      this.queue.push({ type: 'permission', requestId, tool, allow: false })
+      return denied
+    }
+    const allowed = verdict === 'allow'
+    this.queue.push({ type: 'permission', requestId, tool, allow: allowed })
+    const chosen = allowed ? selectAllowOption(request.options) : selectRejectOption(request.options)
+    return this.selected(chosen) ?? denied
+  }
+
+  /** The engine's `selected` answer for one option, or undefined when it offered none to pick. */
+  private selected(option: AcpPermissionOption | undefined): { outcome: { outcome: 'selected'; optionId: string } } | undefined {
+    if (option?.optionId === undefined) return undefined
+    return { outcome: { outcome: 'selected', optionId: option.optionId } }
+  }
+
+  /** Put one prompt to the host and normalize its answer to a verdict. */
+  private askHost(request: AcpPermissionRequest, requestId: string, tool: string): Promise<AcpPermissionVerdict> {
+    const ask = this.options.ask
+    if (ask === undefined) return Promise.resolve<AcpPermissionVerdict>('deny')
+    const options: AcpPermissionChoice[] = []
+    for (const option of request.options ?? []) {
+      if (option.optionId === undefined) continue
+      options.push({
+        optionId: option.optionId,
+        ...option.kind === undefined ? {} : { kind: option.kind },
+        ...option.name === undefined ? {} : { name: option.name },
+      })
+    }
+    return ask({ sessionId: this.sessionId, requestId, tool, options })
+      .catch((): AcpPermissionVerdict => 'deny')
   }
 }

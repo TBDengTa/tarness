@@ -17,7 +17,7 @@ import type {
 } from '@tarness/dsh-harness'
 import type { AcpAgentConnection } from './connection.ts'
 import { AcpHarnessSession } from './session.ts'
-import type { AcpPermissionPolicy } from './session.ts'
+import type { AcpPermissionPolicy, AcpPermissionPrompt, AcpPermissionVerdict } from './session.ts'
 
 /** ACP protocol revision this provider speaks. */
 export const ACP_PROTOCOL_VERSION = 1
@@ -56,6 +56,12 @@ export interface AcpHarnessOptions {
   env?: Readonly<Record<string, string>>
   /** Permission answer policy; defaults to `never`. */
   permission?: AcpPermissionPolicy
+  /**
+   * Answer one interactive permission prompt; used when the effective policy
+   * is `ask` (configured here or requested per session). Without it an `ask`
+   * session fails closed and denies every prompt.
+   */
+  ask?: (prompt: AcpPermissionPrompt) => Promise<AcpPermissionVerdict>
   /** Start the child process. */
   spawn: (spec: AcpSpawnSpec) => Promise<AcpChildProcess>
   /** Wrap the child in an ACP connection. */
@@ -67,7 +73,9 @@ export class AcpHarness implements HarnessProvider {
   readonly capabilities: HarnessCapabilities = {
     streaming: true,
     toolEvents: true,
-    permission: 'auto',
+    // ACP engines raise `session/request_permission` prompts, so an `ask`
+    // policy can be answered interactively instead of being refused up front.
+    permission: 'interactive',
     resume: false,
     usage: false,
     modelOverride: true,
@@ -107,9 +115,14 @@ export class AcpHarness implements HarnessProvider {
       if (typeof sessionId !== 'string' || sessionId.length === 0) {
         throw new Error('ACP engine returned no session id')
       }
-      const options = this.options.permission === undefined
-        ? {}
-        : { permission: this.options.permission }
+      // A request-level policy wins over the provider default: dispatch
+      // passes the session's `permission` so one engine can serve sessions
+      // that ask, auto-approve, or refuse without reconfiguration.
+      const permission = request.permission ?? this.options.permission
+      const options = {
+        ...permission === undefined ? {} : { permission },
+        ...this.options.ask === undefined ? {} : { ask: this.options.ask },
+      }
       return new AcpHarnessSession(connection, sessionId, options)
     } catch (error: unknown) {
       child.kill()

@@ -31,12 +31,24 @@ interface FakeHost {
   registrations: HarnessProvider[]
   spawnSpecs: SubprocessSpawnSpec[]
   terminations: { count: number }
+  /** Send one engine-originated request and wait for the client's answer line. */
+  request: (method: string, params: unknown) => Promise<unknown>
+  /** Prompts the plugin raised on the harness/permission-request waterfall. */
+  prompts: unknown[]
 }
 
-function fakeHost(answers: (method: string, id: number) => unknown): FakeHost {
+function fakeHost(
+  answers: (method: string, id: number) => unknown,
+  answerer?: (prompt: unknown, next: () => Promise<unknown>) => unknown,
+): FakeHost {
   const registrations: HarnessProvider[] = []
   const spawnSpecs: SubprocessSpawnSpec[] = []
   const terminations = { count: 0 }
+  const prompts: unknown[] = []
+  let currentStdin: PassThrough | undefined
+  let currentStdout: PassThrough | undefined
+  const pending = new Map<number, (result: unknown) => void>()
+  let nextRequestId = 1000
 
   const ctx = {
     harnesses: {
@@ -50,11 +62,20 @@ function fakeHost(answers: (method: string, id: number) => unknown): FakeHost {
         spawnSpecs.push(spec)
         const stdin = new PassThrough()
         const stdout = new PassThrough()
+        currentStdin = stdin
+        currentStdout = stdout
         stdin.on('data', (chunk: Buffer) => {
           for (const line of chunk.toString('utf8').split('\n')) {
             if (line.trim().length === 0) continue
-            const message = JSON.parse(line) as { id?: number; method?: string }
-            if (message.id === undefined || message.method === undefined) continue
+            const message = JSON.parse(line) as { id?: number; method?: string; result?: unknown }
+            if (message.id === undefined) continue
+            // A response to an engine-originated request: settle the waiter.
+            if (message.method === undefined && 'result' in message) {
+              pending.get(message.id)?.(message.result)
+              pending.delete(message.id)
+              continue
+            }
+            if (message.method === undefined) continue
             const result = answers(message.method, message.id)
             if (result !== undefined) {
               stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id: message.id, result })}\n`)
@@ -73,12 +94,28 @@ function fakeHost(answers: (method: string, id: number) => unknown): FakeHost {
         }
       },
     },
+    waterfall(event: string, prompt: unknown, next: () => Promise<unknown>): Promise<unknown> {
+      if (event !== 'harness/permission-request') return next()
+      prompts.push(prompt)
+      return Promise.resolve(answerer === undefined ? next() : answerer(prompt, next))
+    },
     effect(fn: () => () => void): void {
       fn()
     },
   } as unknown as Context
 
-  return { ctx, registrations, spawnSpecs, terminations }
+  const request = (method: string, params: unknown): Promise<unknown> => {
+    const id = nextRequestId++
+    if (currentStdout === undefined || currentStdin === undefined) {
+      return Promise.reject(new Error('no engine spawned'))
+    }
+    return new Promise<unknown>((resolve) => {
+      pending.set(id, resolve)
+      currentStdout!.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
+    })
+  }
+
+  return { ctx, registrations, spawnSpecs, terminations, request, prompts }
 }
 
 const config: Config = {
@@ -87,6 +124,17 @@ const config: Config = {
   command: 'kimi',
   args: ['acp'],
   permission: 'never',
+  env: { KIMI_HOME: '/data/engines/kimi/relay' },
+  graceMs: 5_000,
+}
+
+/** The same engine configured to ask the workbench about every permission prompt. */
+const askConfig: Config = {
+  providerName: 'kimi',
+  family: 'moonshot',
+  command: 'kimi',
+  args: ['acp'],
+  permission: 'ask',
   env: { KIMI_HOME: '/data/engines/kimi/relay' },
   graceMs: 5_000,
 }
@@ -161,5 +209,58 @@ describe('harness-acp plugin', () => {
       model: 'kimi-k2',
     })).rejects.toThrow(/ended|closed/u)
     expect(host.terminations.count).toBe(1)
+  })
+
+  it('routes ask permission prompts to the workbench waterfall and returns its verdict', async () => {
+    const host = fakeHost((method) => {
+      if (method === 'initialize') return {}
+      if (method === 'session/new') return { sessionId: 'acp-1' }
+      return undefined
+    }, () => Promise.resolve('allow'))
+    apply(host.ctx, askConfig)
+
+    const session = await host.registrations[0]!.start({
+      sessionId: 's-1',
+      cwd: '/workspace',
+      provider: 'relay',
+      model: 'kimi-k2',
+    })
+    const answer = await host.request('session/request_permission', {
+      sessionId: 'acp-1',
+      toolCall: { toolCallId: 'c1', kind: 'edit' },
+      options: [{ optionId: 'allow', kind: 'allow_once' }, { optionId: 'deny', kind: 'reject_once' }],
+    })
+
+    expect(answer).toEqual({ outcome: { outcome: 'selected', optionId: 'allow' } })
+    expect(host.prompts).toEqual([{
+      sessionId: 'acp-1',
+      requestId: 'c1',
+      tool: 'edit',
+      options: [{ optionId: 'allow', kind: 'allow_once' }, { optionId: 'deny', kind: 'reject_once' }],
+    }])
+    await session.dispose()
+  })
+
+  it('denies an ask prompt when no waterfall answerer is registered', async () => {
+    const host = fakeHost((method) => {
+      if (method === 'initialize') return {}
+      if (method === 'session/new') return { sessionId: 'acp-1' }
+      return undefined
+    })
+    apply(host.ctx, askConfig)
+
+    const session = await host.registrations[0]!.start({
+      sessionId: 's-1',
+      cwd: '/workspace',
+      provider: 'relay',
+      model: 'kimi-k2',
+    })
+    const answer = await host.request('session/request_permission', {
+      toolCall: { toolCallId: 'c1', kind: 'edit' },
+      options: [{ optionId: 'allow', kind: 'allow_once' }],
+    })
+
+    expect(answer).toEqual({ outcome: { outcome: 'cancelled' } })
+    await session.dispose()
   })
 })
