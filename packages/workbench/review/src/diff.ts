@@ -282,3 +282,101 @@ export function findLine(
   }
   return undefined
 }
+
+/** UTF-16 half-open range of one patch line in the patch text, marker included. */
+export interface DiffLineSpan {
+  readonly start: number
+  readonly end: number
+}
+
+/**
+ * Locate a line's range in the raw patch so line-addressed notes can also be
+ * expressed as offsets in a frozen annotation source snapshot.
+ */
+export function lineSpan(
+  text: string,
+  path: string,
+  side: DiffSide,
+  line: number,
+): DiffLineSpan | undefined {
+  const lines = text.split('\n')
+  if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop()
+  let currentPath = ''
+  let currentFrom: string | undefined
+  let current: 'none' | 'file' = 'none'
+  let seenHunk = false
+  let oldLine = 0
+  let newLine = 0
+  let offset = 0
+
+  for (const raw of lines) {
+    const start = offset
+    offset += raw.length + 1
+    const logical = raw.endsWith('\r') ? raw.slice(0, -1) : raw
+
+    if (logical.startsWith('diff --git ')) {
+      const paths = pathsFromGitHeader(logical)
+      if (paths === null) throw new DiffFailure(`unreadable diff header: ${logical}`)
+      currentPath = paths.to
+      currentFrom = paths.from
+      current = 'file'
+      seenHunk = false
+      continue
+    }
+    if (current === 'none') {
+      if (!HUNK_HEADER.test(logical)) continue
+      current = 'file'
+      currentPath = ''
+      currentFrom = undefined
+      seenHunk = false
+    }
+    if (logical.startsWith('rename from ')) {
+      currentFrom = logical.slice('rename from '.length)
+      continue
+    }
+    if (logical.startsWith('rename to ')) {
+      currentPath = logical.slice('rename to '.length)
+      continue
+    }
+    if (logical.startsWith('+++ ')) {
+      const to = logical.slice(4)
+      if (to !== '/dev/null') currentPath = stripPrefix(to)
+      continue
+    }
+    if (logical.startsWith('--- ')) continue
+    if (logical.startsWith('new file mode ') || logical.startsWith('deleted file mode ')
+      || logical.startsWith('Binary files ') || logical === 'GIT binary patch') continue
+
+    const header = HUNK_HEADER.exec(logical)
+    if (header !== null) {
+      oldLine = Number(header[1])
+      newLine = Number(header[3])
+      seenHunk = true
+      continue
+    }
+    if (!seenHunk || logical.startsWith('\\')) continue
+
+    const kind: DiffLineKind | null = logical.startsWith('+')
+      ? 'add'
+      : logical.startsWith('-')
+        ? 'del'
+        : logical.startsWith(' ') || logical === ''
+          ? 'context'
+          : null
+    if (kind === null) continue
+
+    const address = side === 'old' ? (kind === 'add' ? null : oldLine) : (kind === 'del' ? null : newLine)
+    const matches = currentPath === path || currentFrom === path
+    if (matches && address === line && !(kind === 'context' && side === 'old')) {
+      return { start, end: start + logical.length }
+    }
+
+    if (kind === 'add') newLine += 1
+    else if (kind === 'del') oldLine += 1
+    else {
+      oldLine += 1
+      newLine += 1
+    }
+  }
+  return undefined
+}

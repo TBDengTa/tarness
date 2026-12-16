@@ -684,6 +684,11 @@ export interface GitRemoteWorktreeInput {
   readonly remote?: string;
 }
 
+/** Host-owned line-addressed review annotation; validation and offsets come from @tarness/review. */
+export interface HostReviewService {
+  annotate(input: CommandInput<"review.annotate">): CommandResult<"review.annotate"> | Promise<CommandResult<"review.annotate">>;
+}
+
 export interface HostGitService {
   summary?(input: QueryInput<"git.repository.summary">): Promise<QueryResult<"git.repository.summary">>;
   toolchain(): GitToolchainReadModel | Promise<GitToolchainReadModel>;

@@ -1,12 +1,14 @@
 export {
   DiffFailure,
   findLine,
+  lineSpan,
   parseUnifiedDiff,
   type DiffFile,
   type DiffFileStatus,
   type DiffHunk,
   type DiffLine,
   type DiffLineKind,
+  type DiffLineSpan,
   type DiffReport,
   type DiffSide,
 } from './diff.js'

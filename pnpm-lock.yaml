@@ -1051,6 +1051,9 @@ importers:
       '@tarness/platform-win32':
         specifier: workspace:*
         version: link:../../packages/workbench/platform-win32
+      '@tarness/review':
+        specifier: workspace:*
+        version: link:../../packages/workbench/review
       '@tarness/runtime-installer':
         specifier: workspace:*
         version: link:../../packages/workbench/runtime-installer

@@ -20,8 +20,13 @@ interface AnnotationActions {
   capture(source: AnnotationCapture): void;
   open(): void;
   openSaved(artifactId: string): void;
+  insertPrompt(text: string): void;
 }
 const Context = createContext<AnnotationActions | null>(null);
+/** Shared annotation gestures, including the one composer insertion seam. */
+export function useAnnotationActions(): AnnotationActions | null {
+  return useContext(Context);
+}
 const empty = (): AnnotationBundle => ({ schemaVersion: 1, revision: 1, sources: [], notes: [] });
 const id = () => crypto.randomUUID();
 
@@ -172,6 +177,7 @@ export function AnnotationsProvider({ children, client, workspaceId, sessionId, 
   const actions = useMemo<AnnotationActions>(() => ({
     capture,
     open: openWindow,
+    insertPrompt: onInsert,
     openSaved: artifactId => {
       openWindow();
       void run(async epoch => {
@@ -186,7 +192,7 @@ export function AnnotationsProvider({ children, client, workspaceId, sessionId, 
         commit(parsed); setSelected(parsed.sources[0]?.id); setEditorEpoch(value => value + 1);
       });
     },
-  }), [capture, client, marks, preview, run, commit, zh, openWindow]);
+  }), [capture, client, marks, onInsert, preview, run, commit, zh, openWindow]);
 
   const undoChange = () => {
     const previous = undo.at(-1);

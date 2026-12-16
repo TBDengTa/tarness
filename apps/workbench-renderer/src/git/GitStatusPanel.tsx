@@ -23,9 +23,9 @@ import { splitDisplayPath } from "../conversation/toolMeta";
 
 import { GitCommitGraph } from "./GitCommitGraph";
 import { GitDiffPlaceholder, GitDiffResizer, useGitDiffHeight } from "./GitDiffResizer";
-import { PatchView } from "../ui/PatchView";
+import { DiffReviewPatch } from "../review/DiffReviewPatch";
 import { PromptDialog, type PromptRequest, type PromptValues } from "../ui/PromptDialog";
-import { AnnotationButton } from "../annotations/Annotations";
+import { AnnotationButton, useAnnotationActions } from "../annotations/Annotations";
 import { GitMoreActionsMenu } from "./GitMoreActionsMenu";
 import { GitPanelSplit } from "./GitPanelSplit";
 import { GitTip } from "./GitTip";
@@ -50,6 +50,7 @@ function statusLabel(index: string, worktree: string, t: (k: string) => string):
 
 export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, focusKey, view, visible = true }: { readonly client: StudioClient; readonly workspaceId?: WorkspaceId; readonly focusPath?: string; readonly focusTarget?: GitDiffTarget; readonly focusKey?: number; readonly view?: "changes" | "history"; readonly visible?: boolean }) {
   const { t, resolvedLanguage } = useI18n();
+  const annotationActions = useAnnotationActions();
   const zh = resolvedLanguage === "zh";
   const zhRef = useRef(zh);
   zhRef.current = zh;
@@ -723,7 +724,7 @@ export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, fo
         <GitDiffResizer height={diffHeight} onHeight={setDiffHeight} />
         <div className="ch-diff-slot git-diff-slot" style={{ height: diffHeight }}>
           <div className="diff-toolbar"><Icon name="file-code" extra="sm" /><span className="mono small ellipsis">{selected.path}</span><span className="chip gray xs">{selected.target === "staged" ? "staged" : "working"}</span>{diff?.truncated ? <span className="chip gray xs">{t("common.truncated")}</span> : null}<span className="spacer" /><AnnotationButton iconOnly source={{ kind: "diff", path: selected.path }} /><DiffDisplayMode split={splitDiff} onSplit={setSplitDiff} /></div>
-          <div className={`diff-scroll${splitDiff ? " diff-split" : ""}`}>{diff ? (diff.binary ? <div className="empty">Binary diff</div> : diff.patch.length === 0 && repository.changes.some((change) => change.path === selected.path && change.worktree === "untracked") ? <div className="empty">{t("git.untrackedNoDiff")}</div> : <PatchView patch={diff.patch} split={splitDiff} />) : <div className="empty">{t("git.readingDiff")}</div>}</div>
+          <div className={`diff-scroll${splitDiff ? " diff-split" : ""}`}>{diff ? (diff.binary ? <div className="empty">Binary diff</div> : diff.patch.length === 0 && repository.changes.some((change) => change.path === selected.path && change.worktree === "untracked") ? <div className="empty">{t("git.untrackedNoDiff")}</div> : <DiffReviewPatch client={client} patch={diff.patch} path={selected.path} split={splitDiff} zh={zh} onInsert={annotationActions?.insertPrompt} onNotice={setNotice} />) : <div className="empty">{t("git.readingDiff")}</div>}</div>
         </div>
       </>
     ) : <GitDiffPlaceholder />}

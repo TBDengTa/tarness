@@ -16,6 +16,8 @@
     "test:built": "node --test dist/test/*.test.js"
   },
   "dependencies": {
+    "@peculiar/asn1-schema": "^3.0.0",
+    "@peculiar/x509": "^3.1.0",
     "@tarness/canvas": "workspace:*",
     "@tarness/client": "workspace:*",
     "@tarness/client-contract": "workspace:*",
@@ -23,13 +25,12 @@
     "@tarness/platform": "workspace:*",
     "@tarness/platform-darwin": "workspace:*",
     "@tarness/platform-win32": "workspace:*",
+    "@tarness/review": "workspace:*",
     "@tarness/runtime-installer": "workspace:*",
     "@tarness/studio-host": "workspace:*",
     "@tarness/studio-protocol": "workspace:*",
     "@tarness/transport-desktop": "workspace:*",
     "@tarness/transport-web": "workspace:*",
-    "@peculiar/asn1-schema": "^3.0.0",
-    "@peculiar/x509": "^3.1.0",
     "asn1js": "^4.0.0",
     "builder-util-runtime": "9.7.0",
     "electron-updater": "6.8.9",

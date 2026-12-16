@@ -389,6 +389,11 @@ export class WorkspaceFacade {
       case "agents.definition.configure": {
         return this.#commandAgentDefinitions(request as ClientCommandRequest<AgentDefinitionsCommandName>);
       }
+      case "review.annotate": {
+        const service = this.#context.options.review;
+        if (!service) throw clientError("CAPABILITY_UNAVAILABLE", hostText("此 Host 不支持行级标注", "Line annotations are unavailable on this Host"));
+        return this.#context.commandLocalTask(request, () => service.annotate(request.input as CommandInput<"review.annotate">));
+      }
       case "git.execute": return this.#commandGit(request as ClientCommandRequest<"git.execute">);
       case "github.execute": return this.#commandGithub(request as ClientCommandRequest<"github.execute">);
     }

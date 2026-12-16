@@ -30,6 +30,7 @@ export type {
   HostManifestProvider,
   HostModelsService,
   HostRuntimeAccess,
+  HostReviewService,
   HostResidentsService,
   HostRuntimeDisconnect,
   HostRuntimeHelloView,

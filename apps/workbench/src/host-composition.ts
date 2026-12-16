@@ -388,6 +388,7 @@ export interface DesktopFacadeSeams {
   readonly systemFiles?: HostSystemFileService;
   readonly git?: HostGitService;
   readonly github?: HostGitHubService;
+  readonly review?: import("@tarness/host-client-api").HostReviewService;
   readonly gitlab?: HostGitLabService;
   readonly usage?: HostUsageService;
   readonly openUrl?: (url: string) => Promise<void>;
@@ -1099,6 +1100,7 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
     ...(seams.systemFiles === undefined ? {} : { systemFiles: seams.systemFiles }),
     ...(seams.git === undefined ? {} : { git: seams.git }),
     ...(seams.github === undefined ? {} : { github: seams.github }),
+    ...(seams.review === undefined ? {} : { review: seams.review }),
     ...(seams.gitlab === undefined ? {} : { gitlab: seams.gitlab }),
     ...(context.runtimeSession?.attachForgeSink ? { onForgeChanged: context.runtimeSession.attachForgeSink } : {}),
     usage: seams.usage ?? (context.usage ??= createOmpUsageService({

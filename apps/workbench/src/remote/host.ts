@@ -8,6 +8,7 @@ import { createDesktopHostComposition } from "../host-composition.js";
 import { createDesktopRuntimeSessionPort } from "../runtime-session.js";
 import { createDesktopGitService } from "../git-service.js";
 import { createDesktopGithubService } from "../github-service.js";
+import { createReviewService } from "../review-service.js";
 import { DesktopGitLabService } from "../gitlab-service.js";
 import { GitWriteQueue, HostProcessRunner } from "../git-process.js";
 import { createWorkspaceFileService } from "../workspace-files.js";
@@ -60,6 +61,7 @@ export async function createRemoteHost(options: RemoteHostOptions): Promise<Remo
   const pickDirectory = async (): Promise<undefined> => { throw new Error("Choose a remote directory with workspace.register"); };
   const git = createDesktopGitService({ registry, runner, queue, pickDirectory, preferencesPath: join(stateDirectory, "git-preferences.json") });
   const github = createDesktopGithubService({ registry, runner, queue });
+  const review = createReviewService();
   let cwd = registry.activeWorkspaceId ? registry.get(registry.activeWorkspaceId)?.canonicalPath : undefined;
   let composition: DesktopHostComposition | undefined;
   const offWorkspace = runtimes.attachWorkspaceSink?.(workspace => { cwd = workspace.cwd; });
@@ -107,7 +109,7 @@ export async function createRemoteHost(options: RemoteHostOptions): Promise<Remo
         workspaces,
         workspaceFiles: createWorkspaceFileService({ registry }),
         systemFiles: createSystemFileService({ registry }),
-        git, github,
+        git, github, review,
         gitlab: new DesktopGitLabService(registry, git, runner),
         catalog: createWorkspaceSessionCatalog(() => cwd, workspaceId => registry.get(workspaceId)?.canonicalPath, () => registry.list()),
         getWorkspaceCwd: () => cwd,

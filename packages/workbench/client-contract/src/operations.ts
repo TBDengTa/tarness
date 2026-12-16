@@ -613,6 +613,40 @@ export type InteractionResponseValue =
   | Readonly<Record<string, unknown>>
   | FormSubmitValue;
 
+/** Line-addressed review annotation: validated against the patch, returned in annotation-bundle shape. */
+export interface ReviewAnnotateInput {
+  readonly patch: string;
+  readonly path: string;
+  readonly side: "old" | "new";
+  readonly line: number;
+  readonly body: string;
+  readonly createdAt?: string;
+}
+export interface ReviewAnnotateResult {
+  readonly annotation: {
+    readonly id: string;
+    readonly path: string;
+    readonly side: "old" | "new";
+    readonly line: number;
+    readonly body: string;
+    readonly createdAt: string;
+  };
+  readonly source: {
+    readonly id: string;
+    readonly kind: "diff";
+    readonly label: string;
+    readonly text: string;
+    readonly version: string;
+    readonly path?: string;
+  };
+  readonly note: {
+    readonly id: string;
+    readonly sourceId: string;
+    readonly note: string;
+    readonly selection: { readonly start: number; readonly end: number };
+  };
+}
+
 interface CoreCommandInputMap {
   "canvas.project.create": { name: string; seedArtifactIds?: string[] };
   "canvas.project.rename": { projectId: string; name: string };
@@ -632,6 +666,7 @@ interface CoreCommandInputMap {
  "evaluations.respond": { id: string; interactionId: string; leaseGeneration: number; decision: "submit" | "cancel"; value?: unknown };
   "artifacts.saveText": import("@tarness/studio-protocol").ArtifactTextInput;
   "artifacts.delete": { readonly artifactId: string };
+  "review.annotate": ReviewAnnotateInput;
   /** Install or update the trusted runtime (environment page action). */
   "runtime.install": { readonly channel?: RuntimeChannel };
   /**
@@ -860,6 +895,7 @@ interface CoreCommandResultMap {
  "evaluations.respond": { responded: true };
   "artifacts.saveText": import("@tarness/studio-protocol").ArtifactRecord;
   "artifacts.delete": { readonly deleted: true; readonly artifactId: string };
+  "review.annotate": ReviewAnnotateResult;
   "runtime.install": RuntimeInstallState;
   "runtime.ensure": RuntimeConnection;
   "session.create": OperatorStateSnapshot;
