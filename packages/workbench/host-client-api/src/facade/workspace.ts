@@ -55,6 +55,7 @@ const QUERY_NAMES: ReadonlySet<QueryName> = new Set([
   "github.items.list", "github.items.get", "github.discussion.list",
   "github.pr.files", "github.pr.diff", "github.auth.get",
   "github.pr.list", "github.pr.get", "github.pr.checks",
+  "linear.issues.list", "linear.issue.prompt",
 ]);
 
 const COMMAND_NAMES: ReadonlySet<CommandName> = new Set([
@@ -265,6 +266,15 @@ export class WorkspaceFacade {
       case "github.items.list": return { ok: true, queryName: request.queryName, result: await this.#requireGithub(request.queryName).items(request.input as never) } as ClientQueryResponse;
       case "github.items.get": return { ok: true, queryName: request.queryName, result: await this.#requireGithub(request.queryName).item(request.input as never) } as ClientQueryResponse;
       case "github.discussion.list": return { ok: true, queryName: request.queryName, result: await this.#requireGithub(request.queryName).discussion(request.input as never) } as ClientQueryResponse;
+      case "linear.issues.list":
+      case "linear.issue.prompt": {
+        const service = this.#context.options.linear;
+        if (!service) throw clientError("CAPABILITY_UNAVAILABLE", hostText("此 Host 未配置 Linear 读取", "Linear integration is unavailable on this Host"));
+        const result = request.queryName === "linear.issues.list"
+          ? await service.issues(request.input as never)
+          : await service.prompt(request.input as never);
+        return { ok: true, queryName: request.queryName, result } as ClientQueryResponse;
+      }
       case "github.pr.files": return { ok: true, queryName: request.queryName, result: await this.#requireGithub(request.queryName).files(request.input as never) } as ClientQueryResponse;
       case "github.pr.diff": return { ok: true, queryName: request.queryName, result: await this.#requireGithub(request.queryName).fileDiff(request.input as never) } as ClientQueryResponse;
       case "github.auth.get": {

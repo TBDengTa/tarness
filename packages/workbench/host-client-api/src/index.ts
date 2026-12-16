@@ -31,6 +31,7 @@ export type {
   HostModelsService,
   HostRuntimeAccess,
   HostReviewService,
+  HostLinearService,
   HostResidentsService,
   HostRuntimeDisconnect,
   HostRuntimeHelloView,

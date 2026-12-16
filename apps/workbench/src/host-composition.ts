@@ -390,6 +390,7 @@ export interface DesktopFacadeSeams {
   readonly github?: HostGitHubService;
   readonly review?: import("@tarness/host-client-api").HostReviewService;
   readonly remoteSessionWorktrees?: import("./session-commands.js").RemoteSessionWorktreePort;
+  readonly linear?: import("@tarness/host-client-api").HostLinearService;
   readonly gitlab?: HostGitLabService;
   readonly usage?: HostUsageService;
   readonly openUrl?: (url: string) => Promise<void>;
@@ -1103,6 +1104,7 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
     ...(seams.git === undefined ? {} : { git: seams.git }),
     ...(seams.github === undefined ? {} : { github: seams.github }),
     ...(seams.review === undefined ? {} : { review: seams.review }),
+    ...(seams.linear === undefined ? {} : { linear: seams.linear }),
     ...(seams.gitlab === undefined ? {} : { gitlab: seams.gitlab }),
     ...(context.runtimeSession?.attachForgeSink ? { onForgeChanged: context.runtimeSession.attachForgeSink } : {}),
     usage: seams.usage ?? (context.usage ??= createOmpUsageService({

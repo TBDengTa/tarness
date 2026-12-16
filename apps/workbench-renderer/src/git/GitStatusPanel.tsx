@@ -24,6 +24,7 @@ import { splitDisplayPath } from "../conversation/toolMeta";
 import { GitCommitGraph } from "./GitCommitGraph";
 import { GitDiffPlaceholder, GitDiffResizer, useGitDiffHeight } from "./GitDiffResizer";
 import { DiffReviewPatch } from "../review/DiffReviewPatch";
+import { LinearIssuePicker } from "./LinearIssuePicker";
 import { PromptDialog, type PromptRequest, type PromptValues } from "../ui/PromptDialog";
 import { AnnotationButton, useAnnotationActions } from "../annotations/Annotations";
 import { GitMoreActionsMenu } from "./GitMoreActionsMenu";
@@ -701,6 +702,7 @@ export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, fo
       <button className="btn small outline" disabled={busy} onClick={() => void execute({ kind: "fetch", prune: true })}>Fetch</button>
       <button className="btn small outline" disabled={busy} onClick={() => void execute({ kind: "pull", strategy: "ff-only" })}>Pull</button>
       <button className="btn small outline" disabled={busy} onClick={() => void execute({ kind: "push" })}>Push</button>
+      <LinearIssuePicker client={client} zh={zh} onCreateWorktree={branch => execute({ kind: "worktree.createRemote", branch })} onPrompt={annotationActions?.insertPrompt} onNotice={setNotice} />
     </div>
     {notice ? <div className="git-notice" role="status">{notice}</div> : null}
     {repository.operation ? <div className="git-operation"><b>{repository.operation}</b> {t("git.inProgress")} <span className="spacer" /><button className="btn small outline" disabled={busy} onClick={() => void execute({ kind: "continue", operation: repository.operation! })}>{t("git.continue")}</button><button className="btn small danger" disabled={busy} onClick={() => void execute({ kind: "abort", operation: repository.operation! })}>{t("git.abort")}</button></div> : null}

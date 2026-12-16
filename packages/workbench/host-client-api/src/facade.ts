@@ -138,6 +138,8 @@ export interface StudioHostClientFacadeOptions {
   readonly github?: HostGitHubService;
   /** Optional Host-owned line-addressed review annotation adapter. */
   readonly review?: import("./services.js").HostReviewService;
+  /** Optional Host-owned read-only Linear adapter. */
+  readonly linear?: import("./services.js").HostLinearService;
   readonly gitlab?: HostGitLabService;
   readonly onForgeChanged?: (listener: (workspaceId: import("@tarness/client-contract").WorkspaceId) => void) => () => void;
   readonly usage?: HostUsageService;

@@ -22,6 +22,7 @@
     "@tarness/client": "workspace:*",
     "@tarness/client-contract": "workspace:*",
     "@tarness/host-client-api": "workspace:*",
+    "@tarness/linear": "workspace:*",
     "@tarness/platform": "workspace:*",
     "@tarness/platform-darwin": "workspace:*",
     "@tarness/platform-win32": "workspace:*",

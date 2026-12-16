@@ -117,6 +117,21 @@ type ContextViewQueryMap = { [K in ContextViewOperation["kind"]]: Omit<Extract<C
 type ComputerWorkspaceQueryMap = { [K in ComputerWorkspaceQuery["kind"]]: Omit<Extract<ComputerWorkspaceQuery, { kind: K }>, "kind"> };
 type SecretsQueryKind = Exclude<SecretsOperation["kind"], "richText.submit">;
 type SecretsQueryMap = { [K in SecretsQueryKind]: Omit<Extract<SecretsOperation, { kind: K }>, "kind"> };
+/** Normalised Linear issue row exposed to the renderer. */
+export interface LinearIssueView {
+  readonly id: string;
+  readonly identifier: string;
+  readonly title: string;
+  readonly url: string;
+  readonly teamKey: string;
+  readonly stateName: string;
+  readonly stateType: string;
+  readonly priority: number;
+  readonly updatedAt: string;
+  readonly assignee?: string;
+  readonly description?: string;
+  readonly labels: readonly string[];
+}
 export interface QueryInputMap extends SecretsQueryMap, RuntimeViewQueryMap, ContextViewQueryMap, ComputerWorkspaceQueryMap, GitLabQueryInputMap {
   "composer.preferences.get": EmptyInput;
   "canvas.projects.list": EmptyInput;
@@ -223,6 +238,8 @@ export interface QueryInputMap extends SecretsQueryMap, RuntimeViewQueryMap, Con
   "github.pr.list": Omit<ForgeListInput, "kind">;
   "github.pr.get": ForgeTarget & { readonly number: number };
   "github.pr.checks": ForgeTarget & { readonly number: number };
+  "linear.issues.list": { readonly teamKey?: string; readonly limit?: number };
+  "linear.issue.prompt": { readonly identifier: string };
 }
 
 export interface QueryResultMap extends Omit<import("@tarness/studio-protocol").SecretsResultMap, "richText.submit">, RuntimeViewResultMap, ContextViewResultMap, Pick<ComputerWorkspaceResultMap, ComputerWorkspaceQuery["kind"]>, GitLabQueryResultMap {
@@ -319,6 +336,8 @@ export interface QueryResultMap extends Omit<import("@tarness/studio-protocol").
   "github.pr.list": GitHubPullRequestListReadModel;
   "github.pr.get": GitHubPullRequestDetailReadModel;
   "github.pr.checks": GitHubChecksReadModel;
+  "linear.issues.list": { readonly issues: readonly LinearIssueView[] };
+  "linear.issue.prompt": { readonly issue: LinearIssueView; readonly prompt: string };
 }
 
 export type QueryName = keyof QueryInputMap & keyof QueryResultMap;

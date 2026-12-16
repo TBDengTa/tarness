@@ -684,6 +684,12 @@ export interface GitRemoteWorktreeInput {
   readonly remote?: string;
 }
 
+/** Host-owned Linear read-only adapter. The API key never crosses this port. */
+export interface HostLinearService {
+  issues(input: QueryInput<"linear.issues.list">): Promise<QueryResult<"linear.issues.list">>;
+  prompt(input: QueryInput<"linear.issue.prompt">): Promise<QueryResult<"linear.issue.prompt">>;
+}
+
 /** Host-owned line-addressed review annotation; validation and offsets come from @tarness/review. */
 export interface HostReviewService {
   annotate(input: CommandInput<"review.annotate">): CommandResult<"review.annotate"> | Promise<CommandResult<"review.annotate">>;

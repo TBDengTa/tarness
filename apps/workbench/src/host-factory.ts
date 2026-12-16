@@ -64,6 +64,7 @@ import { createDesktopGitService } from "./git-service.js";
 import { createDesktopGithubService } from "./github-service.js";
 import { createReviewService } from "./review-service.js";
 import { createRemoteSessionWorktrees } from "./remote-session-worktrees.js";
+import { createLinearService } from "./linear-service.js";
 import { DesktopGitLabService } from "./gitlab-service.js";
 import { GitWriteQueue, HostProcessRunner } from "./git-process.js";
 import { createDesktopRuntimeSessionPort, type DesktopRuntimeSessionPortOptions } from "./runtime-session.js";
@@ -572,6 +573,7 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
   });
   const github = createDesktopGithubService({ registry, runner: gitProcessRunner, queue: gitWriteQueue });
   const review = createReviewService();
+  const linear = createLinearService();
   const remoteSessionWorktrees = createRemoteSessionWorktrees({
     git,
     workspaceId: async () => {
@@ -734,6 +736,7 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
     git,
     github,
     review,
+    linear,
     remoteSessionWorktrees,
     gitlab: new DesktopGitLabService(registry, git, gitProcessRunner),
     disposeHostOperations: () => {
