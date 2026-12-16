@@ -1,0 +1,46 @@
+{
+  "name": "@tarness/dsh-skill-builtin",
+  "description": "Bundled Tarness engineering skills for database, backend, design, testing, and delivery workflows",
+  "version": "0.2.3-alpha.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tangbo-tech/tarness.git",
+    "directory": "packages/skill/skill-builtin"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "assets",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "@tarness/dsh-skill": "workspace:*",
+    "@tarness/cordis": "workspace:~"
+  },
+  "dependencies": {
+    "@tarness/schemastery": "workspace:~"
+  },
+  "devDependencies": {
+    "@tarness/dsh-skill": "workspace:*",
+    "@tarness/cordis": "workspace:~"
+  }
+}
