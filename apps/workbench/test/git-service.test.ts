@@ -669,6 +669,29 @@ test("DesktopGitService creates worktrees on the host its ssh remote points at",
     ]);
     assert.equal(calls.length, 2, "add, then list to resolve the absolute path");
 
+    calls.length = 0;
+    const removed = await service.execute(
+      { workspaceId, operation: { kind: "worktree.removeRemote", path: result.remoteWorktree!.path, remote: "origin" } },
+      "remote-worktree-remove" as CommandRequestId,
+    );
+    assert.equal(removed.operation, "worktree.removeRemote");
+    assert.equal(removed.message, "Worktree removed on box.example:/srv/app-wt/tarness-feat");
+    const remove = calls[0]!;
+    assert.equal(remove[remove.indexOf("--") + 1], "git@box.example");
+    assert.deepEqual(remove.slice(remove.indexOf("--") + 2), [
+      "git", "-C", "/srv/app", "worktree", "remove", "/srv/app-wt/tarness-feat",
+    ]);
+    assert.equal(calls.length, 1, "remove is one command, with no follow-up listing");
+
+    calls.length = 0;
+    await service.execute(
+      { workspaceId, operation: { kind: "worktree.removeRemote", path: "/srv/app-wt/tarness-feat", force: true } },
+      "remote-worktree-force" as CommandRequestId,
+    );
+    assert.deepEqual(calls[0]!.slice(calls[0]!.indexOf("--") + 2), [
+      "git", "-C", "/srv/app", "worktree", "remove", "--force", "/srv/app-wt/tarness-feat",
+    ]);
+
     await git("remote", "set-url", "origin", "https://box.example/srv/app.git");
     await assert.rejects(
       service.execute({ workspaceId, operation: { kind: "worktree.createRemote", branch: "tarness/feat" } }, "no-ssh" as CommandRequestId),

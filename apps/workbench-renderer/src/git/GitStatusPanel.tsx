@@ -311,6 +311,12 @@ export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, fo
         if (window.confirm(zh ? `在 ${where} 上基于 ${base} 创建 Worktree，新分支 ${branch}？` : `Create a worktree on ${where} from ${base} as branch ${branch}?`)) void execute({ kind: "worktree.createRemote", branch, base });
         break;
       }
+      case "worktree.removeRemote": {
+        const target = repositoryHook.remoteWorktrees[repositoryHook.remoteWorktrees.length - 1];
+        if (!target) { setNotice(zh ? "本机还没有创建过远端 Worktree" : "No remote worktree has been created from here yet"); break; }
+        if (window.confirm(zh ? `移除 ${target.host}:${target.path} 上的 Worktree（${target.branch ?? "detached"}）？` : `Remove the worktree at ${target.host}:${target.path} (${target.branch ?? "detached"})?`)) void execute({ kind: "worktree.removeRemote", path: target.path, remote: target.remote });
+        break;
+      }
       case "worktree.lock": { const name = ask(zh ? "锁定哪个 Worktree？" : "Lock which worktree?", worktrees?.worktrees.find((item) => !item.current)?.name); const target = worktrees?.worktrees.find((item) => item.name === name); if (target) void execute({ kind: "worktree.lock", worktreeId: target.worktreeId }); else if (name) setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }
       case "worktree.unlock": { const name = ask(zh ? "解锁哪个 Worktree？" : "Unlock which worktree?", worktrees?.worktrees.find((item) => item.locked)?.name); const target = worktrees?.worktrees.find((item) => item.name === name); if (target) void execute({ kind: "worktree.unlock", worktreeId: target.worktreeId }); else if (name) setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }
       case "worktree.remove": { const name = ask(zh ? "移除哪个 Worktree？" : "Remove which worktree?", worktrees?.worktrees.find((item) => !item.current)?.name); const target = worktrees?.worktrees.find((item) => item.name === name); if (target && window.confirm(zh ? `确认移除 Worktree ${target.name}？` : `Remove worktree ${target.name}?`)) void execute({ kind: "worktree.remove", worktreeId: target.worktreeId }); else if (name && !target) setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }

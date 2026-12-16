@@ -909,6 +909,42 @@ export class DesktopGitService implements HostGitService {
     }
   }
 
+  /**
+   * Remove a worktree on the machine that holds the repository, over ssh.
+   *
+   * The target is derived from the repository's own remote URL, exactly as for
+   * creation — the renderer only passes the path the remote git reported, never
+   * a host. `force` is forwarded to `git worktree remove --force`; without it a
+   * dirty worktree is refused by git and the refusal becomes an INVALID_ARGUMENT.
+   */
+  async removeRemoteWorktree(input: {
+    readonly workspaceId: WorkspaceId;
+    readonly path: string;
+    readonly remote?: string;
+    readonly force?: boolean;
+  }): Promise<{ readonly host: string; readonly path: string }> {
+    const workspace = this.#workspace(input.workspaceId);
+    const remotes = parseRemoteList((await this.#git(workspace.canonicalPath, ["remote", "-v"], { readOnly: true })).stdout);
+    const resolved = resolveRemoteTarget(remotes, input.remote ?? "origin");
+    if (resolved === undefined) {
+      throw clientError(
+        "UNAVAILABLE",
+        "no ssh remote to derive a host from; add one with `git remote add` or pass a remote name",
+      );
+    }
+    const client = new RemoteWorktrees(resolved.target, this.options.remoteRunner ?? spawnRemoteRunner());
+    try {
+      await client.remove(input.path, input.force === true ? { force: true } : {});
+      return { host: resolved.target.host, path: input.path };
+    } catch (error) {
+      if (error instanceof RemoteWorktreeFailure) {
+        const code = error.kind === "command" ? "INVALID_ARGUMENT" : "UNAVAILABLE";
+        throw clientError(code, error.message);
+      }
+      throw error;
+    }
+  }
+
   async remotes(input: { readonly workspaceId: WorkspaceId }): Promise<GitRemoteListReadModel> {
     const identity = await this.#identity(input.workspaceId);
     const names = (await this.#git(identity.cwd, ["remote"], { readOnly: true })).stdout.split(/\r?\n/u).filter(Boolean);
@@ -1039,6 +1075,19 @@ export class DesktopGitService implements HostGitService {
           message: `Worktree created on ${created.host}:${created.path}`,
           workspaceId: input.workspaceId,
           remoteWorktree: created,
+        };
+      }
+      if (operation.kind === "worktree.removeRemote") {
+        const removed = await this.removeRemoteWorktree({
+          workspaceId: input.workspaceId,
+          path: operation.path,
+          ...(operation.remote === undefined ? {} : { remote: operation.remote }),
+          ...(operation.force === undefined ? {} : { force: operation.force }),
+        });
+        return {
+          operation: operation.kind,
+          message: `Worktree removed on ${removed.host}:${removed.path}`,
+          workspaceId: input.workspaceId,
         };
       }
       if (operation.kind === "init") {

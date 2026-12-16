@@ -242,6 +242,15 @@ export type GitOperation =
       /** Remote to derive the ssh target from; defaults to `origin`, then any ssh remote. */
       readonly remote?: string;
     }
+  | {
+      readonly kind: "worktree.removeRemote";
+      /** Absolute path on the remote machine, or relative to its repository root. */
+      readonly path: string;
+      /** Remote to derive the ssh target from; defaults to `origin`, then any ssh remote. */
+      readonly remote?: string;
+      /** Discard uncommitted changes in the worktree. */
+      readonly force?: boolean;
+    }
   | { readonly kind: "remote.add"; readonly name: string; readonly url: string }
   | { readonly kind: "remote.setUrl"; readonly name: string; readonly url: string; readonly push?: boolean }
   | { readonly kind: "remote.remove"; readonly name: string }

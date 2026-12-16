@@ -3394,6 +3394,7 @@ export const en: LocaleDictionary = {
     "actionWorktreeRoot": "Select Worktree Root Directory",
     "actionWorktreeCreate": "Create Worktree",
     "actionWorktreeRemote": "Create Worktree on Remote Host",
+    "actionWorktreeRemoveRemote": "Remove Worktree on Remote Host",
     "actionWorktreeLock": "Lock Worktree",
     "actionWorktreeUnlock": "Unlock Worktree",
     "actionWorktreeRemove": "Remove Worktree",

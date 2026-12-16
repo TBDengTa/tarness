@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import type { CommandRequestId, GitFileChange, GitFileState, GitHubOperation, GitOperation, GitOperationResult, GitRepositoryReadModel, StudioClient, WorkspaceId } from "@tarness/client-contract";
+import type { CommandRequestId, GitFileChange, GitFileState, GitHubOperation, GitOperation, GitOperationResult, GitRemoteWorktreeRecord, GitRepositoryReadModel, StudioClient, WorkspaceId } from "@tarness/client-contract";
 import { hostErrorMessage, waitReceipt } from "../hostError";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
@@ -19,6 +19,8 @@ type GitWorkspaceState = {
   activeRequest?: ActiveRequest | undefined;
   notice?: string | undefined;
   setNotice: Dispatch<SetStateAction<string | undefined>>;
+  /** Remote worktrees created from this machine, most recent last; only these can be removed here. */
+  remoteWorktrees: readonly GitRemoteWorktreeRecord[];
   remote: string;
   setRemote: Dispatch<SetStateAction<string>>;
   revision: number;
@@ -74,6 +76,7 @@ export function GitWorkspaceProvider({ client, workspaceId, children }: { client
   const memoryKey = `${preview ? "preview:" : "real:"}${workspaceId ?? "none"}`;
   const [draft, setDraft] = useTargetMemory(`git.draft:${memoryKey}`, () => "");
   const [remote, setRemote] = useTargetMemory(`git.remote:${memoryKey}`, () => "");
+  const [remoteWorktrees, setRemoteWorktrees] = useTargetMemory<GitRemoteWorktreeRecord[]>(`git.remoteWorktrees:${memoryKey}`, () => []);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [activeRequest, setActiveRequest] = useState<ActiveRequest>();
@@ -107,12 +110,18 @@ export function GitWorkspaceProvider({ client, workspaceId, children }: { client
         const result = await waitReceipt<GitOperationResult>(client, handle.requestId, 5 * 60_000);
         if (!alive.current) return false;
         setNotice(result.message);
+        if (result.operation === "worktree.createRemote" && result.remoteWorktree !== undefined) {
+          const created = result.remoteWorktree;
+          setRemoteWorktrees(current => [...current.filter(item => !(item.host === created.host && item.path === created.path)), created]);
+        } else if (operation.kind === "worktree.removeRemote") {
+          setRemoteWorktrees(current => current.filter(item => !(item.path === operation.path && (operation.remote === undefined || item.remote === operation.remote))));
+        }
       }
       await update(operation.kind === "fetch" || operation.kind === "pull" || operation.kind === "push");
       return true;
     } catch (cause) { if (alive.current) setNotice(hostErrorMessage(cause, zhRef.current ? "Git 操作失败" : "Git operation failed")); return false; }
     finally { if (alive.current) { setActiveRequest(undefined); setBusy(false); } lock.current = false; }
-  }, [client, workspaceId, preview, marks, update]);
+  }, [client, workspaceId, preview, marks, update, setRemoteWorktrees]);
 
   const githubOwner = useRef({ client, workspaceId, preview });
   if (githubOwner.current.client !== client || githubOwner.current.workspaceId !== workspaceId || githubOwner.current.preview !== preview) githubOwner.current = { client, workspaceId, preview };
@@ -149,5 +158,5 @@ export function GitWorkspaceProvider({ client, workspaceId, children }: { client
     } catch (cause) { if (alive.current) setNotice(hostErrorMessage(cause, zhRef.current ? "取消失败" : "Cancellation failed")); }
   }, [client, activeRequest, workspaceId]);
   return <Context.Provider value={{ repository: preview ? demoRepository : repositoryHook.repository, loading: preview ? false : repositoryHook.loading, error: preview ? undefined : repositoryHook.error,
-    draft, setDraft, busy, activeRequest, notice, setNotice, remote, setRemote, revision, githubRevision, refresh, execute, executeGithub, cancel }}>{children}</Context.Provider>;
+    draft, setDraft, busy, activeRequest, notice, setNotice, remoteWorktrees, remote, setRemote, revision, githubRevision, refresh, execute, executeGithub, cancel }}>{children}</Context.Provider>;
 }
