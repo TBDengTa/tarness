@@ -170,13 +170,27 @@ const selection = await ctx.harnessRoutes.select(
 
 `scripts/verify-dsh-package-licenses.ts` 守这条线：仓库自有包必须 Apache-2.0，带上游代码的包必须保留上游许可，两边写错都算失败。这个门禁的第一版只匹配 `@tarness/dsh*`，于是八个自有包（`@tarness/git`、`@tarness/canvas` 等）一直写着 MIT 而门禁报「全部通过」——现在按 scope + 上游白名单判定。
 
-## 十一、还没做的
+## 十一、落地进度与还没做的
 
-- **native 与 Codex 还没有驱动**：ACP 已经能接五种引擎，内核自带的 native loop 和 Codex app-server 尚未注册进 `ctx.harnesses`。
-- **权限只有 never/auto**：ACP 的交互式权限请求没有 UI 承接方，`ask` 目前会被注册表挡在启动前。
-- **探测结果没进选型路径**：`select()` 已经能接 `canServe` / `prefer`，但工作台启动会话时仍只调 `resolve()`——需要一处地方（会话创建处）跑一次探测再交给 `select()`。
-- **没有 ACP 之外的配置格式**：Kimi、MiniMax 走的是模板兜底，没有各自的专用渲染器。
-- **probe 的缓存没被调用方接上**：`ProbeCache` + `probeCached()` 已经有了（见下），但工作台里还没有一处持有这个 cache 的地方——选型路径接通时会一并决定它挂在哪个服务上。
+### 已落地（本轮补齐）
+
+- **native 与 Codex 驱动**：`@tarness/dsh-harness-native` 把内置 loop 注册为正式 harness（零行为变化）；`@tarness/dsh-harness-codex` 以 Codex app-server JSON-RPC 持久 thread 驱动会话，事件映射为 7 种 `HarnessEvent`，复用 `harness-config` 的 Codex TOML 与隔离 `CODEX_HOME`，带真子进程假服务端到端测试。
+- **Kimi / MiniMax 配置**：`harness-config` 按 Kimi Code 官方 `config.toml` 格式渲染 `default_model` / `[providers.<id>]` / `[models.<alias>]`（要求 `maxContextSize`，缺失则回退模板或明确拒绝）；MiniMax `mcode` 因 Provider 磁盘格式未公开，保持模板兜底并返回明确 unsupported，不编造。隔离 home 变量修正为 `KIMI_CODE_HOME` / `MINIMAX_DATA_DIR`。
+- **探测结果接入选型**：`harness-dispatch.open()` 通过自身持有的 `ProbeCache` 调用 `probeCached()`，把结果作为 `canServe` / `prefer` 交给 `routes.select()`；端点不可达不阻塞会话，降级原因与 `rejected` 随结果与会话状态（`SessionSummary.harnessStatus`）返回。
+- **权限 `ask`**：ACP 的 `session/request_permission` 经 `harness/permission-request` waterfall 发出，宿主可注册监听器把对话框应答回传引擎；`never` / `auto` 保持原样。
+- **工作台可观测性**：引擎侧 `tool-activity` 与 ACP `session/update`、Codex `item/*` 映射为 dsh `tool/call` / `tool/result` 会话事件（只展示，不重放执行）；会话行与悬停卡展示探测结果、引擎降级与切换提示（`HarnessStatusNotice`，仅使用设计 token）。
+- **多 Agent 协作**：`@tarness/dsh-agent-team` 的 `resolveTeamMemberProvider` / `TeamService.resolveMemberProvider` 在成员只写 `model` 时经 `harnessRoutes.resolve()` 映射到同名 subagent provider，手写 `provider` 原样保留；新增 `@tarness/dsh-mcp-server-tarness`，以 MCP stdio server 暴露技能、画布、团队任务板（工具统一 `tarness_` 前缀），Codex 引擎配置可通过 `EngineProfile.mcpServers` 挂接。
+- **Worktree cwd 联动**：`harness-dispatch.open()` 在未显式传 `cwd` 时读取会话 `workingDirectory` 投影（含本地 worktree 变更与 `environment` 选中的 SSH 远端目录），自动作为引擎 `cwd` 传入。
+- **WIP 模型配置**：`llm-pi-ai` 模型条目支持可选 `harness` / `alias`；`core/session` 的 `SessionSetup.harness` 记录跨引擎切换历史。详见 [引擎接入配置核实](harness-engine-configs.md)。
+
+### 还没做的（需人工或真机验证）
+
+- **浏览器端交互式权限对话框 UI**：当前 waterfall 事件已可从工作台 host 侧承接，但浏览器端对话框组件尚未接入，`permission: 'ask'` 需宿主注册监听器（默认 `deny`）。
+- **真实 CLI 端到端**：本机未安装 `@openai/codex`、Kimi Code CLI、MiniMax `mcode`，真实 CLI 握手与中转站实测仍待有环境的机器验证；Gemini CLI / Qwen Code 的专用配置格式尚未核实，暂用模板兜底。
+- **引擎市场页**：工作台目前没有引擎列表/市场页位置，本轮只落了数据层、配置示例与文档。
+- **引擎工具事件切回 native 后的历史**：`tool/result` 是 surface event，引擎轮次写入的 tool 消息在随后切回 native loop 时可能需要历史清理（当前未处理）。
+- **状态记录时机**：`HarnessDispatch.status()` 在引擎 `start()` 之前写入，启动失败时仍会记下最近一次状态。
+- **handoff 模式串接**：`harness-handoff` 已有摘要交接能力，但 dispatch 的切换流程尚未自动触发 handoff（当前由调用方传入 systemPrompt / 摘要）。
 
 ### 探测缓存的两个取舍
 

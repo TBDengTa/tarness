@@ -1,3 +1,8 @@
+---
+description: "MCP stdio server，以 tarness_ 前缀工具向外部引擎暴露 Tarness 技能、画布与团队任务板。"
+kind: "package-reference"
+---
+
 # @tarness/dsh-mcp-server-tarness
 
 ## Summary
@@ -36,11 +41,9 @@
 
 ### 外部引擎调用 `tarness_` 工具
 
-模型看到 7 个带 JSON schema 的工具，结果是纯 JSON 文本。读工具先列 id 再按 id 取文档，任务工具返回创建或更新后的任务。
-
 #### What the model sees
 
-通过 MCP `tools/list` 公布的工具定义，以及每次 `tools/call` 返回的 JSON 文本。
+模型看到 7 个带 JSON schema 的工具，结果是纯 JSON 文本。读工具先列 id 再按 id 取文档，任务工具返回创建或更新后的任务。工具定义通过 MCP `tools/list` 公布，每次 `tools/call` 返回 JSON 文本。
 
 #### Token effect
 

@@ -57,6 +57,8 @@ const homeVar = engineHomeVariable('codex')
 
 Home variables: `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `KIMI_CODE_HOME` (official Kimi Code CLI), `MINIMAX_DATA_DIR` (official MiniMax Code CLI; `MAVIS_DATA_DIR` is its legacy fallback), `OPENCODE_CONFIG_DIR`.
 
+For Codex, `EngineProfile.mcpServers` also renders `[mcp_servers.<name>]` tables (`command`, `args`, `env`) so the engine can mount the Tarness MCP server at startup; other engines' MCP formats are not rendered yet.
+
 ### Template placeholders
 
 `{{providerId}}`, `{{displayName}}`, `{{baseUrl}}`, `{{model}}`, `{{apiKeyEnv}}`, `{{wireApi}}`. Unknown placeholders are left untouched rather than blanked, so a typo is visible in the rendered file.

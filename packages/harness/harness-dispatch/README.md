@@ -42,6 +42,8 @@ if (result.kind === 'native') {
 }
 ```
 
+`cwd` is optional: when omitted, dispatch reads the live session's working-directory projection, so engine sessions follow local worktree moves and a selected SSH environment (`workspace-root/change`) automatically instead of requiring a manual path.
+
 ### Outcomes
 
 | Outcome | Meaning |

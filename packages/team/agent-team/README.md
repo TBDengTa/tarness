@@ -33,6 +33,8 @@ Mode changes take effect without waiting for queued task mutations. Each mutatio
 
 Add this package when subagents need durable shared task ownership and dependencies. Mount it with `@tarness/dsh-tool-agent-team` for model tools.
 
+`TeamService.resolveMemberProvider({ model, provider? })` and the pure `resolveTeamMemberProvider` helper resolve which subagent provider serves a member: a hand-written `provider` is kept unchanged (backwards compatible), while a member that only writes `model` maps through `harnessRoutes.resolve()` to the subagent provider registered under the same engine name (`kimi`, `codex`, ...), falling back to `spawn` for native-routed models.
+
 ### When to choose it
 
 Choose it when delegated agents must divide and track shared work. Plain subagents suffice when no shared board is needed. Team does not create isolated working directories, coordinate across processes, or automatically release task owners.

@@ -1,3 +1,8 @@
+---
+description: "MCP stdio server exposing Tarness skills, canvases, and the Team task board to external engines with tarness_-prefixed tools."
+kind: "package-reference"
+---
+
 # @tarness/dsh-mcp-server-tarness
 
 ## Summary
@@ -36,11 +41,9 @@ Embedders call `createTarnessMcpServer(sources)` with `createMemorySources()` or
 
 ### External engine calling `tarness_` tools
 
-The model sees seven tools with JSON schemas and plain JSON text results. Read tools list ids first and return documents by id. Task tools return the created or updated task.
-
 #### What the model sees
 
-Tool definitions announced through MCP `tools/list`, plus JSON text content in each `tools/call` result.
+Seven tools with JSON schemas and plain JSON text results. Read tools list ids first and return documents by id. Task tools return the created or updated task. Tool definitions are announced through MCP `tools/list`, and each `tools/call` result carries JSON text content.
 
 #### Token effect
 

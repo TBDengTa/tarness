@@ -11,7 +11,7 @@ kind: "package-reference"
 
 一条 provider 记录——协议、base_url、凭据变量、模型——会被渲染成各家外部引擎读取的配置。Codex 得到 `config.toml`，OpenCode 得到 `opencode.json`，Claude 得到环境变量，Kimi Code 得到 `config.toml`（`default_model`、`[providers.*]`、`[models.*]`），MiniMax Code 及其余引擎通过调用方提供的模板渲染（MiniMax 未提供模板时会显式拒绝）。
 
-凭据永远不出现在输出里：文件只写环境变量名，真正的值由宿主在启动时注入。每个引擎还会分配独立的 home 目录，绝不读取用户自己的 `~/.codex` 或 `~/.kimi-code`。
+凭据永远不出现在输出里：文件只写环境变量名，真正的值由宿主在启动时注入。每个引擎还会分配独立的 home 目录，绝不读取用户自己的 `~/.codex` 或 `~/.kimi-code`。Codex 配置支持通过 `EngineProfile.mcpServers` 写入 `[mcp_servers.<name>]` 表（`command`、`args`、`env`），用于在启动时挂接 Tarness MCP server；其他引擎的 MCP 格式暂未渲染。
 
 ## 目录
 
