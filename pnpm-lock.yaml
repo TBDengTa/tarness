@@ -3688,9 +3688,51 @@ importers:
       '@tarness/dsh-file-reference-local':
         specifier: workspace:*
         version: link:../../context/file-reference-local
+      '@tarness/dsh-harness':
+        specifier: workspace:*
+        version: link:../../harness/harness
+      '@tarness/dsh-harness-acp':
+        specifier: workspace:*
+        version: link:../../harness/harness-acp
+      '@tarness/dsh-harness-acp-plugin':
+        specifier: workspace:*
+        version: link:../../harness/harness-acp-plugin
+      '@tarness/dsh-harness-codex':
+        specifier: workspace:*
+        version: link:../../harness/harness-codex
+      '@tarness/dsh-harness-config':
+        specifier: workspace:*
+        version: link:../../harness/harness-config
       '@tarness/dsh-harness-dev-context':
         specifier: workspace:*
         version: link:../../context/harness-dev-context
+      '@tarness/dsh-harness-dispatch':
+        specifier: workspace:*
+        version: link:../../harness/harness-dispatch
+      '@tarness/dsh-harness-handoff':
+        specifier: workspace:*
+        version: link:../../harness/harness-handoff
+      '@tarness/dsh-harness-loop-bridge':
+        specifier: workspace:*
+        version: link:../../harness/harness-loop-bridge
+      '@tarness/dsh-harness-native':
+        specifier: workspace:*
+        version: link:../../harness/harness-native
+      '@tarness/dsh-harness-probe':
+        specifier: workspace:*
+        version: link:../../harness/harness-probe
+      '@tarness/dsh-harness-resolver':
+        specifier: workspace:*
+        version: link:../../harness/harness-resolver
+      '@tarness/dsh-harness-routes':
+        specifier: workspace:*
+        version: link:../../harness/harness-routes
+      '@tarness/dsh-harness-runtime':
+        specifier: workspace:*
+        version: link:../../harness/harness-runtime
+      '@tarness/dsh-harness-session-registry':
+        specifier: workspace:*
+        version: link:../../harness/harness-session-registry
       '@tarness/dsh-host-authentication-token':
         specifier: workspace:*
         version: link:../../host/authentication-token
@@ -3727,6 +3769,18 @@ importers:
       '@tarness/dsh-mcp-manager':
         specifier: workspace:*
         version: link:../../mcp/mcp-manager
+      '@tarness/dsh-mcp-server-api':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-server-api
+      '@tarness/dsh-mcp-server-database':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-server-database
+      '@tarness/dsh-mcp-server-design':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-server-design
+      '@tarness/dsh-mcp-server-tarness':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-server-tarness
       '@tarness/dsh-message-feedback':
         specifier: workspace:*
         version: link:../../feedback/message-feedback
@@ -3769,6 +3823,9 @@ importers:
       '@tarness/dsh-shared-texture':
         specifier: workspace:*
         version: link:../../shared-texture/shared-texture
+      '@tarness/dsh-skill-builtin':
+        specifier: workspace:*
+        version: link:../../skill/skill-builtin
       '@tarness/dsh-skill-filesystem':
         specifier: workspace:*
         version: link:../../skill/skill-filesystem
@@ -16921,6 +16978,12 @@ importers:
 
   packages/harness/harness-acp-plugin:
     dependencies:
+      '@tarness/dsh-harness-config':
+        specifier: workspace:*
+        version: link:../harness-config
+      '@tarness/dsh-harness-runtime':
+        specifier: workspace:*
+        version: link:../harness-runtime
       '@tarness/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -16940,6 +17003,12 @@ importers:
 
   packages/harness/harness-codex:
     dependencies:
+      '@tarness/dsh-harness-config':
+        specifier: workspace:*
+        version: link:../harness-config
+      '@tarness/dsh-harness-runtime':
+        specifier: workspace:*
+        version: link:../harness-runtime
       '@tarness/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -16953,9 +17022,6 @@ importers:
       '@tarness/dsh-harness-acp-plugin':
         specifier: workspace:*
         version: link:../harness-acp-plugin
-      '@tarness/dsh-harness-config':
-        specifier: workspace:*
-        version: link:../harness-config
       '@tarness/dsh-subprocess':
         specifier: workspace:*
         version: link:../../subprocess/subprocess
@@ -17052,6 +17118,24 @@ importers:
       '@tarness/dsh-harness-resolver':
         specifier: workspace:~
         version: link:../harness-resolver
+
+  packages/harness/harness-runtime:
+    dependencies:
+      '@tarness/dsh-mcp-server-api':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-server-api
+      '@tarness/dsh-mcp-server-database':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-server-database
+      '@tarness/dsh-mcp-server-design':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-server-design
+      '@tarness/dsh-mcp-server-tarness':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-server-tarness
+      '@tarness/dsh-skill-builtin':
+        specifier: workspace:*
+        version: link:../../skill/skill-builtin
 
   packages/harness/harness-session-registry:
     devDependencies:
@@ -18628,6 +18712,45 @@ importers:
       '@tarness/dsh-tools':
         specifier: workspace:*
         version: link:../../core/tools
+
+  packages/mcp/mcp-server-api:
+    dependencies:
+      '@modelcontextprotocol/server':
+        specifier: 2.2.0
+        version: 2.2.0
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@modelcontextprotocol/client':
+        specifier: 2.2.0
+        version: 2.2.0
+
+  packages/mcp/mcp-server-database:
+    dependencies:
+      '@modelcontextprotocol/server':
+        specifier: 2.2.0
+        version: 2.2.0
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@modelcontextprotocol/client':
+        specifier: 2.2.0
+        version: 2.2.0
+
+  packages/mcp/mcp-server-design:
+    dependencies:
+      '@modelcontextprotocol/server':
+        specifier: 2.2.0
+        version: 2.2.0
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@modelcontextprotocol/client':
+        specifier: 2.2.0
+        version: 2.2.0
 
   packages/mcp/mcp-server-tarness:
     dependencies:
@@ -21193,6 +21316,19 @@ importers:
       '@tarness/dsh-scope':
         specifier: workspace:*
         version: link:../../core/scope
+
+  packages/skill/skill-builtin:
+    dependencies:
+      '@tarness/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@tarness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@tarness/dsh-skill':
+        specifier: workspace:*
+        version: link:../skill
 
   packages/skill/skill-filesystem:
     dependencies:
