@@ -4,6 +4,7 @@ import { render, waitFor } from "@testing-library/react";
 import { detectSystemLanguage, formatTranslation, I18nProvider, resolveLanguage, translate } from "./I18nContext";
 import { zh } from "./locales/zh";
 import { en } from "./locales/en";
+import { DEFAULT_APP_SETTINGS } from "../settings/appSettings";
 
 describe("i18n system tests", () => {
   const originalNavigator = globalThis.navigator;
@@ -45,6 +46,16 @@ describe("i18n system tests", () => {
       writable: true,
     });
     expect(detectSystemLanguage()).toBe("en");
+  });
+
+  it("defaults the app language to Chinese even on an English system", () => {
+    Object.defineProperty(globalThis, "navigator", {
+      value: { language: "en-US", languages: ["en-US", "en"] },
+      configurable: true,
+      writable: true,
+    });
+    expect(DEFAULT_APP_SETTINGS.language).toBe("zh");
+    expect(resolveLanguage(DEFAULT_APP_SETTINGS.language)).toBe("zh");
   });
 
   it("explicit language setting overrides system language", () => {
@@ -129,7 +140,7 @@ describe("i18n system tests", () => {
 
       Object.defineProperty(globalThis, "navigator", { value: { language: "en-US", languages: ["en-US"] }, configurable: true, writable: true });
       render(createElement(I18nProvider, { children: createElement("span", null, "sys") }));
-      await waitFor(() => expect(setLanguage).toHaveBeenCalledWith("en"));
+      await waitFor(() => expect(setLanguage).toHaveBeenCalledWith("zh"));
     } finally {
       globalThis.ompStudioChrome = originalChrome;
     }

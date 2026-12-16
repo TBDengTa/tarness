@@ -92,7 +92,7 @@ export interface AppSettings {
 export type ConversationWidthPreferences = Pick<AppSettings, typeof CONVERSATION_WIDTH_KEYS[number]>;
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-  language: "system",
+  language: "zh",
   theme: "light",
   density: "standard",
   agentRosterDensity: "standard",
