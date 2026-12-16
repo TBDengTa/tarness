@@ -5312,7 +5312,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   background: var(--red);
   color: var(--text-on-solid);
 }
-.send-btn.abort:hover { background: color-mix(in srgb, var(--red) 88%, #000); }
+.send-btn.abort:hover { background: color-mix(in srgb, var(--red) 88%, black); }
 .send-btn.abort:active:not(:disabled) { transform: translateY(1px); }
 .send-btn:disabled,
 .send-btn.abort:disabled {
@@ -5335,7 +5335,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   color: var(--text-2);
   border-radius: var(--r-8) var(--r-8) 0 0;
   border-bottom: 1px solid var(--border);
-  box-shadow: 0 3px 12px -3px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 3px 12px -3px color-mix(in srgb, black 15%, transparent);
 }
 .ctx-item { display: inline-flex; align-items: center; gap: var(--sp-4); min-width: 0; }
 .ctx-item > .icon { flex: none; }
@@ -5460,7 +5460,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 .create-project-backdrop {
   align-items: center;
   padding: var(--sp-24);
-  background: color-mix(in srgb, var(--bg) 34%, rgba(15, 17, 26, 0.72));
+  background: color-mix(in srgb, var(--bg) 34%, var(--scrim-strong));
 }
 .create-branch-modal { width: min(480px, calc(100vw - 48px)); }
 .create-branch-sub {
@@ -7601,7 +7601,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   display: flex;
   flex-direction: column;
   padding-right: var(--sp-16);
-  background: radial-gradient(620px 340px at 50% 16%, rgba(124, 92, 240, 0.06), transparent 72%);
+  background: radial-gradient(620px 340px at 50% 16%, color-mix(in srgb, var(--heat-sat) 7%, transparent), transparent 72%);
 }
 /* 欢迎区在整块工作区里垂直居中（与 ui_reference/ver1 一致）。写 auto 而不是
    justify-content: center：内容比可视区高时 auto 边距归零，从顶部开始滚动，
@@ -7796,7 +7796,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
   width: 55%;
   z-index: 3;
   pointer-events: none;
-  background: linear-gradient(100deg, transparent 30%, rgba(228, 216, 255, 0.32) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, var(--heat-sheen) 50%, transparent 70%);
   transform: translateX(-120%);
   /* 等整页入场落定再扫：两个半 hero 之后，一遍 --loop-drift。 */
   animation: ce-sheen-sweep var(--loop-drift) var(--ease-out) calc(var(--dur-hero) * 2.5) 1 both;
@@ -7831,7 +7831,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 .ce-hc:hover {
   transform: scale(1.4);
   z-index: 5;
-  box-shadow: 0 0 0 1px rgba(124, 92, 240, 0.55), 0 2px 10px rgba(124, 92, 240, 0.4);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--heat-sat) 55%, transparent), 0 2px 10px color-mix(in srgb, var(--heat-sat) 40%, transparent);
 }
 .ce-heat-legend {
   grid-column: 2;
@@ -7921,7 +7921,7 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 .ce-meta-sep { width: 1px; height: 10px; background: var(--border-strong); }
 
 :root[data-theme="dark"] .convo-wrap.is-empty .convo-scroll {
-  background: radial-gradient(620px 340px at 50% 16%, rgba(124, 92, 240, 0.1), transparent 72%);
+  background: radial-gradient(620px 340px at 50% 16%, color-mix(in srgb, var(--heat-sat) 11%, transparent), transparent 72%);
 }
 :root[data-theme="dark"] .ce-hc[data-l="3"] { box-shadow: 0 0 5px color-mix(in srgb, var(--heat-3) 35%, transparent); }
 :root[data-theme="dark"] .ce-hc[data-l="4"] { box-shadow: 0 0 7px color-mix(in srgb, var(--heat-4) 55%, transparent); }

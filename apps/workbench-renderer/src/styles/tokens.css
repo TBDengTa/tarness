@@ -265,6 +265,7 @@
   --heat-line: rgba(124, 92, 240, 0.35);
   --heat-line-soft: rgba(124, 92, 240, 0.2);
   --heat-sat: #8b5cf6;
+  --heat-sheen: rgba(228, 216, 255, 0.32);
 
   /* 角色主题色调板 — 给「模型配置 → 角色」列表卡片分配不同颜色。
      主色取高饱和纯色（图标色），-soft 用于 hover 光环，
@@ -472,6 +473,7 @@
   --heat-line: rgba(139, 108, 246, 0.5);
   --heat-line-soft: rgba(139, 108, 246, 0.3);
   --heat-sat: #8b5cf6;
+  --heat-sheen: rgba(228, 216, 255, 0.32);
 
   /* 角色主题色调板 — 深色主题亮色档（400 级高饱和） */
   --context-messages: #3887dc;
