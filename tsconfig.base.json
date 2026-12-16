@@ -601,6 +601,7 @@
       "@tarness/dsh-harness-dispatch": ["./packages/harness/harness-dispatch/src"],
       "@tarness/dsh-harness-handoff": ["./packages/harness/harness-handoff/src"],
       "@tarness/dsh-harness-loop-bridge": ["./packages/harness/harness-loop-bridge/src"],
+      "@tarness/dsh-harness-native": ["./packages/harness/harness-native/src"],
       "@tarness/dsh-harness-probe": ["./packages/harness/harness-probe/src"],
       "@tarness/dsh-harness-resolver": ["./packages/harness/harness-resolver/src"],
       "@tarness/dsh-harness-routes": ["./packages/harness/harness-routes/src"],

@@ -1042,6 +1042,9 @@ importers:
       '@tarness/host-client-api':
         specifier: workspace:*
         version: link:../../packages/workbench/host-client-api
+      '@tarness/linear':
+        specifier: workspace:*
+        version: link:../../packages/workbench/linear
       '@tarness/platform':
         specifier: workspace:*
         version: link:../../packages/workbench/platform
@@ -16972,6 +16975,18 @@ importers:
       '@tarness/dsh-llm':
         specifier: workspace:~
         version: link:../../llm/llm
+
+  packages/harness/harness-native:
+    devDependencies:
+      '@tarness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@tarness/dsh-harness':
+        specifier: workspace:~
+        version: link:../harness
+      '@tarness/dsh-harness-routes':
+        specifier: workspace:~
+        version: link:../harness-routes
 
   packages/harness/harness-probe: {}
 
