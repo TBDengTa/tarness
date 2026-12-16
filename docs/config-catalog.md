@@ -10,7 +10,7 @@ Both language versions of this file are GENERATED from source (`scripts/gen-conf
 Each package entry labels its data with three identifiers: `inject` lists the service keys the plugin injects, so its `cordis.yml` tree must also load providers for those services; `refs` lists the referenced types that are not pasted here; `source` links the file that declares the config. Scope is the harness tier (`packages/`); the vendored cordis plugins a config tree may also load (the console logger, …) are pinned upstream source ([vendoring policy](../vendor/README.md)) and not catalogued here.
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-acp -->
-<a id="deepseek-aidsh-acp"></a>
+<a id="tarnessdsh-acp"></a>
 
 ## `@tarness/dsh-acp`
 
@@ -34,7 +34,7 @@ export interface AcpConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-acp -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-action-cards -->
-<a id="deepseek-aidsh-action-cards"></a>
+<a id="tarnessdsh-action-cards"></a>
 
 ## `@tarness/dsh-action-cards`
 
@@ -56,7 +56,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-action-cards -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-agent-default-model -->
-<a id="deepseek-aidsh-agent-default-model"></a>
+<a id="tarnessdsh-agent-default-model"></a>
 
 ## `@tarness/dsh-agent-default-model`
 
@@ -77,7 +77,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-agent-default-model -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-agent-instructions -->
-<a id="deepseek-aidsh-agent-instructions"></a>
+<a id="tarnessdsh-agent-instructions"></a>
 
 ## `@tarness/dsh-agent-instructions`
 
@@ -112,7 +112,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-agent-instructions -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-agent-loop -->
-<a id="deepseek-aidsh-agent-loop"></a>
+<a id="tarnessdsh-agent-loop"></a>
 
 ## `@tarness/dsh-agent-loop`
 
@@ -144,7 +144,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-agent-loop -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-agent-preset -->
-<a id="deepseek-aidsh-agent-preset"></a>
+<a id="tarnessdsh-agent-preset"></a>
 
 ## `@tarness/dsh-agent-preset`
 
@@ -159,7 +159,7 @@ export type Config = PresetDefinition
 <!-- END GENERATED config-catalog:@tarness/dsh-agent-preset -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-agent-preset-registry -->
-<a id="deepseek-aidsh-agent-preset-registry"></a>
+<a id="tarnessdsh-agent-preset-registry"></a>
 
 ## `@tarness/dsh-agent-preset-registry`
 
@@ -179,7 +179,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-agent-preset-registry -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-agent-team -->
-<a id="deepseek-aidsh-agent-team"></a>
+<a id="tarnessdsh-agent-team"></a>
 
 ## `@tarness/dsh-agent-team`
 
@@ -198,7 +198,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-agent-team -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-agent-tool-presentation -->
-<a id="deepseek-aidsh-agent-tool-presentation"></a>
+<a id="tarnessdsh-agent-tool-presentation"></a>
 
 ## `@tarness/dsh-agent-tool-presentation`
 
@@ -224,7 +224,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-agent-tool-presentation -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-api-gateway -->
-<a id="deepseek-aidsh-api-gateway"></a>
+<a id="tarnessdsh-api-gateway"></a>
 
 ## `@tarness/dsh-api-gateway`
 
@@ -250,7 +250,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-api-gateway -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-api-job-controller -->
-<a id="deepseek-aidsh-api-job-controller"></a>
+<a id="tarnessdsh-api-job-controller"></a>
 
 ## `@tarness/dsh-api-job-controller`
 
@@ -269,7 +269,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-api-job-controller -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-api-session-controller -->
-<a id="deepseek-aidsh-api-session-controller"></a>
+<a id="tarnessdsh-api-session-controller"></a>
 
 ## `@tarness/dsh-api-session-controller`
 
@@ -288,7 +288,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-api-session-controller -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-api-settings-controller -->
-<a id="deepseek-aidsh-api-settings-controller"></a>
+<a id="tarnessdsh-api-settings-controller"></a>
 
 ## `@tarness/dsh-api-settings-controller`
 
@@ -304,7 +304,7 @@ export interface SettingsControllerInternals {
 <!-- END GENERATED config-catalog:@tarness/dsh-api-settings-controller -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-api-terminal-controller -->
-<a id="deepseek-aidsh-api-terminal-controller"></a>
+<a id="tarnessdsh-api-terminal-controller"></a>
 
 ## `@tarness/dsh-api-terminal-controller`
 
@@ -355,7 +355,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-api-terminal-controller -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-api-workspace-controller -->
-<a id="deepseek-aidsh-api-workspace-controller"></a>
+<a id="tarnessdsh-api-workspace-controller"></a>
 
 ## `@tarness/dsh-api-workspace-controller`
 
@@ -374,7 +374,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-api-workspace-controller -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-api-workspace-files -->
-<a id="deepseek-aidsh-api-workspace-files"></a>
+<a id="tarnessdsh-api-workspace-files"></a>
 
 ## `@tarness/dsh-api-workspace-files`
 
@@ -421,7 +421,7 @@ export interface SearchLimits {
 <!-- END GENERATED config-catalog:@tarness/dsh-api-workspace-files -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-attachment-local -->
-<a id="deepseek-aidsh-attachment-local"></a>
+<a id="tarnessdsh-attachment-local"></a>
 
 ## `@tarness/dsh-attachment-local`
 
@@ -462,7 +462,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-attachment-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-bash-local -->
-<a id="deepseek-aidsh-bash-local"></a>
+<a id="tarnessdsh-bash-local"></a>
 
 ## `@tarness/dsh-bash-local`
 
@@ -490,12 +490,12 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-bash-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-bash-sandbox -->
-<a id="deepseek-aidsh-bash-sandbox"></a>
+<a id="tarnessdsh-bash-sandbox"></a>
 
 ## `@tarness/dsh-bash-sandbox`
 
 - `inject`: `subprocess` · `sandbox` · `sandboxPolicy`
-- `refs`: [`LocalConfig`](#deepseek-aidsh-bash-local)
+- `refs`: [`LocalConfig`](#tarnessdsh-bash-local)
 - `source`: [`packages/shell/bash-sandbox/src/index.ts:36`](../packages/shell/bash-sandbox/src/index.ts)
 
 ```ts config-catalog
@@ -511,7 +511,7 @@ export type Config = LocalConfig
 <!-- END GENERATED config-catalog:@tarness/dsh-bash-sandbox -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-cli-account -->
-<a id="deepseek-aidsh-cli-account"></a>
+<a id="tarnessdsh-cli-account"></a>
 
 ## `@tarness/dsh-cli-account`
 
@@ -528,7 +528,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-cli-account -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-connection -->
-<a id="deepseek-aidsh-client-connection"></a>
+<a id="tarnessdsh-client-connection"></a>
 
 ## `@tarness/dsh-client-connection`
 
@@ -577,7 +577,7 @@ export interface ConnectionRecoveryConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-connection -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-hmr -->
-<a id="deepseek-aidsh-client-hmr"></a>
+<a id="tarnessdsh-client-hmr"></a>
 
 ## `@tarness/dsh-client-hmr`
 
@@ -594,7 +594,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-hmr -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-product-analytics -->
-<a id="deepseek-aidsh-client-product-analytics"></a>
+<a id="tarnessdsh-client-product-analytics"></a>
 
 ## `@tarness/dsh-client-product-analytics`
 
@@ -618,7 +618,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-product-analytics -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-remote-connection -->
-<a id="deepseek-aidsh-client-remote-connection"></a>
+<a id="tarnessdsh-client-remote-connection"></a>
 
 ## `@tarness/dsh-client-remote-connection`
 
@@ -656,7 +656,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-remote-connection -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-shortcuts -->
-<a id="deepseek-aidsh-client-shortcuts"></a>
+<a id="tarnessdsh-client-shortcuts"></a>
 
 ## `@tarness/dsh-client-shortcuts`
 
@@ -676,7 +676,7 @@ export interface ShortcutsConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-shortcuts -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-ui-account-notifications -->
-<a id="deepseek-aidsh-client-ui-account-notifications"></a>
+<a id="tarnessdsh-client-ui-account-notifications"></a>
 
 ## `@tarness/dsh-client-ui-account-notifications`
 
@@ -696,7 +696,7 @@ export interface AccountNotificationsConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-ui-account-notifications -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-ui-context-menu -->
-<a id="deepseek-aidsh-client-ui-context-menu"></a>
+<a id="tarnessdsh-client-ui-context-menu"></a>
 
 ## `@tarness/dsh-client-ui-context-menu`
 
@@ -716,7 +716,7 @@ export interface ContextMenuConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-ui-context-menu -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-ui-office-frame-forwarding -->
-<a id="deepseek-aidsh-client-ui-office-frame-forwarding"></a>
+<a id="tarnessdsh-client-ui-office-frame-forwarding"></a>
 
 ## `@tarness/dsh-client-ui-office-frame-forwarding`
 
@@ -773,7 +773,7 @@ export type OfficeRenderBackend = 'ganesh' | 'graphite'
 <!-- END GENERATED config-catalog:@tarness/dsh-client-ui-office-frame-forwarding -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-ui-plugin-manager -->
-<a id="deepseek-aidsh-client-ui-plugin-manager"></a>
+<a id="tarnessdsh-client-ui-plugin-manager"></a>
 
 ## `@tarness/dsh-client-ui-plugin-manager`
 
@@ -793,7 +793,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-ui-plugin-manager -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-ui-settings-account -->
-<a id="deepseek-aidsh-client-ui-settings-account"></a>
+<a id="tarnessdsh-client-ui-settings-account"></a>
 
 ## `@tarness/dsh-client-ui-settings-account`
 
@@ -839,7 +839,7 @@ export type OnboardingProcess = 'compact' | 'standard' | 'detailed'
 <!-- END GENERATED config-catalog:@tarness/dsh-client-ui-settings-account -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-ui-settings-models -->
-<a id="deepseek-aidsh-client-ui-settings-models"></a>
+<a id="tarnessdsh-client-ui-settings-models"></a>
 
 ## `@tarness/dsh-client-ui-settings-models`
 
@@ -859,7 +859,7 @@ export interface ModelsConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-ui-settings-models -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-ui-sidebar-documentpreview -->
-<a id="deepseek-aidsh-client-ui-sidebar-documentpreview"></a>
+<a id="tarnessdsh-client-ui-sidebar-documentpreview"></a>
 
 ## `@tarness/dsh-client-ui-sidebar-documentpreview`
 
@@ -903,7 +903,7 @@ export interface ExcelLimits {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-ui-sidebar-documentpreview -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-ui-theme -->
-<a id="deepseek-aidsh-client-ui-theme"></a>
+<a id="tarnessdsh-client-ui-theme"></a>
 
 ## `@tarness/dsh-client-ui-theme`
 
@@ -935,7 +935,7 @@ export type ThemePreference = typeof THEME_PREFERENCES[number]
 <!-- END GENERATED config-catalog:@tarness/dsh-client-ui-theme -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-client-ui-trajectory -->
-<a id="deepseek-aidsh-client-ui-trajectory"></a>
+<a id="tarnessdsh-client-ui-trajectory"></a>
 
 ## `@tarness/dsh-client-ui-trajectory`
 
@@ -952,7 +952,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-client-ui-trajectory -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-compaction-basic -->
-<a id="deepseek-aidsh-compaction-basic"></a>
+<a id="tarnessdsh-compaction-basic"></a>
 
 ## `@tarness/dsh-compaction-basic`
 
@@ -1001,7 +1001,7 @@ export interface ModelCompactPolicyConfig extends CompactionPolicyConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-compaction-basic -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-compaction-tool-result-pruner -->
-<a id="deepseek-aidsh-compaction-tool-result-pruner"></a>
+<a id="tarnessdsh-compaction-tool-result-pruner"></a>
 
 ## `@tarness/dsh-compaction-tool-result-pruner`
 
@@ -1022,7 +1022,7 @@ export interface ToolResultPruneConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-compaction-tool-result-pruner -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-cordis-host-runner -->
-<a id="deepseek-aidsh-cordis-host-runner"></a>
+<a id="tarnessdsh-cordis-host-runner"></a>
 
 ## `@tarness/dsh-cordis-host-runner`
 
@@ -1041,7 +1041,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-cordis-host-runner -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-credentials-local -->
-<a id="deepseek-aidsh-credentials-local"></a>
+<a id="tarnessdsh-credentials-local"></a>
 
 ## `@tarness/dsh-credentials-local`
 
@@ -1063,7 +1063,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-credentials-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-cua -->
-<a id="deepseek-aidsh-cua"></a>
+<a id="tarnessdsh-cua"></a>
 
 ## `@tarness/dsh-cua`
 
@@ -1080,7 +1080,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-cua -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-cua-macos -->
-<a id="deepseek-aidsh-cua-macos"></a>
+<a id="tarnessdsh-cua-macos"></a>
 
 ## `@tarness/dsh-cua-macos`
 
@@ -1132,7 +1132,7 @@ export type SourceSigning = 'ad-hoc' | {
 <!-- END GENERATED config-catalog:@tarness/dsh-cua-macos -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-cua-mcp -->
-<a id="deepseek-aidsh-cua-mcp"></a>
+<a id="tarnessdsh-cua-mcp"></a>
 
 ## `@tarness/dsh-cua-mcp`
 
@@ -1161,7 +1161,7 @@ export type ConsentMode = 'allow' | 'elicit'
 <!-- END GENERATED config-catalog:@tarness/dsh-cua-mcp -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-cua-windows -->
-<a id="deepseek-aidsh-cua-windows"></a>
+<a id="tarnessdsh-cua-windows"></a>
 
 ## `@tarness/dsh-cua-windows`
 
@@ -1183,7 +1183,7 @@ export interface Config extends CuaConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-cua-windows -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-deepseek-account -->
-<a id="deepseek-aidsh-deepseek-account"></a>
+<a id="tarnessdsh-deepseek-account"></a>
 
 ## `@tarness/dsh-deepseek-account`
 
@@ -1228,7 +1228,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-deepseek-account -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-deepseek-chat-import -->
-<a id="deepseek-aidsh-deepseek-chat-import"></a>
+<a id="tarnessdsh-deepseek-chat-import"></a>
 
 ## `@tarness/dsh-deepseek-chat-import`
 
@@ -1251,7 +1251,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-deepseek-chat-import -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-dingtalk -->
-<a id="deepseek-aidsh-dingtalk"></a>
+<a id="tarnessdsh-dingtalk"></a>
 
 ## `@tarness/dsh-dingtalk`
 
@@ -1274,7 +1274,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-dingtalk -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-environment -->
-<a id="deepseek-aidsh-environment"></a>
+<a id="tarnessdsh-environment"></a>
 
 ## `@tarness/dsh-environment`
 
@@ -1308,7 +1308,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-environment -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-environment-local -->
-<a id="deepseek-aidsh-environment-local"></a>
+<a id="tarnessdsh-environment-local"></a>
 
 ## `@tarness/dsh-environment-local`
 
@@ -1337,7 +1337,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-environment-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-environment-ssh -->
-<a id="deepseek-aidsh-environment-ssh"></a>
+<a id="tarnessdsh-environment-ssh"></a>
 
 ## `@tarness/dsh-environment-ssh`
 
@@ -1393,7 +1393,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-environment-ssh -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-environment-ssh-config -->
-<a id="deepseek-aidsh-environment-ssh-config"></a>
+<a id="tarnessdsh-environment-ssh-config"></a>
 
 ## `@tarness/dsh-environment-ssh-config`
 
@@ -1419,7 +1419,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-environment-ssh-config -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-api-speech-to-text -->
-<a id="deepseek-aidsh-experimental-api-speech-to-text"></a>
+<a id="tarnessdsh-experimental-api-speech-to-text"></a>
 
 ## `@tarness/dsh-experimental-api-speech-to-text`
 
@@ -1438,7 +1438,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-api-speech-to-text -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-browser-use-chrome-devtools-mcp -->
-<a id="deepseek-aidsh-experimental-browser-use-chrome-devtools-mcp"></a>
+<a id="tarnessdsh-experimental-browser-use-chrome-devtools-mcp"></a>
 
 ## `@tarness/dsh-experimental-browser-use-chrome-devtools-mcp`
 
@@ -1453,7 +1453,7 @@ export type Config = BrowserMcpConfig
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-browser-use-chrome-devtools-mcp -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-browser-use-playwright-mcp -->
-<a id="deepseek-aidsh-experimental-browser-use-playwright-mcp"></a>
+<a id="tarnessdsh-experimental-browser-use-playwright-mcp"></a>
 
 ## `@tarness/dsh-experimental-browser-use-playwright-mcp`
 
@@ -1468,7 +1468,7 @@ export type Config = BrowserMcpConfig
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-browser-use-playwright-mcp -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-browser-use-stagehand-native -->
-<a id="deepseek-aidsh-experimental-browser-use-stagehand-native"></a>
+<a id="tarnessdsh-experimental-browser-use-stagehand-native"></a>
 
 ## `@tarness/dsh-experimental-browser-use-stagehand-native`
 
@@ -1508,7 +1508,7 @@ export interface StagehandModelConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-browser-use-stagehand-native -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-claude-code-mods -->
-<a id="deepseek-aidsh-experimental-claude-code-mods"></a>
+<a id="tarnessdsh-experimental-claude-code-mods"></a>
 
 ## `@tarness/dsh-experimental-claude-code-mods`
 
@@ -1535,7 +1535,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-claude-code-mods -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-client-ui-cot-translation -->
-<a id="deepseek-aidsh-experimental-client-ui-cot-translation"></a>
+<a id="tarnessdsh-experimental-client-ui-cot-translation"></a>
 
 ## `@tarness/dsh-experimental-client-ui-cot-translation`
 
@@ -1563,7 +1563,7 @@ export interface CotTranslationPreferences {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-client-ui-cot-translation -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-client-ui-forge -->
-<a id="deepseek-aidsh-experimental-client-ui-forge"></a>
+<a id="tarnessdsh-experimental-client-ui-forge"></a>
 
 ## `@tarness/dsh-experimental-client-ui-forge`
 
@@ -1645,7 +1645,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-client-ui-forge -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-computer-use-cua-driver-mcp -->
-<a id="deepseek-aidsh-experimental-computer-use-cua-driver-mcp"></a>
+<a id="tarnessdsh-experimental-computer-use-cua-driver-mcp"></a>
 
 ## `@tarness/dsh-experimental-computer-use-cua-driver-mcp`
 
@@ -1669,7 +1669,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-computer-use-cua-driver-mcp -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-forge -->
-<a id="deepseek-aidsh-experimental-forge"></a>
+<a id="tarnessdsh-experimental-forge"></a>
 
 ## `@tarness/dsh-experimental-forge`
 
@@ -1691,7 +1691,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-forge -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-forge-github -->
-<a id="deepseek-aidsh-experimental-forge-github"></a>
+<a id="tarnessdsh-experimental-forge-github"></a>
 
 ## `@tarness/dsh-experimental-forge-github`
 
@@ -1736,7 +1736,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-forge-github -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-forge-session -->
-<a id="deepseek-aidsh-experimental-forge-session"></a>
+<a id="tarnessdsh-experimental-forge-session"></a>
 
 ## `@tarness/dsh-experimental-forge-session`
 
@@ -1753,7 +1753,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-forge-session -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-inspector -->
-<a id="deepseek-aidsh-experimental-inspector"></a>
+<a id="tarnessdsh-experimental-inspector"></a>
 
 ## `@tarness/dsh-experimental-inspector`
 
@@ -1822,7 +1822,7 @@ export interface InspectorOptions {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-inspector -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-speech-to-text -->
-<a id="deepseek-aidsh-experimental-speech-to-text"></a>
+<a id="tarnessdsh-experimental-speech-to-text"></a>
 
 ## `@tarness/dsh-experimental-speech-to-text`
 
@@ -1843,7 +1843,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-speech-to-text -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-speech-to-text-sensevoice -->
-<a id="deepseek-aidsh-experimental-speech-to-text-sensevoice"></a>
+<a id="tarnessdsh-experimental-speech-to-text-sensevoice"></a>
 
 ## `@tarness/dsh-experimental-speech-to-text-sensevoice`
 
@@ -1904,7 +1904,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-speech-to-text-sensevoice -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-subagent-oar -->
-<a id="deepseek-aidsh-experimental-subagent-oar"></a>
+<a id="tarnessdsh-experimental-subagent-oar"></a>
 
 ## `@tarness/dsh-experimental-subagent-oar`
 
@@ -1933,7 +1933,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-subagent-oar -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-tool-subagent-oar -->
-<a id="deepseek-aidsh-experimental-tool-subagent-oar"></a>
+<a id="tarnessdsh-experimental-tool-subagent-oar"></a>
 
 ## `@tarness/dsh-experimental-tool-subagent-oar`
 
@@ -1952,7 +1952,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-tool-subagent-oar -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-translator -->
-<a id="deepseek-aidsh-experimental-translator"></a>
+<a id="tarnessdsh-experimental-translator"></a>
 
 ## `@tarness/dsh-experimental-translator`
 
@@ -1991,7 +1991,7 @@ export type PaidTranslationProvider = 'deepseek-account' | 'deepseek-official'
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-translator -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-experimental-worktree -->
-<a id="deepseek-aidsh-experimental-worktree"></a>
+<a id="tarnessdsh-experimental-worktree"></a>
 
 ## `@tarness/dsh-experimental-worktree`
 
@@ -2027,7 +2027,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-experimental-worktree -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-feishu -->
-<a id="deepseek-aidsh-feishu"></a>
+<a id="tarnessdsh-feishu"></a>
 
 ## `@tarness/dsh-feishu`
 
@@ -2047,7 +2047,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-feishu -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-file-reference-local -->
-<a id="deepseek-aidsh-file-reference-local"></a>
+<a id="tarnessdsh-file-reference-local"></a>
 
 ## `@tarness/dsh-file-reference-local`
 
@@ -2068,7 +2068,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-file-reference-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-forge-gitlab -->
-<a id="deepseek-aidsh-forge-gitlab"></a>
+<a id="tarnessdsh-forge-gitlab"></a>
 
 ## `@tarness/dsh-forge-gitlab`
 
@@ -2109,7 +2109,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-forge-gitlab -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-frame-forwarding -->
-<a id="deepseek-aidsh-frame-forwarding"></a>
+<a id="tarnessdsh-frame-forwarding"></a>
 
 ## `@tarness/dsh-frame-forwarding`
 
@@ -2146,7 +2146,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-frame-forwarding -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-fs-local -->
-<a id="deepseek-aidsh-fs-local"></a>
+<a id="tarnessdsh-fs-local"></a>
 
 ## `@tarness/dsh-fs-local`
 
@@ -2167,12 +2167,12 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-fs-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-fs-sandbox -->
-<a id="deepseek-aidsh-fs-sandbox"></a>
+<a id="tarnessdsh-fs-sandbox"></a>
 
 ## `@tarness/dsh-fs-sandbox`
 
 - `inject`: `sandboxPolicy`
-- `refs`: [`LocalConfig`](#deepseek-aidsh-fs-local)
+- `refs`: [`LocalConfig`](#tarnessdsh-fs-local)
 - `source`: [`packages/fs/fs-sandbox/src/index.ts:45`](../packages/fs/fs-sandbox/src/index.ts)
 
 ```ts config-catalog
@@ -2187,7 +2187,7 @@ export type Config = LocalConfig
 <!-- END GENERATED config-catalog:@tarness/dsh-fs-sandbox -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-goal -->
-<a id="deepseek-aidsh-goal"></a>
+<a id="tarnessdsh-goal"></a>
 
 ## `@tarness/dsh-goal`
 
@@ -2203,8 +2203,37 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@tarness/dsh-goal -->
 
+<!-- BEGIN GENERATED config-catalog:@tarness/dsh-harness-acp-plugin -->
+<a id="tarnessdsh-harness-acp-plugin"></a>
+
+## `@tarness/dsh-harness-acp-plugin`
+
+- `inject`: `harnesses` · `subprocess`
+- `source`: [`packages/harness/harness-acp-plugin/src/index.ts:45`](../packages/harness/harness-acp-plugin/src/index.ts)
+
+```ts config-catalog
+/** Configuration of one published ACP engine. */
+export interface Config {
+  /** Registration name on `ctx.harnesses`. */
+  providerName: string
+  /** Conversation family shared with sibling engines. */
+  family: string
+  /** Engine executable. */
+  command: string
+  /** Arguments appended to the command; `acp` is the common subcommand. */
+  args: string[]
+  /** Permission answer policy; `ask` routes each prompt to the workbench. */
+  permission: 'never' | 'auto' | 'ask'
+  /** Extra child environment, typically gateway credentials or a home override. */
+  env: Record<string, string>
+  /** Termination grace for the managed process range, in milliseconds. */
+  graceMs: number
+}
+```
+<!-- END GENERATED config-catalog:@tarness/dsh-harness-acp-plugin -->
+
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-headless -->
-<a id="deepseek-aidsh-headless"></a>
+<a id="tarnessdsh-headless"></a>
 
 ## `@tarness/dsh-headless`
 
@@ -2230,7 +2259,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-headless -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-hmr -->
-<a id="deepseek-aidsh-hmr"></a>
+<a id="tarnessdsh-hmr"></a>
 
 ## `@tarness/dsh-hmr`
 
@@ -2253,7 +2282,7 @@ export interface HmrConfig extends ChokidarOptions {
 <!-- END GENERATED config-catalog:@tarness/dsh-hmr -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-hooks-claude-code -->
-<a id="deepseek-aidsh-hooks-claude-code"></a>
+<a id="tarnessdsh-hooks-claude-code"></a>
 
 ## `@tarness/dsh-hooks-claude-code`
 
@@ -2292,7 +2321,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-hooks-claude-code -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-hooks-codex -->
-<a id="deepseek-aidsh-hooks-codex"></a>
+<a id="tarnessdsh-hooks-codex"></a>
 
 ## `@tarness/dsh-hooks-codex`
 
@@ -2320,7 +2349,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-hooks-codex -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-host-authentication-desktop -->
-<a id="deepseek-aidsh-host-authentication-desktop"></a>
+<a id="tarnessdsh-host-authentication-desktop"></a>
 
 ## `@tarness/dsh-host-authentication-desktop`
 
@@ -2337,7 +2366,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-host-authentication-desktop -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-host-authentication-token -->
-<a id="deepseek-aidsh-host-authentication-token"></a>
+<a id="tarnessdsh-host-authentication-token"></a>
 
 ## `@tarness/dsh-host-authentication-token`
 
@@ -2354,7 +2383,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-host-authentication-token -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-host-directory-picker-browse -->
-<a id="deepseek-aidsh-host-directory-picker-browse"></a>
+<a id="tarnessdsh-host-directory-picker-browse"></a>
 
 ## `@tarness/dsh-host-directory-picker-browse`
 
@@ -2370,7 +2399,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-host-directory-picker-browse -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-host-frontend-static -->
-<a id="deepseek-aidsh-host-frontend-static"></a>
+<a id="tarnessdsh-host-frontend-static"></a>
 
 ## `@tarness/dsh-host-frontend-static`
 
@@ -2387,7 +2416,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-host-frontend-static -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-host-open-in-app -->
-<a id="deepseek-aidsh-host-open-in-app"></a>
+<a id="tarnessdsh-host-open-in-app"></a>
 
 ## `@tarness/dsh-host-open-in-app`
 
@@ -2419,7 +2448,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-host-open-in-app -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-host-product-telemetry-otel -->
-<a id="deepseek-aidsh-host-product-telemetry-otel"></a>
+<a id="tarnessdsh-host-product-telemetry-otel"></a>
 
 ## `@tarness/dsh-host-product-telemetry-otel`
 
@@ -2456,7 +2485,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-host-product-telemetry-otel -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-host-webserver -->
-<a id="deepseek-aidsh-host-webserver"></a>
+<a id="tarnessdsh-host-webserver"></a>
 
 ## `@tarness/dsh-host-webserver`
 
@@ -2509,7 +2538,7 @@ export interface TlsConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-host-webserver -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-im -->
-<a id="deepseek-aidsh-im"></a>
+<a id="tarnessdsh-im"></a>
 
 ## `@tarness/dsh-im`
 
@@ -2597,7 +2626,7 @@ export interface ImConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-im -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-im-session-commands -->
-<a id="deepseek-aidsh-im-session-commands"></a>
+<a id="tarnessdsh-im-session-commands"></a>
 
 ## `@tarness/dsh-im-session-commands`
 
@@ -2637,7 +2666,7 @@ export type SessionCommandsLocale = 'zh' | 'en'
 <!-- END GENERATED config-catalog:@tarness/dsh-im-session-commands -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-jobs-local -->
-<a id="deepseek-aidsh-jobs-local"></a>
+<a id="tarnessdsh-jobs-local"></a>
 
 ## `@tarness/dsh-jobs-local`
 
@@ -2666,7 +2695,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-jobs-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-linear -->
-<a id="deepseek-aidsh-linear"></a>
+<a id="tarnessdsh-linear"></a>
 
 ## `@tarness/dsh-linear`
 
@@ -2685,7 +2714,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-linear -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-llm-deepseek-account -->
-<a id="deepseek-aidsh-llm-deepseek-account"></a>
+<a id="tarnessdsh-llm-deepseek-account"></a>
 
 ## `@tarness/dsh-llm-deepseek-account`
 
@@ -2703,7 +2732,7 @@ export interface Config extends Omit<ProtocolConfig, 'models'>, ModelListingConf
 <!-- END GENERATED config-catalog:@tarness/dsh-llm-deepseek-account -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-llm-deepseek-api-key -->
-<a id="deepseek-aidsh-llm-deepseek-api-key"></a>
+<a id="tarnessdsh-llm-deepseek-api-key"></a>
 
 ## `@tarness/dsh-llm-deepseek-api-key`
 
@@ -2721,7 +2750,7 @@ export interface Config extends ProtocolConfig, ModelListingConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-llm-deepseek-api-key -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-llm-mock -->
-<a id="deepseek-aidsh-llm-mock"></a>
+<a id="tarnessdsh-llm-mock"></a>
 
 ## `@tarness/dsh-llm-mock`
 
@@ -2738,13 +2767,13 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-llm-mock -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-llm-pi-ai -->
-<a id="deepseek-aidsh-llm-pi-ai"></a>
+<a id="tarnessdsh-llm-pi-ai"></a>
 
 ## `@tarness/dsh-llm-pi-ai`
 
 - `inject`: `llm`
 - `refs`: `Api` (`@earendil-works/pi-ai`) · `CacheRetention` (`@earendil-works/pi-ai`) · `ChatTemplateKwargValue` (`@earendil-works/pi-ai`) · `Model` (`@earendil-works/pi-ai`) · `ModelThinkingLevel` (`@earendil-works/pi-ai`) · `OpenAICompletionsCompat` (`@earendil-works/pi-ai`) · [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts) · `ThinkingBudgets` (`@earendil-works/pi-ai`) · `Transport` (`@earendil-works/pi-ai`) · `Volatile` (`@tarness/cordis`)
-- `source`: [`packages/llm/llm-pi-ai/src/config.ts:261`](../packages/llm/llm-pi-ai/src/config.ts)
+- `source`: [`packages/llm/llm-pi-ai/src/config.ts:262`](../packages/llm/llm-pi-ai/src/config.ts)
 
 ```ts config-catalog
 /** Plugin configuration: the provider routes this instance owns. */
@@ -2905,6 +2934,19 @@ export interface PiAiModelProfile {
   reasoningEfforts?: false | PiAiReasoningEfforts
   /** pi-ai wire-compatibility switches for this model, winning over the route's per field; one its protocol does not declare is refused. */
   compat?: PiAiCompatProfile
+  /**
+   * Engine that owns conversations on this model, e.g. `kimi` or `codex`.
+   * Routing reads it from the model directory as an explicit declaration,
+   * which wins over every prefix rule. Absent leaves the model to the rules
+   * and the fallback harness.
+   */
+  harness?: string
+  /**
+   * Alternative wire names under which the same model is published — relay
+   * spellings, dated snapshots. Routing matches them beside the model id when
+   * it resolves the declared ownership.
+   */
+  alias?: string[]
 }
 
 /**
@@ -3086,7 +3128,7 @@ export type PiAiChatTemplateVar = Extract<ChatTemplateKwargValue, object>['$var'
 <!-- END GENERATED config-catalog:@tarness/dsh-llm-pi-ai -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-llm-replay -->
-<a id="deepseek-aidsh-llm-replay"></a>
+<a id="tarnessdsh-llm-replay"></a>
 
 ## `@tarness/dsh-llm-replay`
 
@@ -3169,7 +3211,7 @@ export interface ReplayModelConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-llm-replay -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-llm-retry -->
-<a id="deepseek-aidsh-llm-retry"></a>
+<a id="tarnessdsh-llm-retry"></a>
 
 ## `@tarness/dsh-llm-retry`
 
@@ -3183,7 +3225,7 @@ export type Config = Readonly<Record<string, never>>
 <!-- END GENERATED config-catalog:@tarness/dsh-llm-retry -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-lsp-stdio -->
-<a id="deepseek-aidsh-lsp-stdio"></a>
+<a id="tarnessdsh-lsp-stdio"></a>
 
 ## `@tarness/dsh-lsp-stdio`
 
@@ -3226,7 +3268,7 @@ export interface LspLocalServerConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-lsp-stdio -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-mcp-client -->
-<a id="deepseek-aidsh-mcp-client"></a>
+<a id="tarnessdsh-mcp-client"></a>
 
 ## `@tarness/dsh-mcp-client`
 
@@ -3340,7 +3382,7 @@ export interface McpOAuthConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-mcp-client -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-mcp-manager -->
-<a id="deepseek-aidsh-mcp-manager"></a>
+<a id="tarnessdsh-mcp-manager"></a>
 
 ## `@tarness/dsh-mcp-manager`
 
@@ -3395,7 +3437,7 @@ export interface McpManagedServerEntry {
 <!-- END GENERATED config-catalog:@tarness/dsh-mcp-manager -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-message-feedback -->
-<a id="deepseek-aidsh-message-feedback"></a>
+<a id="tarnessdsh-message-feedback"></a>
 
 ## `@tarness/dsh-message-feedback`
 
@@ -3412,7 +3454,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-message-feedback -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-notion -->
-<a id="deepseek-aidsh-notion"></a>
+<a id="tarnessdsh-notion"></a>
 
 ## `@tarness/dsh-notion`
 
@@ -3431,7 +3473,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-notion -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-office-kit -->
-<a id="deepseek-aidsh-office-kit"></a>
+<a id="tarnessdsh-office-kit"></a>
 
 ## `@tarness/dsh-office-kit`
 
@@ -3512,7 +3554,7 @@ export type DocumentRenderer = 'libreoffice' | 'poppler'
 <!-- END GENERATED config-catalog:@tarness/dsh-office-kit -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-permission-presets -->
-<a id="deepseek-aidsh-permission-presets"></a>
+<a id="tarnessdsh-permission-presets"></a>
 
 ## `@tarness/dsh-permission-presets`
 
@@ -3552,7 +3594,7 @@ export interface PresetSpec {
 <!-- END GENERATED config-catalog:@tarness/dsh-permission-presets -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-persona -->
-<a id="deepseek-aidsh-persona"></a>
+<a id="tarnessdsh-persona"></a>
 
 ## `@tarness/dsh-persona`
 
@@ -3582,7 +3624,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-persona -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-plan-mode -->
-<a id="deepseek-aidsh-plan-mode"></a>
+<a id="tarnessdsh-plan-mode"></a>
 
 ## `@tarness/dsh-plan-mode`
 
@@ -3599,7 +3641,7 @@ export interface PlanModeConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-plan-mode -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-plugin-manager -->
-<a id="deepseek-aidsh-plugin-manager"></a>
+<a id="tarnessdsh-plugin-manager"></a>
 
 ## `@tarness/dsh-plugin-manager`
 
@@ -3649,7 +3691,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-plugin-manager -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-plugin-market -->
-<a id="deepseek-aidsh-plugin-market"></a>
+<a id="tarnessdsh-plugin-market"></a>
 
 ## `@tarness/dsh-plugin-market`
 
@@ -3689,7 +3731,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-plugin-market -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-plugin-package-inventory-deepseek -->
-<a id="deepseek-aidsh-plugin-package-inventory-deepseek"></a>
+<a id="tarnessdsh-plugin-package-inventory-deepseek"></a>
 
 ## `@tarness/dsh-plugin-package-inventory-deepseek`
 
@@ -3706,7 +3748,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-plugin-package-inventory-deepseek -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-ptc-runtime-node -->
-<a id="deepseek-aidsh-ptc-runtime-node"></a>
+<a id="tarnessdsh-ptc-runtime-node"></a>
 
 ## `@tarness/dsh-ptc-runtime-node`
 
@@ -3763,7 +3805,7 @@ export type LaunchConfig = {
 <!-- END GENERATED config-catalog:@tarness/dsh-ptc-runtime-node -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-pwsh-local -->
-<a id="deepseek-aidsh-pwsh-local"></a>
+<a id="tarnessdsh-pwsh-local"></a>
 
 ## `@tarness/dsh-pwsh-local`
 
@@ -3798,12 +3840,12 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-pwsh-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-pwsh-sandbox -->
-<a id="deepseek-aidsh-pwsh-sandbox"></a>
+<a id="tarnessdsh-pwsh-sandbox"></a>
 
 ## `@tarness/dsh-pwsh-sandbox`
 
 - `inject`: `subprocess` · `sandbox` · `sandboxPolicy`
-- `refs`: [`LocalConfig`](#deepseek-aidsh-pwsh-local)
+- `refs`: [`LocalConfig`](#tarnessdsh-pwsh-local)
 - `source`: [`packages/shell/pwsh-sandbox/src/index.ts:40`](../packages/shell/pwsh-sandbox/src/index.ts)
 
 ```ts config-catalog
@@ -3820,7 +3862,7 @@ export type Config = LocalConfig
 <!-- END GENERATED config-catalog:@tarness/dsh-pwsh-sandbox -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-read-aloud -->
-<a id="deepseek-aidsh-read-aloud"></a>
+<a id="tarnessdsh-read-aloud"></a>
 
 ## `@tarness/dsh-read-aloud`
 
@@ -3839,7 +3881,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-read-aloud -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-remote-config -->
-<a id="deepseek-aidsh-remote-config"></a>
+<a id="tarnessdsh-remote-config"></a>
 
 ## `@tarness/dsh-remote-config`
 
@@ -3866,7 +3908,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-remote-config -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-repeat-tool-reminder -->
-<a id="deepseek-aidsh-repeat-tool-reminder"></a>
+<a id="tarnessdsh-repeat-tool-reminder"></a>
 
 ## `@tarness/dsh-repeat-tool-reminder`
 
@@ -3909,7 +3951,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-repeat-tool-reminder -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-sandbox-local -->
-<a id="deepseek-aidsh-sandbox-local"></a>
+<a id="tarnessdsh-sandbox-local"></a>
 
 ## `@tarness/dsh-sandbox-local`
 
@@ -3943,7 +3985,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-sandbox-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-sandbox-policy -->
-<a id="deepseek-aidsh-sandbox-policy"></a>
+<a id="tarnessdsh-sandbox-policy"></a>
 
 ## `@tarness/dsh-sandbox-policy`
 
@@ -3982,7 +4024,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-sandbox-policy -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-schedule -->
-<a id="deepseek-aidsh-schedule"></a>
+<a id="tarnessdsh-schedule"></a>
 
 ## `@tarness/dsh-schedule`
 
@@ -4012,7 +4054,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-schedule -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-sdk-app -->
-<a id="deepseek-aidsh-sdk-app"></a>
+<a id="tarnessdsh-sdk-app"></a>
 
 ## `@tarness/dsh-sdk-app`
 
@@ -4029,7 +4071,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-sdk-app -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-sdk-jsonrpc-server -->
-<a id="deepseek-aidsh-sdk-jsonrpc-server"></a>
+<a id="tarnessdsh-sdk-jsonrpc-server"></a>
 
 ## `@tarness/dsh-sdk-jsonrpc-server`
 
@@ -4064,7 +4106,7 @@ export interface RuntimeProcessEvents {
 <!-- END GENERATED config-catalog:@tarness/dsh-sdk-jsonrpc-server -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-auto-resume -->
-<a id="deepseek-aidsh-session-auto-resume"></a>
+<a id="tarnessdsh-session-auto-resume"></a>
 
 ## `@tarness/dsh-session-auto-resume`
 
@@ -4092,7 +4134,7 @@ export type SessionAutoResumePolicy = 'resume' | 'ask' | 'off'
 <!-- END GENERATED config-catalog:@tarness/dsh-session-auto-resume -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-log-deepseek -->
-<a id="deepseek-aidsh-session-log-deepseek"></a>
+<a id="tarnessdsh-session-log-deepseek"></a>
 
 ## `@tarness/dsh-session-log-deepseek`
 
@@ -4116,7 +4158,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-session-log-deepseek -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-log-export -->
-<a id="deepseek-aidsh-session-log-export"></a>
+<a id="tarnessdsh-session-log-export"></a>
 
 ## `@tarness/dsh-session-log-export`
 
@@ -4136,7 +4178,7 @@ export type SessionLogCompressionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 <!-- END GENERATED config-catalog:@tarness/dsh-session-log-export -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-persistence-jsonl -->
-<a id="deepseek-aidsh-session-persistence-jsonl"></a>
+<a id="tarnessdsh-session-persistence-jsonl"></a>
 
 ## `@tarness/dsh-session-persistence-jsonl`
 
@@ -4169,11 +4211,11 @@ export type JsonlCompression = 'zstd' | 'none'
 <!-- END GENERATED config-catalog:@tarness/dsh-session-persistence-jsonl -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-persistence-sqlite -->
-<a id="deepseek-aidsh-session-persistence-sqlite"></a>
+<a id="tarnessdsh-session-persistence-sqlite"></a>
 
 ## `@tarness/dsh-session-persistence-sqlite`
 
-- `refs`: [`JsonlConfigOptions`](#deepseek-aidsh-session-persistence-jsonl)
+- `refs`: [`JsonlConfigOptions`](#tarnessdsh-session-persistence-jsonl)
 - `source`: [`packages/session/session-persistence-sqlite/src/index.ts:13`](../packages/session/session-persistence-sqlite/src/index.ts)
 
 ```ts config-catalog
@@ -4191,7 +4233,7 @@ export type Recovery = 'replace' | 'report'
 <!-- END GENERATED config-catalog:@tarness/dsh-session-persistence-sqlite -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-projection-cache -->
-<a id="deepseek-aidsh-session-projection-cache"></a>
+<a id="tarnessdsh-session-projection-cache"></a>
 
 ## `@tarness/dsh-session-projection-cache`
 
@@ -4216,7 +4258,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-session-projection-cache -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-query-sqlite -->
-<a id="deepseek-aidsh-session-query-sqlite"></a>
+<a id="tarnessdsh-session-query-sqlite"></a>
 
 ## `@tarness/dsh-session-query-sqlite`
 
@@ -4264,7 +4306,7 @@ export type JournalMode = 'wal' | 'delete' | 'truncate' | 'persist'
 <!-- END GENERATED config-catalog:@tarness/dsh-session-query-sqlite -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-reference -->
-<a id="deepseek-aidsh-session-reference"></a>
+<a id="tarnessdsh-session-reference"></a>
 
 ## `@tarness/dsh-session-reference`
 
@@ -4287,7 +4329,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-session-reference -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-telemetry-otel -->
-<a id="deepseek-aidsh-session-telemetry-otel"></a>
+<a id="tarnessdsh-session-telemetry-otel"></a>
 
 ## `@tarness/dsh-session-telemetry-otel`
 
@@ -4350,7 +4392,7 @@ export type SessionLogRecordFormat = 'per-event' | 'per-batch'
 <!-- END GENERATED config-catalog:@tarness/dsh-session-telemetry-otel -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-title -->
-<a id="deepseek-aidsh-session-title"></a>
+<a id="tarnessdsh-session-title"></a>
 
 ## `@tarness/dsh-session-title`
 
@@ -4371,7 +4413,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-session-title -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-title-all-prompts-llm -->
-<a id="deepseek-aidsh-session-title-all-prompts-llm"></a>
+<a id="tarnessdsh-session-title-all-prompts-llm"></a>
 
 ## `@tarness/dsh-session-title-all-prompts-llm`
 
@@ -4391,7 +4433,7 @@ export interface Config extends SessionTitleLlmConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-session-title-all-prompts-llm -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-session-title-first-prompt-llm -->
-<a id="deepseek-aidsh-session-title-first-prompt-llm"></a>
+<a id="tarnessdsh-session-title-first-prompt-llm"></a>
 
 ## `@tarness/dsh-session-title-first-prompt-llm`
 
@@ -4411,7 +4453,7 @@ export interface Config extends SessionTitleLlmConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-session-title-first-prompt-llm -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-shell-env -->
-<a id="deepseek-aidsh-shell-env"></a>
+<a id="tarnessdsh-shell-env"></a>
 
 ## `@tarness/dsh-shell-env`
 
@@ -4427,7 +4469,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-shell-env -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-skill -->
-<a id="deepseek-aidsh-skill"></a>
+<a id="tarnessdsh-skill"></a>
 
 ## `@tarness/dsh-skill`
 
@@ -4443,7 +4485,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-skill -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-skill-filesystem -->
-<a id="deepseek-aidsh-skill-filesystem"></a>
+<a id="tarnessdsh-skill-filesystem"></a>
 
 ## `@tarness/dsh-skill-filesystem`
 
@@ -4482,7 +4524,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-skill-filesystem -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-skill-office -->
-<a id="deepseek-aidsh-skill-office"></a>
+<a id="tarnessdsh-skill-office"></a>
 
 ## `@tarness/dsh-skill-office`
 
@@ -4513,7 +4555,7 @@ export type PythonEnvironment = 'workspace-dependencies' | 'user'
 <!-- END GENERATED config-catalog:@tarness/dsh-skill-office -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-speech-to-text-deepseek -->
-<a id="deepseek-aidsh-speech-to-text-deepseek"></a>
+<a id="tarnessdsh-speech-to-text-deepseek"></a>
 
 ## `@tarness/dsh-speech-to-text-deepseek`
 
@@ -4538,7 +4580,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-speech-to-text-deepseek -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-spill-local -->
-<a id="deepseek-aidsh-spill-local"></a>
+<a id="tarnessdsh-spill-local"></a>
 
 ## `@tarness/dsh-spill-local`
 
@@ -4569,7 +4611,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-spill-local -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-spill-policy -->
-<a id="deepseek-aidsh-spill-policy"></a>
+<a id="tarnessdsh-spill-policy"></a>
 
 ## `@tarness/dsh-spill-policy`
 
@@ -4586,7 +4628,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-spill-policy -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-ssh -->
-<a id="deepseek-aidsh-ssh"></a>
+<a id="tarnessdsh-ssh"></a>
 
 ## `@tarness/dsh-ssh`
 
@@ -4633,7 +4675,7 @@ export type HelperLaunch = {
 <!-- END GENERATED config-catalog:@tarness/dsh-ssh -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-storage-domain -->
-<a id="deepseek-aidsh-storage-domain"></a>
+<a id="tarnessdsh-storage-domain"></a>
 
 ## `@tarness/dsh-storage-domain`
 
@@ -4657,7 +4699,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-storage-domain -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-storage-json -->
-<a id="deepseek-aidsh-storage-json"></a>
+<a id="tarnessdsh-storage-json"></a>
 
 ## `@tarness/dsh-storage-json`
 
@@ -4679,7 +4721,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-storage-json -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-storage-sqlite -->
-<a id="deepseek-aidsh-storage-sqlite"></a>
+<a id="tarnessdsh-storage-sqlite"></a>
 
 ## `@tarness/dsh-storage-sqlite`
 
@@ -4720,7 +4762,7 @@ export type JournalMode = 'wal' | 'delete' | 'truncate' | 'persist'
 <!-- END GENERATED config-catalog:@tarness/dsh-storage-sqlite -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-subagent -->
-<a id="deepseek-aidsh-subagent"></a>
+<a id="tarnessdsh-subagent"></a>
 
 ## `@tarness/dsh-subagent`
 
@@ -4740,7 +4782,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-subagent -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-subagent-acp -->
-<a id="deepseek-aidsh-subagent-acp"></a>
+<a id="tarnessdsh-subagent-acp"></a>
 
 ## `@tarness/dsh-subagent-acp`
 
@@ -4786,7 +4828,7 @@ export type PermissionPolicy = 'allow' | 'reject'
 <!-- END GENERATED config-catalog:@tarness/dsh-subagent-acp -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-subagent-claude-code -->
-<a id="deepseek-aidsh-subagent-claude-code"></a>
+<a id="tarnessdsh-subagent-claude-code"></a>
 
 ## `@tarness/dsh-subagent-claude-code`
 
@@ -4822,7 +4864,7 @@ export type ClaudeCodePermissionMode = typeof CLAUDE_CODE_PERMISSION_MODES[numbe
 <!-- END GENERATED config-catalog:@tarness/dsh-subagent-claude-code -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-subagent-codex -->
-<a id="deepseek-aidsh-subagent-codex"></a>
+<a id="tarnessdsh-subagent-codex"></a>
 
 ## `@tarness/dsh-subagent-codex`
 
@@ -4856,7 +4898,7 @@ export type CodexPermissionMode =
 <!-- END GENERATED config-catalog:@tarness/dsh-subagent-codex -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-subagent-dsh-sdk -->
-<a id="deepseek-aidsh-subagent-dsh-sdk"></a>
+<a id="tarnessdsh-subagent-dsh-sdk"></a>
 
 ## `@tarness/dsh-subagent-dsh-sdk`
 
@@ -4904,7 +4946,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-subagent-dsh-sdk -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-subagent-fork-in-process -->
-<a id="deepseek-aidsh-subagent-fork-in-process"></a>
+<a id="tarnessdsh-subagent-fork-in-process"></a>
 
 ## `@tarness/dsh-subagent-fork-in-process`
 
@@ -4921,7 +4963,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-subagent-fork-in-process -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-subagent-spawn-in-process -->
-<a id="deepseek-aidsh-subagent-spawn-in-process"></a>
+<a id="tarnessdsh-subagent-spawn-in-process"></a>
 
 ## `@tarness/dsh-subagent-spawn-in-process`
 
@@ -4938,7 +4980,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-subagent-spawn-in-process -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-system-prompt -->
-<a id="deepseek-aidsh-system-prompt"></a>
+<a id="tarnessdsh-system-prompt"></a>
 
 ## `@tarness/dsh-system-prompt`
 
@@ -4975,7 +5017,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-system-prompt -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tencent-docs -->
-<a id="deepseek-aidsh-tencent-docs"></a>
+<a id="tarnessdsh-tencent-docs"></a>
 
 ## `@tarness/dsh-tencent-docs`
 
@@ -4994,7 +5036,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tencent-docs -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tencent-meeting -->
-<a id="deepseek-aidsh-tencent-meeting"></a>
+<a id="tarnessdsh-tencent-meeting"></a>
 
 ## `@tarness/dsh-tencent-meeting`
 
@@ -5013,7 +5055,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tencent-meeting -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-terminal-bash -->
-<a id="deepseek-aidsh-terminal-bash"></a>
+<a id="tarnessdsh-terminal-bash"></a>
 
 ## `@tarness/dsh-terminal-bash`
 
@@ -5073,7 +5115,7 @@ export type ShellDialect = 'bash' | 'pwsh'
 <!-- END GENERATED config-catalog:@tarness/dsh-terminal-bash -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-terminal-panel -->
-<a id="deepseek-aidsh-terminal-panel"></a>
+<a id="tarnessdsh-terminal-panel"></a>
 
 ## `@tarness/dsh-terminal-panel`
 
@@ -5114,7 +5156,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-terminal-panel -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-text-to-speech -->
-<a id="deepseek-aidsh-text-to-speech"></a>
+<a id="tarnessdsh-text-to-speech"></a>
 
 ## `@tarness/dsh-text-to-speech`
 
@@ -5133,7 +5175,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-text-to-speech -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-text-to-speech-deepseek -->
-<a id="deepseek-aidsh-text-to-speech-deepseek"></a>
+<a id="tarnessdsh-text-to-speech-deepseek"></a>
 
 ## `@tarness/dsh-text-to-speech-deepseek`
 
@@ -5152,7 +5194,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-text-to-speech-deepseek -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-time-context -->
-<a id="deepseek-aidsh-time-context"></a>
+<a id="tarnessdsh-time-context"></a>
 
 ## `@tarness/dsh-time-context`
 
@@ -5171,7 +5213,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-time-context -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-timeline -->
-<a id="deepseek-aidsh-timeline"></a>
+<a id="tarnessdsh-timeline"></a>
 
 ## `@tarness/dsh-timeline`
 
@@ -5264,7 +5306,7 @@ export type ProgressPrecision = (typeof progressPrecisions)[number]
 <!-- END GENERATED config-catalog:@tarness/dsh-timeline -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tmux-context -->
-<a id="deepseek-aidsh-tmux-context"></a>
+<a id="tarnessdsh-tmux-context"></a>
 
 ## `@tarness/dsh-tmux-context`
 
@@ -5281,7 +5323,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tmux-context -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-token-meter -->
-<a id="deepseek-aidsh-token-meter"></a>
+<a id="tarnessdsh-token-meter"></a>
 
 ## `@tarness/dsh-token-meter`
 
@@ -5295,7 +5337,7 @@ export type TokenMeterConfig = Record<string, never>
 <!-- END GENERATED config-catalog:@tarness/dsh-token-meter -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-agent-team -->
-<a id="deepseek-aidsh-tool-agent-team"></a>
+<a id="tarnessdsh-tool-agent-team"></a>
 
 ## `@tarness/dsh-tool-agent-team`
 
@@ -5309,7 +5351,7 @@ export type Config = Record<never, never>
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-agent-team -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-ask-user -->
-<a id="deepseek-aidsh-tool-ask-user"></a>
+<a id="tarnessdsh-tool-ask-user"></a>
 
 ## `@tarness/dsh-tool-ask-user`
 
@@ -5328,7 +5370,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-ask-user -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-bash -->
-<a id="deepseek-aidsh-tool-bash"></a>
+<a id="tarnessdsh-tool-bash"></a>
 
 ## `@tarness/dsh-tool-bash`
 
@@ -5358,7 +5400,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-bash -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-bash-persistent -->
-<a id="deepseek-aidsh-tool-bash-persistent"></a>
+<a id="tarnessdsh-tool-bash-persistent"></a>
 
 ## `@tarness/dsh-tool-bash-persistent`
 
@@ -5381,7 +5423,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-bash-persistent -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-document -->
-<a id="deepseek-aidsh-tool-document"></a>
+<a id="tarnessdsh-tool-document"></a>
 
 ## `@tarness/dsh-tool-document`
 
@@ -5406,7 +5448,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-document -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-environment -->
-<a id="deepseek-aidsh-tool-environment"></a>
+<a id="tarnessdsh-tool-environment"></a>
 
 ## `@tarness/dsh-tool-environment`
 
@@ -5438,7 +5480,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-environment -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-fs -->
-<a id="deepseek-aidsh-tool-fs"></a>
+<a id="tarnessdsh-tool-fs"></a>
 
 ## `@tarness/dsh-tool-fs`
 
@@ -5471,7 +5513,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-fs -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-fs-search -->
-<a id="deepseek-aidsh-tool-fs-search"></a>
+<a id="tarnessdsh-tool-fs-search"></a>
 
 ## `@tarness/dsh-tool-fs-search`
 
@@ -5507,7 +5549,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-fs-search -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-goal -->
-<a id="deepseek-aidsh-tool-goal"></a>
+<a id="tarnessdsh-tool-goal"></a>
 
 ## `@tarness/dsh-tool-goal`
 
@@ -5524,7 +5566,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-goal -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-jobs -->
-<a id="deepseek-aidsh-tool-jobs"></a>
+<a id="tarnessdsh-tool-jobs"></a>
 
 ## `@tarness/dsh-tool-jobs`
 
@@ -5568,7 +5610,7 @@ export type CompletionDelivery = 'quiet' | 'wakeup'
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-jobs -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-lsp -->
-<a id="deepseek-aidsh-tool-lsp"></a>
+<a id="tarnessdsh-tool-lsp"></a>
 
 ## `@tarness/dsh-tool-lsp`
 
@@ -5589,7 +5631,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-lsp -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-present -->
-<a id="deepseek-aidsh-tool-present"></a>
+<a id="tarnessdsh-tool-present"></a>
 
 ## `@tarness/dsh-tool-present`
 
@@ -5606,7 +5648,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-present -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-pwsh -->
-<a id="deepseek-aidsh-tool-pwsh"></a>
+<a id="tarnessdsh-tool-pwsh"></a>
 
 ## `@tarness/dsh-tool-pwsh`
 
@@ -5636,7 +5678,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-pwsh -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-pwsh-persistent -->
-<a id="deepseek-aidsh-tool-pwsh-persistent"></a>
+<a id="tarnessdsh-tool-pwsh-persistent"></a>
 
 ## `@tarness/dsh-tool-pwsh-persistent`
 
@@ -5659,7 +5701,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-pwsh-persistent -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-ralph -->
-<a id="deepseek-aidsh-tool-ralph"></a>
+<a id="tarnessdsh-tool-ralph"></a>
 
 ## `@tarness/dsh-tool-ralph`
 
@@ -5682,7 +5724,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-ralph -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-registry-ptc -->
-<a id="deepseek-aidsh-tool-registry-ptc"></a>
+<a id="tarnessdsh-tool-registry-ptc"></a>
 
 ## `@tarness/dsh-tool-registry-ptc`
 
@@ -5701,7 +5743,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-registry-ptc -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-session-query -->
-<a id="deepseek-aidsh-tool-session-query"></a>
+<a id="tarnessdsh-tool-session-query"></a>
 
 ## `@tarness/dsh-tool-session-query`
 
@@ -5720,7 +5762,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-session-query -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-skill -->
-<a id="deepseek-aidsh-tool-skill"></a>
+<a id="tarnessdsh-tool-skill"></a>
 
 ## `@tarness/dsh-tool-skill`
 
@@ -5739,7 +5781,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-skill -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-str-replace-editor -->
-<a id="deepseek-aidsh-tool-str-replace-editor"></a>
+<a id="tarnessdsh-tool-str-replace-editor"></a>
 
 ## `@tarness/dsh-tool-str-replace-editor`
 
@@ -5758,7 +5800,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-str-replace-editor -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-subagent -->
-<a id="deepseek-aidsh-tool-subagent"></a>
+<a id="tarnessdsh-tool-subagent"></a>
 
 ## `@tarness/dsh-tool-subagent`
 
@@ -5816,7 +5858,7 @@ export interface PresetSelectionConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-subagent -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-subagent-control -->
-<a id="deepseek-aidsh-tool-subagent-control"></a>
+<a id="tarnessdsh-tool-subagent-control"></a>
 
 ## `@tarness/dsh-tool-subagent-control`
 
@@ -5833,7 +5875,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-subagent-control -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-terminal -->
-<a id="deepseek-aidsh-tool-terminal"></a>
+<a id="tarnessdsh-tool-terminal"></a>
 
 ## `@tarness/dsh-tool-terminal`
 
@@ -5852,7 +5894,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-terminal -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-todo -->
-<a id="deepseek-aidsh-tool-todo"></a>
+<a id="tarnessdsh-tool-todo"></a>
 
 ## `@tarness/dsh-tool-todo`
 
@@ -5887,7 +5929,7 @@ export interface ReminderConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-todo -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-web -->
-<a id="deepseek-aidsh-tool-web"></a>
+<a id="tarnessdsh-tool-web"></a>
 
 ## `@tarness/dsh-tool-web`
 
@@ -5918,7 +5960,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-web -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-workflow -->
-<a id="deepseek-aidsh-tool-workflow"></a>
+<a id="tarnessdsh-tool-workflow"></a>
 
 ## `@tarness/dsh-tool-workflow`
 
@@ -5945,7 +5987,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-workflow -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-tool-workspace-dependencies -->
-<a id="deepseek-aidsh-tool-workspace-dependencies"></a>
+<a id="tarnessdsh-tool-workspace-dependencies"></a>
 
 ## `@tarness/dsh-tool-workspace-dependencies`
 
@@ -5968,7 +6010,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-tool-workspace-dependencies -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-typert-loader -->
-<a id="deepseek-aidsh-typert-loader"></a>
+<a id="tarnessdsh-typert-loader"></a>
 
 ## `@tarness/dsh-typert-loader`
 
@@ -5985,7 +6027,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-typert-loader -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-upstream-skills -->
-<a id="deepseek-aidsh-upstream-skills"></a>
+<a id="tarnessdsh-upstream-skills"></a>
 
 ## `@tarness/dsh-upstream-skills`
 
@@ -6004,7 +6046,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-upstream-skills -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-user-approval -->
-<a id="deepseek-aidsh-user-approval"></a>
+<a id="tarnessdsh-user-approval"></a>
 
 ## `@tarness/dsh-user-approval`
 
@@ -6038,7 +6080,7 @@ export type ApprovalPolicy = 'ask' | 'never'
 <!-- END GENERATED config-catalog:@tarness/dsh-user-approval -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-web -->
-<a id="deepseek-aidsh-web"></a>
+<a id="tarnessdsh-web"></a>
 
 ## `@tarness/dsh-web`
 
@@ -6067,7 +6109,7 @@ export interface WebRuntimeConfig {
 <!-- END GENERATED config-catalog:@tarness/dsh-web -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-web-app -->
-<a id="deepseek-aidsh-web-app"></a>
+<a id="tarnessdsh-web-app"></a>
 
 ## `@tarness/dsh-web-app`
 
@@ -6099,7 +6141,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-web-app -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-web-deepseek-api -->
-<a id="deepseek-aidsh-web-deepseek-api"></a>
+<a id="tarnessdsh-web-deepseek-api"></a>
 
 ## `@tarness/dsh-web-deepseek-api`
 
@@ -6152,7 +6194,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-web-deepseek-api -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-web-fetch-http -->
-<a id="deepseek-aidsh-web-fetch-http"></a>
+<a id="tarnessdsh-web-fetch-http"></a>
 
 ## `@tarness/dsh-web-fetch-http`
 
@@ -6177,7 +6219,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-web-fetch-http -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-web-search-deepseek -->
-<a id="deepseek-aidsh-web-search-deepseek"></a>
+<a id="tarnessdsh-web-search-deepseek"></a>
 
 ## `@tarness/dsh-web-search-deepseek`
 
@@ -6207,7 +6249,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-web-search-deepseek -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-webhook-github -->
-<a id="deepseek-aidsh-webhook-github"></a>
+<a id="tarnessdsh-webhook-github"></a>
 
 ## `@tarness/dsh-webhook-github`
 
@@ -6230,7 +6272,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-webhook-github -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-wecom -->
-<a id="deepseek-aidsh-wecom"></a>
+<a id="tarnessdsh-wecom"></a>
 
 ## `@tarness/dsh-wecom`
 
@@ -6249,7 +6291,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-wecom -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-workflow-ptc -->
-<a id="deepseek-aidsh-workflow-ptc"></a>
+<a id="tarnessdsh-workflow-ptc"></a>
 
 ## `@tarness/dsh-workflow-ptc`
 
@@ -6274,7 +6316,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-workflow-ptc -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-working-directory -->
-<a id="deepseek-aidsh-working-directory"></a>
+<a id="tarnessdsh-working-directory"></a>
 
 ## `@tarness/dsh-working-directory`
 
@@ -6291,7 +6333,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-working-directory -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-workspace -->
-<a id="deepseek-aidsh-workspace"></a>
+<a id="tarnessdsh-workspace"></a>
 
 ## `@tarness/dsh-workspace`
 
@@ -6311,7 +6353,7 @@ export interface Config {
 <!-- END GENERATED config-catalog:@tarness/dsh-workspace -->
 
 <!-- BEGIN GENERATED config-catalog:@tarness/dsh-workspace-changes -->
-<a id="deepseek-aidsh-workspace-changes"></a>
+<a id="tarnessdsh-workspace-changes"></a>
 
 ## `@tarness/dsh-workspace-changes`
 
@@ -6446,6 +6488,8 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@tarness/dsh-fs-ssh` | `ssh` · `sandboxPolicy` | [`packages/ssh/fs-ssh/src/index.ts`](../packages/ssh/fs-ssh/src/index.ts) |
 | `@tarness/dsh-goal-round-driver` | `agents` · `goals` · `sessions` | [`packages/goal/goal-round-driver/src/index.ts`](../packages/goal/goal-round-driver/src/index.ts) |
 | `@tarness/dsh-harness-dev-context` | `systemPrompt` · `sessionProjections` · `webApp` | [`packages/context/harness-dev-context/src/index.ts`](../packages/context/harness-dev-context/src/index.ts) |
+| `@tarness/dsh-harness-loop-bridge` | — | [`packages/harness/harness-loop-bridge/src/index.ts`](../packages/harness/harness-loop-bridge/src/index.ts) |
+| `@tarness/dsh-harness-session-registry` | — | [`packages/harness/harness-session-registry/src/index.ts`](../packages/harness/harness-session-registry/src/index.ts) |
 | `@tarness/dsh-host-directory-picker-auto` | `webServer` · `connection` · `loader` | [`packages/host/directory-picker-auto/src/index.ts`](../packages/host/directory-picker-auto/src/index.ts) |
 | `@tarness/dsh-host-directory-picker-native` | — | [`packages/host/directory-picker-native/src/index.ts`](../packages/host/directory-picker-native/src/index.ts) |
 | `@tarness/dsh-host-plugin-inventory` | `loader` | [`packages/host/plugin-inventory/src/index.ts`](../packages/host/plugin-inventory/src/index.ts) |
@@ -6517,6 +6561,12 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 <!-- BEGIN GENERATED config-catalog:library -->
 | `package` | `inject` | `source` |
 | --- | --- | --- |
+| `@tarness/bot` | — | [`packages/workbench/bot/src/index.ts`](../packages/workbench/bot/src/index.ts) |
+| `@tarness/bridge` | — | [`packages/workbench/bridge/src/index.ts`](../packages/workbench/bridge/src/index.ts) |
+| `@tarness/canvas` | — | [`packages/canvas/canvas/src/index.ts`](../packages/canvas/canvas/src/index.ts) |
+| `@tarness/client` | — | [`packages/workbench/client/src/index.ts`](../packages/workbench/client/src/index.ts) |
+| `@tarness/client-contract` | — | [`packages/workbench/client-contract/src/index.ts`](../packages/workbench/client-contract/src/index.ts) |
+| `@tarness/design-mode` | — | [`packages/workbench/design-mode/src/index.ts`](../packages/workbench/design-mode/src/index.ts) |
 | `@tarness/dsh-agent-loop-testkit` | — | [`packages/test-support/agent-loop-testkit/src/index.ts`](../packages/test-support/agent-loop-testkit/src/index.ts) |
 | `@tarness/dsh-anonymous-user-id` | — | [`packages/identity/anonymous-user-id/src/index.ts`](../packages/identity/anonymous-user-id/src/index.ts) |
 | `@tarness/dsh-app-boot` | — | [`packages/boot/app-boot/src/index.ts`](../packages/boot/app-boot/src/index.ts) |
@@ -6548,6 +6598,16 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@tarness/dsh-experimental-webworker-runtime` | — | [`packages/experimental/webworker-runtime/src/index.ts`](../packages/experimental/webworker-runtime/src/index.ts) |
 | `@tarness/dsh-fs-env` | — | [`packages/fs/fs-env/src/index.ts`](../packages/fs/fs-env/src/index.ts) |
 | `@tarness/dsh-fs-patch` | — | [`packages/fs/fs-patch/src/index.ts`](../packages/fs/fs-patch/src/index.ts) |
+| `@tarness/dsh-harness` | — | [`packages/harness/harness/src/index.ts`](../packages/harness/harness/src/index.ts) |
+| `@tarness/dsh-harness-acp` | — | [`packages/harness/harness-acp/src/index.ts`](../packages/harness/harness-acp/src/index.ts) |
+| `@tarness/dsh-harness-codex` | — | [`packages/harness/harness-codex/src/index.ts`](../packages/harness/harness-codex/src/index.ts) |
+| `@tarness/dsh-harness-config` | — | [`packages/harness/harness-config/src/index.ts`](../packages/harness/harness-config/src/index.ts) |
+| `@tarness/dsh-harness-dispatch` | — | [`packages/harness/harness-dispatch/src/index.ts`](../packages/harness/harness-dispatch/src/index.ts) |
+| `@tarness/dsh-harness-handoff` | — | [`packages/harness/harness-handoff/src/index.ts`](../packages/harness/harness-handoff/src/index.ts) |
+| `@tarness/dsh-harness-native` | — | [`packages/harness/harness-native/src/index.ts`](../packages/harness/harness-native/src/index.ts) |
+| `@tarness/dsh-harness-probe` | — | [`packages/harness/harness-probe/src/index.ts`](../packages/harness/harness-probe/src/index.ts) |
+| `@tarness/dsh-harness-resolver` | — | [`packages/harness/harness-resolver/src/index.ts`](../packages/harness/harness-resolver/src/index.ts) |
+| `@tarness/dsh-harness-routes` | — | [`packages/harness/harness-routes/src/index.ts`](../packages/harness/harness-routes/src/index.ts) |
 | `@tarness/dsh-home-paths` | — | [`packages/util/home-paths/src/index.ts`](../packages/util/home-paths/src/index.ts) |
 | `@tarness/dsh-hook-protocol` | — | [`packages/experimental/hook-protocol/src/index.ts`](../packages/experimental/hook-protocol/src/index.ts) |
 | `@tarness/dsh-http-proxy` | — | [`packages/util/http-proxy/src/index.ts`](../packages/util/http-proxy/src/index.ts) |
@@ -6599,4 +6659,17 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@tarness/dsh-util-values` | — | [`packages/util/values/src/index.ts`](../packages/util/values/src/index.ts) |
 | `@tarness/dsh-util-workspace-path` | — | [`packages/util/workspace-path/src/index.ts`](../packages/util/workspace-path/src/index.ts) |
 | `@tarness/dsh-win32-process` | — | [`packages/subprocess/win32-process/src/index.ts`](../packages/subprocess/win32-process/src/index.ts) |
+| `@tarness/host-client-api` | — | [`packages/workbench/host-client-api/src/index.ts`](../packages/workbench/host-client-api/src/index.ts) |
+| `@tarness/linear` | — | [`packages/workbench/linear/src/index.ts`](../packages/workbench/linear/src/index.ts) |
+| `@tarness/platform` | — | [`packages/workbench/platform/src/index.ts`](../packages/workbench/platform/src/index.ts) |
+| `@tarness/platform-darwin` | — | [`packages/workbench/platform-darwin/src/index.ts`](../packages/workbench/platform-darwin/src/index.ts) |
+| `@tarness/platform-win32` | — | [`packages/workbench/platform-win32/src/index.ts`](../packages/workbench/platform-win32/src/index.ts) |
+| `@tarness/review` | — | [`packages/workbench/review/src/index.ts`](../packages/workbench/review/src/index.ts) |
+| `@tarness/runtime-installer` | — | [`packages/workbench/runtime-installer/src/index.ts`](../packages/workbench/runtime-installer/src/index.ts) |
+| `@tarness/ssh` | — | [`packages/workbench/ssh/src/index.ts`](../packages/workbench/ssh/src/index.ts) |
+| `@tarness/studio-host` | — | [`packages/workbench/studio-host/src/index.ts`](../packages/workbench/studio-host/src/index.ts) |
+| `@tarness/studio-protocol` | — | [`packages/workbench/studio-protocol/src/index.ts`](../packages/workbench/studio-protocol/src/index.ts) |
+| `@tarness/testkit` | — | [`packages/workbench/testkit/src/index.ts`](../packages/workbench/testkit/src/index.ts) |
+| `@tarness/transport-desktop` | — | [`packages/workbench/transport-desktop/src/index.ts`](../packages/workbench/transport-desktop/src/index.ts) |
+| `@tarness/transport-web` | — | [`packages/workbench/transport-web/src/index.ts`](../packages/workbench/transport-web/src/index.ts) |
 <!-- END GENERATED config-catalog:library -->
