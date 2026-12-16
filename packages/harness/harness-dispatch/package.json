@@ -32,6 +32,7 @@
   "peerDependencies": {
     "@tarness/cordis": "workspace:~",
     "@tarness/dsh-harness": "workspace:~",
+    "@tarness/dsh-harness-probe": "workspace:~",
     "@tarness/dsh-harness-resolver": "workspace:~",
     "@tarness/dsh-harness-routes": "workspace:~"
   },
@@ -39,6 +40,7 @@
     "@tarness/cordis": "workspace:~",
     "@tarness/dsh-harness": "workspace:~",
     "@tarness/dsh-harness-acp": "workspace:~",
+    "@tarness/dsh-harness-probe": "workspace:~",
     "@tarness/dsh-harness-resolver": "workspace:~",
     "@tarness/dsh-harness-routes": "workspace:~"
   }

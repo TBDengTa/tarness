@@ -9,4 +9,6 @@
  */
 
 export { HarnessDispatch } from './dispatch.ts'
-export type { DispatchRequest, DispatchResult } from './types.ts'
+export type { HarnessDispatchOptions } from './dispatch.ts'
+export { harnessCanServeEndpoint, probeUnreachable } from './capability.ts'
+export type { DispatchProbeSummary, DispatchRequest, DispatchResult } from './types.ts'

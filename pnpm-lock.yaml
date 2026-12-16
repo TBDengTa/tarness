@@ -16936,6 +16936,9 @@ importers:
       '@tarness/dsh-harness-acp':
         specifier: workspace:~
         version: link:../harness-acp
+      '@tarness/dsh-harness-probe':
+        specifier: workspace:~
+        version: link:../harness-probe
       '@tarness/dsh-harness-resolver':
         specifier: workspace:~
         version: link:../harness-resolver

@@ -10,7 +10,21 @@
  */
 
 import type { HarnessId, HarnessPermissionMode, HarnessSession } from '@tarness/dsh-harness'
+import type { ProbeCapabilities } from '@tarness/dsh-harness-probe'
 import type { ResolveReason } from '@tarness/dsh-harness-resolver'
+import type { HarnessRejection } from '@tarness/dsh-harness-routes'
+
+/** Endpoint probe that informed one selection, when one ran. */
+export interface DispatchProbeSummary {
+  /** Measured endpoint capabilities. */
+  readonly capabilities: ProbeCapabilities
+  /** Harnesses the probe recommends, most capable first. */
+  readonly recommended: readonly HarnessId[]
+  /** Human-readable probe diagnostics; safe to log. */
+  readonly diagnostics: readonly string[]
+  /** True when the endpoint answered nothing and selection skipped capability filtering. */
+  readonly unreachable: boolean
+}
 
 /** Everything dispatch needs to open the right loop. */
 export interface DispatchRequest {
@@ -43,6 +57,10 @@ export type DispatchResult =
     reason: ResolveReason
     /** Selection that was unavailable and degraded into the native loop. */
     degradedFrom?: HarnessId
+    /** Engines passed over by capability-aware selection, in the order tried. */
+    rejected?: readonly HarnessRejection[]
+    /** Probe that informed the selection, when the endpoint was measured. */
+    probe?: DispatchProbeSummary
   }
   | {
     /** An engine owns it and its session is open. */
@@ -55,4 +73,8 @@ export type DispatchResult =
     session: HarnessSession
     /** Selection that was unavailable and degraded into `harness`. */
     degradedFrom?: HarnessId
+    /** Engines passed over by capability-aware selection, in the order tried. */
+    rejected?: readonly HarnessRejection[]
+    /** Probe that informed the selection, when the endpoint was measured. */
+    probe?: DispatchProbeSummary
   }
