@@ -12,7 +12,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { buildDesktop, repoRoot } from "./build-desktop.mjs";
+import { copyBundledEnginesInto, defaultEngineCacheRoot, vendorDesktopEngines } from "./vendor-desktop-engines.mjs";
 
 function fail(message) {
   throw new Error(message);
@@ -57,7 +59,7 @@ function humanSize(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-async function packageDesktop() {
+export async function packageDesktop() {
   const args = process.argv.slice(2);
   if (!args.includes("--skip-build")) await buildDesktop();
 
@@ -77,6 +79,12 @@ async function packageDesktop() {
   const electronExeName = platform === "win32" ? "electron.exe" : platform === "darwin" ? "Electron.app" : "electron";
   if (!existsSync(join(electronDist, electronExeName))) {
     fail(`Electron runtime not found at ${join(electronDist, electronExeName)}`);
+  }
+
+  const vendoredEngines = join(defaultEngineCacheRoot, `${platform}-${arch}`);
+  if (!existsSync(join(vendoredEngines, "manifest.json"))) {
+    console.log("[desktop] vendoring bundled agent engines");
+    await vendorDesktopEngines({ platform, arch });
   }
 
   mkdirSync(join(repoRoot, "..", "release"), { recursive: true });
@@ -147,6 +155,9 @@ async function packageDesktop() {
       copyTree(askpass, join(resourcesDir, "ssh-askpass"));
     }
 
+    console.log("[desktop] copying bundled agent engines");
+    copyBundledEnginesInto({ sourceRoot: defaultEngineCacheRoot, resourcesDir, platform, arch });
+
     console.log("[desktop] writing readme and zip");
     writeFileSync(
       join(appDir, "使用说明.txt"),
@@ -157,6 +168,8 @@ async function packageDesktop() {
         "2. 双击 Tarness.exe 启动，首次启动默认中文，无需注册或登录应用账号。",
         "3. 首次打开可在引导中点击“跳过/关闭”，随后选择本地项目目录即可使用。",
         "4. 如需调用模型，请在“模型配置”中配置自己的模型供应商；GitHub/Linear 等外部服务按需授权。",
+        "5. 已内置 Codex、Kimi、MiniMax 引擎运行时（resources/engines），无需自行安装 CLI；",
+        "   引擎数据隔离在 ~/.tarness/engines，不会读取或修改系统里已有的 CLI 配置。",
         "",
         "本压缩包为免安装便携版，不会写入系统级安装信息；删除整个文件夹即可卸载。",
         "",
@@ -180,4 +193,4 @@ async function packageDesktop() {
   }
 }
 
-await packageDesktop();
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) await packageDesktop();

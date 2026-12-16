@@ -302,6 +302,12 @@ export async function main(): Promise<void> {
     available: () => safeStorage.isEncryptionAvailable(),
     encrypt: value => safeStorage.encryptString(value), decrypt: value => safeStorage.decryptString(value),
   });
+  // Desktop builds ship Agent CLIs under resources/engines/<platform>-<arch>/.
+  // The Host runs as a child Electron/Node process and inherits this env var,
+  // so bundled runtimes are found without touching the user's PATH.
+  if (app.isPackaged && process.env.TARNESS_BUNDLED_ENGINES_ROOT === undefined) {
+    process.env.TARNESS_BUNDLED_ENGINES_ROOT = join(process.resourcesPath, "engines");
+  }
   const hostFactory = createSharedDesktopHostFactory({
     executable: process.execPath,
     entry: join(app.getAppPath(), "dist", "web-host", "host.mjs"),

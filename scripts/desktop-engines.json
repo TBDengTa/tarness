@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "node": {
+    "version": "24.24.0",
+    "license": "MIT",
+    "source": "https://nodejs.org/dist/v24.24.0/",
+    "licenseUrl": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/LICENSE"
+  },
+  "engines": {
+    "codex": {
+      "package": "@openai/codex",
+      "version": "0.151.0",
+      "license": "Apache-2.0",
+      "source": "npm:@openai/codex@0.151.0",
+      "licenseUrl": "https://raw.githubusercontent.com/openai/codex/main/LICENSE",
+      "runtime": "native",
+      "installScripts": false
+    },
+    "kimi": {
+      "package": "@moonshot-ai/kimi-code",
+      "version": "2.10.1",
+      "license": "MIT",
+      "source": "npm:@moonshot-ai/kimi-code@2.10.1",
+      "licenseUrl": "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/LICENSE",
+      "runtime": "node",
+      "installScripts": false
+    },
+    "minimax": {
+      "package": "@minimax-ai/code",
+      "version": "0.8.8",
+      "license": "MIT",
+      "source": "npm:@minimax-ai/code@0.8.8",
+      "licenseUrl": null,
+      "runtime": "node",
+      "installScripts": true
+    }
+  }
+}
