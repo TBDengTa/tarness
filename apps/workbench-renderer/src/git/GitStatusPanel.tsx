@@ -24,6 +24,7 @@ import { splitDisplayPath } from "../conversation/toolMeta";
 import { GitCommitGraph } from "./GitCommitGraph";
 import { GitDiffPlaceholder, GitDiffResizer, useGitDiffHeight } from "./GitDiffResizer";
 import { PatchView } from "../ui/PatchView";
+import { PromptDialog, type PromptRequest, type PromptValues } from "../ui/PromptDialog";
 import { AnnotationButton } from "../annotations/Annotations";
 import { GitMoreActionsMenu } from "./GitMoreActionsMenu";
 import { GitPanelSplit } from "./GitPanelSplit";
@@ -34,49 +35,11 @@ import { useGitWorkspace } from "./GitWorkspaceContext";
 
 export { useGitRepository } from "./useGitRepository";
 
-function ask(label: string, initial = ""): string | undefined {
-  const value = window.prompt(label, initial)?.trim();
-  return value ? value : undefined;
+interface PendingPrompt {
+  readonly id: number;
+  readonly request: PromptRequest;
+  readonly resolve: (values: PromptValues | undefined) => void;
 }
-
-/** Electron 渲染进程不支持 window.prompt（electron/electron#472，官方明确不实现）：
-    这些靠 prompt 收集文本输入的操作在桌面端拿不到任何输入，点击后只会静默无反应。
-    Host 侧操作本身都已实现，等应用内输入对话框接入后从此清单移除即可恢复。
-    选中时先给出明确提示，而不是假装可用。 */
-const PENDING_INPUT_PAIRS: Record<string, readonly [string, string]> = {
-  "branch.create": ["新建并切换分支", "Create & switch branch"],
-  "branch.switch": ["切换分支", "Switch branch"],
-  "branch.rename": ["重命名当前分支", "Rename current branch"],
-  "branch.delete": ["删除分支", "Delete branch"],
-  "worktree.create": ["新建 Worktree", "Create worktree"],
-  "worktree.lock": ["锁定 Worktree", "Lock worktree"],
-  "worktree.unlock": ["解锁 Worktree", "Unlock worktree"],
-  "worktree.remove": ["移除 Worktree", "Remove worktree"],
-  merge: ["Merge", "Merge"],
-  rebase: ["Rebase", "Rebase"],
-  "cherry-pick": ["Cherry-pick", "Cherry-pick"],
-  revert: ["Revert", "Revert"],
-  reset: ["Hard reset", "Hard reset"],
-  "tag.create": ["创建 Tag", "Create tag"],
-  "tag.delete": ["删除 Tag", "Delete tag"],
-  "push.force": ["Force-with-lease Push", "Force-with-lease Push"],
-  "remote.add": ["添加 Remote", "Add remote"],
-  "remote.set": ["修改 Remote URL", "Edit remote URL"],
-  "remote.remove": ["移除 Remote", "Remove remote"],
-  "pr.create": ["创建 PR", "Create PR"],
-  "pr.edit": ["编辑 PR", "Edit PR"],
-  "pr.comment": ["评论 PR", "Comment on PR"],
-  "pr.review": ["Review PR", "Review PR"],
-  "pr.merge": ["合并 PR", "Merge PR"],
-  "pr.update": ["更新 PR 分支", "Update PR branch"],
-  "pr.close": ["关闭 PR", "Close PR"],
-  "pr.reopen": ["重新打开 PR", "Reopen PR"],
-};
-
-function pendingInputLabel(value: string, zh: boolean): string | undefined {
-  const pair = PENDING_INPUT_PAIRS[value];
-  return pair ? (zh ? pair[0] : pair[1]) : undefined;
-};
 
 function statusLabel(index: string, worktree: string, t: (k: string) => string): string {
   if (index === "conflicted" || worktree === "conflicted") return t("git.conflict");
@@ -119,6 +82,28 @@ export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, fo
   const logGeneration = useRef(0);
   const detailsDirty = useRef(true);
   const logDirty = useRef(true);
+  const [prompt, setPrompt] = useState<PendingPrompt | undefined>(undefined);
+  const promptRef = useRef<PendingPrompt | undefined>(undefined);
+  const promptId = useRef(0);
+  const askPrompt = useCallback((request: PromptRequest): Promise<PromptValues | undefined> => {
+    return new Promise((resolve) => {
+      promptRef.current?.resolve(undefined);
+      const pending = { id: ++promptId.current, request, resolve };
+      promptRef.current = pending;
+      setPrompt(pending);
+    });
+  }, []);
+  const answerPrompt = useCallback((values: PromptValues | undefined) => {
+    const pending = promptRef.current;
+    promptRef.current = undefined;
+    setPrompt(undefined);
+    pending?.resolve(values);
+  }, []);
+  useEffect(() => () => {
+    const pending = promptRef.current;
+    promptRef.current = undefined;
+    pending?.resolve(undefined);
+  }, []);
 
   const refreshDetails = useCallback(async () => {
     const requestGeneration = ++detailsGeneration.current;
@@ -284,25 +269,86 @@ export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, fo
     return () => { cancelled = true; };
   }, [active, client, selected, workspaceId, syncRevision, repositoryHook.revision, repository?.revision]);
 
-  const runAdvanced = (value: string) => {
+  const runAdvanced = async (value: string) => {
     if (!repository) return;
-    const pending = pendingInputLabel(value, zh);
-    if (pending !== undefined) {
-      setNotice(zh ? `${pending}：该功能待后续实现` : `${pending}: coming soon`);
-      return;
-    }
+    const cancelLabel = zh ? "取消" : "Cancel";
+    const requiredMessage = zh ? "请填写此项" : "This field is required";
+    const ask = (request: Omit<PromptRequest, "cancelLabel" | "requiredMessage">): Promise<PromptValues | undefined> =>
+      askPrompt({ ...request, cancelLabel, requiredMessage });
+    const askText = async (
+      title: string,
+      label: string,
+      options: {
+        readonly initialValue?: string;
+        readonly hint?: string;
+        readonly confirmLabel?: string;
+        readonly danger?: boolean;
+        readonly validate?: (input: string) => string | undefined;
+      } = {},
+    ): Promise<string | undefined> => {
+      const values = await ask({
+        title,
+        confirmLabel: options.confirmLabel ?? (zh ? "确定" : "OK"),
+        fields: [{
+          name: "value",
+          label,
+          required: true,
+          ...(options.initialValue === undefined ? {} : { initialValue: options.initialValue }),
+          ...(options.hint === undefined ? {} : { hint: options.hint }),
+          ...(options.validate === undefined ? {} : { validate: options.validate }),
+        }],
+        ...(options.danger ? { danger: true } : {}),
+      });
+      return values?.value?.trim() || undefined;
+    };
+    const branchNameError = (input: string): string | undefined =>
+      /\s/u.test(input) || input.startsWith("-")
+        ? (zh ? "分支名不能包含空格或以 - 开头" : "Branch names cannot contain spaces or start with -")
+        : undefined;
+    const positiveInt = (input: string | undefined): number | undefined => {
+      const parsed = Number(input);
+      return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
+    };
+    const numberField = (label: string) => ({
+      name: "number" as const,
+      label,
+      required: true,
+      validate: (input: string) => positiveInt(input) === undefined
+        ? (zh ? "请输入正整数" : "Enter a positive whole number")
+        : undefined,
+    });
     switch (value) {
-      case "branch.create": { const name = ask(zh ? "新分支名称" : "New branch name"); if (name) void execute({ kind: "branch.create", name, checkout: true }); break; }
-      case "branch.switch": { const name = ask(zh ? "切换到分支" : "Switch to branch", branches?.branches.find((item) => !item.remote && !item.current)?.name); if (name) void execute({ kind: "branch.switch", name }); break; }
-      case "branch.rename": { const newName = ask(zh ? "新的分支名称" : "New branch name", repository.branch); if (newName) void execute({ kind: "branch.rename", newName }); break; }
-      case "branch.delete": { const name = ask(zh ? "删除本地分支" : "Delete local branch"); if (name && window.confirm(zh ? `确认删除分支 ${name}？` : `Delete branch ${name}?`)) void execute({ kind: "branch.delete", name, ...(repository.revision === undefined ? {} : { expectedRevision: repository.revision }) }); break; }
+      case "branch.create": {
+        const name = await askText(zh ? "新建并切换分支" : "Create & switch branch", zh ? "新分支名称" : "New branch name", { confirmLabel: zh ? "创建分支" : "Create branch", validate: branchNameError });
+        if (name) void execute({ kind: "branch.create", name, checkout: true });
+        break;
+      }
+      case "branch.switch": {
+        const localBranches = branches?.branches.filter((item) => !item.remote) ?? [];
+        const hint = localBranches.length > 0 ? `${zh ? "本地分支" : "Local branches"}: ${localBranches.map((item) => item.name).join(", ")}` : undefined;
+        const name = await askText(zh ? "切换分支" : "Switch branch", zh ? "分支名称" : "Branch name", { initialValue: localBranches.find((item) => !item.current)?.name ?? "", ...(hint === undefined ? {} : { hint }), confirmLabel: zh ? "切换" : "Switch" });
+        if (name) void execute({ kind: "branch.switch", name });
+        break;
+      }
+      case "branch.rename": {
+        const newName = await askText(zh ? "重命名当前分支" : "Rename current branch", zh ? "新的分支名称" : "New branch name", { initialValue: repository.branch ?? "", confirmLabel: zh ? "重命名" : "Rename", validate: branchNameError });
+        if (newName) void execute({ kind: "branch.rename", newName });
+        break;
+      }
+      case "branch.delete": {
+        const name = await askText(zh ? "删除本地分支" : "Delete local branch", zh ? "分支名称" : "Branch name", { initialValue: branches?.branches.find((item) => !item.remote && !item.current)?.name ?? "", danger: true, confirmLabel: zh ? "删除分支" : "Delete branch" });
+        if (name && window.confirm(zh ? `确认删除分支 ${name}？` : `Delete branch ${name}?`)) void execute({ kind: "branch.delete", name, ...(repository.revision === undefined ? {} : { expectedRevision: repository.revision }) });
+        break;
+      }
       case "worktree.root": void execute({ kind: "worktree.pickRoot" }); break;
-      case "worktree.create": { const branch = ask(zh ? "Worktree 分支名" : "Worktree branch name"); if (branch) void execute({ kind: "worktree.create", branch, createBranch: true }); break; }
-      // No prompt: Electron does not implement window.prompt, and everything in
-      // PENDING_INPUT_PAIRS is therefore dead in the desktop build. The branch is
-      // derived from the one that is checked out, and confirm() (which does work)
-      // states both names before anything runs on another machine.
+      case "worktree.create": {
+        const branch = await askText(zh ? "新建 Worktree" : "Create worktree", zh ? "Worktree 分支名" : "Worktree branch name", { confirmLabel: zh ? "创建 Worktree" : "Create worktree", validate: branchNameError });
+        if (branch) void execute({ kind: "worktree.create", branch, createBranch: true });
+        break;
+      }
       case "worktree.remote": {
+        // No input dialog: the branch is derived from the checked-out one and
+        // confirm() states both names before anything runs on another machine.
         const base = repository.branch;
         if (base === undefined || repository.detached) { setNotice(zh ? "先切换到一个分支，再创建远端 Worktree" : "Switch to a branch before creating a remote worktree"); break; }
         const host = remotes?.remotes.find((item) => item.host !== undefined)?.host;
@@ -317,34 +363,222 @@ export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, fo
         if (window.confirm(zh ? `移除 ${target.host}:${target.path} 上的 Worktree（${target.branch ?? "detached"}）？` : `Remove the worktree at ${target.host}:${target.path} (${target.branch ?? "detached"})?`)) void execute({ kind: "worktree.removeRemote", path: target.path, remote: target.remote });
         break;
       }
-      case "worktree.lock": { const name = ask(zh ? "锁定哪个 Worktree？" : "Lock which worktree?", worktrees?.worktrees.find((item) => !item.current)?.name); const target = worktrees?.worktrees.find((item) => item.name === name); if (target) void execute({ kind: "worktree.lock", worktreeId: target.worktreeId }); else if (name) setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }
-      case "worktree.unlock": { const name = ask(zh ? "解锁哪个 Worktree？" : "Unlock which worktree?", worktrees?.worktrees.find((item) => item.locked)?.name); const target = worktrees?.worktrees.find((item) => item.name === name); if (target) void execute({ kind: "worktree.unlock", worktreeId: target.worktreeId }); else if (name) setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }
-      case "worktree.remove": { const name = ask(zh ? "移除哪个 Worktree？" : "Remove which worktree?", worktrees?.worktrees.find((item) => !item.current)?.name); const target = worktrees?.worktrees.find((item) => item.name === name); if (target && window.confirm(zh ? `确认移除 Worktree ${target.name}？` : `Remove worktree ${target.name}?`)) void execute({ kind: "worktree.remove", worktreeId: target.worktreeId }); else if (name && !target) setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }
+      case "worktree.lock": {
+        const hint = worktrees && worktrees.worktrees.length > 0 ? `Worktree: ${worktrees.worktrees.map((item) => item.name).join(", ")}` : undefined;
+        const name = await askText(zh ? "锁定 Worktree" : "Lock worktree", zh ? "Worktree 名称" : "Worktree name", { initialValue: worktrees?.worktrees.find((item) => !item.current)?.name ?? "", ...(hint === undefined ? {} : { hint }), confirmLabel: zh ? "锁定" : "Lock" });
+        if (!name) break;
+        const target = worktrees?.worktrees.find((item) => item.name === name);
+        if (target) void execute({ kind: "worktree.lock", worktreeId: target.worktreeId });
+        else setNotice(zh ? "找不到该 Worktree" : "Worktree not found");
+        break;
+      }
+      case "worktree.unlock": {
+        const hint = worktrees && worktrees.worktrees.length > 0 ? `Worktree: ${worktrees.worktrees.map((item) => item.name).join(", ")}` : undefined;
+        const name = await askText(zh ? "解锁 Worktree" : "Unlock worktree", zh ? "Worktree 名称" : "Worktree name", { initialValue: worktrees?.worktrees.find((item) => item.locked)?.name ?? "", ...(hint === undefined ? {} : { hint }), confirmLabel: zh ? "解锁" : "Unlock" });
+        if (!name) break;
+        const target = worktrees?.worktrees.find((item) => item.name === name);
+        if (target) void execute({ kind: "worktree.unlock", worktreeId: target.worktreeId });
+        else setNotice(zh ? "找不到该 Worktree" : "Worktree not found");
+        break;
+      }
+      case "worktree.remove": {
+        const hint = worktrees && worktrees.worktrees.length > 0 ? `Worktree: ${worktrees.worktrees.map((item) => item.name).join(", ")}` : undefined;
+        const name = await askText(zh ? "移除 Worktree" : "Remove worktree", zh ? "Worktree 名称" : "Worktree name", { initialValue: worktrees?.worktrees.find((item) => !item.current)?.name ?? "", ...(hint === undefined ? {} : { hint }), danger: true, confirmLabel: zh ? "移除" : "Remove" });
+        if (!name) break;
+        const target = worktrees?.worktrees.find((item) => item.name === name);
+        if (!target) { setNotice(zh ? "找不到该 Worktree" : "Worktree not found"); break; }
+        if (window.confirm(zh ? `确认移除 Worktree ${target.name}？` : `Remove worktree ${target.name}?`)) void execute({ kind: "worktree.remove", worktreeId: target.worktreeId });
+        break;
+      }
       case "worktree.prune": void execute({ kind: "worktree.prune" }); break;
       case "stash": void execute({ kind: "stash.push", includeUntracked: true }); break;
       case "stash.pop": if (window.confirm(zh ? "确认 Pop 最近一次 Stash？可能产生冲突。" : "Pop the latest stash? Conflicts may occur.")) void execute({ kind: "stash.apply", pop: true }); break;
-      case "merge": { const ref = ask(zh ? "合并哪个分支或提交？" : "Merge branch or commit"); if (ref) void execute({ kind: "merge", ref }); break; }
-      case "rebase": { const ref = ask(zh ? "Rebase 到哪个分支或提交？" : "Rebase onto branch or commit"); if (ref) void execute({ kind: "rebase", ref }); break; }
-      case "cherry-pick": { const ref = ask(zh ? "Cherry-pick 提交" : "Cherry-pick commit"); if (ref) void execute({ kind: "cherry-pick", ref }); break; }
-      case "revert": { const ref = ask(zh ? "Revert 提交" : "Revert commit"); if (ref) void execute({ kind: "revert", ref }); break; }
-      case "reset": { const ref = ask(zh ? "Hard reset 到（会丢弃改动）" : "Hard reset to (discards changes)"); if (ref && repository.revision && window.confirm(zh ? `确认 hard reset 到 ${ref}？此操作不可撤销。` : `Hard reset to ${ref}? This cannot be undone.`)) void execute({ kind: "reset", mode: "hard", ref, expectedRevision: repository.revision }); break; }
-      case "remote.add": { const name = ask(zh ? "Remote 名称" : "Remote name", "upstream"); const url = name ? ask("Remote URL") : undefined; if (name && url) void execute({ kind: "remote.add", name, url }); break; }
-      case "remote.set": { const name = ask(zh ? "Remote 名称" : "Remote name", remotes?.remotes[0]?.name ?? "origin"); const url = name ? ask(zh ? "新的 Remote URL" : "New Remote URL") : undefined; if (name && url) void execute({ kind: "remote.setUrl", name, url }); break; }
-      case "remote.remove": { const name = ask(zh ? "移除 Remote" : "Remove remote", remotes?.remotes[0]?.name); if (name && window.confirm(zh ? `确认移除 Remote ${name}？` : `Remove remote ${name}?`)) void execute({ kind: "remote.remove", name }); break; }
+      case "merge": {
+        const ref = await askText(zh ? "Merge" : "Merge", zh ? "合并哪个分支或提交？" : "Merge branch or commit", { confirmLabel: "Merge" });
+        if (ref) void execute({ kind: "merge", ref });
+        break;
+      }
+      case "rebase": {
+        const ref = await askText("Rebase", zh ? "Rebase 到哪个分支或提交？" : "Rebase onto branch or commit", { confirmLabel: "Rebase" });
+        if (ref) void execute({ kind: "rebase", ref });
+        break;
+      }
+      case "cherry-pick": {
+        const ref = await askText("Cherry-pick", zh ? "Cherry-pick 提交" : "Cherry-pick commit", { confirmLabel: "Cherry-pick" });
+        if (ref) void execute({ kind: "cherry-pick", ref });
+        break;
+      }
+      case "revert": {
+        const ref = await askText("Revert", zh ? "Revert 提交" : "Revert commit", { confirmLabel: "Revert" });
+        if (ref) void execute({ kind: "revert", ref });
+        break;
+      }
+      case "reset": {
+        const ref = await askText(zh ? "Hard reset" : "Hard reset", zh ? "Hard reset 到（会丢弃改动）" : "Hard reset to (discards changes)", { danger: true, confirmLabel: zh ? "重置" : "Reset" });
+        if (ref && repository.revision && window.confirm(zh ? `确认 hard reset 到 ${ref}？此操作不可撤销。` : `Hard reset to ${ref}? This cannot be undone.`)) void execute({ kind: "reset", mode: "hard", ref, expectedRevision: repository.revision });
+        break;
+      }
+      case "remote.add": {
+        const values = await ask({
+          title: zh ? "添加 Remote" : "Add remote",
+          confirmLabel: zh ? "添加" : "Add",
+          fields: [
+            { name: "name", label: zh ? "Remote 名称" : "Remote name", initialValue: "upstream", required: true },
+            { name: "url", label: "Remote URL", required: true },
+          ],
+        });
+        if (values?.name && values.url) void execute({ kind: "remote.add", name: values.name, url: values.url });
+        break;
+      }
+      case "remote.set": {
+        const initialName = remotes?.remotes[0]?.name ?? "origin";
+        const current = remotes?.remotes.find((item) => item.name === initialName) ?? remotes?.remotes[0];
+        const values = await ask({
+          title: zh ? "修改 Remote URL" : "Edit remote URL",
+          confirmLabel: zh ? "保存" : "Save",
+          fields: [
+            { name: "name", label: zh ? "Remote 名称" : "Remote name", initialValue: initialName, required: true },
+            { name: "url", label: zh ? "新的 Remote URL" : "New Remote URL", initialValue: current?.fetchUrl ?? "", required: true },
+          ],
+        });
+        if (values?.name && values.url) void execute({ kind: "remote.setUrl", name: values.name, url: values.url });
+        break;
+      }
+      case "remote.remove": {
+        const name = await askText(zh ? "移除 Remote" : "Remove remote", zh ? "Remote 名称" : "Remote name", { initialValue: remotes?.remotes[0]?.name ?? "", danger: true, confirmLabel: zh ? "移除" : "Remove" });
+        if (name && window.confirm(zh ? `确认移除 Remote ${name}？` : `Remove remote ${name}?`)) void execute({ kind: "remote.remove", name });
+        break;
+      }
       case "pull.rebase": void execute({ kind: "pull", strategy: "rebase" }); break;
       case "pull.merge": void execute({ kind: "pull", strategy: "merge" }); break;
-      case "push.force": { const remote = ask("Remote", "origin"); const branch = remote ? ask(zh ? "分支" : "Branch", repository.branch) : undefined; const expected = remote && branch ? branches?.branches.find((item) => item.remote && item.name === `${remote}/${branch}`)?.headOid : undefined; if (!expected) { setNotice(zh ? "无法取得远端分支 OID，已拒绝 force push" : "Cannot resolve remote branch OID; force push aborted"); break; } if (remote && branch && window.confirm(zh ? `确认使用 force-with-lease 推送 ${remote}/${branch}？` : `Push ${remote}/${branch} with --force-with-lease?`)) void execute({ kind: "push", remote, branch, forceWithLease: true, expectedRemoteOid: expected }); break; }
-      case "tag.create": { const name = ask(zh ? "Tag 名称" : "Tag name"); const message = name ? window.prompt(zh ? "注释（留空创建轻量 Tag）" : "Annotation (leave empty for lightweight tag)", "") : null; if (name && message !== null) void execute({ kind: "tag.create", name, ...(message.trim() ? { message: message.trim() } : {}) }); break; }
-      case "tag.delete": { const name = ask(zh ? "删除 Tag" : "Delete tag"); if (name && window.confirm(zh ? `确认删除本地 Tag ${name}？` : `Delete local tag ${name}?`)) void execute({ kind: "tag.delete", name }); break; }
-      case "pr.create": { const title = ask(zh ? "PR 标题" : "PR title"); const base = title ? ask(zh ? "目标分支" : "Target branch", "main") : undefined; const body = base ? window.prompt(zh ? "PR 描述" : "PR description", "") : null; if (title && base && body !== null) void executeGithub({ kind: "pr.create", title, base, body }); break; }
+      case "push.force": {
+        const values = await ask({
+          title: "Force-with-lease Push",
+          description: zh ? "仅当远端分支仍指向本机已知的提交时才会覆盖。" : "Overwrites the remote branch only when it still points at the commit the host last saw.",
+          confirmLabel: zh ? "继续" : "Continue",
+          fields: [
+            { name: "remote", label: "Remote", initialValue: "origin", required: true },
+            { name: "branch", label: zh ? "分支" : "Branch", initialValue: repository.branch ?? "", required: true },
+          ],
+        });
+        const remote = values?.remote;
+        const branch = values?.branch;
+        if (!remote || !branch) break;
+        const expected = branches?.branches.find((item) => item.remote && item.name === `${remote}/${branch}`)?.headOid;
+        if (!expected) { setNotice(zh ? "无法取得远端分支 OID，已拒绝 force push" : "Cannot resolve remote branch OID; force push aborted"); break; }
+        if (window.confirm(zh ? `确认使用 force-with-lease 推送 ${remote}/${branch}？` : `Push ${remote}/${branch} with --force-with-lease?`)) void execute({ kind: "push", remote, branch, forceWithLease: true, expectedRemoteOid: expected });
+        break;
+      }
+      case "tag.create": {
+        const values = await ask({
+          title: zh ? "创建 Tag" : "Create tag",
+          confirmLabel: zh ? "创建 Tag" : "Create tag",
+          fields: [
+            { name: "name", label: zh ? "Tag 名称" : "Tag name", required: true },
+            { name: "message", label: zh ? "注释（留空创建轻量 Tag）" : "Annotation (leave empty for a lightweight tag)", multiline: true },
+          ],
+        });
+        if (values?.name) void execute({ kind: "tag.create", name: values.name, ...(values.message ? { message: values.message } : {}) });
+        break;
+      }
+      case "tag.delete": {
+        const name = await askText(zh ? "删除 Tag" : "Delete tag", zh ? "Tag 名称" : "Tag name", { danger: true, confirmLabel: zh ? "删除 Tag" : "Delete tag" });
+        if (name && window.confirm(zh ? `确认删除本地 Tag ${name}？` : `Delete local tag ${name}?`)) void execute({ kind: "tag.delete", name });
+        break;
+      }
+      case "pr.create": {
+        const values = await ask({
+          title: zh ? "创建 PR" : "Create PR",
+          confirmLabel: zh ? "创建 PR" : "Create PR",
+          fields: [
+            { name: "title", label: zh ? "PR 标题" : "PR title", required: true },
+            { name: "base", label: zh ? "目标分支" : "Target branch", initialValue: "main", required: true },
+            { name: "body", label: zh ? "PR 描述" : "PR description", multiline: true },
+          ],
+        });
+        if (values?.title && values.base) void executeGithub({ kind: "pr.create", title: values.title, base: values.base, body: values.body ?? "" });
+        break;
+      }
       case "auth": void executeGithub({ kind: "auth.login" }); break;
       case "auth.logout": if (window.confirm(zh ? "确认退出 GitHub CLI 当前账户？" : "Sign out of the current GitHub CLI account?")) void executeGithub({ kind: "auth.logout", ...(githubAuth?.host === undefined ? {} : { host: githubAuth.host }) }); break;
-      case "pr.edit": { const number = Number(ask(zh ? "PR 编号" : "PR number")); const title = Number.isSafeInteger(number) && number > 0 ? ask(zh ? "新标题" : "New title") : undefined; if (title) void executeGithub({ kind: "pr.edit", number, title }); break; }
-      case "pr.comment": { const number = Number(ask(zh ? "PR 编号" : "PR number")); const body = Number.isSafeInteger(number) && number > 0 ? ask(zh ? "评论内容" : "Comment") : undefined; if (body) void executeGithub({ kind: "pr.comment", number, body }); break; }
-      case "pr.review": { const number = Number(ask(zh ? "PR 编号" : "PR number")); const decision = Number.isSafeInteger(number) && number > 0 ? ask(zh ? "Review 决定：approve / comment / request-changes" : "Review decision: approve / comment / request-changes", "comment") : undefined; const body = decision ? window.prompt(zh ? "Review 意见（可留空）" : "Review comment (optional)", "") : null; if ((decision === "approve" || decision === "comment" || decision === "request-changes") && body !== null) void executeGithub({ kind: "pr.review", number, decision, ...(body.trim() ? { body: body.trim() } : {}) }); break; }
-      case "pr.update": { const number = Number(ask(zh ? "PR 编号" : "PR number")); if (Number.isSafeInteger(number) && number > 0) void executeGithub({ kind: "pr.updateBranch", number }); break; }
-      case "pr.close": { const number = Number(ask(zh ? "PR 编号" : "PR number")); if (Number.isSafeInteger(number) && number > 0 && window.confirm(zh ? `确认关闭 PR #${number}？` : `Close PR #${number}?`)) void executeGithub({ kind: "pr.close", number }); break; }
-      case "pr.reopen": { const number = Number(ask(zh ? "PR 编号" : "PR number")); if (Number.isSafeInteger(number) && number > 0) void executeGithub({ kind: "pr.reopen", number }); break; }
+      case "pr.edit": {
+        const values = await ask({
+          title: zh ? "编辑 PR" : "Edit PR",
+          confirmLabel: zh ? "保存" : "Save",
+          fields: [numberField(zh ? "PR 编号" : "PR number"), { name: "title", label: zh ? "新标题" : "New title", required: true }],
+        });
+        const number = positiveInt(values?.number);
+        if (number !== undefined && values?.title) void executeGithub({ kind: "pr.edit", number, title: values.title });
+        break;
+      }
+      case "pr.comment": {
+        const values = await ask({
+          title: zh ? "评论 PR" : "Comment on PR",
+          confirmLabel: zh ? "发表评论" : "Comment",
+          fields: [numberField(zh ? "PR 编号" : "PR number"), { name: "body", label: zh ? "评论内容" : "Comment", multiline: true, required: true }],
+        });
+        const number = positiveInt(values?.number);
+        if (number !== undefined && values?.body) void executeGithub({ kind: "pr.comment", number, body: values.body });
+        break;
+      }
+      case "pr.review": {
+        const values = await ask({
+          title: zh ? "Review PR" : "Review PR",
+          confirmLabel: zh ? "提交 Review" : "Submit review",
+          fields: [
+            numberField(zh ? "PR 编号" : "PR number"),
+            { name: "decision", label: zh ? "Review 决定" : "Review decision", initialValue: "comment", required: true, hint: "approve / comment / request-changes", validate: (input: string) => input === "approve" || input === "comment" || input === "request-changes" ? undefined : (zh ? "可选 approve、comment 或 request-changes" : "Choose approve, comment or request-changes") },
+            { name: "body", label: zh ? "Review 意见（可留空）" : "Review comment (optional)", multiline: true },
+          ],
+        });
+        const number = positiveInt(values?.number);
+        const decision = values?.decision;
+        if (number !== undefined && (decision === "approve" || decision === "comment" || decision === "request-changes")) void executeGithub({ kind: "pr.review", number, decision, ...(values?.body ? { body: values.body } : {}) });
+        break;
+      }
+      case "pr.update": {
+        const values = await ask({ title: zh ? "更新 PR 分支" : "Update PR branch", confirmLabel: zh ? "更新" : "Update", fields: [numberField(zh ? "PR 编号" : "PR number")] });
+        const number = positiveInt(values?.number);
+        if (number !== undefined) void executeGithub({ kind: "pr.updateBranch", number });
+        break;
+      }
+      case "pr.merge": {
+        const values = await ask({
+          title: zh ? "合并 PR" : "Merge PR",
+          confirmLabel: zh ? "合并" : "Merge",
+          danger: true,
+          fields: [
+            numberField(zh ? "PR 编号" : "PR number"),
+            { name: "method", label: zh ? "合并方式" : "Merge method", initialValue: "merge", required: true, hint: "merge / squash / rebase", validate: (input: string) => input === "merge" || input === "squash" || input === "rebase" ? undefined : (zh ? "可选 merge、squash 或 rebase" : "Choose merge, squash or rebase") },
+          ],
+        });
+        const number = positiveInt(values?.number);
+        const method = values?.method;
+        if (number === undefined || (method !== "merge" && method !== "squash" && method !== "rebase")) break;
+        if (workspaceId === undefined) { setNotice(zh ? "请先选择项目" : "Select a project first"); break; }
+        if (!window.confirm(zh ? `确认以 ${method} 方式合并 PR #${number}？` : `Merge PR #${number} with ${method}?`)) break;
+        try {
+          const detail = await client.query("github.pr.get", { workspaceId, number });
+          const headOid = detail.pullRequest.headOid;
+          if (headOid === undefined) { setNotice(zh ? "无法读取 PR 最新提交，已取消合并" : "Could not read the PR head commit; merge cancelled"); break; }
+          void executeGithub({ kind: "pr.merge", number, method, expectedHeadOid: headOid });
+        } catch (cause) {
+          setNotice(hostErrorMessage(cause, zh ? "无法读取 PR 详情" : "Cannot read pull request"));
+        }
+        break;
+      }
+      case "pr.close": {
+        const values = await ask({ title: zh ? "关闭 PR" : "Close PR", confirmLabel: zh ? "关闭" : "Close", danger: true, fields: [numberField(zh ? "PR 编号" : "PR number")] });
+        const number = positiveInt(values?.number);
+        if (number !== undefined && window.confirm(zh ? `确认关闭 PR #${number}？` : `Close PR #${number}?`)) void executeGithub({ kind: "pr.close", number });
+        break;
+      }
+      case "pr.reopen": {
+        const values = await ask({ title: zh ? "重新打开 PR" : "Reopen PR", confirmLabel: zh ? "重新打开" : "Reopen", fields: [numberField(zh ? "PR 编号" : "PR number")] });
+        const number = positiveInt(values?.number);
+        if (number !== undefined) void executeGithub({ kind: "pr.reopen", number });
+        break;
+      }
     }
   };
 
@@ -454,6 +688,7 @@ export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, fo
   );
 
   return wrap(<>
+    {prompt ? <PromptDialog key={prompt.id} request={prompt.request} onSubmit={answerPrompt} onCancel={() => { answerPrompt(undefined); }} /> : null}
     <div className="ch-toolbar git-toolbar">
       <GitTip text={t("common.refresh")}>
         <button type="button" className="icon-btn small" aria-label={t("common.refresh")} disabled={busy} onClick={() => void refreshAll()}><Icon name="refresh" extra="sm" /></button>
@@ -469,7 +704,7 @@ export function GitStatusPanel({ client, workspaceId, focusPath, focusTarget, fo
     {notice ? <div className="git-notice" role="status">{notice}</div> : null}
     {repository.operation ? <div className="git-operation"><b>{repository.operation}</b> {t("git.inProgress")} <span className="spacer" /><button className="btn small outline" disabled={busy} onClick={() => void execute({ kind: "continue", operation: repository.operation! })}>{t("git.continue")}</button><button className="btn small danger" disabled={busy} onClick={() => void execute({ kind: "abort", operation: repository.operation! })}>{t("git.abort")}</button></div> : null}
     <div className="git-actions">
-      <GitMoreActionsMenu disabled={busy} githubDisabled={githubAuth?.available === false} onPick={runAdvanced} />
+      <GitMoreActionsMenu disabled={busy} githubDisabled={githubAuth?.available === false} onPick={(value) => void runAdvanced(value)} />
       <span className="tiny muted">{branches ? branches.branches.length : "—"} branches · {worktrees ? worktrees.worktrees.length : "—"} worktrees · {repository.stashCount} stash{githubAuth?.available === false ? ` · ${githubAuth.unavailableReason ?? (zh ? "GitHub CLI 不可用" : "GitHub CLI unavailable")}` : ""}</span>
     </div>
     <div className="ch-list">

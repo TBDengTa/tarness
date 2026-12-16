@@ -548,6 +548,13 @@
   .modal-foot { padding: var(--sp-12) var(--sp-14) var(--sp-14); flex-wrap: wrap; }
 }
 
+/* ---------- Prompt dialog ---------- */
+/* Modal shell shared with the other dialogs; only the form layout lives here. */
+.prompt-dialog form { display: flex; flex-direction: column; }
+.prompt-dialog .modal-body { display: flex; flex-direction: column; gap: var(--sp-12); }
+.prompt-description { margin: 0; font-size: var(--fs-13); color: var(--text-2); }
+.prompt-fields { display: flex; flex-direction: column; gap: var(--sp-12); }
+
 /* ---------- Toast ---------- */
 .toast-wrap {
   position: fixed;

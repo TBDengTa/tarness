@@ -16,5 +16,6 @@ export { Field, type FieldControlProps, type FieldProps } from "./Field";
 export { IconButton, type IconButtonProps, type IconButtonVariant } from "./IconButton";
 export { PanelFrame, type PanelFrameProps } from "./PanelFrame";
 export { PatchView, type PatchViewProps } from "./PatchView";
+export { PromptDialog, type PromptDialogProps, type PromptField, type PromptRequest, type PromptValues } from "./PromptDialog";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs";
 export { Toggle, type ToggleProps } from "./Toggle";
