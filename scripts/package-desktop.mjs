@@ -93,7 +93,25 @@ async function packageDesktop() {
     rmSync(join(resourcesDir, "default_app.asar"), { force: true });
 
     if (platform === "win32") {
-      renameSync(join(appDir, "electron.exe"), join(appDir, "Tarness.exe"));
+      const exePath = join(appDir, "Tarness.exe");
+      renameSync(join(appDir, "electron.exe"), exePath);
+      const rcedit = join(repoRoot, "scripts", "vendor", "rcedit", "rcedit-x64.exe");
+      const iconPath = join(repoRoot, "apps", "workbench", "resources", "icon.ico");
+      if (!existsSync(rcedit)) fail(`Windows icon tool is missing: ${rcedit}`);
+      if (!existsSync(iconPath)) fail(`Windows icon is missing: ${iconPath}`);
+      // Windows taskbar / Explorer read the PE icon resource embedded in the
+      // executable, not resources/icon.ico loaded by Electron at runtime.
+      run(rcedit, [
+        exePath,
+        "--set-icon", iconPath,
+        "--set-file-version", `${version}.0`,
+        "--set-product-version", version,
+        "--set-version-string", "ProductName", "Tarness",
+        "--set-version-string", "FileDescription", "Tarness",
+        "--set-version-string", "OriginalFilename", "Tarness.exe",
+        "--set-version-string", "CompanyName", "河北唐博科技有限公司",
+        "--set-version-string", "LegalCopyright", "Copyright © 河北唐博科技有限公司",
+      ], { cwd: repoRoot });
     } else if (platform !== "darwin") {
       renameSync(join(appDir, "electron"), join(appDir, "Tarness"));
     }

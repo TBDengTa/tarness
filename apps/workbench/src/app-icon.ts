@@ -10,12 +10,12 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-/** Must match `packaging/electron-builder.yml` `appId`. */
-export const APP_USER_MODEL_ID = "com.ompstudio.desktop";
+/** Must match the packaged Windows app identity. */
+export const APP_USER_MODEL_ID = "com.tarness.desktop";
 
-/** `npm run preview` sets OMP_APP_USER_MODEL_ID so its shortcut never shares the installed app's identity. */
+/** Override for dev/preview runs so their taskbar identity never shares the packaged app's. */
 export function resolveAppUserModelId(env: NodeJS.ProcessEnv = process.env): string {
-  const override = env.OMP_APP_USER_MODEL_ID;
+  const override = env.TARNESS_APP_USER_MODEL_ID ?? env.OMP_APP_USER_MODEL_ID;
   return override !== undefined && override.length > 0 ? override : APP_USER_MODEL_ID;
 }
 
