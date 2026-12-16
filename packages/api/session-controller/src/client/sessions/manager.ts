@@ -777,7 +777,7 @@ export class SessionManager {
         && prev.blank === entry.blank
         && prev.parentSessionId === entry.parentSessionId && prev.cwd === entry.cwd
         && prev.origin === entry.origin && prev.title === entry.title && prev.depth === entry.depth
-        && prev.formatStatus === entry.formatStatus
+        && prev.formatStatus === entry.formatStatus && prev.harness === entry.harness
         && prev.projectionValues === entry.projectionValues
       ) return prev
       this.entryCache.set(entry.sessionId, entry)
@@ -818,6 +818,7 @@ function applyMutation(summaries: readonly SessionSummary[], mutation: SessionLi
           agentAvailable: mutation.summary.agentAvailable,
           running: mutation.summary.running,
           ...(mutation.summary.formatStatus === undefined ? {} : { formatStatus: mutation.summary.formatStatus }),
+          ...(mutation.summary.harness === undefined ? {} : { harness: mutation.summary.harness }),
         } : {}),
         ...(existing.cwd === undefined && mutation.summary.cwd !== undefined ? { cwd: mutation.summary.cwd } : {}),
         ...(existing.parentSessionId === undefined && mutation.summary.parentSessionId !== undefined
@@ -829,6 +830,7 @@ function applyMutation(summaries: readonly SessionSummary[], mutation: SessionLi
         && filled.origin === existing.origin && filled.blank === existing.blank
         && filled.agentAvailable === existing.agentAvailable && filled.running === existing.running
         && filled.formatStatus === existing.formatStatus
+        && filled.harness === existing.harness
       ) return [...summaries]
       return summaries.map(summary => summary.sessionId === mutation.summary.sessionId ? filled : summary)
     }

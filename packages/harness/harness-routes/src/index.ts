@@ -27,3 +27,16 @@ export type {
   ResolveReason,
   ResolveRequest,
 } from './types.ts'
+
+declare module '@tarness/cordis' {
+  interface Context {
+    /**
+     * Routing surface, present only when this package's plugin is mounted.
+     *
+     * Optional on purpose: a profile that serves every model with the native
+     * loop never mounts it, and callers must take the native path rather than
+     * treat a missing router as a routing failure.
+     */
+    harnessRoutes?: import('./routes.ts').HarnessRoutes
+  }
+}

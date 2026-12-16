@@ -78,6 +78,10 @@ export interface SessionNode {
   updatedAt: number
   /** Workspace root the Session works in; absent when the Host reports none or an empty path. */
   cwd?: string
+  /** Engine serving this Session on the Host; absent while the native loop serves it. */
+  harness?: string
+  /** Model the Session's next step uses, when a projection has recorded one. */
+  model?: string
 }
 
 /** Session order selected by the Workspace browser. */
@@ -416,6 +420,8 @@ function sessionNode(
   const pendingInteraction = visiblePendingKind(status?.pendingInteraction?.kind)
   // Rows show the checkout the Session works in; grouping stays with the header's original project.
   const root = selectSessionDirectory(list, s.id)
+  const model = s.projectionValues?.modelSelection?.next?.model
+    ?? s.projectionValues?.modelSelection?.lastUsed?.model
   return {
     id: s.id,
     title: sessionTitle(s),
@@ -429,6 +435,8 @@ function sessionNode(
     updatedAt: s.updatedAt,
     ...(root === undefined || root === '' ? {} : { cwd: root }),
     ...(pendingInteraction === undefined ? {} : { pendingInteraction }),
+    ...(s.harness === undefined ? {} : { harness: s.harness }),
+    ...(model === undefined ? {} : { model }),
   }
 }
 

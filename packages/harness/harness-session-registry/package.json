@@ -1,0 +1,46 @@
+{
+  "name": "@tarness/dsh-harness-session-registry",
+  "description": "Bind one conversation to the engine that serves its model, keep the binding scoped to that session, and release it when the session ends",
+  "version": "0.2.3-alpha.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tangbo-tech/tarness.git",
+    "directory": "packages/harness/harness-session-registry"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./plugin": {
+      "types": "./lib/types/plugin.d.ts",
+      "default": "./lib/plugin.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-harness": "workspace:~",
+    "@tarness/dsh-harness-resolver": "workspace:~"
+  },
+  "devDependencies": {
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-harness": "workspace:~",
+    "@tarness/dsh-harness-resolver": "workspace:~"
+  }
+}

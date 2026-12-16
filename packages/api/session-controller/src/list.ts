@@ -4,6 +4,7 @@ import { performance } from 'node:perf_hooks'
 import { scheduler } from 'node:timers/promises'
 import type { Context } from '@tarness/cordis'
 import type {} from '@tarness/dsh-agent-preset-registry'
+import type {} from '@tarness/dsh-harness-session-registry'
 import type { ImageAttachmentLimits } from '@tarness/dsh-attachment'
 import type { Session, SessionHeader, SessionId, SessionOrigin } from '@tarness/dsh-session'
 import type { ProjectionSnapshot } from '@tarness/dsh-session-projection'
@@ -91,6 +92,7 @@ export class ApiSessionList {
   summaryFor(session: Session): SessionSummary {
     const metadata = this.ctx.sessionQuery.getListMetadata(session)
     const projections = this.projectionsFor(session.header, session)
+    const binding = this.ctx.get('harnessSessions')?.get(session.id)
     return {
       sessionId: session.id,
       updatedAt: updatedAt(session.header, metadata),
@@ -100,6 +102,7 @@ export class ApiSessionList {
       blank: metadata.blank,
       ...listFields(session.header),
       ...(projections === undefined ? {} : { projections }),
+      ...(binding === undefined ? {} : { harness: binding.harness }),
     }
   }
 

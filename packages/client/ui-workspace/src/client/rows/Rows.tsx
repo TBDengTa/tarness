@@ -24,6 +24,7 @@ import { abbreviateHomePath } from '@tarness/dsh-util-workspace-path'
 import type { WorkspaceId } from '@tarness/dsh-api-workspace-controller/client'
 import type { SessionDragType, WorkspaceBrowserProps } from '../contract/slots.ts'
 import type { GroupNode, SearchResultNode, SessionNode } from '../tree.ts'
+import { harnessLabel } from '../harness.ts'
 import css from './Rows.module.css'
 
 /** Sidebar-owned layout values needed by row copies mounted outside the sidebar. */
@@ -402,6 +403,13 @@ function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
       {/* Same placeholder rule as the row's trailing cell: no timestamp
           before the first prompt. */}
       {!node.blank && <div className={css.hoverTime}>{hoverTimeLabel(node.updatedAt, now, t)}</div>}
+      {node.harness !== undefined && (
+        <div className={css.hoverEngine}>
+          {node.model === undefined
+            ? t('row.engine', { name: harnessLabel(node.harness) })
+            : `${node.model} · ${harnessLabel(node.harness)}`}
+        </div>
+      )}
       {renderSlot('sidebar.session.row.hover', { sessionId: node.id })}
       {statuses.map(status => (
         <div className={css.hoverStatus} key={status.label}>
@@ -656,6 +664,14 @@ export function SessionNodeItem({
       >
         {title}
       </MarqueeText>
+      {node.harness !== undefined && !row.blank && (
+        <span
+          className={css.engineChip}
+          title={t('row.engine', { name: harnessLabel(node.harness) })}
+        >
+          {harnessLabel(node.harness)}
+        </span>
+      )}
       {/* Blank rows have no first prompt, so neither trailing details nor
           actions for existing content are available. */}
       {!row.blank && (

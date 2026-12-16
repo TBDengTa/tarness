@@ -1049,3 +1049,39 @@ it('leaves unnamed history titles empty for locale-owned row labels', () => {
   const sessions = list(item)
   expect(deriveFlat(sessions, [item.id], noRows, noAttention)[0]?.title).toBe('')
 })
+
+describe('session engine facts', () => {
+  it('carries the bound engine and the projected model onto the row', () => {
+    const served: SessionSummary = {
+      ...summary('served', 10),
+      harness: 'kimi',
+      projectionValues: projectionValues({
+        modelSelection: { next: { provider: 'moonshot', model: 'kimi-k2' }, lastUsed: null },
+      }),
+    }
+    const sessions = list(served)
+    const node = deriveGroups(sessions, [workspace('first', ['served'])], noRows, noAttention, view(['first']))[0]!.sessions[0]!
+    expect(node.harness).toBe('kimi')
+    expect(node.model).toBe('kimi-k2')
+  })
+
+  it('falls back to the latest used model when no next selection is pending', () => {
+    const served: SessionSummary = {
+      ...summary('served', 10),
+      harness: 'codex',
+      projectionValues: projectionValues({
+        modelSelection: { next: null, lastUsed: { provider: 'codex', model: 'gpt-5-codex' } },
+      }),
+    }
+    const sessions = list(served)
+    const node = deriveGroups(sessions, [workspace('first', ['served'])], noRows, noAttention, view(['first']))[0]!.sessions[0]!
+    expect(node.model).toBe('gpt-5-codex')
+  })
+
+  it('leaves both facts absent while the native loop serves the Session', () => {
+    const sessions = list(summary('plain', 10))
+    const node = deriveGroups(sessions, [workspace('first', ['plain'])], noRows, noAttention, view(['first']))[0]!.sessions[0]!
+    expect(node.harness).toBeUndefined()
+    expect(node.model).toBeUndefined()
+  })
+})

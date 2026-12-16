@@ -296,6 +296,21 @@
   margin-left: 0;
 }
 
+/* Engine badge on a non-blank row served by a harness: sits between the
+   title's right margin and the resting time/status cell. Hidden while the
+   row's hover actions replace the resting strip, so it never competes with
+   the action buttons for the trailing width. */
+.engineChip {
+  flex: none;
+  padding: 0 4px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-xs);
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+}
+
 /* The unclipped hover state drops the ellipsis, which would otherwise cover
    the characters the marquee reached. Guarded because a touch tap
    latches `:hover` on the row after the title has already returned: an
@@ -422,6 +437,12 @@
 }
 
 .hoverTime {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--dsw-alias-hovercard-label-secondary);
+}
+
+.hoverEngine {
   font-size: 12px;
   line-height: 16px;
   color: var(--dsw-alias-hovercard-label-secondary);

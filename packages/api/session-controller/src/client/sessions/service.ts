@@ -37,6 +37,8 @@ export interface SessionSummary {
   origin?: SessionOrigin
   /** Format classification supplied by the Host list, when available. */
   formatStatus?: SessionListEntry['formatStatus']
+  /** Engine bound to this Session on the Host, when one is serving it. */
+  harness?: string
   /** Host running state for `ids` members; a display fallback for other rows. */
   running: boolean
   /** Local ownership counts; Host metadata refreshes cannot overwrite them. */
@@ -670,6 +672,7 @@ export class ClientSessions implements ISessions {
         blank: entry.blank,
         updatedAt: entry.updatedAt,
         formatStatus: entry.formatStatus,
+        ...(entry.harness === undefined ? {} : { harness: entry.harness }),
         ...(entry.projectionValues === undefined
           ? {}
           : { projectionValues: entry.projectionValues }),

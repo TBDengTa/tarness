@@ -1,0 +1,27 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../harness"
+    },
+    {
+      "path": "../harness-handoff"
+    },
+    {
+      "path": "../harness-routes"
+    },
+    {
+      "path": "../harness-session-registry"
+    },
+    {
+      "path": "../../llm/llm"
+    }
+  ]
+}

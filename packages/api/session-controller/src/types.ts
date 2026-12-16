@@ -109,6 +109,13 @@ export interface SessionSummary {
   readonly origin?: SessionOrigin
   readonly cwd?: string
   readonly projections?: SessionProjectionHints
+  /**
+   * Engine currently serving this Session, when one is bound.
+   *
+   * Absent in two cases that a reader must not conflate: the multi-engine layer
+   * is not mounted at all, and the Session is being served by the native loop.
+   */
+  readonly harness?: string
 }
 
 /** One session-content search result. */

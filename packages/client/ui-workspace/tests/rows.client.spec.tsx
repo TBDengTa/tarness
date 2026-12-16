@@ -923,6 +923,42 @@ describe('workspace browser rows', () => {
     })
   })
 
+  describe('Session engine badge', () => {
+    const served: SessionNode = {
+      id: sid('s-kimi'), title: 'Served', blank: false, running: false,
+      runningSubagentCount: 0, completed: false, failed: false, updatedAt: 0, pinned: false, archived: false,
+      harness: 'kimi', model: 'kimi-k2',
+    }
+
+    it('shows the serving engine name on the row', () => {
+      render(<SessionNodeItem node={served} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
+      expect(screen.getByTitle('Kimi 引擎').textContent).toBe('Kimi')
+    })
+
+    it('keeps a user-named harness id as written', () => {
+      render(<SessionNodeItem node={{ ...served, harness: 'my-loop' }} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
+      expect(screen.getByTitle('my-loop 引擎').textContent).toBe('my-loop')
+    })
+
+    it('draws no badge while the native loop serves the Session', () => {
+      const { harness: _harness, model: _model, ...native } = served
+      render(<SessionNodeItem node={native} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
+      expect(screen.queryByTitle(/引擎/)).toBeNull()
+    })
+
+    it('shows the model and engine together on the hover card', () => {
+      vi.useFakeTimers()
+      try {
+        render(<SessionNodeItem node={served} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
+        fireEvent.pointerEnter(screen.getByRole('treeitem').parentElement as HTMLElement)
+        act(() => { vi.advanceTimersByTime(800) })
+        expect(screen.getByText('kimi-k2 · Kimi')).toBeTruthy()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+  })
+
   it('gives right-click and the shared button the Session row target and omits blank-row actions', () => {
     const onOpen = vi.fn(), openMenu = vi.fn()
     const renderFactorySlot = vi.fn(renderMenuButton)

@@ -34,6 +34,8 @@ export interface SessionListEntry {
   origin?: SessionOrigin
   /** Format classification supplied by the Host list. */
   formatStatus?: SessionSummary['formatStatus']
+  /** Engine bound to this Session on the Host, when one is serving it. */
+  harness?: string
   cwd?: string
   /**
    * The row's summary projection values, never the full projection set; see

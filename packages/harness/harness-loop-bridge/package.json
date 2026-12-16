@@ -1,0 +1,53 @@
+{
+  "name": "@tarness/dsh-harness-loop-bridge",
+  "description": "Serve a model selection from its engine by short-circuiting the llm/stream waterfall, so one conversation runs inside Kimi or Claude instead of the native loop",
+  "version": "0.2.3-alpha.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tangbo-tech/tarness.git",
+    "directory": "packages/harness/harness-loop-bridge"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./plugin": {
+      "types": "./lib/types/plugin.d.ts",
+      "default": "./lib/plugin.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/plugin.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-harness": "workspace:~",
+    "@tarness/dsh-harness-handoff": "workspace:~",
+    "@tarness/dsh-harness-routes": "workspace:~",
+    "@tarness/dsh-harness-session-registry": "workspace:~",
+    "@tarness/dsh-llm": "workspace:~"
+  },
+  "devDependencies": {
+    "@tarness/cordis": "workspace:~",
+    "@tarness/dsh-harness": "workspace:~",
+    "@tarness/dsh-harness-handoff": "workspace:~",
+    "@tarness/dsh-harness-routes": "workspace:~",
+    "@tarness/dsh-harness-session-registry": "workspace:~",
+    "@tarness/dsh-llm": "workspace:~"
+  }
+}
