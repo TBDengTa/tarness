@@ -49,10 +49,33 @@ export interface HarnessBindResult {
   readonly reused: boolean
 }
 
+/** One recorded change to a session's engine binding, kept for traceability. */
+export interface HarnessSwitchRecord {
+  /** Caller-owned session identity. */
+  readonly sessionId: string
+  /** Wall-clock time of the transition, in epoch milliseconds. */
+  readonly at: number
+  /** What changed: first bind, cross-engine switch, in-place model change, or release. */
+  readonly kind: 'bind' | 'switch' | 'model' | 'release'
+  /** Engine serving the session after the change; for `release`, the engine that was released. */
+  readonly harness: HarnessId
+  /** Engine that served before a `switch`. */
+  readonly previousHarness?: HarnessId
+  /** Model in effect after the change; absent for `release`. */
+  readonly model?: string
+  /** Model in effect before a `model` change. */
+  readonly previousModel?: string
+}
+
+/** Most recent transitions kept per session; older entries drop off from the front. */
+const HISTORY_LIMIT = 50
+
 /** Session-scoped engine bindings, exposed as `ctx.harnessSessions`. */
 export class HarnessSessionRegistry extends Service {
   private readonly bindings = new Map<string, HarnessBinding>()
   private readonly inFlight = new Map<string, Promise<HarnessBindResult>>()
+  /** Per-session transitions, oldest first; retained across release so closed conversations stay traceable. */
+  private readonly histories = new Map<string, HarnessSwitchRecord[]>()
 
   constructor(ctx: Context) {
     super(ctx, 'harnessSessions')
@@ -106,6 +129,24 @@ export class HarnessSessionRegistry extends Service {
   }
 
   /**
+   * Recorded engine transitions of one session, oldest first: first bind,
+   * cross-engine switches, in-place model changes, and releases.
+   * @param sessionId - caller-owned session identity.
+   * @returns a detached copy; empty when the session never bound.
+   */
+  history(sessionId: string): readonly HarnessSwitchRecord[] {
+    return [...(this.histories.get(sessionId) ?? [])]
+  }
+
+  /** Append one transition, keeping the newest {@link HISTORY_LIMIT} per session. */
+  private record(entry: HarnessSwitchRecord): void {
+    const list = this.histories.get(entry.sessionId) ?? []
+    list.push(entry)
+    if (list.length > HISTORY_LIMIT) list.splice(0, list.length - HISTORY_LIMIT)
+    this.histories.set(entry.sessionId, list)
+  }
+
+  /**
    * Release one session's engine.
    *
    * Safe to call twice and safe to call for a session that never bound. A
@@ -121,6 +162,7 @@ export class HarnessSessionRegistry extends Service {
     try {
       await binding.session.dispose()
     } finally {
+      this.record({ sessionId, at: Date.now(), kind: 'release', harness: binding.harness })
       this.ctx.emit('harness/released', sessionId, binding.harness)
     }
   }
@@ -155,6 +197,14 @@ export class HarnessSessionRegistry extends Service {
       if (sameEngine && provider.capabilities.modelOverride) {
         const binding: HarnessBinding = { ...existing, model: input.model, request: input }
         this.bindings.set(input.sessionId, binding)
+        this.record({
+          sessionId: input.sessionId,
+          at: Date.now(),
+          kind: 'model',
+          harness: existing.harness,
+          model: input.model,
+          previousModel: existing.model,
+        })
         this.ctx.emit('harness/rebound', input.sessionId, existing.harness, existing.model, input.model)
         return { binding, plan, reused: true }
       }
@@ -171,6 +221,26 @@ export class HarnessSessionRegistry extends Service {
       boundAt: Date.now(),
     }
     this.bindings.set(input.sessionId, binding)
+    if (existing === undefined) {
+      this.record({
+        sessionId: input.sessionId,
+        at: binding.boundAt,
+        kind: 'bind',
+        harness: input.harness,
+        model: input.model,
+      })
+    } else {
+      // A restart for another engine: this is the cross-engine switch a
+      // later reader (workbench, diagnostics) needs to explain what happened.
+      this.record({
+        sessionId: input.sessionId,
+        at: binding.boundAt,
+        kind: 'switch',
+        harness: input.harness,
+        previousHarness: existing.harness,
+        model: input.model,
+      })
+    }
     this.ctx.emit('harness/bound', input.sessionId, input.harness, input.model)
     return { binding, plan, reused: false }
   }

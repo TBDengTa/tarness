@@ -1541,6 +1541,15 @@ describe('SessionStore', () => {
     expect(session.header.parentSession).toBeUndefined()
   })
 
+  it('records the engine that owns a session in its header', async () => {
+    const ctx = new Context()
+    onTestFinished(async () => { await ctx.fiber.dispose() })
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
+    const session = (await fixtureLive(ctx, brandString<SessionId>('kimi-child'), { meta: { harness: 'kimi' } }))
+    expect(session.header).toMatchObject({ id: 'kimi-child', harness: 'kimi' })
+  })
+
   it('rejects non-JSON and invalid scalar session metadata', async () => {
     const ctx = new Context()
     onTestFinished(async () => { await ctx.fiber.dispose() })
@@ -1560,6 +1569,8 @@ describe('SessionStore', () => {
       { meta: { delegationDepth: 0.5 }, error: /delegationDepth must be a non-negative safe integer/ },
       { meta: { delegationDepth: -1 }, error: /delegationDepth must be a non-negative safe integer/ },
       { meta: { agentPreset: 1 }, error: /agentPreset must be a string/ },
+      { meta: { harness: 1 }, error: /harness must be a non-empty string/ },
+      { meta: { harness: '' }, error: /harness must be a non-empty string/ },
     ]
 
     for (const [index, { meta, error }] of cases.entries()) {

@@ -140,6 +140,13 @@ export interface SessionHeader {
    * would replay history the model can no longer act on.
    */
   readonly agentPreset?: string
+  /**
+   * Engine (harness id, e.g. `native`, `kimi`, `codex`) that served this
+   * session when it was created, when it differed from the fallback. Durable
+   * so a resumed conversation can tell which loop owned it before any new turn
+   * routes; later switches are tracked by the session binding history.
+   */
+  readonly harness?: string
 }
 
 /** Durable product classification of a Session that is not an ordinary top-level Session. */
@@ -159,6 +166,8 @@ export interface SessionHeaderMeta {
   readonly origin?: SessionOrigin
   readonly delegationDepth?: number
   readonly agentPreset?: string
+  /** Engine (harness id) that owns the new session, when the creator selected one. */
+  readonly harness?: string
 }
 
 /**

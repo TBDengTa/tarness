@@ -199,3 +199,49 @@ describe('HarnessSessionRegistry', () => {
     expect(claude.disposes).toBe(1)
   })
 })
+
+describe('HarnessSessionRegistry switch history', () => {
+  it('records bind, in-place model change, cross-engine switch, and release in order', async () => {
+    const { sessions } = setup()
+
+    await sessions.bind(request('s1', 'kimi', 'kimi-k2'))
+    await sessions.bind(request('s1', 'kimi', 'kimi-k2-thinking'))
+    await sessions.bind(request('s1', 'claude', 'claude-sonnet-4-5'))
+    await sessions.release('s1')
+
+    expect(sessions.history('s1').map(entry => ({
+      kind: entry.kind,
+      harness: entry.harness,
+      ...entry.model === undefined ? {} : { model: entry.model },
+      ...entry.previousHarness === undefined ? {} : { previousHarness: entry.previousHarness },
+      ...entry.previousModel === undefined ? {} : { previousModel: entry.previousModel },
+    }))).toEqual([
+      { kind: 'bind', harness: 'kimi', model: 'kimi-k2' },
+      { kind: 'model', harness: 'kimi', model: 'kimi-k2-thinking', previousModel: 'kimi-k2' },
+      { kind: 'release', harness: 'kimi' },
+      { kind: 'switch', harness: 'claude', model: 'claude-sonnet-4-5', previousHarness: 'kimi' },
+      { kind: 'release', harness: 'claude' },
+    ])
+  })
+
+  it('does not record a reused bind and keeps history per session', async () => {
+    const { sessions } = setup()
+
+    await sessions.bind(request('s1', 'kimi', 'kimi-k2'))
+    await sessions.bind(request('s1', 'kimi', 'kimi-k2'))
+
+    expect(sessions.history('s1')).toHaveLength(1)
+    expect(sessions.history('never-bound')).toEqual([])
+    expect(sessions.get('s1')?.harness).toBe('kimi')
+  })
+
+  it('returns a detached copy of the history', async () => {
+    const { sessions } = setup()
+    await sessions.bind(request('s1', 'kimi', 'kimi-k2'))
+
+    const first = sessions.history('s1') as unknown[]
+    first.push({ injected: true })
+
+    expect(sessions.history('s1')).toHaveLength(1)
+  })
+})

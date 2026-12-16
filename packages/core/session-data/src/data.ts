@@ -44,7 +44,7 @@ export interface SessionStateDefinition<K extends string, S> {
  * seeded, stamps its creation time, and inherits the source cwd unless `cwd`
  * is provided here. Other fields are never inherited from the source.
  */
-export type SessionForkMeta = Pick<SessionHeaderMeta, 'cwd' | 'parentSession' | 'origin' | 'delegationDepth' | 'agentPreset'>
+export type SessionForkMeta = Pick<SessionHeaderMeta, 'cwd' | 'parentSession' | 'origin' | 'delegationDepth' | 'agentPreset' | 'harness'>
 
 /** Inputs of {@link ReadonlySessionData.fork}. */
 export interface SessionForkOptions {
@@ -217,6 +217,10 @@ export function buildForkCreation(
   return {
     header: buildSessionHeader(childId, {
       ...(source.header.cwd === undefined ? {} : { cwd: source.header.cwd }),
+      // A fork inherits the engine that served its source unless the caller
+      // names another: the copy replays the source's turns, so the loop that
+      // owned them is the one that can still act on them.
+      ...source.header.harness === undefined ? {} : { harness: source.header.harness },
       ...meta,
       isSeeded: true,
     }),
