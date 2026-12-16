@@ -2879,6 +2879,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
       case "view.toggleSidebar": toggleSidebar(); return;
       case "view.toggleBottomPanel": toggleBottom(); return;
       case "view.toggleSkills": setSkillsOpen((value) => !value); return;
+      case "view.infiniteCanvas": setCanvasIntent({ newProject: true }); go("canvas"); return;
       case "help.shortcuts": openDialog("shortcuts"); return;
       case "help.tutorial": openOnboardingTour(); return;
     }
@@ -3790,7 +3791,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
               onOpenMain={() => go("workbench")}
             />
           ) : pageRoute === "canvas" ? (
-            <InfiniteCanvasPage />
+            <InfiniteCanvasPage onOpenModelConfig={() => go("model-config")} />
           ) : pageRoute === "media" ? (
             <MediaPage remote={!!executionTarget.id} capabilities={capabilities} client={client} workspaceId={hubWorkspaceId} sessionId={snapshot?.sessionId} runtimeAvailable={hubRuntimeConnected} onInsert={insertPreparedPrompt} onRoute={go} />
           ) : pageRoute === "evaluation" ? (

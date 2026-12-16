@@ -182,7 +182,13 @@ const designModeApi: DesignModeApi = {
 contextBridge.exposeInMainWorld("ompStudioDesignMode", Object.freeze(designModeApi));
 contextBridge.exposeInMainWorld("ompStudioCanvas", Object.freeze({
   status: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.status),
-  open: (mode?: CanvasWindowOpenMode) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.open, mode ?? "new"),
+  attach: (input: Parameters<CanvasBridgeApi["attach"]>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.attach, input),
+  setBounds: (bounds: Parameters<CanvasBridgeApi["setBounds"]>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setBounds, bounds),
+  setVisible: (visible: boolean) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setVisible, visible),
+  navigate: (mode?: CanvasWindowOpenMode) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.navigate, mode ?? "new"),
+  reload: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.reload),
+  refreshModels: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.refreshModels),
+  setTheme: (theme: Parameters<CanvasBridgeApi["setTheme"]>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setTheme, theme),
 } satisfies CanvasBridgeApi));
 
 contextBridge.exposeInMainWorld("ompStudioWebAccess", Object.freeze({

@@ -528,10 +528,15 @@ export async function main(): Promise<void> {
   const prediction = new DesktopPrediction({directory:activeMediaDirectory,socketDirectory:()=>runtimeSocketDirectory(activeProfileDirectory()),chooseHistory:async sender=>{const owner=BrowserWindow.fromWebContents(sender as WebContents);const options={title:desktopText("导入提示词历史", "Import prompt history"),filters:[{name:"JSONL history",extensions:["jsonl"]}],properties:["openFile"] as const};const result=owner?await dialog.showOpenDialog(owner,{...options,properties:[...options.properties]}):await dialog.showOpenDialog({...options,properties:[...options.properties]});return result.canceled?undefined:result.filePaths[0];}});
   const browserObservation = new DesktopBrowserObservation({ directory: activeMediaDirectory, socketDirectory: () => runtimeSocketDirectory(activeProfileDirectory()) });
   let managedBrowser: DesktopManagedBrowser | undefined;
-  // 无限画布：桌面端专属。服务常驻 127.0.0.1，只在应用自己的窗口里呈现，不构建 Web 版。
+  // 无限画布：桌面端专属。服务常驻 127.0.0.1，以 WebContentsView 嵌在主窗口里。
+  const canvasModelsService = createOmpModelsService({ agentDir: defaultOmpAgentDir() });
   const canvasService = new CanvasDesktopService({
     dataDir: canvasDataDir(app.getPath("userData")),
     home: app.getPath("home"),
+    preloadPath: join(app.getAppPath(), "dist", "canvas-preload.cjs"),
+    models: { get: () => canvasModelsService.get() },
+    agentDir: defaultOmpAgentDir(),
+    getWorkspaceDirectory: () => hostFactory.activeWorkspaceCwd() ?? undefined,
     language: () => getDesktopLanguage(),
     log: (line) => console.log(`[tarness] ${line}`),
   });
@@ -1502,7 +1507,12 @@ export async function main(): Promise<void> {
             sendShellAction({ kind: "new-chat" });
           },
           onCanvas: () => {
-            void canvasService.open("new");
+            openWindow();
+            const target = rendererWindow;
+            if (target !== null && !target.isDestroyed() && !target.webContents.isDestroyed()) {
+              if (!target.isVisible()) target.show();
+              target.webContents.send(APP_MENU_COMMAND_CHANNEL, "view.infiniteCanvas");
+            }
           },
           onOpenSession: (session) => {
             openWindow();
@@ -1565,8 +1575,6 @@ export async function main(): Promise<void> {
   const applyAppMenu = (locale: string): void => {
     if (process.platform !== "darwin") return;
     const sendMenuCommand = (command: AppMenuCommand): void => {
-      // 无限画布是纯桌面能力：由主进程直接开窗，不经过渲染层。
-      if (command === "view.infiniteCanvas") { void canvasService.open("new"); return; }
       const target = rendererWindow;
       if (target === null || target.isDestroyed()) return;
       if (!target.isVisible()) target.show();

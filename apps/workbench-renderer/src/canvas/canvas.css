@@ -2289,3 +2289,267 @@ button.cnv-crumb:hover {
 :root[data-perf-tier~="L2"] :is(.cnv-aura, .cnv-lit-dots, .cnv-wire-glow) {
   display: none !important;
 }
+
+/* ==========================================================
+   Embedded Canvas Host (Tarness desktop)
+   ========================================================== */
+.canvas-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.canvas-host-bar {
+  flex: none;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-10);
+  padding: 0 var(--sp-12);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-family: var(--font-ui);
+}
+
+.canvas-host-brand {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.canvas-host-brand-mark {
+  display: block;
+  flex: none;
+  border-radius: var(--r-6);
+}
+
+.canvas-host-title {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.canvas-host-suite {
+  padding: 2px var(--sp-6);
+  border-radius: var(--r-full);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-medium);
+  color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+  white-space: nowrap;
+}
+
+.canvas-host-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  height: 24px;
+  padding: 0 var(--sp-8);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  font-size: var(--fs-11);
+  color: var(--text-3);
+  background: var(--bg);
+  white-space: nowrap;
+}
+
+.canvas-host-state > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.canvas-host-state[data-state="running"] {
+  color: var(--green);
+  border-color: var(--border-strong);
+}
+
+.canvas-host-state[data-state="running"] > i {
+  background: var(--green);
+}
+
+.canvas-host-state[data-state="failed"] {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.canvas-host-state[data-state="failed"] > i {
+  background: var(--red);
+}
+
+.canvas-host-actions {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-6);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.canvas-host-actions::-webkit-scrollbar {
+  display: none;
+}
+
+.canvas-host-divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--sp-4);
+  background: var(--border);
+}
+
+.canvas-host-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  height: 30px;
+  padding: 0 var(--sp-10);
+  border: 1px solid var(--border);
+  border-radius: var(--r-6);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-12);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.canvas-host-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.canvas-host-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.canvas-host-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.canvas-host-btn .icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.canvas-host-btn.is-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-weight: var(--fw-semibold);
+}
+
+.canvas-host-btn.is-primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+  color: var(--text-on-accent);
+}
+
+.canvas-host-model-sync[data-sync-state="synced"] {
+  color: var(--green);
+}
+
+.canvas-host-model-sync[data-sync-state="failed"] {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.canvas-host-spinner {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: canvas-host-spin var(--loop-spin) linear infinite;
+}
+
+.canvas-host-spinner.is-large {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+
+@keyframes canvas-host-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.canvas-host-error {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-6) var(--sp-12);
+  border-bottom: 1px solid var(--border);
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: var(--fs-12);
+}
+
+.canvas-host-error .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.canvas-host-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.canvas-host-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-24);
+  text-align: center;
+  color: var(--text-3);
+  font-size: var(--fs-12);
+  pointer-events: none;
+}
+
+.canvas-host-placeholder strong {
+  color: var(--text);
+  font-size: var(--fs-14);
+}
+
+.canvas-host-placeholder span {
+  max-width: 420px;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .canvas-host-suite,
+  .canvas-host-state {
+    display: none;
+  }
+}

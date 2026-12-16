@@ -43,6 +43,17 @@ async function bundleWorkbenchEntries() {
   });
 
   await esbuild.build({
+    entryPoints: [join(workbench, "src/canvas-preload.ts")],
+    bundle: true,
+    platform: "node",
+    format: "cjs",
+    target: "node20",
+    outfile: join(dist, "canvas-preload.cjs"),
+    external: ["electron"],
+    logLevel: "info",
+  });
+
+  await esbuild.build({
     entryPoints: [join(workbench, "src/web/main.ts")],
     bundle: true,
     platform: "node",

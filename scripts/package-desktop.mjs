@@ -45,10 +45,31 @@ function copyTree(source, destination) {
   cpSync(source, destination, { recursive: true, dereference: true });
 }
 
+function buildDshRuntime() {
+  console.log("[desktop] building bundled dsh runtime host");
+  const shell = process.platform === "win32";
+  run("pnpm", ["exec", "tsc", "-b", "packages/workbench/dsh-runtime", "apps/cli"], { cwd: repoRoot, shell });
+  run("pnpm", ["exec", "tsdown", "--config", "tsdown.dsh-host.config.mjs", "--config-loader", "native"], {
+    cwd: repoRoot,
+    shell,
+  });
+}
+
 function runPnpmDeploy(target) {
+  const deployArgs = [
+    "--config.node-linker=hoisted",
+    "--config.strict-dep-builds=false",
+    "--filter",
+    "@tarness/workbench",
+    "deploy",
+    target,
+    "--prod",
+  ];
+  const registry = process.env.TARNESS_DEPLOY_REGISTRY;
+  if (registry) deployArgs.push(`--registry=${registry}`);
   const result = spawnSync(
     "pnpm",
-    ["--config.node-linker=hoisted", "--filter", "@tarness/workbench", "deploy", target, "--prod"],
+    deployArgs,
     { cwd: repoRoot, stdio: "inherit", shell: process.platform === "win32" },
   );
   if (result.error) throw result.error;
@@ -61,7 +82,10 @@ function humanSize(bytes) {
 
 export async function packageDesktop() {
   const args = process.argv.slice(2);
-  if (!args.includes("--skip-build")) await buildDesktop();
+  if (!args.includes("--skip-build")) {
+    await buildDesktop();
+    buildDshRuntime();
+  }
 
   const workbenchPackage = JSON.parse(readFileSync(join(repoRoot, "apps/workbench/package.json"), "utf8"));
   const version = workbenchPackage.version;
@@ -131,8 +155,12 @@ export async function packageDesktop() {
     for (const relative of [
       "dist/src/main.js",
       "dist/preload.cjs",
+      "dist/canvas-preload.cjs",
       "dist/web-host/host.mjs",
       "dist/remote-host/host.mjs",
+      "node_modules/@tarness/dsh-runtime/lib/main.js",
+      "node_modules/@tarness/dsh/lib/bin.js",
+      "node_modules/@tarness/dsh-sdk-client/lib/index.js",
       "node_modules",
     ]) {
       if (!existsSync(join(deployedApp, relative))) {
@@ -157,6 +185,10 @@ export async function packageDesktop() {
 
     console.log("[desktop] copying bundled agent engines");
     copyBundledEnginesInto({ sourceRoot: defaultEngineCacheRoot, resourcesDir, platform, arch });
+    const nodeExecutable = platform === "win32" ? "node.exe" : "node";
+    if (!existsSync(join(resourcesDir, "engines", targetName, "node", nodeExecutable))) {
+      fail(`Bundled Node runtime is missing at resources/engines/${targetName}/node/${nodeExecutable}`);
+    }
 
     console.log("[desktop] writing readme and zip");
     writeFileSync(
@@ -168,7 +200,8 @@ export async function packageDesktop() {
         "2. 双击 Tarness.exe 启动，首次启动默认中文，无需注册或登录应用账号。",
         "3. 首次打开可在引导中点击“跳过/关闭”，随后选择本地项目目录即可使用。",
         "4. 如需调用模型，请在“模型配置”中配置自己的模型供应商；GitHub/Linear 等外部服务按需授权。",
-        "5. 已内置 Codex、Kimi、MiniMax 引擎运行时（resources/engines），无需自行安装 CLI；",
+        "5. 桌面运行层已切换为内置 dsh 运行时，无需下载或安装 OMP Runtime。",
+        "6. 已内置 Codex、Kimi、MiniMax 引擎运行时（resources/engines），无需自行安装 CLI；",
         "   引擎数据隔离在 ~/.tarness/engines，不会读取或修改系统里已有的 CLI 配置。",
         "",
         "本压缩包为免安装便携版，不会写入系统级安装信息；删除整个文件夹即可卸载。",
