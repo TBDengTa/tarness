@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { readWebRouting, writeWebRouting, WEB_PRIORITY_1880 } from "../src/web-routing.js";
+import { readWebRouting, writeWebRouting, WEB_PRIORITY_1880, WEB_PRIORITY_NATIVE } from "../src/web-routing.js";
 import { migrateModelRoleConfig, MODEL_ROLE_PRIORITIES } from "../src/model-role-migration.js";
 
 test("legacy search exclusion applies to the complete native chain, including OAuth aliases", () => {
@@ -30,21 +28,16 @@ test("judge, media and local lightweight roles follow the upstream migration", (
   assert.equal(roles.dictation, "local/whisper-large-v3-turbo"); assert.equal(roles.tiny, "local/mini,remote/title");
   assert.equal(root.providers, undefined);
 });
-// Tarness vendored the OMP catalog only while the port was being lifted; the
-// tree is gone, so the mirror can only be checked where it still exists. The
-// skip is deliberate: a silent pass here would claim an alignment nobody verified.
-const UPSTREAM_KDL = new URL("../../../../omp-patch/vendor/oh-my-pi/packages/catalog/src/compat/rules/runtime/behavior.kdl", import.meta.url);
-
-test("mirrored default candidates remain aligned with the pinned Runtime", {
-  skip: existsSync(UPSTREAM_KDL) ? false : "the vendored OMP catalog is not part of Tarness, so there is nothing to mirror",
-}, async () => {
-  // Since OMP 18.12 the default role chains live in the catalog's KDL rules (`role-defaults "<role>" { model "…" }`).
-  const kdl = await readFile(UPSTREAM_KDL, "utf8");
-  const chain = (role: string) => {
-    const block = new RegExp(`role-defaults "${role}" \\{([^}]*)\\}`, "u").exec(kdl)?.[1] ?? "";
-    return [...block.matchAll(/model "([^"]+)"/gu)].map((match) => match[1]);
-  };
-  assert.deepEqual(WEB_PRIORITY_1880, chain("web")); assert.deepEqual(MODEL_ROLE_PRIORITIES.image, chain("image"));
+test("default candidates are read from the generated catalog, not an external mirror", () => {
+  // The vendored OMP tree was removed with the port, so the old KDL mirror check
+  // became a permanent skip. These assertions pin the behaviour that remains:
+  // the compatibility export is the catalog value, the default routing exposes
+  // that same list, and both roles have non-empty defaults.
+  assert.equal(WEB_PRIORITY_1880, WEB_PRIORITY_NATIVE);
+  assert.ok(WEB_PRIORITY_1880.length > 0);
+  assert.deepEqual(readWebRouting({}).defaultCandidates, [...WEB_PRIORITY_1880]);
+  assert.ok(MODEL_ROLE_PRIORITIES.image.length > 0);
+  assert.equal(WEB_PRIORITY_NATIVE, MODEL_ROLE_PRIORITIES.web);
 });
 
 test("free defaults do not discard explicitly configured paid legacy engines", () => {
