@@ -24,7 +24,8 @@ import type {} from '@tarness/dsh-harness'
 import type {} from '@tarness/dsh-harness-acp-plugin'
 import type {} from '@tarness/dsh-subprocess'
 import { isolatedEngineHome } from '@tarness/dsh-harness-config'
-import { buildIsolatedEngineEnvironment, resolveEngineCommand } from '@tarness/dsh-harness-runtime'
+import type { EngineMcpServer } from '@tarness/dsh-harness-config'
+import { buildIsolatedEngineEnvironment, resolveBundledNodeExecutable, resolveBuiltinMcpServers, resolveEngineCommand } from '@tarness/dsh-harness-runtime'
 import { CodexHarness } from './provider.ts'
 import type { CodexEngineProfile } from './provider.ts'
 import type { CodexPermissionVerdict } from './session.ts'
@@ -39,6 +40,18 @@ export const name = 'harness-codex'
 
 /** Services the plugin needs: the registry and the subprocess seam. */
 export const inject = ['harnesses', 'subprocess']
+
+/** One MCP server entry in plugin configuration. */
+export interface McpServerConfig {
+  /** Logical server name exposed to the engine. */
+  name: string
+  /** Executable path or bare command (`node` resolves to the bundled runtime). */
+  command: string
+  /** Arguments passed to the executable. */
+  args: string[]
+  /** Environment variables for the MCP child process. */
+  env: Record<string, string>
+}
 
 /** Configuration of one published Codex engine. */
 export interface Config {
@@ -70,6 +83,10 @@ export interface Config {
   engineHomeRoot: string
   /** Profile id segment of the isolated home; empty falls back to providerName. */
   profileId: string
+  /** Extra stdio MCP servers rendered into the Codex `config.toml`. */
+  mcpServers: McpServerConfig[]
+  /** Mount the built-in Tarness/database/API/design MCP servers when their stdio entries exist. */
+  mountBuiltinMcp: boolean
 }
 
 export const Config: z<Config> = z.object({
@@ -87,7 +104,32 @@ export const Config: z<Config> = z.object({
   wireApi: z.union(['chat', 'responses'] as const).default('chat'),
   engineHomeRoot: z.string().default(''),
   profileId: z.string().default(''),
+  mcpServers: z.array(z.object({
+    name: z.string().required(),
+    command: z.string().required(),
+    args: z.array(z.string()).default([]),
+    env: z.dict(z.string()).default({}),
+  })).default([]),
+  mountBuiltinMcp: z.boolean().default(true),
 })
+
+function resolveMcpServers(config: Config): EngineMcpServer[] {
+  const merged = new Map<string, EngineMcpServer>()
+  if (config.mountBuiltinMcp) {
+    for (const server of resolveBuiltinMcpServers()) merged.set(server.name, server)
+  }
+  for (const server of config.mcpServers) merged.set(server.name, server)
+  const node = resolveBundledNodeExecutable()
+  return [...merged.values()].map((server) => {
+    const isNode = server.command === 'node' || server.command === 'node.exe'
+    return {
+      name: server.name,
+      command: isNode ? node.command : server.command,
+      args: [...(server.args ?? [])],
+      env: { ...(isNode ? node.env : {}), ...(server.env ?? {}) },
+    }
+  })
+}
 
 /**
  * Publish the configured engine and tie its registration to the plugin fiber.
@@ -120,6 +162,7 @@ export function apply(ctx: Context, config: Config): void {
     defaultCommand: 'codex',
     args: config.args,
   })
+  const mcpServers = resolveMcpServers(config)
 
   const harness = new CodexHarness(config.providerName, {
     family: config.family,
@@ -127,6 +170,9 @@ export function apply(ctx: Context, config: Config): void {
     args: launch.args,
     env: config.env,
     permission: config.permission,
+    mcpServers,
+    engineHomeRoot: homeRoot,
+    profileId,
     ...config.permission === 'ask'
       ? {
         // Same workbench funnel as ACP engines: the dialog answers the
@@ -136,9 +182,7 @@ export function apply(ctx: Context, config: Config): void {
             .catch((): CodexPermissionVerdict => 'deny'),
       }
       : {},
-    ...profile === undefined
-      ? {}
-      : { profile, engineHomeRoot: homeRoot },
+    ...profile === undefined ? {} : { profile },
     spawn: (spec) => {
       const home = isolatedEngineHome(homeRoot, 'codex', profileId)
       const tempDir = join(homeRoot, '_tmp', 'codex', profileId)

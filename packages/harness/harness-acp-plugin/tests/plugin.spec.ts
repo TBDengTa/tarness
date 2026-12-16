@@ -23,6 +23,7 @@ vi.mock('@tarness/schemastery', () => ({
     array: field,
     dict: field,
     union: field,
+    boolean: field,
   },
 }))
 
@@ -132,6 +133,8 @@ const config: Config = {
   engine: '',
   engineHomeRoot: join(tmpdir(), 'tarness-acp-plugin-tests', 'kimi'),
   profileId: '',
+  mcpServers: [],
+  mountBuiltinMcp: false,
 }
 
 /** The same engine configured to ask the workbench about every permission prompt. */
@@ -146,6 +149,8 @@ const askConfig: Config = {
   engine: '',
   engineHomeRoot: join(tmpdir(), 'tarness-acp-plugin-tests', 'kimi'),
   profileId: '',
+  mcpServers: [],
+  mountBuiltinMcp: false,
 }
 
 describe('harness-acp plugin', () => {
@@ -158,6 +163,49 @@ describe('harness-acp plugin', () => {
     expect(provider?.id).toBe('kimi')
     expect(provider?.family).toBe('moonshot')
     expect(provider?.capabilities.streaming).toBe(true)
+    expect(provider?.capabilities.mcp).toBe(true)
+  })
+
+  it('mounts configured MCP servers on session/new with node commands resolved', async () => {
+    const host = fakeHost((method) => {
+      if (method === 'initialize') return {}
+      if (method === 'session/new') return { sessionId: 'acp-1' }
+      return undefined
+    })
+    const sessionNewCalls: unknown[] = []
+    host.ctx.subprocess.spawn = (): ReturnType<typeof host.ctx.subprocess.spawn> => {
+      const stdin = new PassThrough()
+      const stdout = new PassThrough()
+      stdin.on('data', (chunk: Buffer) => {
+        for (const line of chunk.toString('utf8').split('\n')) {
+          if (line.trim().length === 0) continue
+          const message = JSON.parse(line) as { id?: number; method?: string; params?: unknown }
+          if (message.id === undefined || message.method === undefined) continue
+          if (message.method === 'initialize') stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id: message.id, result: {} })}\n`)
+          if (message.method === 'session/new') {
+            sessionNewCalls.push(message.params)
+            stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id: message.id, result: { sessionId: 'acp-1' } })}\n`)
+          }
+        }
+      })
+      return { stdin, stdout, stderr: new PassThrough(), terminate: () => {} }
+    }
+    const customConfig = structuredClone(config)
+    customConfig.mcpServers = [{ name: 'custom', command: 'echo', args: ['hello'], env: { A: '1' } }]
+    customConfig.mountBuiltinMcp = false
+    apply(host.ctx, customConfig)
+    const session = await host.registrations[0]!.start({
+      sessionId: 's-1',
+      cwd: '/workspace',
+      provider: 'relay',
+      model: 'kimi-k2',
+    })
+    expect(sessionNewCalls).toHaveLength(1)
+    expect(sessionNewCalls[0]).toMatchObject({
+      cwd: '/workspace',
+      mcpServers: [{ name: 'custom', command: 'echo', args: ['hello'], env: [{ name: 'A', value: '1' }] }],
+    })
+    await session.dispose()
   })
 
   it('spawns the configured command through the subprocess seam', async () => {
@@ -246,6 +294,8 @@ describe('harness-acp plugin', () => {
         engine: config.engine,
         engineHomeRoot: join(root, 'data'),
         profileId: config.profileId,
+        mcpServers: [],
+        mountBuiltinMcp: false,
       })
       const session = await host.registrations[0]!.start({
         sessionId: 's-bundle',

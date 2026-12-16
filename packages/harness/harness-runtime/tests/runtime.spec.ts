@@ -5,6 +5,8 @@ import {
   engineHomeEnv,
   engineHomeVariables,
   parseBundledEngineManifest,
+  resolveBundledNodeExecutable,
+  resolveBuiltinMcpServers,
   resolveEngineCommand,
   safeEngineEntryPath,
 } from '../src/index.ts'
@@ -28,6 +30,67 @@ function manifest(overrides: Partial<BundledEngineManifest> = {}): BundledEngine
 }
 
 const p = (...parts: string[]): string => resolve(join(...parts))
+
+describe('resolveBundledNodeExecutable', () => {
+  it('returns a bundled node runtime when the manifest ships one', () => {
+    const root = p('/app', 'resources', 'engines')
+    const archRoot = p(root, 'win32-x64')
+    const manifestPath = p(archRoot, 'manifest.json')
+    const nodePath = p(archRoot, 'node', 'node.exe')
+    const files = new Set([manifestPath, nodePath])
+    const resolved = resolveBundledNodeExecutable({
+      runtimeRoots: [root],
+      platform: 'win32',
+      arch: 'x64',
+      exists: path => files.has(path),
+      readFile: () => JSON.stringify(manifest({ node: 'node/node.exe' })),
+    })
+    expect(resolved).toEqual({ command: nodePath, env: {}, source: 'bundled' })
+  })
+
+  it('falls back to the host executable when no bundle exists', () => {
+    const resolved = resolveBundledNodeExecutable({
+      runtimeRoots: ['/never'],
+      platform: 'win32',
+      arch: 'x64',
+      exists: () => false,
+    })
+    expect(resolved.command).toBe(process.execPath)
+    expect(resolved.source).toBe('host')
+    if (process.versions.electron !== undefined) expect(resolved.env).toEqual({ ELECTRON_RUN_AS_NODE: '1' })
+  })
+})
+
+describe('resolveBuiltinMcpServers', () => {
+  it('returns existing built-in MCP entries and skips packages whose stdio entry is missing', () => {
+    const paths = new Map<string, string>([
+      ['@tarness/dsh-mcp-server-tarness/stdio', p('/app', 'mcp', 'tarness', 'stdio.js')],
+      ['@tarness/dsh-mcp-server-database/stdio', p('/app', 'mcp', 'database', 'stdio.js')],
+      ['@tarness/dsh-mcp-server-api/stdio', p('/app', 'mcp', 'api', 'stdio.js')],
+      ['@tarness/dsh-mcp-server-design/stdio', p('/app', 'mcp', 'design', 'stdio.js')],
+    ])
+    const existing = new Set([paths.get('@tarness/dsh-mcp-server-tarness/stdio')!, paths.get('@tarness/dsh-mcp-server-design/stdio')!])
+    const servers = resolveBuiltinMcpServers({
+      resolveEntry: specifier => paths.get(specifier) ?? '',
+      exists: path => existing.has(path),
+      node: { runtimeRoots: ['/never'], platform: 'win32', arch: 'x64', exists: () => false },
+    })
+    expect(servers.map(server => server.name)).toEqual(['tarness', 'tarness-design'])
+    for (const server of servers) {
+      expect(server.command).toBe(process.execPath)
+      expect(server.args).toHaveLength(1)
+      expect(server.args[0]).toContain('stdio.js')
+    }
+  })
+
+  it('tolerates packages that cannot be resolved', () => {
+    expect(resolveBuiltinMcpServers({
+      resolveEntry: () => { throw new Error('not installed') },
+      exists: () => true,
+      node: { runtimeRoots: ['/never'], exists: () => false },
+    })).toEqual([])
+  })
+})
 
 describe('resolveEngineCommand', () => {
   it('prefers the bundled entry even when configuration keeps the bare default command', () => {

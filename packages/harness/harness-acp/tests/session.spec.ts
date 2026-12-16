@@ -369,6 +369,47 @@ describe('AcpHarness', () => {
     expect(session).toBeInstanceOf(AcpHarnessSession)
     expect(harness.capabilities.streaming).toBe(true)
     expect(harness.family).toBe('moonshot')
+    expect(harness.capabilities.mcp).toBe(true)
+    await session.dispose()
+  })
+
+  it('passes configured stdio MCP servers to session/new', async () => {
+    const fake = fakeConnection()
+    fake.connection.request = async (method, params) => {
+      fake.requests.push({ method, params })
+      return method === 'session/new' ? { sessionId: 'acp-1' } : {}
+    }
+    const harness = new AcpHarness('kimi', {
+      family: 'moonshot',
+      command: 'kimi',
+      args: ['acp'],
+      mcpServers: [{
+        name: 'tarness-design',
+        command: '/opt/tarness/node',
+        args: ['/opt/tarness/mcp/stdio.js'],
+        env: [{ name: 'TARNESS_MCP_SKILLS_DIR', value: '/opt/tarness/skills' }],
+      }],
+      spawn: async () => child(),
+      connect: async () => fake.connection,
+    })
+
+    const session = await harness.start({
+      sessionId: 's',
+      cwd: '/w',
+      provider: 'relay',
+      model: 'kimi-k2',
+    })
+
+    const created = fake.requests.find(entry => entry.method === 'session/new')
+    expect(created?.params).toEqual({
+      cwd: '/w',
+      mcpServers: [{
+        name: 'tarness-design',
+        command: '/opt/tarness/node',
+        args: ['/opt/tarness/mcp/stdio.js'],
+        env: [{ name: 'TARNESS_MCP_SKILLS_DIR', value: '/opt/tarness/skills' }],
+      }],
+    })
     await session.dispose()
   })
 

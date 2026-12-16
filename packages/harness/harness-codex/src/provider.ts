@@ -22,8 +22,8 @@ import type {
   HarnessSession,
   HarnessStartRequest,
 } from '@tarness/dsh-harness'
-import { isolatedEngineHome, renderEngineConfig } from '@tarness/dsh-harness-config'
-import type { EngineProfile } from '@tarness/dsh-harness-config'
+import { isolatedEngineHome, renderCodexMcpToml, renderEngineConfig } from '@tarness/dsh-harness-config'
+import type { EngineMcpServer, EngineProfile } from '@tarness/dsh-harness-config'
 import { LineRpc } from './rpc.ts'
 import type { CodexConnection } from './rpc.ts'
 import { CodexHarnessSession } from './session.ts'
@@ -83,6 +83,8 @@ export interface CodexHarnessOptions {
   ask?: (prompt: CodexPermissionPrompt) => Promise<CodexPermissionVerdict>
   /** Unified provider record rendered into the isolated `CODEX_HOME`. */
   profile?: CodexEngineProfile
+  /** MCP stdio servers rendered into `config.toml` even when no profile is set. */
+  mcpServers?: readonly EngineMcpServer[]
   /** Root under which the isolated `CODEX_HOME` directory is created. */
   engineHomeRoot?: string
   /** Profile id segment of the isolated home; defaults to the profile's provider id. */
@@ -214,7 +216,7 @@ export class CodexHarness implements HarnessProvider {
     resume: false,
     usage: false,
     modelOverride: false,
-    mcp: false,
+    mcp: true,
   }
 
   readonly family: string
@@ -238,12 +240,26 @@ export class CodexHarness implements HarnessProvider {
       if (root === undefined) {
         throw new Error('codex: engineHomeRoot is required when a profile is configured')
       }
+      const configured = this.options.profile.mcpServers ?? []
+      const merged = new Map<string, EngineMcpServer>()
+      for (const server of configured) merged.set(server.name, server)
+      for (const server of this.options.mcpServers ?? []) merged.set(server.name, server)
+      const profile = merged.size === 0 ? this.options.profile : { ...this.options.profile, mcpServers: [...merged.values()] }
       const materialized = materializeCodexHome({
-        profile: this.options.profile,
+        profile,
         engineHomeRoot: root,
         ...this.options.profileId === undefined ? {} : { profileId: this.options.profileId },
       })
       Object.assign(env, materialized.env)
+    } else if ((this.options.mcpServers ?? []).length > 0) {
+      const root = this.options.engineHomeRoot
+      if (root === undefined) {
+        throw new Error('codex: engineHomeRoot is required when MCP servers are configured')
+      }
+      const home = isolatedEngineHome(root, 'codex', this.options.profileId ?? this.id)
+      mkdirSync(home, { recursive: true })
+      writeFileSync(join(home, 'config.toml'), renderCodexMcpToml(this.options.mcpServers), 'utf8')
+      env.CODEX_HOME = home
     }
     if (request.env !== undefined) Object.assign(env, request.env)
 

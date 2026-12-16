@@ -22,11 +22,19 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "lib/*.js",
     "lib/index.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",
     "src"
   ],
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@tarness/dsh-mcp-server-api": "workspace:*",
+    "@tarness/dsh-mcp-server-database": "workspace:*",
+    "@tarness/dsh-mcp-server-design": "workspace:*",
+    "@tarness/dsh-mcp-server-tarness": "workspace:*",
+    "@tarness/dsh-skill-builtin": "workspace:*"
+  }
 }

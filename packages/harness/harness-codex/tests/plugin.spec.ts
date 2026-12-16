@@ -24,6 +24,7 @@ vi.mock('@tarness/schemastery', () => ({
     array: field,
     dict: field,
     union: field,
+    boolean: field,
   },
 }))
 
@@ -137,6 +138,8 @@ function config(overrides: Partial<Config> = {}): Config {
     wireApi: overrides.wireApi ?? 'chat',
     engineHomeRoot: overrides.engineHomeRoot ?? join(tmpdir(), 'tarness-codex-plugin-tests'),
     profileId: overrides.profileId ?? '',
+    mcpServers: overrides.mcpServers ?? [],
+    mountBuiltinMcp: overrides.mountBuiltinMcp ?? false,
   }
 }
 describe('harness-codex plugin', () => {
@@ -288,5 +291,33 @@ describe('harness-codex plugin', () => {
       value: { type: 'permission', requestId: 'cmd-1', tool: 'command_execution', allow: true } satisfies HarnessEvent,
     })
     await session.dispose()
+  })
+
+  it('renders configured MCP servers into the isolated CODEX_HOME without a profile', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'tarness-codex-mcp-'))
+    try {
+      const host = fakeHost()
+      apply(host.ctx, config({
+        engineHomeRoot: root,
+        mountBuiltinMcp: false,
+        mcpServers: [{ name: 'tarness-design', command: 'node', args: ['/opt/tarness/stdio.js'], env: { A: '1' } }],
+      }))
+      const session = await host.registrations[0]!.start({
+        sessionId: 's-mcp',
+        cwd: '/work',
+        provider: 'relay',
+        model: 'gpt-5-codex',
+      })
+      const home = isolatedEngineHome(root, 'codex', 'codex')
+      expect(host.spawnSpecs[0]?.env?.CODEX_HOME).toBe(home)
+      const toml = readFileSync(join(home, 'config.toml'), 'utf8')
+      expect(toml).toContain('[mcp_servers.tarness-design]')
+      expect(toml).toContain('command = ')
+      expect(toml).toContain('args = ["/opt/tarness/stdio.js"]')
+      expect(toml).toContain('A = "1"')
+      await session.dispose()
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })

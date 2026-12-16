@@ -83,6 +83,16 @@ export interface ResolvedEngineCommand {
   issues: string[]
 }
 
+/** Resolved Node runtime used to launch node-based engines and built-in MCP servers. */
+export interface ResolvedNodeExecutable {
+  /** Absolute node executable path. */
+  command: string
+  /** Extra environment required to treat the executable as Node (for Electron). */
+  env: Record<string, string>
+  /** Whether the executable came from a desktop bundle or the host runtime. */
+  source: 'bundled' | 'host'
+}
+
 /** Inputs for building an isolated child environment. */
 export interface IsolatedEngineEnvironmentInput {
   /** Engine id used to select its home variable. */

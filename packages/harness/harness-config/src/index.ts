@@ -12,7 +12,8 @@
 
 export { engineHomeVariable, isolatedEngineHome } from './home.ts'
 export { credentialSource, renderEngineConfig, tomlString } from './render.ts'
-export { tomlKey } from './toml.ts'
+export { renderCodexMcpToml, tomlKey } from './toml.ts'
+export type { EngineMcpServer } from './types.ts'
 export type {
   EngineConfig,
   EngineConfigEnv,

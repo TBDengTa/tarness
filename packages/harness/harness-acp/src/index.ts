@@ -23,4 +23,4 @@ export type {
   AcpPermissionVerdict,
 } from './session.ts'
 export { ACP_PROTOCOL_VERSION, AcpHarness } from './provider.ts'
-export type { AcpChildProcess, AcpHarnessOptions, AcpSpawnSpec } from './provider.ts'
+export type { AcpChildProcess, AcpHarnessOptions, AcpMcpServerDeclaration, AcpSpawnSpec } from './provider.ts'

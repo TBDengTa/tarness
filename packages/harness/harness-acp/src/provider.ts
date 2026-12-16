@@ -44,6 +44,18 @@ export interface AcpChildProcess {
   kill(): void
 }
 
+/** One stdio MCP server declaration in ACP `session/new` format. */
+export interface AcpMcpServerDeclaration {
+  /** Logical server name exposed to the engine. */
+  name: string
+  /** Absolute executable path; ACP requires an absolute command. */
+  command: string
+  /** Arguments passed to the executable. */
+  args?: readonly string[]
+  /** Ordered environment entries passed to the child. */
+  env?: readonly { name: string; value: string }[]
+}
+
 /** Construction options for one ACP-backed engine. */
 export interface AcpHarnessOptions {
   /** Conversation family shared with sibling engines. */
@@ -54,6 +66,8 @@ export interface AcpHarnessOptions {
   args?: readonly string[]
   /** Extra environment for the child, typically gateway credentials. */
   env?: Readonly<Record<string, string>>
+  /** Stdio MCP servers mounted when the engine creates a session. */
+  mcpServers?: readonly AcpMcpServerDeclaration[]
   /** Permission answer policy; defaults to `never`. */
   permission?: AcpPermissionPolicy
   /**
@@ -79,7 +93,7 @@ export class AcpHarness implements HarnessProvider {
     resume: false,
     usage: false,
     modelOverride: true,
-    mcp: false,
+    mcp: true,
   }
 
   readonly family: string
@@ -109,7 +123,12 @@ export class AcpHarness implements HarnessProvider {
       })
       const created = await connection.request('session/new', {
         cwd: request.cwd,
-        mcpServers: [],
+        mcpServers: (this.options.mcpServers ?? []).map(server => ({
+          name: server.name,
+          command: server.command,
+          args: [...(server.args ?? [])],
+          env: [...(server.env ?? [])],
+        })),
       })
       const sessionId = (created as { sessionId?: unknown }).sessionId
       if (typeof sessionId !== 'string' || sessionId.length === 0) {

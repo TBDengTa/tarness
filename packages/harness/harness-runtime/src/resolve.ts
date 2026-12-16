@@ -18,6 +18,7 @@ import type {
   BundledEngineManifest,
   ResolveEngineOptions,
   ResolvedEngineCommand,
+  ResolvedNodeExecutable,
 } from './types.ts'
 
 /** Default command names used when no bundle is present. */
@@ -101,6 +102,43 @@ function bundledInvocation(
  * @param options - engine id, optional explicit command, arguments, and test seams.
  * @returns the chosen command, its arguments, and non-fatal manifest issues.
  */
+/**
+ * Resolve the Node executable used for node-runtime engines and built-in MCP servers.
+ * Prefers a bundled Node runtime from the desktop bundle manifest, then the
+ * current Electron binary in Node mode, then the host Node executable.
+ * @param options - optional runtime roots, environment, and test seams.
+ * @returns an absolute command, any mode environment, and the source.
+ */
+export function resolveBundledNodeExecutable(
+  options: Omit<ResolveEngineOptions, 'engine'> = {},
+): ResolvedNodeExecutable {
+  const env = options.env ?? process.env
+  const platform = options.platform ?? process.platform
+  const arch = options.arch ?? process.arch
+  const exists = options.exists ?? existsSync
+  const readFile = options.readFile ?? ((path: string) => readFileSync(path, 'utf8'))
+  const roots = options.runtimeRoots ?? defaultRuntimeRoots(env)
+  const archName = `${platform}-${arch}`
+  for (const root of roots) {
+    const archRoot = join(root, archName)
+    const manifestPath = join(archRoot, 'manifest.json')
+    if (!exists(manifestPath)) continue
+    try {
+      const manifest = parseBundledEngineManifest(readFile(manifestPath), { platform, arch })
+      if (manifest.node === undefined) continue
+      const nodePath = safeEngineEntryPath(archRoot, manifest.node)
+      if (exists(nodePath)) return { command: nodePath, env: {}, source: 'bundled' }
+    } catch {
+      continue
+    }
+  }
+  const electron = process.versions.electron
+  if (typeof electron === 'string' && electron.length > 0) {
+    return { command: process.execPath, env: { ELECTRON_RUN_AS_NODE: '1' }, source: 'host' }
+  }
+  return { command: process.execPath, env: {}, source: 'host' }
+}
+
 export function resolveEngineCommand(options: ResolveEngineOptions): ResolvedEngineCommand {
   const engine = options.engine.toLowerCase()
   const defaultCommand = options.defaultCommand ?? DEFAULT_ENGINE_COMMANDS[engine] ?? engine

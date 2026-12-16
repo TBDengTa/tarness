@@ -41,35 +41,16 @@ function normalizeBaseUrl(baseUrl: string): string {
  * @param profile - provider record.
  * @returns TOML text selecting the provider and its model.
  */
-export function renderCodexToml(profile: {
-  providerId: string
-  displayName?: string
-  baseUrl: string
-  apiKeyEnv: string
-  model: string
-  wireApi?: 'chat' | 'responses'
-  mcpServers?: readonly {
-    readonly name: string
-    readonly command: string
-    readonly args?: readonly string[]
-    readonly env?: Readonly<Record<string, string>>
-  }[]
-}): string {
-  const providerKey = tomlKey(profile.providerId)
-  const name = profile.displayName ?? profile.providerId
-  const wireApi = profile.wireApi ?? 'chat'
-  const lines = [
-    `model = ${tomlString(profile.model)}`,
-    `model_provider = ${tomlString(profile.providerId)}`,
-    '',
-    `[model_providers.${providerKey}]`,
-    `name = ${tomlString(name)}`,
-    `base_url = ${tomlString(normalizeBaseUrl(profile.baseUrl))}`,
-    `env_key = ${tomlString(profile.apiKeyEnv)}`,
-    'wire_api = ' + tomlString(wireApi),
-    '',
-  ]
-  for (const server of profile.mcpServers ?? []) {
+type CodexMcpServerInput = {
+  readonly name: string
+  readonly command: string
+  readonly args?: readonly string[]
+  readonly env?: Readonly<Record<string, string>>
+}
+
+function renderMcpLines(servers: readonly CodexMcpServerInput[] | undefined): string[] {
+  const lines: string[] = []
+  for (const server of servers ?? []) {
     lines.push(
       `[mcp_servers.${tomlKey(server.name)}]`,
       `command = ${tomlString(server.command)}`,
@@ -84,5 +65,48 @@ export function renderCodexToml(profile: {
     }
     lines.push('')
   }
+  return lines
+}
+
+/**
+ * Render only the `[mcp_servers.*]` tables for Codex `config.toml`.
+ * Used when no unified provider profile is configured but built-in MCP servers
+ * should still be mounted.
+ * @param servers - MCP stdio servers to mount.
+ * @returns TOML text ending with a newline.
+ */
+export function renderCodexMcpToml(servers: readonly CodexMcpServerInput[] | undefined): string {
+  return renderMcpLines(servers).join('\n')
+}
+
+/**
+ * Render Codex `config.toml` for one provider.
+ * @param profile - provider record.
+ * @returns TOML text selecting the provider and its model.
+ */
+export function renderCodexToml(profile: {
+  providerId: string
+  displayName?: string
+  baseUrl: string
+  apiKeyEnv: string
+  model: string
+  wireApi?: 'chat' | 'responses'
+  mcpServers?: readonly CodexMcpServerInput[]
+}): string {
+  const providerKey = tomlKey(profile.providerId)
+  const name = profile.displayName ?? profile.providerId
+  const wireApi = profile.wireApi ?? 'chat'
+  const lines = [
+    `model = ${tomlString(profile.model)}`,
+    `model_provider = ${tomlString(profile.providerId)}`,
+    '',
+    `[model_providers.${providerKey}]`,
+    `name = ${tomlString(name)}`,
+    `base_url = ${tomlString(normalizeBaseUrl(profile.baseUrl))}`,
+    `env_key = ${tomlString(profile.apiKeyEnv)}`,
+    'wire_api = ' + tomlString(wireApi),
+    '',
+    ...renderMcpLines(profile.mcpServers),
+  ]
   return lines.join('\n')
 }

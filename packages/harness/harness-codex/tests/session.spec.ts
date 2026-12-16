@@ -95,7 +95,7 @@ describe('CodexHarness provider', () => {
       resume: false,
       usage: false,
       modelOverride: false,
-      mcp: false,
+      mcp: true,
     })
   })
 
