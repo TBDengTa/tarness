@@ -132,6 +132,8 @@ export function defaultCodexSpawn(spec: CodexSpawnSpec): Promise<CodexChildProce
     cwd: spec.cwd,
     env: { ...process.env, ...spec.env },
     stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
+    detached: false,
   })
   // Drain stderr so a chatty engine never blocks on a full pipe.
   child.stderr.resume()

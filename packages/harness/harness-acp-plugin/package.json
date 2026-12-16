@@ -36,12 +36,16 @@
     "@tarness/dsh-subprocess": "workspace:*"
   },
   "dependencies": {
+    "@tarness/dsh-harness-config": "workspace:*",
+    "@tarness/dsh-harness-runtime": "workspace:*",
     "@tarness/schemastery": "workspace:~"
   },
   "devDependencies": {
     "@tarness/cordis": "workspace:~",
     "@tarness/dsh-harness": "workspace:*",
     "@tarness/dsh-harness-acp": "workspace:*",
+    "@tarness/dsh-harness-config": "workspace:*",
+    "@tarness/dsh-harness-runtime": "workspace:*",
     "@tarness/dsh-subprocess": "workspace:*"
   }
 }

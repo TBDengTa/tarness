@@ -1,4 +1,7 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { PassThrough } from 'node:stream'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { Context } from '@tarness/cordis'
 import type { HarnessProvider } from '@tarness/dsh-harness'
@@ -126,6 +129,9 @@ const config: Config = {
   permission: 'never',
   env: { KIMI_HOME: '/data/engines/kimi/relay' },
   graceMs: 5_000,
+  engine: '',
+  engineHomeRoot: join(tmpdir(), 'tarness-acp-plugin-tests', 'kimi'),
+  profileId: '',
 }
 
 /** The same engine configured to ask the workbench about every permission prompt. */
@@ -137,6 +143,9 @@ const askConfig: Config = {
   permission: 'ask',
   env: { KIMI_HOME: '/data/engines/kimi/relay' },
   graceMs: 5_000,
+  engine: '',
+  engineHomeRoot: join(tmpdir(), 'tarness-acp-plugin-tests', 'kimi'),
+  profileId: '',
 }
 
 describe('harness-acp plugin', () => {
@@ -171,7 +180,8 @@ describe('harness-acp plugin', () => {
     expect(spec?.cwd).toBe('/workspace')
     expect(spec?.stdio).toEqual({ stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' })
     expect(spec?.graceMs).toBe(5_000)
-    expect(spec?.env).toEqual({ KIMI_HOME: '/data/engines/kimi/relay' })
+    expect(spec?.env).toMatchObject({ KIMI_HOME: '/data/engines/kimi/relay' })
+    expect(spec?.env?.KIMI_CODE_HOME).toBe(join(tmpdir(), 'tarness-acp-plugin-tests', 'kimi', 'kimi', 'kimi'))
     await session.dispose()
   })
 
@@ -191,11 +201,68 @@ describe('harness-acp plugin', () => {
       env: { TARNESS_ENGINE_KEY: 'sk-test' },
     })
 
-    expect(host.spawnSpecs[0]?.env).toEqual({
+    expect(host.spawnSpecs[0]?.env).toMatchObject({
       KIMI_HOME: '/data/engines/kimi/relay',
       TARNESS_ENGINE_KEY: 'sk-test',
     })
+    expect(host.spawnSpecs[0]?.env?.KIMI_CODE_HOME).toBe(join(tmpdir(), 'tarness-acp-plugin-tests', 'kimi', 'kimi', 'kimi'))
     await session.dispose()
+  })
+
+  it('launches a bundled node-runtime Kimi entry through the bundled node and isolates KIMI_CODE_HOME', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'tarness-acp-bundle-'))
+    const previous = process.env.TARNESS_BUNDLED_ENGINES_ROOT
+    try {
+      const archRoot = join(root, `${process.platform}-${process.arch}`)
+      const nodeDir = join(archRoot, 'node')
+      const kimiDir = join(archRoot, 'kimi', 'bin')
+      mkdirSync(nodeDir, { recursive: true })
+      mkdirSync(kimiDir, { recursive: true })
+      const nodeExe = join(nodeDir, process.platform === 'win32' ? 'node.exe' : 'node')
+      const kimiEntry = join(kimiDir, 'kimi.js')
+      writeFileSync(nodeExe, '')
+      writeFileSync(kimiEntry, '')
+      writeFileSync(join(archRoot, 'manifest.json'), JSON.stringify({
+        schemaVersion: 1,
+        platform: process.platform,
+        arch: process.arch,
+        node: process.platform === 'win32' ? 'node/node.exe' : 'node/node',
+        engines: { kimi: { version: '2.0.0', license: 'Apache-2.0', entry: 'bin/kimi.js', runtime: 'node' } },
+      }))
+      process.env.TARNESS_BUNDLED_ENGINES_ROOT = root
+      const host = fakeHost((method) => {
+        if (method === 'initialize') return {}
+        if (method === 'session/new') return { sessionId: 'acp-1' }
+        return undefined
+      })
+      apply(host.ctx, {
+        providerName: config.providerName,
+        family: config.family,
+        command: config.command,
+        args: config.args,
+        permission: config.permission,
+        env: config.env,
+        graceMs: config.graceMs,
+        engine: config.engine,
+        engineHomeRoot: join(root, 'data'),
+        profileId: config.profileId,
+      })
+      const session = await host.registrations[0]!.start({
+        sessionId: 's-bundle',
+        cwd: root,
+        provider: 'relay',
+        model: 'kimi-k2',
+      })
+      const spec = host.spawnSpecs[0]
+      expect(spec?.argv).toEqual([nodeExe, kimiEntry, 'acp'])
+      expect(spec?.env?.KIMI_CODE_HOME).toBe(join(root, 'data', 'kimi', 'kimi'))
+      expect(spec?.env?.HOME).toBe(join(root, 'data', 'kimi', 'kimi'))
+      await session.dispose()
+    } finally {
+      if (previous === undefined) Reflect.deleteProperty(process.env, 'TARNESS_BUNDLED_ENGINES_ROOT')
+      else process.env.TARNESS_BUNDLED_ENGINES_ROOT = previous
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 
   it('terminates the managed range when the engine never answers', async () => {

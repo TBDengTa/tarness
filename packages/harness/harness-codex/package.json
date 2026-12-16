@@ -35,13 +35,14 @@
   ],
   "license": "Apache-2.0",
   "dependencies": {
+    "@tarness/dsh-harness-config": "workspace:*",
+    "@tarness/dsh-harness-runtime": "workspace:*",
     "@tarness/schemastery": "workspace:~"
   },
   "peerDependencies": {
     "@tarness/cordis": "workspace:~",
     "@tarness/dsh-harness": "workspace:*",
     "@tarness/dsh-harness-acp-plugin": "workspace:*",
-    "@tarness/dsh-harness-config": "workspace:*",
     "@tarness/dsh-subprocess": "workspace:*"
   },
   "peerDependenciesMeta": {
@@ -57,6 +58,7 @@
     "@tarness/dsh-harness": "workspace:*",
     "@tarness/dsh-harness-acp-plugin": "workspace:*",
     "@tarness/dsh-harness-config": "workspace:*",
+    "@tarness/dsh-harness-runtime": "workspace:*",
     "@tarness/dsh-subprocess": "workspace:*"
   }
 }

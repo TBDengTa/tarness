@@ -39,7 +39,9 @@ function defaultRuntimeRoots(env: NodeJS.ProcessEnv): string[] {
   if (typeof resourcesPath === 'string' && resourcesPath.length > 0) roots.push(join(resourcesPath, 'engines'))
   const execDir = dirname(process.execPath)
   roots.push(join(execDir, 'resources', 'engines'))
-  roots.push(resolve(process.cwd(), '.cache', 'desktop-engines'))
+  // The development cache is skipped under Vitest so unit tests stay independent
+  // of whether a local packaging run has already populated `.cache`.
+  if (env.VITEST !== 'true') roots.push(resolve(process.cwd(), '.cache', 'desktop-engines'))
   return [...new Set(roots)]
 }
 

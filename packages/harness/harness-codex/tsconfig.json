@@ -27,6 +27,9 @@
       "path": "../harness-config"
     },
     {
+      "path": "../harness-runtime"
+    },
+    {
       "path": "../../subprocess/subprocess"
     }
   ]

@@ -1,5 +1,5 @@
 import { PassThrough } from 'node:stream'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -135,7 +135,7 @@ function config(overrides: Partial<Config> = {}): Config {
     apiKeyEnv: overrides.apiKeyEnv ?? '',
     displayName: overrides.displayName ?? '',
     wireApi: overrides.wireApi ?? 'chat',
-    engineHomeRoot: overrides.engineHomeRoot ?? '',
+    engineHomeRoot: overrides.engineHomeRoot ?? join(tmpdir(), 'tarness-codex-plugin-tests'),
     profileId: overrides.profileId ?? '',
   }
 }
@@ -198,7 +198,8 @@ describe('harness-codex plugin', () => {
       })
 
       const home = isolatedEngineHome(root, 'codex', 'relay')
-      expect(host.spawnSpecs[0]?.env).toEqual({ CODEX_HOME: home })
+      expect(host.spawnSpecs[0]?.env).toMatchObject({ CODEX_HOME: home, HOME: home, USERPROFILE: home })
+      expect(host.spawnSpecs[0]?.env?.TEMP).toBe(join(root, '_tmp', 'codex', 'relay'))
       const toml = readFileSync(join(home, 'config.toml'), 'utf8')
       expect(toml).toContain('model = "gpt-5-codex"')
       expect(toml).toContain('model_provider = "relay"')
@@ -211,6 +212,42 @@ describe('harness-codex plugin', () => {
     }
   })
 
+  it('prefers the desktop-bundled Codex executable without a shell and isolates its home', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'tarness-codex-bundle-'))
+    const previous = process.env.TARNESS_BUNDLED_ENGINES_ROOT
+    try {
+      const archRoot = join(root, `${process.platform}-${process.arch}`)
+      const engineDir = join(archRoot, 'codex')
+      mkdirSync(engineDir, { recursive: true })
+      const executable = join(engineDir, process.platform === 'win32' ? 'codex.exe' : 'codex')
+      writeFileSync(executable, '')
+      writeFileSync(join(archRoot, 'manifest.json'), JSON.stringify({
+        schemaVersion: 1,
+        platform: process.platform,
+        arch: process.arch,
+        engines: { codex: { version: '0.151.0', license: 'Apache-2.0', entry: process.platform === 'win32' ? 'codex.exe' : 'codex' } },
+      }))
+      process.env.TARNESS_BUNDLED_ENGINES_ROOT = root
+      const host = fakeHost()
+      apply(host.ctx, config({ engineHomeRoot: join(root, 'data') }))
+      const session = await host.registrations[0]!.start({
+        sessionId: 's-bundle',
+        cwd: root,
+        provider: 'relay',
+        model: 'gpt-5-codex',
+      })
+      const spec = host.spawnSpecs[0]
+      expect(spec?.argv).toEqual([executable, 'app-server', '--stdio'])
+      expect(spec?.env?.CODEX_HOME).toBe(join(root, 'data', 'codex', 'codex'))
+      expect(spec?.env?.USERPROFILE).toBe(join(root, 'data', 'codex', 'codex'))
+      await session.dispose()
+    } finally {
+      if (previous === undefined) Reflect.deleteProperty(process.env, 'TARNESS_BUNDLED_ENGINES_ROOT')
+      else process.env.TARNESS_BUNDLED_ENGINES_ROOT = previous
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it('refuses a profile without an engine home root', () => {
     const host = fakeHost()
 
@@ -219,6 +256,7 @@ describe('harness-codex plugin', () => {
         model: 'gpt-5-codex',
         baseUrl: 'https://relay.example.com/v1',
         apiKeyEnv: 'RELAY_API_KEY',
+        engineHomeRoot: '',
       }))
     }).toThrow('engineHomeRoot is required')
   })

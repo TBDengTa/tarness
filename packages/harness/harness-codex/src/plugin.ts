@@ -14,15 +14,26 @@
  * @module @tarness/dsh-harness-codex/plugin
  */
 
+import { mkdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import type { Readable, Writable } from 'node:stream'
 import type { Context } from '@tarness/cordis'
 import z from '@tarness/schemastery'
 import type {} from '@tarness/dsh-harness'
 import type {} from '@tarness/dsh-harness-acp-plugin'
 import type {} from '@tarness/dsh-subprocess'
+import { isolatedEngineHome } from '@tarness/dsh-harness-config'
+import { buildIsolatedEngineEnvironment, resolveEngineCommand } from '@tarness/dsh-harness-runtime'
 import { CodexHarness } from './provider.ts'
 import type { CodexEngineProfile } from './provider.ts'
 import type { CodexPermissionVerdict } from './session.ts'
+
+function expandHome(raw: string): string {
+  if (raw === '~') return homedir()
+  if (raw.startsWith('~/') || raw.startsWith('~\\')) return join(homedir(), raw.slice(2))
+  return raw
+}
 
 export const name = 'harness-codex'
 
@@ -85,7 +96,6 @@ export const Config: z<Config> = z.object({
  */
 export function apply(ctx: Context, config: Config): void {
   let profile: CodexEngineProfile | undefined
-  let engineHomeRoot: string | undefined
   if (config.model.length > 0 && config.baseUrl.length > 0 && config.apiKeyEnv.length > 0) {
     if (config.engineHomeRoot.length === 0) {
       throw new Error('harness-codex: engineHomeRoot is required when model, baseUrl and apiKeyEnv are set')
@@ -100,13 +110,21 @@ export function apply(ctx: Context, config: Config): void {
       model: config.model,
       wireApi: config.wireApi,
     }
-    engineHomeRoot = config.engineHomeRoot
   }
+  const profileId = config.profileId.length > 0 ? config.profileId : config.providerName
+  const configuredRoot = expandHome(config.engineHomeRoot)
+  const homeRoot = configuredRoot.length > 0 ? configuredRoot : join(homedir(), '.tarness', 'engines')
+  const launch = resolveEngineCommand({
+    engine: 'codex',
+    explicitCommand: config.command,
+    defaultCommand: 'codex',
+    args: config.args,
+  })
 
   const harness = new CodexHarness(config.providerName, {
     family: config.family,
-    command: config.command,
-    args: config.args,
+    command: launch.command,
+    args: launch.args,
     env: config.env,
     permission: config.permission,
     ...config.permission === 'ask'
@@ -118,16 +136,26 @@ export function apply(ctx: Context, config: Config): void {
             .catch((): CodexPermissionVerdict => 'deny'),
       }
       : {},
-    ...profile === undefined || engineHomeRoot === undefined
+    ...profile === undefined
       ? {}
-      : { profile, engineHomeRoot },
+      : { profile, engineHomeRoot: homeRoot },
     spawn: (spec) => {
+      const home = isolatedEngineHome(homeRoot, 'codex', profileId)
+      const tempDir = join(homeRoot, '_tmp', 'codex', profileId)
+      mkdirSync(home, { recursive: true })
+      mkdirSync(tempDir, { recursive: true })
+      const env = buildIsolatedEngineEnvironment({
+        engine: 'codex',
+        homeDir: home,
+        tempDir,
+        extraEnv: { ...config.env, ...spec.env, ...launch.env },
+      })
       const handle = ctx.subprocess.spawn({
         argv: [spec.command, ...spec.args],
         cwd: spec.cwd,
         stdio: { stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' },
         graceMs: config.graceMs,
-        env: { ...spec.env },
+        env,
       })
       return Promise.resolve({
         stdin: handle.stdin as Writable,
