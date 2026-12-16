@@ -633,6 +633,7 @@
       "@tarness/dsh-mcp-account": ["./packages/mcp/mcp-account/src"],
       "@tarness/dsh-mcp-client": ["./packages/mcp/mcp-client/src"],
       "@tarness/dsh-mcp-manager": ["./packages/mcp/mcp-manager/src"],
+      "@tarness/dsh-mcp-server-tarness": ["./packages/mcp/mcp-server-tarness/src"],
       "@tarness/dsh-mcp-resources": ["./packages/mcp/mcp-resources/src"],
       "@tarness/dsh-message-feedback": ["./packages/feedback/message-feedback/src"],
       "@tarness/dsh-message-quotes": ["./packages/session/message-quotes/src"],

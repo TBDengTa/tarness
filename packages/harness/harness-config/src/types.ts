@@ -41,6 +41,24 @@ export interface EngineProfile {
   maxContextSize?: number
   /** Fallback rendering for engines without a known format. */
   template?: { path: string; contents: string }
+  /**
+   * Extra MCP servers written into engines whose config format supports them
+   * (Codex `config.toml` `[mcp_servers.<name>]`). The Tarness server entry is
+   * `{ name: 'tarness', command: 'node', args: ['.../mcp-server-tarness/lib/stdio.js'], env: {...} }`.
+   */
+  mcpServers?: readonly EngineMcpServer[]
+}
+
+/** One stdio MCP server entry to mount in an engine's startup configuration. */
+export interface EngineMcpServer {
+  /** Logical server name inside the engine config. */
+  readonly name: string
+  /** Executable the engine spawns. */
+  readonly command: string
+  /** Arguments passed to the executable. */
+  readonly args?: readonly string[]
+  /** Extra environment variables; secrets are supplied by the host at launch. */
+  readonly env?: Readonly<Record<string, string>>
 }
 
 /** A rendered configuration file inside the isolated engine home. */

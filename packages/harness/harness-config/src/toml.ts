@@ -48,11 +48,17 @@ export function renderCodexToml(profile: {
   apiKeyEnv: string
   model: string
   wireApi?: 'chat' | 'responses'
+  mcpServers?: readonly {
+    readonly name: string
+    readonly command: string
+    readonly args?: readonly string[]
+    readonly env?: Readonly<Record<string, string>>
+  }[]
 }): string {
   const providerKey = tomlKey(profile.providerId)
   const name = profile.displayName ?? profile.providerId
   const wireApi = profile.wireApi ?? 'chat'
-  return [
+  const lines = [
     `model = ${tomlString(profile.model)}`,
     `model_provider = ${tomlString(profile.providerId)}`,
     '',
@@ -62,5 +68,21 @@ export function renderCodexToml(profile: {
     `env_key = ${tomlString(profile.apiKeyEnv)}`,
     'wire_api = ' + tomlString(wireApi),
     '',
-  ].join('\n')
+  ]
+  for (const server of profile.mcpServers ?? []) {
+    lines.push(
+      `[mcp_servers.${tomlKey(server.name)}]`,
+      `command = ${tomlString(server.command)}`,
+    )
+    if (server.args !== undefined && server.args.length > 0) {
+      lines.push(`args = [${server.args.map(tomlString).join(', ')}]`)
+    }
+    if (server.env !== undefined && Object.keys(server.env).length > 0) {
+      const entries = Object.entries(server.env)
+        .map(([key, value]) => `${tomlKey(key)} = ${tomlString(value)}`)
+      lines.push(`env = { ${entries.join(', ')} }`)
+    }
+    lines.push('')
+  }
+  return lines.join('\n')
 }

@@ -30,6 +30,31 @@ describe('toml emission', () => {
   })
 })
 
+describe('MCP servers in engine config', () => {
+  it('writes Codex mcp_servers tables with command, args, and env', () => {
+    const rendered = renderEngineConfig({
+      ...relay,
+      mcpServers: [{
+        name: 'tarness',
+        command: 'node',
+        args: ['mcp-server-tarness/lib/stdio.js'],
+        env: { TARNESS_MCP_TEAM_BOARD: 'C:/data/board.json' },
+      }],
+    })
+    if (rendered.kind !== 'file') throw new Error('expected a file config')
+    expect(rendered.contents).toContain('[mcp_servers.tarness]')
+    expect(rendered.contents).toContain('command = "node"')
+    expect(rendered.contents).toContain('args = ["mcp-server-tarness/lib/stdio.js"]')
+    expect(rendered.contents).toContain('env = { TARNESS_MCP_TEAM_BOARD = "C:/data/board.json" }')
+  })
+
+  it('omits MCP tables when none are configured', () => {
+    const rendered = renderEngineConfig(relay)
+    if (rendered.kind !== 'file') throw new Error('expected a file config')
+    expect(rendered.contents).not.toContain('[mcp_servers.')
+  })
+})
+
 describe('renderEngineConfig', () => {
   it('renders Codex config.toml with an env key reference and chat wire', () => {
     const rendered = renderEngineConfig(relay)

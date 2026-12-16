@@ -18620,6 +18620,19 @@ importers:
         specifier: workspace:*
         version: link:../../core/tools
 
+  packages/mcp/mcp-server-tarness:
+    dependencies:
+      '@modelcontextprotocol/server':
+        specifier: 2.2.0
+        version: 2.2.0
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@modelcontextprotocol/client':
+        specifier: 2.2.0
+        version: 2.2.0
+
   packages/plan/plan-mode:
     dependencies:
       '@tarness/dsh-brand':
