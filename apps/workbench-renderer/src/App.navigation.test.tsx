@@ -10,7 +10,6 @@ import { STARTUP_NOTICE_ID, STARTUP_NOTICE_STORAGE_KEY } from "./settings/startu
 import { PREVIEW_MODE_STORAGE_KEY } from "./preview/mode";
 import { SurfaceProvider } from "./dock/SurfaceContext";
 
-vi.mock("./MediaPage", () => ({ MediaPage: ({ onInsert }: { onInsert: (text: string) => void }) => <button onClick={() => onInsert("prepared result")}>Insert prepared result</button> }));
 vi.mock("./ModelConfigPage", () => ({ ModelConfigPage: () => <><h2>Model editor</h2><input aria-label="Model draft" defaultValue="unsaved provider" /><button onClick={() => setModelConfigDirty(true)}>Mark model dirty</button></> }));
 vi.mock("./HomePage", async () => { const original = await vi.importActual<typeof import("./HomePage")>("./HomePage"); return { ...original, HomePage: () => <h2>Home content</h2> }; });
 vi.mock("./TerminalPane", () => ({ TerminalPane: () => null }));
@@ -88,19 +87,6 @@ it("blocks secondary navigation and forward when model configuration is dirty", 
   confirm.mockReturnValue(false);
   fireEvent.click(screen.getByRole("button", { name: "Forward" }));
   expect(document.querySelector("#pageBody")?.getAttribute("data-route")).toBe("home");
-});
-
-it("inserts prepared text after returning from media without losing the current draft", async () => {
-  await mount();
-  const editor = document.querySelector<HTMLElement>('[contenteditable="true"][role="textbox"]')!;
-  editor.textContent = "existing draft";
-  fireEvent.input(editor);
-  await open("Media");
-  await screen.findByRole("button", { name: "Insert prepared result" });
-  expect(document.querySelector("#workbench")?.closest(".adaptive-workbench")?.hasAttribute("hidden")).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Insert prepared result" }));
-  await waitFor(() => expect(document.querySelector('[role="textbox"]')?.textContent).toContain("prepared result"));
-  expect(document.querySelector('[role="textbox"]')?.textContent).toContain("existing draft");
 });
 
 it("keeps the application appearance authoritative when the active shell is in another document", async () => {

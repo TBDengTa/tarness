@@ -16,7 +16,6 @@ export const WEBSITE_EMBED_ROUTES: ReadonlySet<Route> = new Set<Route>([
   "workbench",
   "diagnostics",
   "canvas",
-  "media",
   "evaluation",
 ]);
 

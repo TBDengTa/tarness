@@ -4,7 +4,7 @@ import { Icon, type IconName } from "./icons";
 import { pageDir, pagePhaseClass, useDeferredKey } from "./pageTransition";
 import { useI18n } from "./i18n";
 
-export type PageRoute = "home" | "workbench" | "canvas" | "history" | "agent-hub" | "capabilities" | "model-config" | "settings" | "diagnostics" | "media" | "evaluation" | "statistics";
+export type PageRoute = "home" | "workbench" | "canvas" | "history" | "agent-hub" | "capabilities" | "model-config" | "settings" | "diagnostics" | "evaluation" | "statistics";
 
 /** The persistent AppNavRail is an additional entry point; the page header keeps
  *  the original full tab row so both surfaces stay in sync. Chat and Canvas are
@@ -19,7 +19,6 @@ const PAGE_NAV_DEFS: ReadonlyArray<{ id: PageRoute; icon: IconName; key: string 
   { id: "capabilities", icon: "package", key: "nav.capabilities" },
   { id: "model-config", icon: "server", key: "nav.modelConfig" },
   { id: "evaluation", icon: "pulse", key: "nav.evaluation" },
-  { id: "media", icon: "image", key: "media.title" },
   { id: "settings", icon: "settings", key: "nav.settings" },
   { id: "diagnostics", icon: "pulse", key: "nav.diagnostics" },
 ];
@@ -46,7 +45,6 @@ const TABBED_PAGE_ROUTES: ReadonlySet<PageRoute> = new Set([
   "agent-hub",
   "model-config",
   "evaluation",
-  "media",
   "diagnostics",
 ]);
 
@@ -57,7 +55,7 @@ export function isImmersiveRoute(route: PageRoute): boolean {
 }
 
 function isAppRoute(id: string): id is Exclude<PageRoute, "agent-hub"> {
-  return id === "home" || id === "workbench" || id === "canvas" || id === "history" || id === "capabilities" || id === "model-config" || id === "settings" || id === "diagnostics" || id === "media" || id === "evaluation" || id === "statistics";
+  return id === "home" || id === "workbench" || id === "canvas" || id === "history" || id === "capabilities" || id === "model-config" || id === "settings" || id === "diagnostics" || id === "evaluation" || id === "statistics";
 }
 
 export function SecondaryPage({

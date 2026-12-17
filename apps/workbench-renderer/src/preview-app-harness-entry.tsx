@@ -44,7 +44,6 @@ const qaRoute = [
   "settings",
   "diagnostics",
   "canvas",
-  "media",
   "evaluation",
 ].includes(qaParams.get("route") ?? "")
   ? qaParams.get("route")!

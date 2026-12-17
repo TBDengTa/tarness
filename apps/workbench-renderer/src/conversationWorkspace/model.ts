@@ -1,7 +1,7 @@
 import type { DockPinMode, DockRect, DockScope } from "../dock/types";
 import type { ApprovalMode, SessionThinkingSelector } from "@tarness/studio-protocol";
 import type { ConversationSnapLayout, SnapTemplate } from "./snap";
-export type WorkspaceRoute = "home" | "workbench" | "canvas" | "history" | "agent-hub" | "capabilities" | "model-config" | "settings" | "diagnostics" | "media" | "evaluation" | "statistics";
+export type WorkspaceRoute = "home" | "workbench" | "canvas" | "history" | "agent-hub" | "capabilities" | "model-config" | "settings" | "diagnostics" | "evaluation" | "statistics";
 export type ConversationRef = { targetId: string | null; workspaceId?: string | undefined; sessionId?: string | undefined; draftId?: string | undefined; threadId?: string | undefined; historyId?: string | undefined; previewThreadId?: string | undefined; previewProjectId?: string | undefined; noContextFiles?: boolean | undefined };
 export type DraftSessionPreset = {
   model?: { selector: string; roleId: string | null };
