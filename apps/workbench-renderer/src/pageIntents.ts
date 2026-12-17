@@ -9,7 +9,7 @@ export const DIAGNOSTICS_INTENT_KEY = "omp.diagnosticsIntent";
 export const HUB_INTENT_KEY = "omp.hubIntent";
 export const MEDIA_INTENT_KEY = "omp.mediaIntent";
 
-type CanvasIntent = { newProject?: true; seedArtifactIds?: string[] };
+type CanvasIntent = { newProject?: true; mode?: 'new' | 'choose' | 'recent'; seedArtifactIds?: string[]; canvasProjectId?: string };
 let canvasIntent: CanvasIntent | undefined;
 export function setCanvasIntent(intent: CanvasIntent) {
   canvasIntent = intent;
@@ -20,19 +20,22 @@ export function takeCanvasIntent() {
   canvasIntent = undefined;
   return intent;
 }
+export function peekCanvasIntent() {
+  return canvasIntent;
+}
 
 export type McTab = "providers" | "roles" | "subagents" | "websearch" | "presets" | "accounts";
 export type McIntent = { tab?: McTab; edit?: string; role?: string; assign?: string; agent?: string };
 export type CapTab = "skills" | "plugins" | "mcp" | "slash" | "disassembler" | "resources" | "design";
 export type CapIntent = { tab?: CapTab; name?: string };
-export type SettingsGroupId = "general" | "appearance" | "interaction" | "voice" | "permissions" | "context" | "files" | "tasks" | "models" | "maintenance" | "unsupported" | "background" | "advanced" | "native";
+export type SettingsGroupId = "general" | "appearance" | "interaction" | "voice" | "permissions" | "context" | "files" | "tasks" | "models" | "storage" | "maintenance" | "unsupported" | "background" | "advanced" | "native";
 export type SettingsIntent = { group: SettingsGroupId; setting?: string };
 export type DiagnosticsIntent = "check-update" | "reconnect" | "restart";
 export type HubTab = "overview" | "transcript" | "jobs" | "messages" | "btw";
 export type HubIntentTab = HubTab | "chat";
 
 const CAP_TABS: ReadonlyArray<CapTab> = ["skills", "plugins", "mcp", "slash", "disassembler", "resources", "design"];
-const SETTINGS_GROUPS: ReadonlyArray<SettingsGroupId> = ["general", "appearance", "interaction", "voice", "permissions", "context", "files", "tasks", "models", "maintenance", "unsupported", "background", "advanced", "native"];
+const SETTINGS_GROUPS: ReadonlyArray<SettingsGroupId> = ["general", "appearance", "interaction", "voice", "permissions", "context", "files", "tasks", "models", "storage", "maintenance", "unsupported", "background", "advanced", "native"];
 const DIAGNOSTICS_INTENTS: ReadonlySet<string> = new Set(["check-update", "reconnect", "restart"]);
 
 export function setModelConfigIntent(intent: McIntent): void {

@@ -127,6 +127,7 @@ const StatisticsPage = lazyPanel(() => import('../StatisticsPage').then(module =
 const EvaluationPage = lazyPanel(() => import('../evaluation/EvaluationPage').then(module => ({ default: module.EvaluationPage })))
 
 const InfiniteCanvasPage = lazyPanel(() => import('../canvas/InfiniteCanvasPage'))
+const CanvasAgentPanel = lazyPanel(() => import('../canvas/CanvasAgentPanel').then(module => ({ default: module.CanvasAgentPanel })))
 const MediaPage = lazyPanel(() => import('../MediaPage').then(module => ({ default: module.MediaPage })))
 
 const AgentHubPage = lazyPanel(() => import('../AgentHub').then(module => ({ default: module.AgentHubPage })))
@@ -264,6 +265,11 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
   draftPresetRef.current = draftPreset
   const pendingPresetRestore = useRef<string | undefined>(undefined)
   const [composerInsertion, setComposerInsertion] = useState<{ owner: string | undefined; text: string }>()
+  const [canvasSplitOpen, setCanvasSplitOpen] = useState(false)
+  const [canvasProjects, setCanvasProjects] = useState<ReadonlyArray<{ id: string; title: string; nodeCount: number }>>([])
+  const [canvasActiveProject, setCanvasActiveProject] = useState<{ id: string; title: string } | undefined>(undefined)
+  const [canvasAgentPanel, setCanvasAgentPanel] = useState<{ open: boolean; initialTab: import('../../../workbench/src/canvas-service-shared').CanvasAgentPanelTab }>({ open: false, initialTab: 'mcp' })
+  const [canvasReloadNonce, setCanvasReloadNonce] = useState(0)
   const clearComposerInsertion = useCallback(() => setComposerInsertion(undefined), [])
   const [selectedProvisionalSessionId, setSelectedProvisionalSessionId] = useTargetMemory<string | undefined>('provisional-session', () => undefined)
   const [dockSelection, setDockSelection] = useTargetMemory<DockScope>('dock-selection', () => {
@@ -679,6 +685,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
   }, [workbenchHidden, mdi?.active, mdi?.visible, state.route])
   useLayoutEffect(() => { if (mdi) mdi.store.updateDocument(mdi.document.id, { page: showPage, pagePhase: shellPhase }) }, [mdi?.store, mdi?.document.id, showPage, shellPhase])
   const pageRoute = isSecondary(state.route) ? state.route : lastPageRoute.current
+  const showCanvasSplit = canvasSplitOpen && state.route === 'workbench' && (!mdi || mdi.visible === true)
   const pageMeta = SECONDARY_META[pageRoute]
   const shellClass = pagePhaseClass(shellPhase)
   const layout = useWorkbenchLayout({ collapsed: mdi ? true : collapsed, sidebarWidth, sideOpen: mdi ? false : sideOpen, panelWidth, bottomVisible: mdi ? false : bottomVisible, bottomOpen, bottomHeight, railMode: dock.layout.rail.mode, railWidth: dock.layout.rail.width }, !workbenchHidden)
@@ -789,7 +796,26 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     if (trigger === '/') return []
     if (previewMode.preview) return previewMentions(trigger, query, zh)
     try {
-      return await loadMentions(client, trigger, query, hubFileIndex)
+      const base = await loadMentions(client, trigger, query, hubFileIndex)
+      const api = globalThis.ompStudioCanvas
+      if (trigger !== '@' || !api?.listProjects) return base
+      const needle = query.toLowerCase()
+      const projects = await api.listProjects().catch(() => [])
+      const canvasMentions = projects
+        .filter(project => !needle || project.title.toLowerCase().includes(needle) || project.id.toLowerCase().includes(needle))
+        .slice(0, 8)
+        .map(project => ({
+          kind: 'canvas' as const,
+          id: `canvas:${project.id}`,
+          label: project.title,
+          detail: `${zh ? '无限画布' : 'Canvas'} · ${project.nodeCount} ${zh ? '节点' : 'nodes'}`,
+          canvasId: project.id,
+          canvasTitle: project.title,
+        }))
+      const currentMention = !needle || (zh ? '画布' : 'canvas').includes(needle) || 'canvas'.includes(needle) || '无限画布'.includes(needle)
+        ? [{ kind: 'canvas' as const, id: 'canvas:current', label: zh ? '无限画布' : 'Infinite Canvas', detail: zh ? '引用当前画布，通过画布 MCP 制作' : 'Reference canvas via MCP', canvasId: 'current', canvasTitle: zh ? '无限画布' : 'Infinite Canvas' }]
+        : []
+      return [...canvasMentions, ...currentMention, ...base]
     } catch {
       return []
     }
@@ -2884,6 +2910,33 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
       case 'help.tutorial': openOnboardingTour(); return
     }
   }
+  useEffect(() => {
+    const api = globalThis.ompStudioCanvas
+    const unsubscribe = api?.onAgentPanel?.((panel) => {
+      setCanvasAgentPanel({ open: true, initialTab: panel === 'plugins' ? 'plugins' : 'mcp' })
+    })
+    const onStorageChanged = (event: Event): void => {
+      const category = (event as CustomEvent<{ category?: string }>).detail?.category
+      if (category === 'canvasProjects') setCanvasReloadNonce(value => value + 1)
+    }
+    window.addEventListener('tarness-storage-changed', onStorageChanged)
+    return () => {
+      unsubscribe?.()
+      window.removeEventListener('tarness-storage-changed', onStorageChanged)
+    }
+  }, [])
+  useEffect(() => {
+    if (!showCanvasSplit) return
+    const api = globalThis.ompStudioCanvas
+    if (!api?.listProjects) return
+    let disposed = false
+    void api.listProjects().then((projects) => {
+      if (disposed) return
+      setCanvasProjects(projects)
+      setCanvasActiveProject(current => current ?? (projects[0] ? { id: projects[0].id, title: projects[0].title } : undefined))
+    }).catch(() => undefined)
+    return () => { disposed = true }
+  }, [showCanvasSplit, canvasReloadNonce])
   useEffect(() => globalThis.ompStudioChrome?.onMenuCommand?.(command => runMenuCommand.current(command)), [])
 
   // Unified notification / tray / Activity Center deep-link navigator.
@@ -3556,6 +3609,12 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     menus: (<>
       <TitleMenu id="file" label={t('menu.file')} openId={openMenu} onToggle={setOpenMenu}>
         <button className="menu-item" role="menuitem" onClick={() => { setCanvasIntent({ newProject:true }); go('canvas') }}>{t('canvas.create')}</button>
+        <button className="menu-item" role="menuitem" onClick={() => { setCanvasIntent({ mode: 'choose' }); go('canvas') }}>{zh ? '选择已有画布' : 'Choose Canvas'}</button>
+        <button className="menu-item" role="menuitem" onClick={() => { setCanvasIntent({ mode: 'recent' }); go('canvas') }}>{zh ? '最近编辑画布' : 'Recent Canvas'}</button>
+        <button className="menu-item" role="menuitem" onClick={() => { setOpenMenu(null); if (!go('workbench')) return; setCanvasSplitOpen(true) }}>{zh ? '在对话旁打开画布' : 'Open Canvas Beside Chat'}</button>
+        <button className="menu-item" role="menuitem" onClick={() => { setOpenMenu(null); setCanvasAgentPanel({ open: true, initialTab: 'mcp' }) }}>{zh ? '画布 Agent 与插件' : 'Canvas Agent & Plugins'}</button>
+        <button className="menu-item" role="menuitem" disabled={state.route !== 'canvas' && !canvasSplitOpen} onClick={() => { window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'reload' } })) }}>{zh ? '重新载入画布' : 'Reload Canvas'}</button>
+        <button className="menu-item" role="menuitem" disabled={state.route !== 'canvas' && !canvasSplitOpen} onClick={() => { window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'models' } })) }}>{zh ? '同步模型到画布' : 'Sync Models to Canvas'}</button>
         <button className="menu-item" role="menuitem" onClick={() => startNewChat()}>{t('menu.newThread')}<span className="kbd">{formatShortcut(SHORTCUTS.newChat)}</span></button>
         <button className="menu-item" role="menuitem" onClick={() => go('history')}>{t('menu.history')}</button>
         <button className="menu-item" role="menuitem" onClick={() => go('agent-hub')}>Agent Hub</button>
@@ -3791,7 +3850,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                             onOpenMain={() => go('workbench')}
                           />
                         ) : pageRoute === 'canvas' ? (
-                          <InfiniteCanvasPage onOpenModelConfig={() => go('model-config')} />
+                          <InfiniteCanvasPage key={`canvas-page-${canvasReloadNonce}`} onOpenModelConfig={() => go('model-config')} />
                         ) : pageRoute === 'media' ? (
                           <MediaPage remote={!!executionTarget.id} capabilities={capabilities} client={client} workspaceId={hubWorkspaceId} sessionId={snapshot?.sessionId} runtimeAvailable={hubRuntimeConnected} onInsert={insertPreparedPrompt} onRoute={go} />
                         ) : pageRoute === 'evaluation' ? (
@@ -3843,7 +3902,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                 <div hidden={workbenchHidden} inert={workbenchHidden} ref={layout.rootRef} className={`app-body adaptive-workbench ${mdi ? '' : shellClass}`} data-layout-overlay={layout.overlay ?? undefined}>
                   {layout.overlay ? <button type="button" className="layout-overlay-backdrop" aria-label={t('common.close')} onClick={layout.dismissOverlay} /> : null}
                   {mdi ? <SidebarFilesPanels chrome={chrome} client={client} /> : <AppSidebar {...sidebarProps} />}
-                  <div className="main-col">
+                  <div className={`main-col${showCanvasSplit ? ' has-canvas-split' : ''}`}>
                     <ConversationTitleSurface>
                       <AppTopbar
                         state={state}
@@ -3942,6 +4001,49 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                       {...(createProjectNonce === 0 ? {} : { createProjectNonce })}
                       {...(dockSelection.project === null ? {} : { workspaceId: dockSelection.project })}
                     />
+                    {showCanvasSplit ? (
+                      <aside className="canvas-split-pane" aria-label={zh ? '对话旁无限画布' : 'Infinite Canvas beside chat'}>
+                        <div className="canvas-split-head">
+                          <span className="canvas-split-title">
+                            <Icon name="image" extra="sm" />
+                            {zh ? '无限画布' : 'Infinite Canvas'}
+                          </span>
+                          <select
+                            className="canvas-split-project"
+                            aria-label={zh ? '选择画布项目' : 'Choose canvas project'}
+                            value={canvasActiveProject?.id ?? 'current'}
+                            onChange={(event) => {
+                              const picked = canvasProjects.find(project => project.id === event.target.value)
+                              setCanvasActiveProject(picked ? { id: picked.id, title: picked.title } : undefined)
+                            }}
+                          >
+                            <option value="current">{zh ? '当前画布' : 'Current canvas'}</option>
+                            {canvasProjects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}
+                          </select>
+                          <button
+                            type="button"
+                            className="btn small primary"
+                            title={zh ? '在对话中引用当前画布，让 Agent 通过画布 MCP 继续制作' : 'Reference canvas in chat and let the agent create via canvas MCP'}
+                            onClick={() => {
+                              composerRef.current?.insertCanvasChip(canvasActiveProject ?? { id: 'current', title: zh ? '无限画布' : 'Infinite Canvas' })
+                              composerRef.current?.focus?.()
+                              setShellNotice?.({ text: zh ? '已在对话中引用画布，直接描述要制作的内容即可' : 'Canvas referenced in chat', icon: 'image' })
+                            }}
+                          >
+                            {zh ? '发送到对话' : 'Send to Chat'}
+                          </button>
+                          <button type="button" className="btn small outline" onClick={() => setCanvasAgentPanel({ open: true, initialTab: 'mcp' })}>
+                            {zh ? 'Agent 与插件' : 'Agent & Plugins'}
+                          </button>
+                          <button type="button" className="icon-btn" aria-label={zh ? '关闭画布分栏' : 'Close canvas split'} onClick={() => setCanvasSplitOpen(false)}>
+                            <Icon name="x" extra="sm" />
+                          </button>
+                        </div>
+                        <div className="canvas-split-body">
+                          <InfiniteCanvasPage key={`canvas-split-${canvasReloadNonce}`} variant="panel" />
+                        </div>
+                      </aside>
+                    ) : null}
                     <span className="sr-only">client contract v{CLIENT_CONTRACT_VERSION}{snapshot ? ` · session ${snapshot.sessionId}` : ''}</span>
                   </div>
                 </div>
@@ -4097,6 +4199,12 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
               ) : null}
               {moveProjectFor && !previewMode.preview ? <MoveProjectDialog root={moveProjectFor.root} busy={moveProjectBusy} error={moveProjectError}
                 onConfirm={confirmMoveProject} onCancel={() => setMoveProjectFor(null)} /> : null}
+              <CanvasAgentPanel
+                open={canvasAgentPanel.open}
+                initialTab={canvasAgentPanel.initialTab}
+                onClose={() => setCanvasAgentPanel(value => ({ ...value, open: false }))}
+                onOpenModelConfig={() => go('model-config')}
+              />
               <ToastHost message={shellNotice?.partialDeletion ? partialSessionDeletionNotice(shellNotice.partialDeletion.title, shellNotice.partialDeletion.details, resolvedLanguage === 'zh') : shellNotice?.text ?? null} icon={shellNotice?.icon ?? 'info'} sticky={shellNotice?.sticky === true} onDismiss={() => setShellNotice(null)} />
               {!mdi || mdi.active ? <CommandPalette
                 ref={paletteRef}

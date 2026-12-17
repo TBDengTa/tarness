@@ -48,6 +48,7 @@ export function serializeChip(chip: ComposerChip, imageIndex?: number): string {
     case "github": return chip.reference && chip.reference.kind !== "commit" && chip.reference.kind !== "browser" ? serializeGithubReference(chip.reference) : chip.label;
     case "browser": return chip.reference?.kind === "browser" ? serializeBrowserReference(chip.reference) : chip.label;
     case "session": return chip.label;
+    case "canvas": return `@canvas:${chip.canvasId ?? chip.name ?? chip.label}`;
     case "git-commit": return chip.reference?.kind === "commit" ? serializeGitCommitReference(chip.reference) : chip.label;
     case "file":
       return `@${quoteMentionPath(chip.path ?? chip.label)}`;

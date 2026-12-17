@@ -79,7 +79,7 @@ import { createWorkspaceFileIndex, followWorkspaceFileIndex, loadMentions, previ
 import { snapshotFromDoc, snapshotFromText, snapshotIsEmpty } from "../composer/serialize";
 import { useComposerDraft } from "../composer/useComposerDraft";
 import { flushSync } from "react-dom";
-import { emptySnapshot, type ComposerSnapshot } from "../composer/types";
+import { emptySnapshot, type ComposerSnapshot, type MentionCandidate } from "../composer/types";
 import type { FileViewerActions } from "../files/fileActions";
 import { skillNamesInDoc, skillNamesInText } from "../skills/skillUsage";
 import type { StudioSpeed } from "@tarness/studio-protocol";
@@ -2320,6 +2320,28 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
     try {
       const scope = trigger === "^" ? "models" : mentionScope(query);
       const search = mentionSearch(query);
+      const withCanvasMentions = async (items: MentionCandidate[]): Promise<MentionCandidate[]> => {
+        if (trigger !== "@" || scope !== undefined) return items;
+        const api = globalThis.ompStudioCanvas;
+        if (!api?.listProjects) return items;
+        const needle = query.toLowerCase();
+        const projects = await api.listProjects().catch(() => []);
+        const canvasMentions: MentionCandidate[] = projects
+          .filter(project => !needle || project.title.toLowerCase().includes(needle) || project.id.toLowerCase().includes(needle))
+          .slice(0, 8)
+          .map(project => ({
+            kind: "canvas" as const,
+            id: `canvas:${project.id}`,
+            label: project.title,
+            detail: `${zh ? "无限画布" : "Canvas"} · ${project.nodeCount} ${zh ? "节点" : "nodes"}`,
+            canvasId: project.id,
+            canvasTitle: project.title,
+          }));
+        const currentMention: MentionCandidate[] = !needle || (zh ? "画布" : "canvas").includes(needle) || "canvas".includes(needle) || "无限画布".includes(needle)
+          ? [{ kind: "canvas" as const, id: "canvas:current", label: zh ? "无限画布" : "Infinite Canvas", detail: zh ? "引用当前画布，通过画布 MCP 制作" : "Reference canvas via MCP", canvasId: "current", canvasTitle: zh ? "无限画布" : "Infinite Canvas" }]
+          : [];
+        return [...canvasMentions, ...currentMention, ...items];
+      };
       if (scope === "models") return await loadMentions(client, "^", search, fileIndex, composerOwner ?? null);
       const localAgents = scope === "chat" || (!scope && search) ? localAgentMentions(snapshot?.agents ?? [], query) : [];
       if (trigger === "@" && composerOwner && can("composer.mentions.read")) {
@@ -2328,11 +2350,13 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
           scope ? Promise.resolve([]) : loadMentions(client, trigger, query, fileIndex, can("session.skills.list") ? composerOwner : null),
         ]);
         const items = [...localAgents, ...native.items.map(nativeMentionCandidate), ...extra];
-        return items.filter((item, index) => items.findIndex(row => (row.insertText ?? row.path ?? row.id) === (item.insertText ?? item.path ?? item.id)) === index);
+        const merged = await withCanvasMentions(items);
+        return merged.filter((item, index) => merged.findIndex(row => (row.insertText ?? row.path ?? row.id) === (item.insertText ?? item.path ?? item.id)) === index);
       }
-      if (scope === "chat") return localAgents;
+      if (scope === "chat") return await withCanvasMentions(localAgents);
       if (scope) return [];
-      return await loadMentions(client, trigger, query, fileIndex, can("session.skills.list") ? composerOwner ?? null : null);
+      const baseItems = await loadMentions(client, trigger, query, fileIndex, can("session.skills.list") ? composerOwner ?? null : null);
+      return await withCanvasMentions(baseItems);
     } catch {
       return [];
     }

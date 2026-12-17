@@ -2,11 +2,11 @@ import { Fragment, useLayoutEffect, useRef } from "react";
 import type { ComposerMentionCategory } from "@tarness/studio-protocol";
 import { useI18n } from "../i18n";
 import { Icon, type IconName } from "../icons";
-import { MENTION_SCOPES, mentionCategory, mentionScope, mentionSearch, orderMentionCandidates } from "./mentionScopes";
+import { MENTION_SCOPES, mentionCategory, mentionScope, mentionSearch, orderMentionCandidates, type MentionGroup } from "./mentionScopes";
 import type { MentionCandidate } from "./types";
 import "./mentionMenu.css";
 
-const ICONS: Record<ComposerMentionCategory | "skills", IconName> = {
+const ICONS: Record<MentionGroup, IconName> = {
   files: "file",
   models: "bot",
   chat: "message",
@@ -15,6 +15,7 @@ const ICONS: Record<ComposerMentionCategory | "skills", IconName> = {
   ssh: "terminal",
   secrets: "lock",
   skills: "sparkles",
+  canvas: "image",
 };
 
 export function localizeMentionStatus(status: string, zh: boolean): string {
@@ -55,7 +56,7 @@ export function MentionMenu({ trigger, query, items, activeIndex, emptyHint, onS
     if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
     else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
   }, [activeIndex, items, query]);
-  const labels: Record<ComposerMentionCategory | "skills", string> = {
+  const labels: Record<MentionGroup, string> = {
     files: zh ? "文件" : "Files",
     models: zh ? "模型" : "Models",
     chat: zh ? "会话" : "Chat",
@@ -64,11 +65,12 @@ export function MentionMenu({ trigger, query, items, activeIndex, emptyHint, onS
     ssh: "SSH",
     secrets: zh ? "秘密" : "Secrets",
     skills: "Skills",
+    canvas: zh ? "画布" : "Canvas",
   };
   const scope = trigger === "^" ? "models" : mentionScope(query);
   const search = mentionSearch(query);
   const ordered = orderMentionCandidates(items);
-  const grouped: Array<{ category: ComposerMentionCategory | "skills"; entries: Array<{ item: MentionCandidate; index: number }> }> = [];
+  const grouped: Array<{ category: MentionGroup; entries: Array<{ item: MentionCandidate; index: number }> }> = [];
   for (let index = 0; index < ordered.length; index += 1) {
     const item = ordered[index]!;
     const category = mentionCategory(item);

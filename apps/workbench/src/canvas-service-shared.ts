@@ -5,6 +5,8 @@
  * 画布页面自己的 preload 另有一组内部通道，只有画布 WebContentsView 能调用。
  */
 
+import type { CanvasAgentMutation, CanvasAgentSnapshot } from './canvas-agent-sync.js'
+
 export const CANVAS_IPC_CHANNELS = Object.freeze({
   status: 'tarness:canvas:status',
   attach: 'tarness:canvas:attach',
@@ -14,6 +16,11 @@ export const CANVAS_IPC_CHANNELS = Object.freeze({
   reload: 'tarness:canvas:reload',
   refreshModels: 'tarness:canvas:refresh-models',
   setTheme: 'tarness:canvas:set-theme',
+  getAgentState: 'tarness:canvas:get-agent-state',
+  mutateAgent: 'tarness:canvas:mutate-agent',
+  revealSkillRoot: 'tarness:canvas:reveal-skill-root',
+  listProjects: 'tarness:canvas:list-projects',
+  agentPanel: 'tarness:canvas:agent-panel',
 })
 
 /** 仅画布 preload / 主进程使用的内部通道（渲染层 preload 不暴露）。 */
@@ -23,6 +30,7 @@ export const CANVAS_INTERNAL_IPC_CHANNELS = Object.freeze({
   pickFiles: 'tarness:canvas-internal:pick-files',
   theme: 'tarness:canvas-internal:theme',
   workspaceDirectory: 'tarness:canvas-internal:workspace-directory',
+  openAgentPanel: 'tarness:canvas-internal:open-agent-panel',
 })
 
 /** 打开方式，与上游 `?mode=` 取值一致。 */
@@ -211,6 +219,20 @@ export function parseCanvasPickFilesRequest(value: unknown): CanvasPickFilesRequ
   }
 }
 
+/** 画布项目摘要（供对话 `@画布` 候选与控制台选择，不含磁盘路径）。 */
+export interface CanvasProjectSummary {
+  readonly id: string
+  readonly title: string
+  readonly updatedAt?: string
+  readonly nodeCount: number
+}
+
+export interface CanvasAgentMutationResult {
+  readonly applied: boolean
+  readonly message: string
+  readonly snapshot: CanvasAgentSnapshot
+}
+
 /** preload 暴露给渲染层的画布接口（`window.ompStudioCanvas`）。 */
 export interface CanvasBridgeApi {
   status(): Promise<CanvasWindowStatus | undefined>
@@ -221,7 +243,15 @@ export interface CanvasBridgeApi {
   reload(): Promise<CanvasWindowStatus | undefined>
   refreshModels(): Promise<CanvasWindowStatus | undefined>
   setTheme(theme: CanvasThemePayload): Promise<void>
+  getAgentState(): Promise<CanvasAgentSnapshot | undefined>
+  mutateAgent(input: CanvasAgentMutation): Promise<CanvasAgentMutationResult | undefined>
+  revealSkillRoot(scope?: 'user' | 'project'): Promise<void>
+  listProjects(): Promise<readonly CanvasProjectSummary[]>
+  onAgentPanel(listener: (panel: CanvasAgentPanelKind) => void): () => void
 }
+
+export type CanvasAgentPanelKind = 'agent' | 'plugins'
+export type CanvasAgentPanelTab = CanvasAgentPanelKind | 'mcp' | 'skills' | 'agents'
 
 /** 画布 preload 暴露给画布页面主世界的桥（只在画布 WebContentsView 内存在）。 */
 export interface CanvasHostBridge {
@@ -230,5 +260,6 @@ export interface CanvasHostBridge {
   pickFiles(input?: CanvasPickFilesRequest): Promise<CanvasPickFilesResult>
   subscribeTheme(listener: (payload: CanvasThemePayload) => void): () => void
   workspaceDirectory(): Promise<string | undefined>
+  openAgentPanel?(panel: CanvasAgentPanelKind): Promise<void>
   getPathForFile?(file: File): string | null
 }

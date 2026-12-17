@@ -26,14 +26,17 @@ export function scopedMentionQuery(scope: ComposerMentionCategory, query: string
   return `${NAMESPACE[scope]}${mentionSearch(query)}`;
 }
 
-export function mentionCategory(item: MentionCandidate): ComposerMentionCategory | "skills" {
-  return item.category ?? ({ model: "models", agent: "chat", session: "chat", secret: "secrets", skill: "skills", file: "files", dir: "files" } as const)[item.kind];
+export type MentionGroup = ComposerMentionCategory | "skills" | "canvas";
+
+export function mentionCategory(item: MentionCandidate): MentionGroup {
+  if (item.kind === "canvas") return "canvas";
+  return (item.category as Exclude<MentionGroup, "canvas"> | undefined) ?? ({ model: "models", agent: "chat", session: "chat", secret: "secrets", skill: "skills", file: "files", dir: "files" } as const)[item.kind];
 }
 
 /** Group candidates by first-seen category so visual list order matches keyboard activeIndex. */
 export function orderMentionCandidates(items: readonly MentionCandidate[]): MentionCandidate[] {
   if (items.length <= 1) return [...items];
-  const buckets = new Map<ComposerMentionCategory | "skills", MentionCandidate[]>();
+  const buckets = new Map<MentionGroup, MentionCandidate[]>();
   for (const item of items) {
     const category = mentionCategory(item);
     const list = buckets.get(category);

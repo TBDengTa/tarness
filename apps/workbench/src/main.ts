@@ -22,6 +22,8 @@ import { DesktopManagedBrowser } from './managed-browser.js'
 import { ManagedBrowserRelay } from './managed-browser-relay.js'
 import { registerManagedBrowserIpc } from './managed-browser-ipc.js'
 import { CanvasDesktopService, canvasDataDir, registerCanvasIpc } from './canvas-service.js'
+import { StoragePolicyService } from './storage-policy.js'
+import { registerStorageIpc } from './storage-ipc.js'
 import { DesktopDesignMode, registerDesignModeIpc } from './design-mode.js'
 import { registerComputerCaptureIpc } from './computer-observation.js'
 import { ComputerFrameStore, registerComputerFrameIpc } from './computer-frames.js'
@@ -529,13 +531,31 @@ export async function main(): Promise<void> {
   const browserObservation = new DesktopBrowserObservation({ directory: activeMediaDirectory, socketDirectory: () => runtimeSocketDirectory(activeProfileDirectory()) })
   let managedBrowser: DesktopManagedBrowser | undefined
   // 无限画布：桌面端专属。服务常驻 127.0.0.1，以 WebContentsView 嵌在主窗口里。
-  const canvasModelsService = createOmpModelsService({ agentDir: defaultOmpAgentDir() })
-  const canvasService = new CanvasDesktopService({
-    dataDir: canvasDataDir(app.getPath('userData')),
+  const storageDefaultDownloads = app.getPath('downloads')
+  const storageDefaultCanvas = canvasDataDir(app.getPath('userData'))
+  let canvasService: CanvasDesktopService | undefined
+  const storagePolicy = new StoragePolicyService({
+    userDataDir: app.getPath('userData'),
+    home: app.getPath('home'),
+    hooks: {
+      defaultDownloadsDir: storageDefaultDownloads,
+      defaultCanvasDir: storageDefaultCanvas,
+      canvasDataDir: () => canvasService?.dataDir ?? storageDefaultCanvas,
+      relocateCanvas: async dir => await (canvasService ? canvasService.relocate(dir) : Promise.resolve(undefined)),
+      setDownloadsDir: async (dir) => {
+        try { app.setPath('downloads', dir) } catch { /* 某些平台不允许改写系统下载目录 */ }
+        if (managedBrowser) await managedBrowser.setDefaultDownloadsDirectory(dir)
+      },
+    },
+  })
+  const storageStartup = await storagePolicy.initialize()
+  try {
+    if (storageStartup.downloads !== storageDefaultDownloads) app.setPath('downloads', storageStartup.downloads)
+  } catch { /* 保留系统下载目录，仅使用内嵌浏览器默认目录策略 */ }
+  canvasService = new CanvasDesktopService({
+    dataDir: storageStartup.canvasProjects,
     home: app.getPath('home'),
     preloadPath: join(app.getAppPath(), 'dist', 'canvas-preload.cjs'),
-    models: { get: () => canvasModelsService.get() },
-    agentDir: defaultOmpAgentDir(),
     getWorkspaceDirectory: () => hostFactory.activeWorkspaceCwd() ?? undefined,
     language: () => getDesktopLanguage(),
     log: line => console.log(`[tarness] ${line}`),
@@ -838,7 +858,7 @@ export async function main(): Promise<void> {
     screen.on('display-removed', onDisplayRemoved)
     managedBrowser = new DesktopManagedBrowser({
       directory: join(activeProfileDirectory(), 'browser'),
-      downloadsDirectory: app.getPath('downloads'),
+      downloadsDirectory: storageStartup.downloads,
       windowFor: floatingWindows.windowFor,
       language: () => getDesktopLanguage(),
       onDownloadComplete: (download) => { notificationService.notifyDownloadComplete(download) },
@@ -1129,6 +1149,29 @@ export async function main(): Promise<void> {
       isTrustedSender,
       service: canvasService,
     })
+    const disposeStorage = registerStorageIpc({
+      ipcMain: {
+        handle(channel, listener) {
+          ipcMain.handle(channel, (event, ...args: unknown[]) => listener({ sender: event.sender }, ...args))
+        },
+        removeHandler(channel) {
+          ipcMain.removeHandler(channel)
+        },
+      },
+      isTrustedSender,
+      service: storagePolicy,
+      chooseDirectory: async (rawSender, id) => {
+        const owner = BrowserWindow.fromWebContents(rawSender as WebContents)
+        const titles: Record<typeof id, string> = {
+          chatHistory: desktopText('选择聊天记录文件夹', 'Choose Chat History Folder'),
+          downloads: desktopText('选择下载文件文件夹', 'Choose Downloads Folder'),
+          canvasProjects: desktopText('选择无限画布项目文件夹', 'Choose Canvas Projects Folder'),
+        }
+        const options = { title: titles[id], properties: ['openDirectory', 'createDirectory'] as Array<'openDirectory' | 'createDirectory'> }
+        const result = owner ? await dialog.showOpenDialog(owner, options) : await dialog.showOpenDialog(options)
+        return result.canceled ? undefined : result.filePaths[0]
+      },
+    })
     const disposeComputerCapture = registerComputerCaptureIpc({ ipcMain, isTrustedSender: isTrustedLocalSender, directory: activeMediaDirectory, isVisible: (sender) => { const owner = BrowserWindow.fromWebContents(sender as WebContents); return !!owner && owner.isVisible() && !owner.isMinimized() } })
     const disposeComputerFrames = registerComputerFrameIpc({
       ipcMain,
@@ -1377,6 +1420,7 @@ export async function main(): Promise<void> {
         disposeManagedBrowser.dispose()
         disposeDesignMode.dispose()
         disposeCanvas.dispose()
+        disposeStorage.dispose()
         disposeComputerCapture.dispose()
         disposeComputerFrames.dispose()
         disposeServiceDefinitions.dispose()

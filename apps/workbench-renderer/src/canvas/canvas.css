@@ -2553,3 +2553,381 @@ button.cnv-crumb:hover {
     display: none;
   }
 }
+
+/* 对话与画布双栏：画布贴在对话右侧，不占用独立页面。 */
+.main-col.has-canvas-split {
+  position: relative;
+  padding-right: min(46%, 760px);
+  box-sizing: border-box;
+}
+
+.canvas-split-pane {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(46%, 760px);
+  min-width: 360px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-2);
+  z-index: 4;
+}
+
+.canvas-split-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-height: 40px;
+  padding: 0 var(--sp-8);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-ui);
+}
+
+.canvas-split-title {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  color: var(--text);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+.canvas-split-project {
+  flex: 1;
+  min-width: 80px;
+  height: 28px;
+  padding: 0 var(--sp-6);
+  border: 1px solid var(--border);
+  border-radius: var(--r-6);
+  background: var(--bg);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-12);
+}
+
+.canvas-split-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.canvas-split-body .canvas-host {
+  width: 100%;
+}
+
+/* Tarness 原生画布 Agent 与插件面板（OMP 同步） */
+.canvas-agent-backdrop {
+  z-index: 210;
+}
+
+.canvas-agent-panel {
+  width: min(720px, calc(100vw - 48px));
+  max-height: min(76vh, 720px);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+}
+
+.canvas-agent-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.canvas-agent-heading strong {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+.canvas-agent-heading span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+
+.canvas-agent-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  padding: var(--sp-8) var(--sp-16);
+  border-bottom: 1px solid var(--border);
+}
+
+.canvas-agent-tabs,
+.canvas-agent-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.canvas-agent-tab {
+  height: 28px;
+  padding: 0 var(--sp-10);
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-12);
+  cursor: pointer;
+}
+
+.canvas-agent-tab:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.canvas-agent-tab.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: var(--fw-semibold);
+}
+
+.canvas-agent-list {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: var(--sp-8) var(--sp-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.canvas-agent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  padding: var(--sp-10) var(--sp-12);
+  border: 1px solid var(--border);
+  border-radius: var(--r-8);
+  background: var(--surface);
+}
+
+.canvas-agent-row-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.canvas-agent-row-main strong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  flex-wrap: wrap;
+  color: var(--text);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+
+.canvas-agent-row-main > span {
+  color: var(--text-3);
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.canvas-agent-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 var(--sp-6);
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.canvas-agent-version {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-regular);
+}
+
+.canvas-agent-empty {
+  padding: var(--sp-24) var(--sp-12);
+  text-align: center;
+  color: var(--text-3);
+  font-size: var(--fs-12);
+}
+
+.canvas-agent-note,
+.canvas-agent-error {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  margin: var(--sp-8) var(--sp-16) 0;
+  padding: var(--sp-8) var(--sp-10);
+  border-radius: var(--r-6);
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+}
+
+.canvas-agent-error {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.canvas-agent-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  padding: var(--sp-10) var(--sp-16);
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: var(--fs-11);
+}
+
+/* 设置 → 本地存储 */
+.storage-policy-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-10);
+}
+
+.storage-policy-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  padding: var(--sp-12) var(--sp-14);
+  border: 1px solid var(--border);
+  border-radius: var(--r-8);
+  background: var(--surface);
+}
+
+.storage-policy-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.storage-policy-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  flex-wrap: wrap;
+}
+
+.storage-policy-title strong {
+  color: var(--text);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+
+.storage-policy-info p {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-12);
+  line-height: 1.55;
+}
+
+.storage-policy-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 var(--sp-6);
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.storage-policy-badge.is-default {
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+
+.storage-policy-badge.is-linked {
+  background: var(--accent-softer);
+  color: var(--accent);
+}
+
+.storage-policy-badge.is-missing {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.storage-policy-path {
+  display: block;
+  padding: var(--sp-4) var(--sp-6);
+  border-radius: var(--r-4);
+  background: var(--bg);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  overflow-wrap: anywhere;
+}
+
+.storage-policy-default {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+  overflow-wrap: anywhere;
+}
+
+.storage-policy-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.storage-policy-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  margin-bottom: var(--sp-10);
+  padding: var(--sp-8) var(--sp-10);
+  border-radius: var(--r-6);
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+}
+
+.storage-policy-alert.is-error {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+@media (max-width: 900px) {
+  .main-col.has-canvas-split {
+    padding-right: 0;
+  }
+
+  .canvas-split-pane {
+    position: fixed;
+    inset: 64px 12px 12px;
+    width: auto;
+    min-width: 0;
+    z-index: 40;
+    border: 1px solid var(--border);
+    border-radius: var(--r-12);
+  }
+}

@@ -93,6 +93,13 @@ export class DesktopManagedBrowser {
     return (this.options.language?.() ?? (isDesktopZh() ? "zh" : "en")) === "zh" ? zh : en;
   }
   setRuntime(runtime: ManagedBrowserRuntime): void { this.#runtime = runtime; }
+  /** 同步应用“下载文件”目录策略，已有页面/下载记录保持不动。 */
+  async setDefaultDownloadsDirectory(directory: string): Promise<void> {
+    await this.ready;
+    await mkdir(directory, { recursive: true });
+    const previous = this.options.downloadsDirectory;
+    this.store.setDefaultDownloadsDirectory(directory, previous);
+  }
   subscribe(listener: (event: ManagedBrowserEvent) => void): () => void { this.#listeners.add(listener); return () => this.#listeners.delete(listener); }
   /** Reading never loads pages: a page loads when a tab presents it, is selected, or the Agent attaches. */
   async read(sessionId: string): Promise<ManagedBrowserState> {

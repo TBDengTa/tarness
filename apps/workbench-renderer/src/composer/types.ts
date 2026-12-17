@@ -20,7 +20,7 @@ export type PromptImage = {
   readonly data: string;
 };
 
-export type ComposerChipKind = "secret" | "video" | "paste" | "file" | "dir" | "image" | "skill" | "agent" | "model" | "mode" | "github" | "git-commit" | "browser" | "session";
+export type ComposerChipKind = "secret" | "video" | "paste" | "file" | "dir" | "image" | "skill" | "agent" | "model" | "mode" | "github" | "git-commit" | "browser" | "session" | "canvas";
 
 export type ComposerChip = {
   readonly id: string;
@@ -37,6 +37,9 @@ export type ComposerChip = {
   readonly path?: string;
   /** Skill or agent definition name. */
   readonly name?: string;
+  /** 无限画布项目 id 与标题（`@画布` 引用）。 */
+  readonly canvasId?: string;
+  readonly canvasTitle?: string;
   /** Clipboard / dropped image bytes. Workspace image files may omit this. */
   readonly image?: PromptImage;
 };
@@ -57,18 +60,20 @@ export type ComposerSnapshot = {
 };
 
 export type MentionCandidate = {
-  readonly category?: import("@tarness/studio-protocol").ComposerMentionCategory | "skills";
+  readonly category?: import("@tarness/studio-protocol").ComposerMentionCategory | "skills" | "canvas";
   readonly insertText?: string;
   readonly atom?: RichTextAtom;
   readonly status?: string;
   readonly namespaceShortcut?: boolean;
   readonly appendSpace?: boolean;
-  readonly kind: "secret" | "skill" | "agent" | "model" | "file" | "dir" | "session";
+  readonly kind: "secret" | "skill" | "agent" | "model" | "file" | "dir" | "session" | "canvas";
   readonly id: string;
   readonly label: string;
   readonly detail?: string;
   readonly path?: string;
   readonly name?: string;
+  readonly canvasId?: string;
+  readonly canvasTitle?: string;
 };
 
 export function isImageMimeType(value: string): value is ImageMimeType {

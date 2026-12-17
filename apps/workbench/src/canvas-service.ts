@@ -18,8 +18,10 @@ import {
   canvasPageUrl,
   mapModelConfigToCanvasChannels,
   registerCanvasMcpServer,
+  unregisterCanvasMcpServer,
   type CanvasOpenMode,
 } from '@tarness/canvas'
+import { CanvasAgentSyncService, type CanvasAgentMutation, type CanvasAgentMutationResult, type CanvasAgentSnapshot } from './canvas-agent-sync.js'
 
 import { CanvasEmbedController, type CanvasEmbedView, type CanvasEmbedWindow } from './canvas-service-core.js'
 import {
@@ -33,6 +35,7 @@ import {
   type CanvasPickedFile,
   type CanvasPickFilesRequest,
   type CanvasPickFilesResult,
+  type CanvasProjectSummary,
   type CanvasThemePayload,
   type CanvasWindowOpenMode,
   type CanvasWindowStatus,
@@ -134,12 +137,15 @@ async function readPickedDirectory(root: string): Promise<CanvasPickedFile[]> {
 }
 
 export class CanvasDesktopService {
-  readonly #runtime: CanvasRuntime
+  #runtime: CanvasRuntime
   readonly #options: CanvasDesktopServiceOptions
+  #dataDir: string
+  #mcpUrl: string | undefined
+  #mcpRegistered = false
+  #agentSync: CanvasAgentSyncService
   #owner: BrowserWindow | undefined
   #viewRaw: WebContentsView | undefined
   #controller: CanvasEmbedController | undefined
-  #mcpRegistered = false
   #currentMode: CanvasOpenMode = 'choose'
   #loadedUrl: string | undefined
   #theme: CanvasThemePayload | undefined
@@ -156,13 +162,100 @@ export class CanvasDesktopService {
 
   constructor(options: CanvasDesktopServiceOptions) {
     this.#options = options
-    this.#runtime = new CanvasRuntime({
-      dataDir: options.dataDir,
-      execPath: options.execPath,
+    this.#dataDir = resolve(options.dataDir)
+    this.#runtime = this.#createRuntime(this.#dataDir)
+    this.#agentSync = new CanvasAgentSyncService({
+      home: options.home,
+      getCwd: () => options.getWorkspaceDirectory?.(),
+    })
+  }
+
+  #createRuntime(dataDir: string): CanvasRuntime {
+    return new CanvasRuntime({
+      dataDir,
+      execPath: this.#options.execPath,
       log: (line) => {
-        options.log?.(`[canvas] ${line}`)
+        this.#options.log?.(`[canvas] ${line}`)
       },
     })
+  }
+
+  /** 当前画布数据目录（画布工程与素材）。 */
+  get dataDir(): string {
+    return this.#dataDir
+  }
+
+  /**
+   * 切换画布数据目录：停止旧服务、销毁旧视图、用新目录重建运行时，
+   * 之前处于运行状态时立即以新目录重新拉起并更新 MCP 端点。
+   */
+  async relocate(dataDir: string): Promise<CanvasWindowStatus> {
+    const next = resolve(dataDir)
+    if (next === this.#dataDir) return this.status()
+    const wasRunning = this.#runtime.state === 'running' || this.#runtime.state === 'starting'
+    this.#destroyView()
+    await this.#runtime.stop()
+    this.#dataDir = next
+    this.#runtime = this.#createRuntime(next)
+    this.#mcpRegistered = false
+    this.#mcpUrl = undefined
+    this.#modelSync = { state: 'idle', providerCount: 0, modelCount: 0, skipped: [] }
+    this.#modelWatchAttempted = false
+    this.#viewError = undefined
+    if (wasRunning) {
+      try {
+        await this.#ensureStarted()
+        void this.#syncModelsIfNeeded()
+      } catch (error) {
+        this.#viewError = errorMessage(error)
+      }
+    }
+    return this.status()
+  }
+
+  async getAgentState(): Promise<CanvasAgentSnapshot> {
+    return await this.#agentSync.snapshot()
+  }
+
+  async mutateAgent(input: CanvasAgentMutation): Promise<CanvasAgentMutationResult> {
+    return await this.#agentSync.mutate(input)
+  }
+
+  async revealSkillRoot(scope: 'user' | 'project' = 'user'): Promise<void> {
+    await this.#agentSync.revealSkillsRoot(scope)
+  }
+
+  /** 读取画布项目摘要（上游项目以 JSON 文件存在 `<dataDir>/projects`）。 */
+  async listProjects(): Promise<readonly CanvasProjectSummary[]> {
+    const directory = resolve(this.#dataDir, 'projects')
+    let entries: string[]
+    try {
+      entries = await readdir(directory)
+    } catch {
+      return []
+    }
+    const projects: CanvasProjectSummary[] = []
+    for (const name of entries) {
+      if (!name.endsWith('.json')) continue
+      try {
+        const raw = await readFile(resolve(directory, name), 'utf8')
+        const parsed: unknown = JSON.parse(raw)
+        if (typeof parsed !== 'object' || parsed === null) continue
+        const record = parsed as Record<string, unknown>
+        const value = record.value
+        if (value === null || typeof value !== 'object' || Array.isArray(value)) continue
+        const project = value as Record<string, unknown>
+        const id = typeof project.id === 'string' && project.id.length > 0 ? project.id : name.slice(0, -5)
+        const title = typeof project.title === 'string' && project.title.trim().length > 0 ? project.title.trim() : '未命名画布'
+        const nodes = Array.isArray(project.nodes) ? project.nodes.length : 0
+        const updatedAt = typeof project.updatedAt === 'string' ? project.updatedAt : undefined
+        projects.push({ id, title, nodeCount: nodes, ...(updatedAt === undefined ? {} : { updatedAt }) })
+      } catch {
+        /* 跳过损坏/临时项目文件 */
+      }
+    }
+    projects.sort((left, right) => (right.updatedAt ?? '').localeCompare(left.updatedAt ?? ''))
+    return projects.slice(0, 50)
   }
 
   status(): CanvasWindowStatus {
@@ -191,10 +284,11 @@ export class CanvasDesktopService {
 
   async #ensureStarted(): Promise<string> {
     const url = await this.#runtime.start()
-    if (!this.#mcpRegistered) {
+    if (!this.#mcpRegistered || this.#mcpUrl !== url) {
       try {
         const file = await registerCanvasMcpServer({ home: this.#options.home, url })
         this.#mcpRegistered = true
+        this.#mcpUrl = url
         this.#options.log?.(`[canvas] 已登记 MCP 端点：${file}`)
       } catch (error) {
         this.#options.log?.(`[canvas] MCP 登记失败：${errorMessage(error)}`)
@@ -565,6 +659,13 @@ export class CanvasDesktopService {
     return directory && directory.trim().length > 0 ? directory : undefined
   }
 
+  /** 画布页面里的“Agent配置 / 插件”入口转交给主渲染层，打开 Tarness 原生同步面板。 */
+  async openAgentPanel(_sender: CanvasIpcSender, panel: 'agent' | 'plugins'): Promise<void> {
+    const owner = this.#owner
+    if (!owner || owner.isDestroyed()) return
+    owner.webContents.send('tarness:canvas:agent-panel', panel)
+  }
+
   async pickDirectory(_sender: CanvasIpcSender, request: CanvasPickDirectoryRequest): Promise<CanvasPickDirectoryResult> {
     const owner = this.#owner
     if (!owner || owner.isDestroyed()) return { canceled: true }
@@ -654,6 +755,13 @@ export class CanvasDesktopService {
       this.#closing = false
     }
     await this.#runtime.stop()
+    this.#mcpRegistered = false
+    this.#mcpUrl = undefined
+    try {
+      await unregisterCanvasMcpServer({ home: this.#options.home })
+    } catch {
+      /* 退出阶段清理托管 MCP 条目失败不阻塞关闭 */
+    }
   }
 }
 

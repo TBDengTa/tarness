@@ -1,6 +1,7 @@
 import { TodoBackendSettings } from "./settings/TodoBackendSettings";
 import { TimeTravelSettings } from "./settings/TimeTravelSettings";
 import { FileViewerSettings, OfficeComponentSettings } from "./files/FileViewerSettings";
+import { StoragePolicySettings } from "./settings/StoragePolicySettings";
 import { SessionWorktreesPane } from "./workspaces/SessionWorktreesPane";
 import { BackgroundSettingsPane } from "./settings/BackgroundSettingsPane";
 import { FeatureSettingsPane } from "./settings/FeatureSettingsPane";
@@ -372,6 +373,7 @@ function SettingsPageContent({
       case "tasks": return <><TasksTab demo={demoRuntime} runtime={runtime} /><LegacyRuntimeRows runtime={runtime} names={GUI_GROUPS.tasks} title={zh ? "子任务与代理" : "Subagents and tasks"} /><SessionBudgetPane client={client} sessionId={nativeContext?.sessionId} available={nativeContext?.available === true} visible={visible} capabilities={nativeContext?.capabilities} /><FeatureSettingsPane group="tasks" excludeKeys={["bash.gitGuard"]} client={client} context={nativeContext} visible={visible} /><SessionWorktreesPane client={client} context={nativeContext} visible={visible} onOpenWorkspace={onOpenWorktree} /><NativePreferencesPane client={client} context={nativeContext} visible={visible} groups={["advisor"]} /><AdvisorConfigPane client={client} context={nativeContext} visible={visible} /></>;
       case "models": return <><div className="settings-link-row"><button className="btn small outline" disabled={!onOpenModels} onClick={() => onOpenModels?.("providers")}>{zh ? "管理 Provider" : "Manage providers"}</button><button className="btn small outline" disabled={!onOpenModels} onClick={() => onOpenModels?.("roles")}>{zh ? "管理模型角色" : "Manage model roles"}</button></div><LegacyRuntimeRows runtime={runtime} names={GUI_GROUPS.models} title={zh ? "模型服务与重试" : "Model services and retries"} /><Runtime1830Rows runtime={runtime} demo={demoRuntime} /><RuntimeUpgradeRows runtime={runtime} demo={demoRuntime} /><FeatureSettingsPane group="models" client={client} context={nativeContext} visible={visible} /><FeatureSettingsPane group="auxiliary" client={client} context={nativeContext} visible={visible} /><FeatureSettingsPane group="context" keys={["retry.fallbackOn"]} client={client} context={nativeContext} visible={visible} /></>;
       case "permissions": return <><PermissionsTab ctl={ctl} demo={demoRuntime} runtime={runtime} /><FeatureSettingsPane group="permissions" client={client} context={nativeContext} visible={visible} /><FeatureSettingsPane group="tasks" keys={["bash.gitGuard"]} client={client} context={nativeContext} visible={visible} /><FeatureSettingsPane group="shell" client={client} context={nativeContext} visible={visible} /></>;
+      case "storage": return <StoragePolicySettings />;
       case "maintenance": return <><OfficeComponentSettings /><LocalSettings ctl={ctl} section="maintenance" /><AdvancedTab demo={demoRuntime} runtime={runtime} /><FeatureSettingsPane group="experimental" client={client} context={nativeContext} visible={visible} /><FeatureSettingsPane group="maintenance" client={client} context={nativeContext} visible={visible} /><ArtifactStorageSettings client={client} /><NativePreferencesPane client={client} context={nativeContext} visible={visible} groups={["diagnostics"]} /></>;
       case "unsupported": return <UnsupportedSettings />;
     }
@@ -392,6 +394,7 @@ function SettingsPageContent({
       case "tasks": return <><SessionBudgetPane client={client} sessionId={nativeContext?.sessionId} available={nativeContext?.available === true} visible={visible} capabilities={nativeContext?.capabilities} />{settings}{custom}<SessionWorktreesPane client={client} context={nativeContext} visible={visible} onOpenWorkspace={onOpenWorktree} /><AdvisorConfigPane client={client} context={nativeContext} visible={visible} /></>;
       case "models": return <><div className="settings-link-row"><button className="btn small outline" disabled={!onOpenModels} onClick={() => onOpenModels?.("providers")}>{zh ? "管理 Provider" : "Manage providers"}</button><button className="btn small outline" disabled={!onOpenModels} onClick={() => onOpenModels?.("roles")}>{zh ? "管理模型角色" : "Manage model roles"}</button></div>{settings}</>;
       case "permissions": return <><PermissionsTab ctl={ctl} demo={demoRuntime} runtime={runtime} registry />{settings}</>;
+      case "storage": return <StoragePolicySettings />;
       case "maintenance": return <><OfficeComponentSettings /><LocalSettings ctl={ctl} section="maintenance" /><AdvancedTab demo={demoRuntime} runtime={runtime} />{settings}<ArtifactStorageSettings client={client} /></>;
     }
   };

@@ -19,36 +19,50 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 |---|---|
 | `packages/canvas/canvas/src/runtime.ts` | 拉起/停止本地服务、就绪探测、端口分配、`syncChannels` 写入 `/api/channels` |
 | `packages/canvas/canvas/src/model-sync.ts` | 把 Tarness `ModelConfigReadModel` 映射成画布渠道结构，统计跳过原因（不含密钥） |
-| `packages/canvas/canvas/src/mcp.ts` | 把画布 MCP 端点写进 Agent 侧 `mcp.json` |
-| `apps/workbench/src/canvas-service.ts` | Electron 主进程：内嵌 `WebContentsView`、模型同步、原生文件/目录选择器、安全策略 |
+| `packages/canvas/canvas/src/mcp.ts` | 以受管名称 `tarness-canvas` 写入 Agent 侧 `mcp.json` 并在退出时清理 |
+| `apps/workbench/src/canvas-service.ts` | Electron 主进程：内嵌 `WebContentsView`、模型同步、数据目录切换、原生文件/目录选择器、安全策略 |
+| `apps/workbench/src/canvas-agent-sync.ts` | 画布 Agent 面板与 OMP 工作台的 MCP / 插件 / 技能 / Agents 同步快照与启停写回 |
 | `apps/workbench/src/canvas-service-core.ts` | 内嵌视图控制器（bounds 限制、显示/隐藏、resize、attach/detach） |
 | `apps/workbench/src/canvas-service-ipc.ts` | 固定 IPC 通道注册与调用方/载荷校验 |
 | `apps/workbench/src/canvas-service-shared.ts` | Main / preload / renderer 共用的通道与类型、运行时解析器 |
 | `apps/workbench/src/canvas-picker.ts` | accept 过滤、MIME、默认目录解析等纯逻辑 |
 | `apps/workbench/src/canvas-preload.ts` | 画布独立 preload：最小宿主桥 + 主世界注入 |
-| `apps/workbench/src/canvas-integration.ts` | 注入画布页面的品牌隐藏、主题变量、模型写拦截、原生选择器适配 |
-| `apps/workbench-renderer/src/canvas/InfiniteCanvasPage.tsx` | 内嵌宿主页：工具栏、bounds 同步、主题推送、浮层遮挡显隐 |
+| `apps/workbench/src/canvas-integration.ts` | 注入画布页面的品牌隐藏、主题变量、模型写拦截、Agent/插件入口代理、原生选择器适配 |
+| `apps/workbench/src/storage-policy.ts` | 聊天记录、下载文件、无限画布三类本地目录策略与迁移/回滚 |
+| `apps/workbench/src/storage-ipc.ts` | 本地存储 IPC 通道与 `window.ompStudioStorage` preload |
+| `apps/workbench-renderer/src/canvas/InfiniteCanvasPage.tsx` | 内嵌宿主页：bounds 同步、主题推送、浮层遮挡显隐，支持全页与对话旁 `panel` 两种形态 |
+| `apps/workbench-renderer/src/canvas/CanvasAgentPanel.tsx` | 原生「画布 Agent 与插件」面板（MCP / 插件 / 技能 / Agents） |
+| `apps/workbench-renderer/src/settings/StoragePolicySettings.tsx` | 设置 → 本地存储界面 |
 | `apps/workbench-renderer/src/canvas/canvasTheme.ts` | 从 Tarness 根节点读取当前主题与设计 token |
 | `.agents/skills/infinite-canvas/SKILL.md` | Agent 侧操作画布的技能说明 |
 
 ## 运行方式
 
-- 应用启动后画布服务自动常驻在 `127.0.0.1` 的随机空闲端口，数据目录是
-  `<userData>/infinite-canvas`；设置 `TARNESS_CANVAS_AUTOSTART=0` 可关闭常驻。
+- 应用启动后画布服务自动常驻在 `127.0.0.1` 的随机空闲端口，默认数据目录是
+  `<userData>/infinite-canvas`，可在设置「本地存储」中切换并迁移；设置
+  `TARNESS_CANVAS_AUTOSTART=0` 可关闭常驻。
 - 工作台侧栏「无限画布」、应用菜单 `view.infiniteCanvas`、托盘「无限画布」都只做一件事：
   显示/聚焦主窗口并切到画布的 `canvas` 路由，不再创建独立 `BrowserWindow`。
 - 画布 `WebContentsView` 在主窗口 `contentView` 内按宿主页 `.canvas-host-stage` 的
   `getBoundingClientRect()` 对齐；SPA 路由切走、主窗口隐藏或宿主打开菜单/弹窗覆盖画布时，
   原生视图调用 `setVisible(false)`，关闭后恢复显示，画布会话不销毁。
-- 宿主页顶部工具条：状态（未启动/启动中/运行中/启动失败）、新建画布、选择已有、最近编辑、
-  重新载入、模型同步状态、模型配置（跳到 Tarness 模型配置路由）。
+- 画布页不再渲染独立工具条；新建画布、选择已有、最近编辑、在对话旁打开画布、画布 Agent 与
+  插件、重新载入、同步模型到画布均收进 Tarness 的「文件」菜单（对应 `omp-canvas-command` 事件）。
+- 对话旁双栏：`AppShell` 右侧 `.canvas-split-pane` 内渲染 `InfiniteCanvasPage variant="panel"`，
+  头部提供项目下拉、发送到对话、Agent 与插件、关闭；窄屏（`<900px`）退回固定浮层。WebContentsView
+  的 bounds 随面板 `.canvas-host-stage` 的实时矩形同步。
 - 渲染层通过 `window.ompStudioCanvas` 使用 `status / attach / setBounds / setVisible /
-  navigate / reload / refreshModels / setTheme`，不暴露端口、PID、数据目录或密钥。
+  navigate / reload / refreshModels / setTheme / getAgentState / mutateAgent / revealSkillRoot /
+  listProjects / onAgentPanel`，不暴露端口、PID、数据目录或密钥。
+- 输入框 `@` 候选包含「画布」分组（最近画布项目与「当前画布」），choice 序列化为
+  `@canvas:<projectId>`（当前画布为 `@canvas:current`）；分栏头部「发送到对话」可直接把画布胶囊
+  插入输入框，Agent 通过画布 MCP 查看与制作当前画布。
 
 ## 模型配置共享
 
-- Tarness 是唯一配置源。`main.ts` 用 `createOmpModelsService({ agentDir: defaultOmpAgentDir() })`
-  读取模型配置，`mapModelConfigToCanvasChannels` 把它映射成画布的渠道/分组/模型结构：
+- Tarness 是唯一配置源。主进程通过画布服务的 `models` 配置源读取模型配置（未注入模型源时保持
+  上游默认渠道，画布仍可正常打开），`mapModelConfigToCanvasChannels` 把它映射成画布的
+  渠道/分组/模型结构：
   - 渠道 id 为 `tarness-<providerId>`，名称取提供商名，`baseUrl` 取 `endpointUrl`；
   - 凭据支持 `api-key`、`env` 与 `none`（Ollama 等写占位 Key `local`）；
     `oauth`、`!command`、缺失环境变量等跳过并在同步状态里列明原因（不含密钥）；
@@ -61,7 +75,31 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
   状态写入 `status.modelSync`（`idle / syncing / synced / failed`，含渠道数、模型数、跳过原因）。
 - 画布页面注入脚本包装 `fetch`，拦截非 GET/HEAD 的 `/api/channels` 及 `/api/channels/*`，
   返回 403 JSON `{ error: "channels_managed_by_tarness", message: "模型配置由 Tarness 统一管理" }`；
-  GET 读取保持放行。
+  GET 读取保持放行。上游首次启动且本地渠道文件为空时会回写一份默认占位渠道，该初始化请求
+  在确认当前渠道为空且载荷仅为默认渠道时放行，避免画布库卡在“无法打开”。
+
+## OMP Agent / MCP / 插件同步
+
+- `CanvasAgentSyncService` 读取 OMP 工作台的 MCP、扩展（插件/技能）与 Agents 定义，输出脱敏快照；
+  画布原生面板 `CanvasAgentPanel` 的四个标签页直接展示并支持启停写回，不再维护画布独立配置。
+- 上游画布设置弹窗里的「Agent配置」「插件」入口由注入脚本标记为 `data-tarness-proxy`，
+  点击后通过画布内部 IPC 通知主窗口打开原生面板，避免用户进入上游独立的复制配置/插件管理页。
+- 画布 MCP 使用受管名称 `tarness-canvas`（`{ type: "http", url: "<base>/mcp", instructions: true,
+  managedBy: "tarness" }`）登记到 OMP `mcp.json`；启动时清理旧名称 `infinite-canvas` 的本机回环
+  条目和 `disabledServers` 残留，退出画布服务时只注销托管的回环条目，其他用户配置保持不变。
+
+## 本地存储策略
+
+- 设置 →「本地存储」可分别修改聊天记录、下载文件、无限画布项目目录，策略保存在
+  `<userData>/storage-policy.json`（临时文件写入后原子重命名）。
+- 聊天记录：用目录链接把 OMP 固定的 `<agentDir>/sessions` 与 `archive/sessions` 适配到自定义
+  目录；迁移前复制并保留 `*.tarness-backup-<timestamp>` 备份，失败回滚，恢复默认时合并新数据
+  再清理备份。
+- 下载文件：更新内嵌浏览器默认下载目录及主进程 `downloads` 路径，不移动历史文件。
+- 无限画布：目标目录必须为空或已是画布目录；先复制项目，再停旧画布服务、切换数据目录并重建；
+  失败自动切回原目录。恢复默认时先把自定义目录里的新增/修改合并回默认目录，再切换并清理策略。
+- 策略 IPC 固定为 `tarness:storage:snapshot / choose-directory / set-directory / restore-default`，
+  带调用方、类别白名单与系统原生目录选择对话框。
 
 ## 品牌、主题与选择器
 
@@ -92,7 +130,8 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 - 权限只授予剪贴板读写与全屏，且必须来自画布视图的本地主框架；
 - 页面有未保存修改时先弹出中文确认（返回画布 / 放弃修改并离开）；
 - 公共 IPC 与画布内部 IPC 都校验调用方 webContents，只有主窗口与画布视图可调用；
-- 画布服务运行后，主进程把 `infinite-canvas` MCP 端点写入 `~/.omp/agent/mcp.json`。
+- 画布服务运行后，主进程把托管名称 `tarness-canvas` 的 MCP 端点写入 `~/.omp/agent/mcp.json`；
+  退出时只移除托管的回环条目。
 
 ## 技能可用性
 
@@ -120,17 +159,23 @@ mkdir -p ~/.agents/skills && cp -r .agents/skills/infinite-canvas ~/.agents/skil
 
 ```sh
 pnpm --filter @tarness/canvas run build
-pnpm --dir apps/workbench run typecheck
+pnpm --dir apps/workbench run build
 node --test apps/workbench/dist/test/canvas-service.test.js \
   apps/workbench/dist/test/canvas-ipc.test.js \
-  apps/workbench/dist/test/canvas-model-sync.test.js
-cd apps/workbench-renderer && npx tsc -b && npx vitest run \
+  apps/workbench/dist/test/canvas-model-sync.test.js \
+  apps/workbench/dist/test/storage-policy.test.js \
+  apps/workbench/dist/test/canvas-mcp.test.js \
+  apps/workbench/dist/test/storage-ipc.test.js
+cd apps/workbench-renderer && npx vitest run \
   src/canvas/canvasTheme.test.ts \
   src/canvas/InfiniteCanvasPage.test.tsx \
-  src/canvas/canvasIntegration.test.ts
+  src/canvas/canvasIntegration.test.ts \
+  src/canvas/CanvasAgentPanel.test.tsx \
+  src/settings/StoragePolicySettings.test.tsx \
+  src/composer/canvasMention.test.ts
 pnpm exec tsx scripts/verify-design-tokens.ts
 pnpm exec tsx scripts/verify-css-selectors.ts
 pnpm exec tsx scripts/verify-theme-attributes.ts
 pnpm run build:desktop
-pnpm run package:desktop
+node scripts/package-desktop.mjs --skip-build
 ```

@@ -43,6 +43,7 @@ import {
   type CanvasBridgeApi,
   type CanvasWindowOpenMode,
 } from './canvas-service-shared.js'
+import { STORAGE_IPC_CHANNELS, type StorageBridgeApi } from './storage-ipc-shared.js'
 
 /**
  * Electron `ipcRenderer.on` calls `(IpcRendererEvent, payload)`. The Host
@@ -189,7 +190,25 @@ contextBridge.exposeInMainWorld('ompStudioCanvas', Object.freeze({
   reload: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.reload),
   refreshModels: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.refreshModels),
   setTheme: (theme: Parameters<CanvasBridgeApi['setTheme']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setTheme, theme),
+  getAgentState: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.getAgentState),
+  mutateAgent: (input: Parameters<CanvasBridgeApi['mutateAgent']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.mutateAgent, input),
+  revealSkillRoot: (scope?: 'user' | 'project') => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.revealSkillRoot, scope ?? 'user'),
+  listProjects: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.listProjects),
+  onAgentPanel: (listener: (panel: import('./canvas-service-shared.js').CanvasAgentPanelKind) => void) => {
+    if (typeof listener !== 'function') return () => undefined
+    const wrapped = (_event: unknown, panel: unknown): void => {
+      listener(panel === 'plugins' ? 'plugins' : 'agent')
+    }
+    ipcRenderer.on(CANVAS_IPC_CHANNELS.agentPanel, wrapped)
+    return () => { ipcRenderer.removeListener(CANVAS_IPC_CHANNELS.agentPanel, wrapped) }
+  },
 } satisfies CanvasBridgeApi))
+contextBridge.exposeInMainWorld('ompStudioStorage', Object.freeze({
+  snapshot: () => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.snapshot),
+  chooseDirectory: (id: Parameters<StorageBridgeApi['chooseDirectory']>[0]) => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.choose, id),
+  setDirectory: (id: Parameters<StorageBridgeApi['setDirectory']>[0], path: string) => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.setDirectory, { id, path }),
+  restoreDefault: (id: Parameters<StorageBridgeApi['restoreDefault']>[0]) => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.restoreDefault, id),
+} satisfies StorageBridgeApi))
 
 contextBridge.exposeInMainWorld('ompStudioWebAccess', Object.freeze({
   status: () => ipcRenderer.invoke('tarness:web-access', 'status'),

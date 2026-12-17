@@ -160,7 +160,35 @@ export function installCanvasIntegration(): void {
     if (style.textContent !== css) style.textContent = css
   }
 
+  function proxyAgentEntries(): void {
+    // 上游“Agent配置 / 插件”入口改为打开 Tarness 原生 OMP 同步面板。
+    const candidates = doc.querySelectorAll('button, a, [role="button"], [role="tab"], [role="menuitem"]')
+    for (const node of Array.from(candidates) as any[]) {
+      const text = String(node.textContent || '').replace(/\s+/g, '')
+      if (text === 'Agent配置' || text === 'Agent配置与插件') node.setAttribute('data-tarness-proxy', 'agent')
+      else if (text === '插件' || text === '插件管理') node.setAttribute('data-tarness-proxy', 'plugins')
+      else if (node.getAttribute && node.getAttribute('data-tarness-proxy')) node.removeAttribute('data-tarness-proxy')
+    }
+  }
+
+  function installAgentEntryProxy(): void {
+    if (!doc || typeof doc.addEventListener !== 'function') return
+    doc.addEventListener('click', (event: any) => {
+      const target = event && event.target
+      if (!target || typeof target.closest !== 'function') return
+      const entry = target.closest('[data-tarness-proxy]')
+      if (!entry) return
+      const kind = entry.getAttribute('data-tarness-proxy') === 'plugins' ? 'plugins' : 'agent'
+      event.preventDefault()
+      event.stopPropagation()
+      if (host && typeof host.openAgentPanel === 'function') {
+        void Promise.resolve(host.openAgentPanel(kind)).catch(() => undefined)
+      }
+    }, true)
+  }
+
   function hideUpstreamChrome(): void {
+    proxyAgentEntries()
     const brandLinks = doc.querySelectorAll('header a[href="/"]')
     for (const link of Array.from(brandLinks) as any[]) {
       const hasLogo = typeof link.querySelector === 'function' && link.querySelector('span[style*="logo.svg"]') !== null
@@ -189,12 +217,40 @@ export function installCanvasIntegration(): void {
         const url = new win.URL(rawUrl, base)
         const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase()
         if (/^\/api\/channels(?:\/|$)/.test(url.pathname) && method !== 'GET' && method !== 'HEAD') {
-          const body = JSON.stringify({ error: 'channels_managed_by_tarness', message: '模型配置由 Tarness 统一管理' })
-          const ResponseCtor = win.Response || globalThis.Response
-          if (typeof ResponseCtor === 'function') {
-            return Promise.resolve(new ResponseCtor(body, { status: 403, headers: { 'content-type': 'application/json' } }))
+          const blockedBody = JSON.stringify({ error: 'channels_managed_by_tarness', message: '模型配置由 Tarness 统一管理' })
+          const blocked = (): any => {
+            const ResponseCtor = win.Response || globalThis.Response
+            if (typeof ResponseCtor === 'function') {
+              return Promise.resolve(new ResponseCtor(blockedBody, { status: 403, headers: { 'content-type': 'application/json' } }))
+            }
+            return Promise.reject(new Error('模型配置由 Tarness 统一管理'))
           }
-          return Promise.reject(new Error('模型配置由 Tarness 统一管理'))
+          let channels: any[] | undefined
+          try {
+            const rawBody = init && typeof init.body === 'string' ? init.body : ''
+            const parsed = rawBody ? JSON.parse(rawBody) : undefined
+            channels = Array.isArray(parsed && parsed.channels) ? parsed.channels : undefined
+          } catch {
+            /* 非 JSON 请求体按受管写入拦截 */
+          }
+          // 画布首次启动时若本地还没有渠道文件，会在 GET 返回 null 后回写一份上游默认渠道。
+          // 这是上游初始化流程，不是用户改模型配置；只有“当前确实为空且写入的是默认占位渠道”才放行，
+          // 否则画布启动会因 403 卡在“暂时无法打开工作台”。
+          const onlyDefaultPlaceholder = channels !== undefined
+            && channels.length === 1
+            && channels[0]
+            && channels[0].id === 'default'
+            && (!Array.isArray(channels[0].groups) || channels[0].groups.length === 0)
+          if (onlyDefaultPlaceholder) {
+            return originalFetch.call(win, '/api/channels', { method: 'GET' })
+              .then((response: any) => response && typeof response.json === 'function' ? response.json().catch(() => null) : null)
+              .then((current: any) => {
+                const empty = current === null || current === undefined || current.channels === null || current.channels === undefined
+                return empty ? originalFetch.call(win, input, init) : blocked()
+              })
+              .catch(() => blocked())
+          }
+          return blocked()
         }
       } catch {
         /* URL 解析失败时按原请求放行 */
@@ -325,6 +381,7 @@ export function installCanvasIntegration(): void {
 
   function boot(): void {
     hideUpstreamChrome()
+    installAgentEntryProxy()
     installFetchGuard()
     installInputAdapter()
     ensureStyleElement()

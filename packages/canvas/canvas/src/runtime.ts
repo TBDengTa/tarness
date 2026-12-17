@@ -70,7 +70,7 @@ export type CanvasOpenMode = 'new' | 'recent' | 'choose'
 /** MCP 服务器配置，字段与 `@tarness/dsh-mcp-client` 的 Streamable HTTP 配置对齐。 */
 export interface CanvasMcpServerConfig {
   readonly transport: 'streamable-http'
-  readonly serverName: 'infinite-canvas'
+  readonly serverName: string
   readonly url: string
 }
 
@@ -164,7 +164,7 @@ export class CanvasRuntime {
   /** MCP 配置：服务跑起来后，Agent 通过同一个端口的 `/mcp` 操作当前画布。 */
   mcpServerConfig(): CanvasMcpServerConfig | undefined {
     if (this.#url === undefined) return undefined
-    return { transport: 'streamable-http', serverName: 'infinite-canvas', url: `${this.#url}/mcp` }
+    return { transport: 'streamable-http', serverName: 'tarness-canvas', url: `${this.#url}/mcp` }
   }
 
   /** 启动服务；并发调用共享同一次启动。 */

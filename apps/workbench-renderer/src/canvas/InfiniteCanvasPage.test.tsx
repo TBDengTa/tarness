@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CanvasAttachPayload, CanvasWindowStatus } from '../../../workbench/src/canvas-service-shared'
@@ -65,7 +65,7 @@ beforeEach(() => {
     clearTimeout(id)
   }))
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    if (this.classList.contains('canvas-host-stage')) return rect(0, 46, 800, 600)
+    if (this.classList.contains('canvas-host-stage')) return rect(0, 0, 800, 600)
     if (this.getAttribute('role') === 'menu') return rect(0, 50, 240, 180)
     return rect(0, 0, 0, 0)
   })
@@ -90,29 +90,36 @@ describe('InfiniteCanvasPage', () => {
 
     await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
     const payload = api.attach.mock.calls[0]![0]
-    expect(payload.bounds).toEqual({ x: 0, y: 46, width: 800, height: 600 })
+    expect(payload.bounds).toEqual({ x: 0, y: 0, width: 800, height: 600 })
     expect(payload.mode).toBeUndefined()
     expect(payload.theme?.theme).toBe('light')
     expect(payload.theme?.tokens.bg).toBe('#fbfbfc')
     expect(payload.theme?.tokens.accent).toBe('#6e56cf')
+    // 独立工具条已移除：页面自身不再渲染新建/选择/模型同步按钮，操作统一走应用菜单。
+    expect(screen.queryByRole('button', { name: /新建画布/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /模型已同步/ })).toBeNull()
 
-    expect(await screen.findByText('无限画布')).toBeTruthy()
-    expect(screen.getByText('Tarness')).toBeTruthy()
-    expect(await screen.findByText('模型已同步 · 2 渠道 / 5 模型')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /模型已同步/ }).getAttribute('title')).toContain('Disabled：渠道已停用')
-
-    fireEvent.click(screen.getByRole('button', { name: /新建画布/ }))
+    act(() => {
+      window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'new' } }))
+    })
     await waitFor(() => expect(api.navigate).toHaveBeenLastCalledWith('new'))
-    fireEvent.click(screen.getByRole('button', { name: '选择已有' }))
+    act(() => {
+      window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'choose' } }))
+    })
     await waitFor(() => expect(api.navigate).toHaveBeenLastCalledWith('choose'))
-    fireEvent.click(screen.getByRole('button', { name: '最近编辑' }))
+    act(() => {
+      window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'recent' } }))
+    })
     await waitFor(() => expect(api.navigate).toHaveBeenLastCalledWith('recent'))
-    fireEvent.click(screen.getByRole('button', { name: '重新载入画布' }))
+    act(() => {
+      window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'reload' } }))
+    })
     await waitFor(() => expect(api.reload).toHaveBeenCalledTimes(1))
-    fireEvent.click(screen.getByRole('button', { name: /模型已同步/ }))
+    act(() => {
+      window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'models' } }))
+    })
     await waitFor(() => expect(api.refreshModels).toHaveBeenCalledTimes(1))
-    fireEvent.click(screen.getByRole('button', { name: /模型配置/ }))
-    expect(openModels).toHaveBeenCalledTimes(1)
+    expect(openModels).not.toHaveBeenCalled()
 
     act(() => {
       document.documentElement.setAttribute('data-theme', 'dark')
@@ -124,13 +131,13 @@ describe('InfiniteCanvasPage', () => {
     })))
   })
 
-  it('honors the new-project intent and menu commands while already mounted', async () => {
+  it('honors mode intents and menu commands while already mounted', async () => {
     const api = createApi();
     (globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api
-    setCanvasIntent({ newProject: true })
+    setCanvasIntent({ mode: 'choose' })
     render(<InfiniteCanvasPage />)
     await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
-    expect(api.attach.mock.calls[0]![0]).toMatchObject({ mode: 'new' })
+    expect(api.attach.mock.calls[0]![0]).toMatchObject({ mode: 'choose' })
     await waitFor(() => expect(api.setVisible).toHaveBeenLastCalledWith(true))
 
     act(() => setCanvasIntent({ newProject: true }))
@@ -165,9 +172,18 @@ describe('InfiniteCanvasPage', () => {
     expect(api.setVisible).toHaveBeenLastCalledWith(false)
   })
 
-  it('explains when running outside the Tarness desktop shell', () => {
+  it('explains when running outside the Tarness desktop shell without independent toolbar', () => {
     render(<InfiniteCanvasPage />)
     expect(screen.getByText('无限画布需要 Tarness 桌面端')).toBeTruthy()
-    expect((screen.getByRole('button', { name: /新建画布/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: /新建画布/ })).toBeNull()
+  })
+
+  it('renders panel variant inside the split container', async () => {
+    const api = createApi();
+    (globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api
+    const { container } = render(<InfiniteCanvasPage variant="panel" />)
+    await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
+    expect(container.querySelector('.canvas-host-panel')).toBeTruthy()
+    expect(container.querySelector('.canvas-host-bar')).toBeNull()
   })
 })

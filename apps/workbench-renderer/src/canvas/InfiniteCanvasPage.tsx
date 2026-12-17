@@ -26,13 +26,6 @@ import './canvas.css'
 type CanvasApi = NonNullable<typeof globalThis.ompStudioCanvas>
 type BusyAction = CanvasWindowOpenMode | 'reload' | 'models'
 
-const STATE_LABEL: Record<CanvasWindowStatus['state'], string> = {
-  stopped: '未启动',
-  starting: '启动中',
-  running: '运行中',
-  failed: '启动失败',
-}
-
 const OVERLAY_SELECTOR = [
   "[role='menu']",
   '.menu',
@@ -46,13 +39,6 @@ const OVERLAY_SELECTOR = [
   "[role='dialog']",
   '[data-overlay]',
 ].join(', ')
-
-const MODEL_SYNC_LABEL = {
-  idle: '模型待同步',
-  syncing: '模型同步中',
-  synced: '模型已同步',
-  failed: '模型同步失败',
-} as const
 
 interface Rectangle {
   x: number
@@ -117,9 +103,11 @@ function describeError(cause: unknown): string {
 
 export interface InfiniteCanvasPageProps {
   onOpenModelConfig?: () => void
+  /** 画布在对话旁以分栏/面板形态出现时，仅铺满所在容器，不占用整页。 */
+  variant?: 'page' | 'panel'
 }
 
-export default function InfiniteCanvasPage({ onOpenModelConfig }: InfiniteCanvasPageProps) {
+export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasPageProps) {
   const api = globalThis.ompStudioCanvas as CanvasApi | undefined
   const stageRef = useRef<HTMLDivElement | null>(null)
   const themeRef = useRef<CanvasThemePayload>(readCanvasThemePayload())
@@ -235,7 +223,7 @@ export default function InfiniteCanvasPage({ onOpenModelConfig }: InfiniteCanvas
     })
 
     const intent = takeCanvasIntent()
-    const initialMode: CanvasWindowOpenMode | undefined = intent?.newProject ? 'new' : undefined
+    const initialMode: CanvasWindowOpenMode | undefined = intent?.mode ?? (intent?.newProject ? 'new' : undefined)
     const initialLayout = computeLayout(stage, document, visibilityRef.current)
     const initialTheme = readCanvasThemePayload(document)
     themeRef.current = initialTheme
@@ -257,20 +245,34 @@ export default function InfiniteCanvasPage({ onOpenModelConfig }: InfiniteCanvas
       if (!disposed) setError(describeError(cause))
     })
 
+    const runMode = async (mode: CanvasWindowOpenMode): Promise<void> => {
+      if (!api) return
+      setBusy(mode)
+      setError(undefined)
+      try {
+        const next = await api.navigate(mode)
+        if (next) setStatus(next)
+      } catch (cause) {
+        setError(describeError(cause))
+      } finally {
+        setBusy(undefined)
+      }
+    }
     const onIntent = (): void => {
       const nextIntent = takeCanvasIntent()
-      if (!nextIntent?.newProject) return
-      setBusy('new')
-      setError(undefined)
-      void api.navigate('new').then((next) => {
-        if (!disposed && next) setStatus(next)
-      }).catch((cause) => {
-        if (!disposed) setError(describeError(cause))
-      }).finally(() => {
-        if (!disposed) setBusy(undefined)
-      })
+      const mode = nextIntent?.mode ?? (nextIntent?.newProject ? 'new' : undefined)
+      if (!mode) return
+      void runMode(mode)
+    }
+    const onCommand = (event: Event): void => {
+      const detail = (event as CustomEvent<{ action?: string }>).detail
+      const action = detail?.action
+      if (action === 'new' || action === 'choose' || action === 'recent') void runMode(action)
+      else if (action === 'reload') void api.reload().then(next => { if (next && !disposed) setStatus(next) }).catch((cause) => { if (!disposed) setError(describeError(cause)) })
+      else if (action === 'models') void api.refreshModels().then(next => { if (next && !disposed) setStatus(next) }).catch((cause) => { if (!disposed) setError(describeError(cause)) })
     }
     view.addEventListener('omp-canvas-intent', onIntent)
+    view.addEventListener('omp-canvas-command', onCommand)
 
     schedule()
 
@@ -284,6 +286,7 @@ export default function InfiniteCanvasPage({ onOpenModelConfig }: InfiniteCanvas
       document.removeEventListener('visibilitychange', onVisibilityChange)
       view.removeEventListener('resize', onResize)
       view.removeEventListener('omp-canvas-intent', onIntent)
+      view.removeEventListener('omp-canvas-command', onCommand)
       void api.setVisible(false).catch(() => undefined)
     }
   }, [api])
@@ -298,114 +301,11 @@ export default function InfiniteCanvasPage({ onOpenModelConfig }: InfiniteCanvas
     return () => window.clearInterval(timer)
   }, [api, refreshStatus])
 
-  const runMode = useCallback(async (mode: CanvasWindowOpenMode): Promise<void> => {
-    if (!api) return
-    setBusy(mode)
-    setError(undefined)
-    try {
-      const next = await api.navigate(mode)
-      if (next) setStatus(next)
-    } catch (cause) {
-      setError(describeError(cause))
-    } finally {
-      setBusy(undefined)
-    }
-  }, [api])
-
-  const reload = useCallback(async (): Promise<void> => {
-    if (!api) return
-    setBusy('reload')
-    setError(undefined)
-    try {
-      const next = await api.reload()
-      if (next) setStatus(next)
-    } catch (cause) {
-      setError(describeError(cause))
-    } finally {
-      setBusy(undefined)
-    }
-  }, [api])
-
-  const refreshModels = useCallback(async (): Promise<void> => {
-    if (!api) return
-    setBusy('models')
-    setError(undefined)
-    try {
-      const next = await api.refreshModels()
-      if (next) setStatus(next)
-    } catch (cause) {
-      setError(describeError(cause))
-    } finally {
-      setBusy(undefined)
-    }
-  }, [api])
-
   const state = status?.state ?? 'stopped'
-  const modelSync = status?.modelSync ?? { state: 'idle' as const, providerCount: 0, modelCount: 0, skipped: [] }
-  const modelLabel = modelSync.state === 'synced'
-    ? `模型已同步 · ${modelSync.providerCount} 渠道 / ${modelSync.modelCount} 模型`
-    : modelSync.state === 'failed'
-      ? `模型同步失败${modelSync.message ? `：${modelSync.message}` : ''}`
-      : MODEL_SYNC_LABEL[modelSync.state]
-  const modelTitle = modelSync.skipped.length > 0
-    ? `已跳过：\n${modelSync.skipped.join('\n')}`
-    : modelLabel
   const displayedError = error ?? status?.error
-  const disabled = api === undefined || busy !== undefined
 
   return (
-    <div className="canvas-host" data-canvas-state={state}>
-      <header className="canvas-host-bar">
-        <div className="canvas-host-brand">
-          <BrandMark className="canvas-host-brand-mark" size={22} />
-          <span className="canvas-host-title">无限画布</span>
-          <span className="canvas-host-suite">Tarness</span>
-        </div>
-
-        <span className="canvas-host-state" data-state={state}>
-          <i aria-hidden="true" />
-          {STATE_LABEL[state]}
-        </span>
-
-        <div className="canvas-host-actions">
-          <button type="button" className="canvas-host-btn is-primary" disabled={disabled} onClick={() => void runMode('new')}>
-            <Icon name="plus" />
-            新建画布
-          </button>
-          <button type="button" className="canvas-host-btn" disabled={disabled} onClick={() => void runMode('choose')}>
-            选择已有
-          </button>
-          <button type="button" className="canvas-host-btn" disabled={disabled} onClick={() => void runMode('recent')}>
-            最近编辑
-          </button>
-          <i className="canvas-host-divider" aria-hidden="true" />
-          <button type="button" className="canvas-host-btn" disabled={disabled} onClick={() => void reload()} aria-label="重新载入画布" title="重新载入画布">
-            <Icon name="refresh" />
-          </button>
-          <button
-            type="button"
-            className="canvas-host-btn canvas-host-model-sync"
-            data-sync-state={modelSync.state}
-            disabled={disabled}
-            onClick={() => void refreshModels()}
-            title={modelTitle}
-          >
-            {modelSync.state === 'syncing' ? <span className="canvas-host-spinner" aria-hidden="true" /> : <Icon name="orbit" />}
-            {modelLabel}
-          </button>
-          <button
-            type="button"
-            className="canvas-host-btn"
-            disabled={api === undefined}
-            onClick={() => onOpenModelConfig?.()}
-            title="打开 Tarness 模型配置"
-          >
-            <Icon name="sliders" />
-            模型配置
-          </button>
-        </div>
-      </header>
-
+    <div className={`canvas-host canvas-host-${variant}`} data-canvas-state={state} data-canvas-busy={busy ?? undefined}>
       {displayedError === undefined ? null : (
         <div className="canvas-host-error" role="alert">
           <Icon name="alert" />

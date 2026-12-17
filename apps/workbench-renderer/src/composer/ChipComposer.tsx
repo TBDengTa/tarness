@@ -98,6 +98,7 @@ export type ChipComposerHandle = ComposerDictationHandle & {
   insertText(text: string): void;
   insertHistoryText(text: string): void;
   removeSkillChip(name: string): void;
+  insertCanvasChip(project?: { readonly id: string; readonly title: string }): void;
   openFilePicker(): void;
   waitForAttachments?(): Promise<boolean>;
   openMention(trigger: "@" | "^"): void;
@@ -1039,6 +1040,13 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
       if (!options?.preserveFocus || editor.ownerDocument.activeElement === editor) placeCaretAtEnd(editor);
     },
     insertChip,
+    insertCanvasChip(project) {
+      const editor = editorRef.current;
+      if (!editor) return;
+      const id = project?.id ?? "current";
+      const title = project?.title ?? (zh ? "无限画布" : "Infinite Canvas");
+      insertChip({ kind: "canvas", label: title, name: id, canvasId: id, canvasTitle: title });
+    },
     insertText: text => insertAtSavedCaret(text, false),
     insertHistoryText: text => insertAtSavedCaret(text, true),
     removeSkillChip(name) {
@@ -1152,7 +1160,7 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
     const editor = editorRef.current;
     if (!editor) return;
     // Namespace shortcut rows jump straight into that scope without closing the palette.
-    if (item.namespaceShortcut && item.category && item.category !== "skills") {
+    if (item.namespaceShortcut && item.category && item.category !== "skills" && item.category !== "canvas") {
       changeMentionScope(item.category);
       return;
     }
@@ -1198,6 +1206,8 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
       ...(item.kind === "secret" ? { secretAtom: { kind: "secret" as const, id: item.name ?? item.label.slice(3) }, ...(secretChannel ? { sessionRef: { sessionId: secretChannel.sessionId } } : {}) } : {}),
       ...(item.path === undefined ? {} : { path: item.path }),
       ...(item.name === undefined ? {} : { name: item.name }),
+      ...(item.canvasId === undefined ? {} : { canvasId: item.canvasId }),
+      ...(item.canvasTitle === undefined ? {} : { canvasTitle: item.canvasTitle }),
     };
     const el = createChipElement(chip, document, zh);
     if (at) replaceMention(at, el);

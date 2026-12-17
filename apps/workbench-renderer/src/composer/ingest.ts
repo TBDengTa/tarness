@@ -10,6 +10,7 @@ export function chipIconName(kind: ComposerChipKind): IconName {
     case "paste": return "file";
     case "session": return "message";
     case "browser": return "globe";
+    case "canvas": return "image";
     case "github": return "link";
     case "git-commit": return "commit";
     case "dir":
@@ -121,6 +122,8 @@ export function chipPayload(chip: ComposerChip): string {
     ...(chip.sessionReference ? { sessionReference: chip.sessionReference } : {}),
     ...(chip.path === undefined ? {} : { path: chip.path }),
     ...(chip.name === undefined ? {} : { name: chip.name }),
+    ...(chip.canvasId === undefined ? {} : { canvasId: chip.canvasId }),
+    ...(chip.canvasTitle === undefined ? {} : { canvasTitle: chip.canvasTitle }),
   });
 }
 
@@ -130,7 +133,7 @@ export function parseChipPayload(value: string): Omit<ComposerChip, "image"> | n
     if (typeof parsed.id !== "string" || typeof parsed.kind !== "string" || typeof parsed.label !== "string") {
       return null;
     }
-    if (parsed.kind !== "secret" && parsed.kind !== "video" && parsed.kind !== "paste" && parsed.kind !== "file" && parsed.kind !== "dir" && parsed.kind !== "image" && parsed.kind !== "skill" && parsed.kind !== "agent" && parsed.kind !== "model" && parsed.kind !== "mode" && parsed.kind !== "github" && parsed.kind !== "git-commit" && parsed.kind !== "browser" && parsed.kind !== "session") {
+    if (parsed.kind !== "secret" && parsed.kind !== "video" && parsed.kind !== "paste" && parsed.kind !== "file" && parsed.kind !== "dir" && parsed.kind !== "image" && parsed.kind !== "skill" && parsed.kind !== "agent" && parsed.kind !== "model" && parsed.kind !== "mode" && parsed.kind !== "github" && parsed.kind !== "git-commit" && parsed.kind !== "browser" && parsed.kind !== "session" && parsed.kind !== "canvas") {
       return null;
     }
     return {
@@ -144,6 +147,8 @@ export function parseChipPayload(value: string): Omit<ComposerChip, "image"> | n
       ...(parsed.kind === "session" && parsed.sessionReference ? { sessionReference: parsed.sessionReference } : {}),
       ...(typeof parsed.path === "string" ? { path: parsed.path } : {}),
       ...(typeof parsed.name === "string" ? { name: parsed.name } : {}),
+      ...(typeof parsed.canvasId === "string" ? { canvasId: parsed.canvasId } : {}),
+      ...(typeof parsed.canvasTitle === "string" ? { canvasTitle: parsed.canvasTitle } : {}),
     };
   } catch {
     return null;

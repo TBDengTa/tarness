@@ -45,6 +45,9 @@ const hostBridge: CanvasHostBridge = {
   workspaceDirectory(): Promise<string | undefined> {
     return ipcRenderer.invoke(CANVAS_INTERNAL_IPC_CHANNELS.workspaceDirectory) as Promise<string | undefined>
   },
+  openAgentPanel(panel): Promise<void> {
+    return ipcRenderer.invoke(CANVAS_INTERNAL_IPC_CHANNELS.openAgentPanel, panel) as Promise<void>
+  },
   getPathForFile(file: File): string | null {
     try {
       return webUtils.getPathForFile(file) || null

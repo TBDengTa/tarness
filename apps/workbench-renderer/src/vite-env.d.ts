@@ -337,6 +337,9 @@ declare global {
   var ompStudioCanvas:
     | import('../../workbench/src/canvas-service-shared').CanvasBridgeApi
     | undefined
+  var ompStudioStorage:
+    | import('../../workbench/src/storage-ipc-shared').StorageBridgeApi
+    | undefined
 }
 
 export {}

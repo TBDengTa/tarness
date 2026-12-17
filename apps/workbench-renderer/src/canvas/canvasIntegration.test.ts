@@ -217,6 +217,43 @@ describe('canvas main-world integration', () => {
     expect(originalFetch).toHaveBeenCalledTimes(2)
   })
 
+  it('allows the upstream initial empty channel save only while canvas channels are unset', async () => {
+    installHost()
+    let savedChannels: unknown = null
+    const originalFetch = vi.fn(async (input: unknown, init?: { method?: string; body?: string }) => {
+      const url = typeof input === 'string' ? input : String((input as { url?: string })?.url ?? input)
+      const method = (init?.method ?? 'GET').toUpperCase()
+      if (url === '/api/channels' && method === 'GET') {
+        return new Response(JSON.stringify(savedChannels), { status: 200, headers: { 'content-type': 'application/json' } })
+      }
+      if (url === '/api/channels' && method === 'PUT') {
+        const body = JSON.parse(init?.body ?? '{}') as { channels?: unknown[] }
+        savedChannels = { channels: body.channels ?? [] }
+        return new Response(JSON.stringify(savedChannels), { status: 200, headers: { 'content-type': 'application/json' } })
+      }
+      return new Response('original', { status: 200 })
+    })
+    vi.stubGlobal('fetch', originalFetch)
+    installCanvasIntegration()
+    await flush()
+
+    const initial = await fetch('/api/channels', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ channels: [{ id: 'default', name: '默认渠道', baseUrl: '', groups: [] }], clientId: 'canvas-ui' }),
+    })
+    expect(initial.status).toBe(200)
+    expect(savedChannels).toEqual({ channels: [{ id: 'default', name: '默认渠道', baseUrl: '', groups: [] }] })
+    expect(originalFetch).toHaveBeenCalledTimes(2)
+
+    const blocked = await fetch('/api/channels', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ channels: [{ id: 'default', name: '默认渠道', baseUrl: '', groups: [] }], clientId: 'canvas-ui' }),
+    })
+    expect(blocked.status).toBe(403)
+  })
+
   it('routes directory picker calls to the native host bridge', async () => {
     const { host } = installHost()
     installCanvasIntegration()

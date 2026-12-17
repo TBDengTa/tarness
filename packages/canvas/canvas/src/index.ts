@@ -31,6 +31,9 @@ export {
 } from './model-sync.ts'
 export {
   CANVAS_MCP_SERVER_NAME,
+  CANVAS_MCP_INSTRUCTIONS,
+  LEGACY_CANVAS_MCP_SERVER_NAME,
+  unregisterCanvasMcpServer,
   canvasAgentDir,
   registerCanvasMcpServer,
   type CanvasAgentDirOptions,

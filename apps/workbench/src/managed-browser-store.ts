@@ -99,6 +99,12 @@ export class ManagedBrowserStore {
   connection(sessionId: string, connection: ManagedBrowserConnection): void { this.#session(sessionId).connection = connection; this.options.changed?.(sessionId); }
   addSpace(name: string): ManagedBrowserSpace { const space = { id: randomUUID(), name }; this.#spaces.push(space); this.#changedAll(); return space; }
   settings(patch: Partial<ManagedBrowserSettings>): void { Object.assign(this.#settings, patch); this.#changedAll(); }
+  /** 应用级“下载文件”目录变更：只覆盖仍指向旧默认值的设置。 */
+  setDefaultDownloadsDirectory(next: string, previous: string): void {
+    this.options.downloadsDirectory = next;
+    if (!this.#settings.downloadDirectory || this.#settings.downloadDirectory === previous) this.#settings.downloadDirectory = next;
+    this.#changedAll();
+  }
   permissionFor(spaceId: string, origin: string, permission: string): ManagedBrowserPermission | undefined { return this.#permissions.find(entry => entry.spaceId === spaceId && entry.origin === origin && entry.permission === permission); }
   permission(value: ManagedBrowserPermission): void {
     const index = this.#permissions.findIndex(entry => entry.spaceId === value.spaceId && entry.origin === value.origin && entry.permission === value.permission);
