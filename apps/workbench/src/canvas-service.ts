@@ -480,10 +480,10 @@ export class CanvasDesktopService {
     if (this.#owner !== owner || !this.#controller || this.#crashed || !this.#viewRaw || this.#viewRaw.webContents.isDestroyed()) {
       this.#destroyView()
       this.#createView(owner, new URL(url).origin)
-      if (this.#theme) this.#applyTheme(this.#theme)
     }
     const controller = this.#controller
     if (!controller) return this.status()
+    if (payload.theme) this.#applyTheme(this.#theme ?? payload.theme)
     controller.setBounds(payload.bounds)
     const shouldLoad = payload.mode !== undefined || this.#loadedUrl === undefined
     if (shouldLoad) {

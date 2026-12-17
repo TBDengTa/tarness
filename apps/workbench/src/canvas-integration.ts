@@ -13,6 +13,37 @@ export function installCanvasIntegration(): void {
   win.__tarnessCanvasIntegrationInstalled__ = true
 
   const DESIRED_TITLE = '无限画布 · Tarness'
+  const CONFIG_STORE_KEY = 'infinite-canvas-v1:ai_config_store'
+  const AUDIO_VOICE_LABELS_ZH: Record<string, string> = {
+    alloy: '合金',
+    ash: '灰烬',
+    ballad: '歌谣',
+    coral: '珊瑚',
+    echo: '回声',
+    fable: '寓言',
+    nova: '新星',
+    onyx: '黑曜石',
+    sage: '鼠尾草',
+    shimmer: '微光',
+    verse: '诗篇',
+    marin: '海风',
+    cedar: '雪松',
+  }
+  const HIDDEN_SETTINGS_TABS = new Set([
+    '渠道',
+    '模型配置',
+    '渠道配置',
+    'Agent配置',
+    'Agent配置与插件',
+    'Agent',
+    'MCP',
+    'MCP配置',
+    '插件',
+    '插件管理',
+    '本地代理',
+    '对象存储',
+    '本地存储',
+  ])
   const HIDDEN_CSS = [
     '[data-application-action="builtin:config"]',
     '[data-application-action="builtin:theme"]',
@@ -26,9 +57,10 @@ export function installCanvasIntegration(): void {
     '[data-tarness-brand-hidden="true"]',
   ].join(',\n')
 
-  const state: { theme: any; workspaceDirectory: string | undefined } = {
+  const state: { theme: any; workspaceDirectory: string | undefined; hiddenTabRedirectPending: boolean } = {
     theme: undefined,
     workspaceDirectory: undefined,
+    hiddenTabRedirectPending: false,
   }
 
   const host = win.__tarnessCanvasHost as any
@@ -152,6 +184,7 @@ export function installCanvasIntegration(): void {
     const isDark = payload.theme === 'dark'
     if (root) {
       if (root.classList.contains('dark') !== isDark) root.classList.toggle('dark', isDark)
+      if (root.getAttribute('data-theme') !== payload.theme) root.setAttribute('data-theme', payload.theme)
       if (root.style.colorScheme !== payload.theme) root.style.colorScheme = payload.theme
       if (!root.hasAttribute('data-workbench-palette')) root.setAttribute('data-workbench-palette', '')
     }
@@ -160,45 +193,183 @@ export function installCanvasIntegration(): void {
     if (style.textContent !== css) style.textContent = css
   }
 
-  function proxyAgentEntries(): void {
-    // 上游“Agent配置 / 插件”入口改为打开 Tarness 原生 OMP 同步面板。
-    const candidates = doc.querySelectorAll('button, a, [role="button"], [role="tab"], [role="menuitem"]')
-    for (const node of Array.from(candidates) as any[]) {
-      const text = String(node.textContent || '').replace(/\s+/g, '')
-      if (text === 'Agent配置' || text === 'Agent配置与插件') node.setAttribute('data-tarness-proxy', 'agent')
-      else if (text === '插件' || text === '插件管理') node.setAttribute('data-tarness-proxy', 'plugins')
-      else if (node.getAttribute && node.getAttribute('data-tarness-proxy')) node.removeAttribute('data-tarness-proxy')
+  function localizedVoiceLabel(raw: unknown): string | undefined {
+    return AUDIO_VOICE_LABELS_ZH[String(raw ?? '').trim().toLowerCase()]
+  }
+
+  function migrateStoredConfigRaw(raw: string): string {
+    try {
+      const parsed = JSON.parse(raw)
+      const options = parsed && parsed.state && parsed.state.config && parsed.state.config.generationOptions
+        ? parsed.state.config.generationOptions.audioVoice
+        : undefined
+      if (!Array.isArray(options)) return raw
+      let changed = false
+      for (const option of options as any[]) {
+        if (!option || typeof option.label !== 'string') continue
+        const zh = localizedVoiceLabel(option.label)
+        if (zh && option.label !== zh) {
+          option.label = zh
+          changed = true
+        }
+      }
+      return changed ? JSON.stringify(parsed) : raw
+    } catch {
+      return raw
     }
   }
 
-  function installAgentEntryProxy(): void {
-    if (!doc || typeof doc.addEventListener !== 'function') return
-    doc.addEventListener('click', (event: any) => {
-      const target = event && event.target
-      if (!target || typeof target.closest !== 'function') return
-      const entry = target.closest('[data-tarness-proxy]')
-      if (!entry) return
-      const kind = entry.getAttribute('data-tarness-proxy') === 'plugins' ? 'plugins' : 'agent'
-      event.preventDefault()
-      event.stopPropagation()
-      if (host && typeof host.openAgentPanel === 'function') {
-        void Promise.resolve(host.openAgentPanel(kind)).catch(() => undefined)
+  function migrateStoredVoiceLabels(): void {
+    try {
+      const storage = win.localStorage
+      if (!storage) return
+      const raw = storage.getItem(CONFIG_STORE_KEY)
+      if (!raw) return
+      const next = migrateStoredConfigRaw(raw)
+      if (next !== raw) storage.setItem(CONFIG_STORE_KEY, next)
+    } catch {
+      /* localStorage 不可用或格式异常时由 DOM 兜底本地化 */
+    }
+  }
+
+  function installStorageLabelHooks(): void {
+    if (win.__tarnessStorageHooksInstalled__ === true) return
+    try {
+      const StorageCtor = win.Storage
+      const proto = StorageCtor && StorageCtor.prototype
+      if (!proto || typeof proto.getItem !== 'function' || typeof proto.setItem !== 'function') return
+      const nativeGet = proto.getItem
+      const nativeSet = proto.setItem
+      proto.getItem = function (this: any, key: any): any {
+        const value = nativeGet.call(this, key)
+        if (String(key) !== CONFIG_STORE_KEY || typeof value !== 'string') return value
+        const next = migrateStoredConfigRaw(value)
+        if (next !== value) {
+          try {
+            nativeSet.call(this, key, next)
+          } catch {
+            /* 写入失败时至少返回中文标签视图 */
+          }
+        }
+        return next
       }
-    }, true)
+      proto.setItem = function (this: any, key: any, value: any): any {
+        if (String(key) === CONFIG_STORE_KEY && typeof value === 'string') {
+          return nativeSet.call(this, key, migrateStoredConfigRaw(value))
+        }
+        return nativeSet.call(this, key, value)
+      }
+      win.__tarnessStorageHooksInstalled__ = true
+    } catch {
+      /* 无法挂接 Storage 时继续走 DOM 与启动迁移 */
+    }
+  }
+
+  function hasVoiceSectionLabel(container: any, button: any): boolean {
+    const normalize = (text: unknown): string => String(text || '').replace(/\s+/g, '').replace(/\d+\/\d+$/, '')
+    for (const child of Array.from(container.children || []) as any[]) {
+      if (child === button || (child.contains && child.contains(button))) continue
+      const candidates: any[] = [child]
+      if (child.children && child.children.length > 0) candidates.push(child.children[0])
+      for (const node of candidates) {
+        const text = normalize(node && node.textContent)
+        if (text === '声音' || text === '音频声音') return true
+      }
+    }
+    return false
+  }
+
+  function localizeAudioVoiceLabels(): void {
+    const buttons = doc.querySelectorAll('button, [role="button"], [role="radio"], [role="option"]')
+    for (const button of Array.from(buttons) as any[]) {
+      const current = String(button.textContent || '').trim()
+      if (!localizedVoiceLabel(current)) continue
+      let inVoiceSection = false
+      let ancestor = button.parentElement
+      for (let depth = 0; ancestor && depth < 2; depth += 1, ancestor = ancestor.parentElement) {
+        if (ancestor === doc.body || ancestor === doc.documentElement) break
+        if (hasVoiceSectionLabel(ancestor, button)) {
+          inVoiceSection = true
+          break
+        }
+      }
+      if (!inVoiceSection) continue
+      const replaceText = (node: any): void => {
+        for (const child of Array.from(node.childNodes || []) as any[]) {
+          if (child.nodeType === 3) {
+            const label = localizedVoiceLabel(child.nodeValue)
+            if (label) child.nodeValue = String(child.nodeValue).replace(String(child.nodeValue).trim(), label)
+          } else if (child.nodeType === 1) {
+            replaceText(child)
+          }
+        }
+      }
+      replaceText(button)
+    }
+  }
+
+  function localizeAudioSummaryLabels(): void {
+    // React 会把摘要拆成多个文本节点（如 "Alloy" / " · " / "MP3" / " · " / "1x"），
+    // 因此按叶子元素拼接后的整体文本判断，再只替换开头的音色文本节点。
+    const elements = doc.querySelectorAll('span, button, p, div')
+    for (const el of Array.from(elements) as any[]) {
+      if (el.children && el.children.length > 0) continue
+      const text = String(el.textContent || '').trim()
+      const summary = /^([A-Za-z]+)(\s*·\s*.+)$/.exec(text)
+      if (!summary) continue
+      const voice = summary[1]
+      const rest = summary[2]
+      if (!voice || !rest || !/(\d+(?:\.\d+)?x)$/.test(rest.trim())) continue
+      const zh = localizedVoiceLabel(voice)
+      if (!zh) continue
+      for (const child of Array.from(el.childNodes || []) as any[]) {
+        if (child.nodeType !== 3) continue
+        const value = String(child.nodeValue || '')
+        const lead = /^\s*([A-Za-z]+)/.exec(value)
+        if (!lead || !lead[1] || lead[1].toLowerCase() !== voice.toLowerCase()) continue
+        const next = value.replace(lead[1], zh)
+        if (next !== value) child.nodeValue = next
+        break
+      }
+    }
   }
 
   function hideUpstreamChrome(): void {
-    proxyAgentEntries()
+    localizeAudioVoiceLabels()
+    localizeAudioSummaryLabels()
     const brandLinks = doc.querySelectorAll('header a[href="/"]')
     for (const link of Array.from(brandLinks) as any[]) {
       const hasLogo = typeof link.querySelector === 'function' && link.querySelector('span[style*="logo.svg"]') !== null
       const text = (link.textContent || '').trim()
       if (hasLogo || text === '无限画布') link.setAttribute('data-tarness-brand-hidden', 'true')
     }
-    const tabs = doc.querySelectorAll('[role="dialog"] button[role="tab"]')
-    for (const tab of Array.from(tabs) as any[]) {
-      const text = (tab.textContent || '').trim()
-      if (text === '渠道' || text === '模型配置' || text === '渠道配置') tab.setAttribute('data-tarness-hidden', 'true')
+    const tabs = Array.from(doc.querySelectorAll('[role="dialog"] button[role="tab"]')) as any[]
+    let activeHidden = false
+    let firstVisible: any
+    for (const tab of tabs) {
+      const text = String(tab.textContent || '').replace(/\s+/g, '')
+      if (HIDDEN_SETTINGS_TABS.has(text)) {
+        if (tab.getAttribute('data-tarness-hidden') !== 'true') tab.setAttribute('data-tarness-hidden', 'true')
+        if (tab.getAttribute('data-state') === 'active' || tab.getAttribute('aria-selected') === 'true') activeHidden = true
+      } else if (!firstVisible && tab.getAttribute('data-tarness-hidden') !== 'true') {
+        firstVisible = tab
+      }
+    }
+    if (activeHidden && firstVisible) {
+      if (!state.hiddenTabRedirectPending) {
+        state.hiddenTabRedirectPending = true
+        // Radix Tabs 通过 pointerdown/mousedown 激活页签，单纯 click() 不会切换。
+        for (const type of ['pointerdown', 'mousedown', 'mouseup']) {
+          try {
+            firstVisible.dispatchEvent(new win.MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }))
+          } catch {
+            /* 环境不支持 MouseEvent 时继续尝试 click */
+          }
+        }
+        if (typeof firstVisible.click === 'function') firstVisible.click()
+      }
+    } else {
+      state.hiddenTabRedirectPending = false
     }
     if (doc.title !== DESIRED_TITLE) doc.title = DESIRED_TITLE
   }
@@ -380,8 +551,9 @@ export function installCanvasIntegration(): void {
   }
 
   function boot(): void {
+    installStorageLabelHooks()
+    migrateStoredVoiceLabels()
     hideUpstreamChrome()
-    installAgentEntryProxy()
     installFetchGuard()
     installInputAdapter()
     ensureStyleElement()
@@ -409,6 +581,7 @@ export function installCanvasIntegration(): void {
         if (!state.theme) return
         const isDark = state.theme.theme === 'dark'
         const mismatched = root.classList.contains('dark') !== isDark
+          || root.getAttribute('data-theme') !== state.theme.theme
           || root.style.colorScheme !== state.theme.theme
           || !root.hasAttribute('data-workbench-palette')
         if (mismatched) applyTheme(state.theme)
@@ -421,7 +594,7 @@ export function installCanvasIntegration(): void {
     }
     if (doc.body && typeof win.MutationObserver === 'function') {
       const bodyObserver = new win.MutationObserver(() => scheduleChromeScan())
-      bodyObserver.observe(doc.body, { childList: true, subtree: true })
+      bodyObserver.observe(doc.body, { childList: true, subtree: true, characterData: true })
       doc.__tarnessBodyObserver = bodyObserver
     }
     if (doc.head && typeof win.MutationObserver === 'function') {
@@ -433,6 +606,8 @@ export function installCanvasIntegration(): void {
     }
   }
 
+  installStorageLabelHooks()
+  migrateStoredVoiceLabels()
   if (doc.readyState === 'loading') {
     doc.addEventListener('DOMContentLoaded', boot, { once: true })
   } else {

@@ -131,6 +131,28 @@ describe('InfiniteCanvasPage', () => {
     })))
   })
 
+  it('re-sends the latest theme after attach resolves even if the theme changed during startup', async () => {
+    const api = createApi();
+    (globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api
+    let resolveAttach!: (value: CanvasWindowStatus) => void
+    api.attach.mockImplementationOnce(() => new Promise<CanvasWindowStatus>((resolve) => { resolveAttach = resolve }))
+    render(<InfiniteCanvasPage />)
+    await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
+    expect(api.attach.mock.calls[0]![0].theme?.theme).toBe('light')
+
+    act(() => {
+      document.documentElement.setAttribute('data-theme', 'dark')
+      document.documentElement.style.setProperty('--bg', '#121519')
+    })
+    await waitFor(() => expect(api.setTheme).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'dark' })))
+    api.setTheme.mockClear()
+    await act(async () => { resolveAttach(runningStatus) })
+    await waitFor(() => expect(api.setTheme).toHaveBeenCalledWith(expect.objectContaining({
+      theme: 'dark',
+      tokens: expect.objectContaining({ bg: '#121519' }),
+    })))
+  })
+
   it('honors mode intents and menu commands while already mounted', async () => {
     const api = createApi();
     (globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api

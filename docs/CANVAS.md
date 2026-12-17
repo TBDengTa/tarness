@@ -27,7 +27,7 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 | `apps/workbench/src/canvas-service-shared.ts` | Main / preload / renderer 共用的通道与类型、运行时解析器 |
 | `apps/workbench/src/canvas-picker.ts` | accept 过滤、MIME、默认目录解析等纯逻辑 |
 | `apps/workbench/src/canvas-preload.ts` | 画布独立 preload：最小宿主桥 + 主世界注入 |
-| `apps/workbench/src/canvas-integration.ts` | 注入画布页面的品牌隐藏、主题变量、模型写拦截、Agent/插件入口代理、原生选择器适配 |
+| `apps/workbench/src/canvas-integration.ts` | 注入画布页面：品牌与重复配置页签隐藏、主题变量与 `data-theme` 保护、模型写拦截、音频声音中文化与配置标签迁移、原生选择器适配 |
 | `apps/workbench/src/storage-policy.ts` | 聊天记录、下载文件、无限画布三类本地目录策略与迁移/回滚 |
 | `apps/workbench/src/storage-ipc.ts` | 本地存储 IPC 通道与 `window.ompStudioStorage` preload |
 | `apps/workbench-renderer/src/canvas/InfiniteCanvasPage.tsx` | 内嵌宿主页：bounds 同步、主题推送、浮层遮挡显隐，支持全页与对话旁 `panel` 两种形态 |
@@ -82,8 +82,10 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 
 - `CanvasAgentSyncService` 读取 OMP 工作台的 MCP、扩展（插件/技能）与 Agents 定义，输出脱敏快照；
   画布原生面板 `CanvasAgentPanel` 的四个标签页直接展示并支持启停写回，不再维护画布独立配置。
-- 上游画布设置弹窗里的「Agent配置」「插件」入口由注入脚本标记为 `data-tarness-proxy`，
-  点击后通过画布内部 IPC 通知主窗口打开原生面板，避免用户进入上游独立的复制配置/插件管理页。
+- 上游画布设置弹窗里的重复配置入口（渠道、模型配置、渠道配置、Agent 配置、MCP、插件、本地代理、
+  对象存储、本地存储等）由注入脚本隐藏，不再代理到原生面板；若被隐藏页签当前处于激活状态，会
+  自动切到第一个可见页签（外观 / 偏好设置 / 提示词来源）。原生「画布 Agent 与插件」面板由 Tarness
+  文件菜单与双栏头部按钮打开。
 - 画布 MCP 使用受管名称 `tarness-canvas`（`{ type: "http", url: "<base>/mcp", instructions: true,
   managedBy: "tarness" }`）登记到 OMP `mcp.json`；启动时清理旧名称 `infinite-canvas` 的本机回环
   条目和 `disabledServers` 残留，退出画布服务时只注销托管的回环条目，其他用户配置保持不变。
@@ -106,12 +108,19 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 - 画布 `WebContentsView` 使用独立 preload（`dist/canvas-preload.cjs`），通过
   `contextBridge.executeInMainWorld` 注入集成脚本，不改上游 `node_modules` 源码。
 - 隐藏上游 chrome：配置/主题/文档/版本/GitHub 动作按钮、docs.canvas.best 与
-  github.com/basketikun 外链、`logo.svg` 上游 LOGO、设置弹窗里的渠道/模型配置页签；
-  页面标题固定为「无限画布 · Tarness」。
+  github.com/basketikun 外链、`logo.svg` 上游 LOGO、设置弹窗里的渠道/模型/Agent/插件/存储等
+  重复配置页签；页面标题固定为「无限画布 · Tarness」。
 - 主题：宿主页观察 `html[data-theme]` 等根属性，把 Tarness 设计 token（背景、面板、文字、
   边框、主色、字体、圆角等）推给主进程，再送到画布 preload；注入的 `<style>` 覆盖 shadcn
-  语义变量、`--workbench-*`、`--canvas-*` 系列变量，并同步 `.dark` 与 `color-scheme`、
-  `WebContentsView` 背景色。浅色/深色与强调色变化实时生效，不需要重新加载。
+  语义变量、`--workbench-*`、`--canvas-*` 系列变量，并同步 `html[data-theme]`、`.dark`、
+  `color-scheme`、`WebContentsView` 背景色，同时用根节点观察器防止上游改回旧主题。
+  `CanvasDesktopService.attach()` 对已存在的视图也立即补发当前主题；宿主页在 `attach()` resolve
+  后及 `visibilitychange` / 窗口聚焦时重新读取并补发主题，浅色/深色与强调色变化实时生效。
+- 音频声音中文化：13 个内置声音的显示标签映射为中文（合金、灰烬、歌谣、珊瑚、回声、寓言、新星、
+  黑曜石、鼠尾草、微光、诗篇、海风、雪松），`option.value` 保持英文原值；通过主世界
+  `Storage.prototype` 的 `getItem`/`setItem` 挂钩和启动迁移，把已保存
+  `infinite-canvas-v1:ai_config_store` 中 `audioVoice[].label` 重写为中文；音频设置面板与节点摘要
+  （含 React 拆分文本节点）同步显示中文。
 - 文件夹/文件选择：注入层接管 `HTMLInputElement.prototype.click`（`type=file`、含
   `webkitdirectory`）、`window.showDirectoryPicker`、`window.showOpenFilePicker`，通过
   画布 preload 的最小桥调用 Electron `dialog.showOpenDialog` 原生对话框。

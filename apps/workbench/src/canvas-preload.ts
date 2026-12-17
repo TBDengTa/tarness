@@ -67,9 +67,9 @@ function injectIntegration(): void {
   }
 }
 
+// 尽早注入主世界脚本：既能在页面模块读取 localStorage 前挂接配置标签重写，也保留 DOMContentLoaded 后挂载样式/观察器的逻辑。
+injectIntegration()
 const targetDocument = (globalThis as { document?: { readyState?: string; addEventListener?: Function } }).document
 if (targetDocument?.readyState === 'loading' && typeof targetDocument.addEventListener === 'function') {
   targetDocument.addEventListener('DOMContentLoaded', injectIntegration, { once: true })
-} else {
-  injectIntegration()
 }

@@ -139,14 +139,19 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
     const view = window
     if (!stage) return
 
+    const sendTheme = (payload: CanvasThemePayload): void => {
+      themeRef.current = payload
+      themeSignatureRef.current = canvasThemeSignature(payload)
+      void api.setTheme(payload).catch((cause) => {
+        if (!disposed) setError(describeError(cause))
+      })
+    }
+
     const pushTheme = (payload: CanvasThemePayload): void => {
       themeRef.current = payload
       const signature = canvasThemeSignature(payload)
       if (signature === themeSignatureRef.current) return
-      themeSignatureRef.current = signature
-      void api.setTheme(payload).catch((cause) => {
-        if (!disposed) setError(describeError(cause))
-      })
+      sendTheme(payload)
     }
 
     const measure = (): void => {
@@ -208,9 +213,17 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
       attributeFilter: ['open', 'class', 'style', 'hidden', 'data-overlay'],
     })
 
-    const onVisibilityChange = (): void => schedule()
+    const resyncTheme = (): void => {
+      pushTheme(readCanvasThemePayload(document))
+    }
+    const onVisibilityChange = (): void => {
+      resyncTheme()
+      schedule()
+    }
+    const onFocus = (): void => resyncTheme()
     const onResize = (): void => schedule()
     document.addEventListener('visibilitychange', onVisibilityChange)
+    view.addEventListener('focus', onFocus)
     view.addEventListener('resize', onResize)
 
     const themeObserver = new view.MutationObserver(() => {
@@ -240,6 +253,8 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
       }
       attached = true
       if (next) setStatus(next)
+      // attach 可能经历画布启动/重载；完成后再补发一次当前主题，避免挂载期间切换的主题被旧 payload 覆盖。
+      sendTheme(readCanvasThemePayload(document))
       schedule()
     }).catch((cause) => {
       if (!disposed) setError(describeError(cause))
@@ -284,6 +299,7 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
       if (overlayRescanTimer !== undefined) view.clearTimeout(overlayRescanTimer)
       view.cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange', onVisibilityChange)
+      view.removeEventListener('focus', onFocus)
       view.removeEventListener('resize', onResize)
       view.removeEventListener('omp-canvas-intent', onIntent)
       view.removeEventListener('omp-canvas-command', onCommand)

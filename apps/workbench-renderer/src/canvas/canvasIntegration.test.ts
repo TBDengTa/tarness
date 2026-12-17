@@ -25,6 +25,7 @@ beforeEach(() => {
   document.head.innerHTML = ''
   document.body.innerHTML = ''
   document.title = ''
+  localStorage.clear()
   HTMLInputElement.prototype.click = NATIVE_INPUT_CLICK
   delete (HTMLInputElement.prototype as unknown as Record<string, unknown>).__tarnessFileClickPatched
   // jsdom 的 files setter 只接受内部 FileList；测试里转存数组，真实 Chromium 走原生 DataTransfer。
@@ -55,6 +56,7 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-workbench-palette')
   document.documentElement.removeAttribute('style')
   document.body.innerHTML = ''
+  localStorage.clear()
   delete (globalThis as Record<string, unknown>).__tarnessCanvasHost
   delete (globalThis as Record<string, unknown>).__tarnessCanvasIntegrationInstalled__
   delete (globalThis as Record<string, unknown>).showDirectoryPicker
@@ -136,7 +138,15 @@ describe('canvas main-world integration', () => {
       </header>
       <div role="dialog">
         <button role="tab">渠道</button>
+        <button role="tab">Agent配置</button>
+        <button role="tab">MCP</button>
+        <button role="tab">插件</button>
+        <button role="tab">本地代理</button>
+        <button role="tab">对象存储</button>
+        <button role="tab">本地存储</button>
+        <button role="tab">外观</button>
         <button role="tab">偏好设置</button>
+        <button role="tab">提示词来源</button>
       </div>
     `
     const { host, emitTheme } = installHost()
@@ -148,8 +158,11 @@ describe('canvas main-world integration', () => {
     expect(document.title).toBe('无限画布 · Tarness')
     expect(document.querySelector('header a')?.getAttribute('data-tarness-brand-hidden')).toBe('true')
     const tabs = [...document.querySelectorAll('[role="dialog"] button[role="tab"]')]
-    expect(tabs[0]?.getAttribute('data-tarness-hidden')).toBe('true')
-    expect(tabs[1]?.getAttribute('data-tarness-hidden')).toBeNull()
+    const hiddenTabs = new Set(['渠道', 'Agent配置', 'MCP', '插件', '本地代理', '对象存储', '本地存储'])
+    for (const tab of tabs) {
+      if (hiddenTabs.has(tab.textContent ?? '')) expect(tab.getAttribute('data-tarness-hidden')).toBe('true')
+      else expect(tab.getAttribute('data-tarness-hidden')).toBeNull()
+    }
 
     const style = document.getElementById('tarness-canvas-theme')
     expect(style).toBeTruthy()
@@ -167,7 +180,15 @@ describe('canvas main-world integration', () => {
     expect(css).toContain('--canvas-toolbar-activeText: #9e8cfc !important;')
     expect(css).toContain('html { color-scheme: dark; }')
     expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     expect(document.documentElement.hasAttribute('data-workbench-palette')).toBe(true)
+
+    // Upstream trying to reset its own theme attributes is pulled back to the OMP theme.
+    document.documentElement.setAttribute('data-theme', 'light')
+    document.documentElement.classList.remove('dark')
+    await flush()
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
 
     emitTheme({
       theme: 'light',
@@ -182,6 +203,7 @@ describe('canvas main-world integration', () => {
       },
     })
     expect(document.documentElement.classList.contains('dark')).toBe(false)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
     expect(document.documentElement.style.colorScheme).toBe('light')
     expect(style?.textContent).toContain('--background: #fbfbfc !important;')
     expect(style?.textContent).toContain('html { color-scheme: light; }')
@@ -190,6 +212,98 @@ describe('canvas main-world integration', () => {
     document.title = 'Infinite Canvas'
     await flush()
     expect(document.title).toBe('无限画布 · Tarness')
+  })
+
+  it('switches away from a hidden settings tab and no longer proxies Agent/plugins to the native panel', async () => {
+    document.body.innerHTML = `
+      <div role="dialog">
+        <button role="tab" data-state="active" aria-selected="true">Agent配置</button>
+        <button role="tab" data-state="inactive" aria-selected="false">外观</button>
+        <button role="tab" data-state="inactive" aria-selected="false">偏好设置</button>
+      </div>
+    `
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button[role="tab"]')]
+    const [agentTab, appearanceTab] = tabs
+    const openAgentPanel = vi.fn(async () => undefined)
+    const appearanceClick = vi.fn(() => {
+      agentTab?.setAttribute('data-state', 'inactive')
+      agentTab?.setAttribute('aria-selected', 'false')
+      appearanceTab?.setAttribute('data-state', 'active')
+      appearanceTab?.setAttribute('aria-selected', 'true')
+    })
+    appearanceTab?.addEventListener('click', appearanceClick)
+    installHost({ openAgentPanel })
+    installCanvasIntegration()
+    await flush()
+
+    expect(agentTab?.getAttribute('data-tarness-hidden')).toBe('true')
+    expect(agentTab?.hasAttribute('data-tarness-proxy')).toBe(false)
+    expect(appearanceTab?.getAttribute('data-tarness-hidden')).toBeNull()
+    expect(appearanceClick).toHaveBeenCalledTimes(1)
+    agentTab?.click()
+    expect(openAgentPanel).not.toHaveBeenCalled()
+  })
+
+  it('localizes saved and rendered audio voice labels without changing option values', async () => {
+    localStorage.setItem('infinite-canvas-v1:ai_config_store', JSON.stringify({
+      state: {
+        config: {
+          generationOptions: {
+            audioVoice: [
+              { value: 'alloy', label: 'Alloy', enabled: true },
+              { value: 'echo', label: 'Echo', enabled: false },
+              { value: 'custom', label: '自定音色', enabled: true },
+            ],
+          },
+        },
+      },
+      version: 3,
+    }))
+    document.body.innerHTML = `
+      <div class="audio-panel">
+        <div>音频设置</div>
+        <div class="space-y-2.5">
+          <div>声音</div>
+          <div class="grid">
+            <button type="button">Alloy</button>
+            <button type="button">Echo</button>
+            <button type="button">自定音色</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="unrelated">Nova</button>
+      <button type="button" id="audio-summary">Alloy · MP3 · 1x</button>
+      <span id="audio-summary-split">Alloy<!-- --> · <!-- -->MP3<!-- --> · <!-- -->1x</span>
+      <div class="min-w-0">
+        <div class="header"><span>音频声音<span>2/3</span></span></div>
+        <div class="pills"><button type="button"><span class="check"></span>Ballad</button></div>
+      </div>
+    `
+    installHost()
+    installCanvasIntegration()
+    await flush()
+
+    const saved = JSON.parse(localStorage.getItem('infinite-canvas-v1:ai_config_store') ?? '{}')
+    expect(saved.state.config.generationOptions.audioVoice).toEqual([
+      { value: 'alloy', label: '合金', enabled: true },
+      { value: 'echo', label: '回声', enabled: false },
+      { value: 'custom', label: '自定音色', enabled: true },
+    ])
+    const audioButtons = [...document.querySelectorAll('.audio-panel button')]
+    expect(audioButtons.map(button => button.textContent)).toEqual(['合金', '回声', '自定音色'])
+    expect(audioButtons[0]?.textContent).toBe('合金')
+    expect(document.querySelector('#unrelated')?.textContent).toBe('Nova')
+    expect(document.querySelector('#audio-summary')?.textContent).toBe('合金 · MP3 · 1x')
+    expect(document.querySelector('#audio-summary-split')?.textContent).toBe('合金 · MP3 · 1x')
+    localStorage.setItem('infinite-canvas-v1:ai_config_store', JSON.stringify({
+      state: { config: { generationOptions: { audioVoice: [{ value: 'alloy', label: 'Alloy', enabled: true }] } } },
+      version: 3,
+    }))
+    expect(JSON.parse(localStorage.getItem('infinite-canvas-v1:ai_config_store') ?? '{}').state.config.generationOptions.audioVoice)
+      .toEqual([{ value: 'alloy', label: '合金', enabled: true }])
+    const preferenceButton = document.querySelector('.pills button')
+    expect(preferenceButton?.textContent).toBe('歌谣')
+    expect(preferenceButton?.querySelector('.check')).toBeTruthy()
   })
 
   it('blocks writes to /api/channels while letting ordinary requests through', async () => {
