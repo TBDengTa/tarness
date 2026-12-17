@@ -336,6 +336,14 @@ export class ConversationWorkspaceStore {
     const rank = (view: ConversationView) => { const index = recent.indexOf(`conversation:${view.id}`); return index < 0 ? recent.length : index; };
     return [...this.state.views].sort((first, second) => rank(first) - rank(second));
   }
+  /** 确保工作台处于窗口模式：把主区域里的对话浮动成窗口，让窗口标签栏可以同时列出画布与对话。 */
+  ensureWindowMode() {
+    const mains = this.state.views.filter(view => view.placement === 'main')
+    if (mains.length === 0) return
+    this.batch(() => {
+      for (const view of mains) this.float(view.id, this.nextWindowRect())
+    })
+  }
   /** A new draft window that keeps the owner's project and connection (the active conversation by default). */
   openNewWindow(owner = this.state.documents.find(doc => doc.id === this.state.activeDocumentId), options?: { noContextFiles?: boolean }) {
     return this.open({ targetId: owner?.ref.targetId ?? null, workspaceId: owner?.ref.workspaceId, previewProjectId: owner?.ref.previewProjectId, draftId: createDraftId(), ...(options?.noContextFiles ? { noContextFiles: true } : {}) }, "float", this.nextWindowRect());

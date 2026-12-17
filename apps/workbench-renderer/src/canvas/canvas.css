@@ -27,6 +27,140 @@
   overflow: hidden;
 }
 
+/* 无限画布页壳：顶部工作区栏 + 画布主区（可选右侧常驻面板）。 */
+.canvas-page-shell {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.canvas-page-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.canvas-page-main > .canvas-host {
+  flex: 1;
+  min-width: 0;
+}
+
+.canvas-topbar {
+  gap: var(--sp-6);
+  padding-left: var(--sp-8);
+  padding-right: var(--sp-8);
+}
+
+.canvas-topbar-crumb {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(240px, 28vw);
+}
+
+.canvas-topbar .canvas-window-tabs {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.canvas-topbar .canvas-tab-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--r-6);
+  background: transparent;
+  color: var(--text-3);
+}
+
+.canvas-topbar .canvas-tab-add:hover,
+.canvas-topbar .canvas-tab-add[aria-expanded="true"] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.canvas-topbar .canvas-tab-add:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.canvas-topbar .tb-right {
+  flex: none;
+}
+
+.canvas-tab-add-menu {
+  min-width: 220px;
+}
+
+.canvas-right-panel {
+  flex: none;
+  width: clamp(280px, 28vw, 380px);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.canvas-right-panel .canvas-agent-head {
+  flex: none;
+  padding: var(--sp-14) var(--sp-12) 0;
+}
+
+.canvas-right-panel .canvas-agent-toolbar {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  padding-left: var(--sp-12);
+  padding-right: var(--sp-12);
+}
+
+.canvas-right-panel .canvas-agent-list {
+  padding-left: var(--sp-12);
+  padding-right: var(--sp-12);
+}
+
+.canvas-right-panel .canvas-agent-note,
+.canvas-right-panel .canvas-agent-error {
+  margin-left: var(--sp-12);
+  margin-right: var(--sp-12);
+}
+
+.canvas-right-panel .canvas-agent-foot {
+  justify-content: flex-end;
+  padding-left: var(--sp-12);
+  padding-right: var(--sp-12);
+}
+
+.canvas-right-panel .canvas-agent-foot > span {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .canvas-topbar-crumb {
+    max-width: 150px;
+  }
+
+  .canvas-right-panel {
+    width: min(320px, 46vw);
+  }
+}
+
 .cnv-studio {
   --cv-ground: color-mix(in srgb, var(--bg) 55%, var(--surface-2));
   --cv-card: var(--surface);
@@ -2638,7 +2772,19 @@ button.cnv-crumb:hover {
   overflow: hidden;
 }
 
+.canvas-agent-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-8);
+}
+
+.canvas-agent-head > .icon-btn {
+  flex: none;
+}
+
 .canvas-agent-heading {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;

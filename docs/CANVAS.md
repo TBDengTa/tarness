@@ -142,6 +142,29 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 - 画布服务运行后，主进程把托管名称 `tarness-canvas` 的 MCP 端点写入 `~/.omp/agent/mcp.json`；
   退出时只移除托管的回环条目。
 
+## 顶部栏与多窗口
+
+- 画布页顶部使用 `CanvasTopbar`（`.topbar.canvas-topbar`），位于 `.canvas-page-shell` 内、舞台之外；
+  从左到右是项目菜单、窗口标签栏（含当前「无限画布」标签、已打开的工作台对话/工具标签和 `+` 菜单）、
+  右侧面板开关、亮暗主题切换与主页按钮。
+- 项目菜单复用工作台项目切换（按侧栏顺序列出项目、在外部编辑器/终端/目录打开、项目主页），并追加
+  「新建画布项目 / 选择已有画布 / 最近编辑画布 / 重新载入画布 / 同步模型到画布」；画布命令通过
+  `window` 事件 `omp-canvas-command`（`detail.action = new | choose | recent | reload | models`）发送给画布宿主。
+- 画布窗口状态保存在会话级外部 store `canvasWindowState`；`AppShell` 进入画布路由时标记打开，关闭画布
+  标签时标记关闭并切回工作台。`WorkbenchShellBinding.canvasWindow` 把状态与 `onOpen/onClose` 发布给
+  `conversationWorkspace/Tabs.tsx`；窗口模式下 `WindowTabs` 追加「无限画布」标签，点击切回画布、关闭移除
+  标签。画布 `WebContentsView` 只隐藏不销毁。
+- 画布顶部栏的 `+ → 新建对话窗口` 以及点击工作台对话标签时，会先把主区域中的对话浮动为窗口
+  （`ConversationWorkspaceStore.ensureWindowMode()`），使工作台进入窗口模式并在标签栏中同时显示对话与
+  「无限画布」，避免新建对话后丢失画布标签入口。
+- 右侧「右侧面板」按钮切换原生 `CanvasAgentPanel` 的 `variant="side"` 停靠模式：渲染
+  `<aside id="canvasRightPanel">`，无遮罩、无 `role=dialog`，保留 MCP / 插件 / 技能 / Agents 页签、刷新与
+  模型配置；`AppShell` 用 `canvasRightPanelOpen` 控制显隐，面板宽度由 `canvas.css` 的
+  `clamp(280px, 28vw, 380px)` 决定（窄屏 `min(320px, 46vw)`）。stage 随面板收缩，现有 ResizeObserver 重新
+  上报 WebContentsView bounds，面板不覆盖原生视图。
+- 顶部栏样式追加在 `src/canvas/canvas.css`，全部使用主题 token；弹层依赖 `InfiniteCanvasPage` 的
+  `OVERLAY_SELECTOR` 在覆盖舞台时自动隐藏原生视图，关闭后恢复。
+
 ## 技能可用性
 
 画布技能放在仓库 `.agents/skills/infinite-canvas/SKILL.md`，工作区位于本仓库时自动被发现。
@@ -180,6 +203,9 @@ cd apps/workbench-renderer && npx vitest run \
   src/canvas/InfiniteCanvasPage.test.tsx \
   src/canvas/canvasIntegration.test.ts \
   src/canvas/CanvasAgentPanel.test.tsx \
+  src/workbench/CanvasTopbar.test.tsx \
+  src/conversationWorkspace/Tabs.canvas.test.tsx \
+  src/conversationWorkspace/workspace.test.tsx \
   src/settings/StoragePolicySettings.test.tsx \
   src/composer/canvasMention.test.ts
 pnpm exec tsx scripts/verify-design-tokens.ts

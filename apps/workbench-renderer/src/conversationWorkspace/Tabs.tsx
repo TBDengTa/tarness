@@ -11,6 +11,7 @@ import { floatTitle } from "../dock/workbenchGeometry";
 import { conversationWindowTint, panelWindowTint, type WindowTint } from "../dock/windowTint";
 import { isConversationPanelId, type PanelId } from "../dock/types";
 import type { ToolTabInfo } from "./hosts";
+import type { ConversationWorkspaceLayout } from "./model";
 import type { ConversationWorkspaceStore } from "./store";
 
 /** A tool picked from the tab bar's + opens at the dock's usual floating size. */
@@ -27,17 +28,18 @@ function useText() {
   return (zh: string, en: string) => resolvedLanguage === "zh" ? zh : en;
 }
 
-type WindowTab = { key: string; tint: WindowTint; minimized: boolean; title: string; label: string; mark: ReactNode; extra: ReactNode; closeLabel: string; closeTip: string; focus: () => void; close: () => void };
+export type WindowTab = { key: string; tint: WindowTint; minimized: boolean; title: string; label: string; mark: ReactNode; extra: ReactNode; closeLabel: string; closeTip: string; focus: () => void; close: () => void };
 
-/** Window mode: one tab per window, conversations and tools alike (minimized and desktop windows included), in the order they opened.
-    A tab focuses its window where it is; × closes it like the window's own ×. The active conversation's dock fills the + slot. */
-export function WindowTabs({ store, addSlot }: { store: ConversationWorkspaceStore; addSlot: (node: HTMLElement | null) => void }) {
-  const state = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  useSyncExternalStore(store.hosts.subscribeTabs, store.hosts.tabsRevision);
-  const focused = useSyncExternalStore(store.windows.subscribe, () => store.windows.getSnapshot().activeId);
+const noSubscribe = () => () => {};
+const EMPTY_LAYOUT = {} as ConversationWorkspaceLayout;
+
+/** 工作台里的对话/工具窗口列表，按打开顺序排列。画布顶部栏和工作台窗口标签栏共用。 */
+export function useWindowTabs(store: ConversationWorkspaceStore | undefined): WindowTab[] {
+  const state = useSyncExternalStore(store?.subscribe ?? noSubscribe, store?.getSnapshot ?? (() => EMPTY_LAYOUT));
+  useSyncExternalStore(store?.hosts.subscribeTabs ?? noSubscribe, () => store?.hosts.tabsRevision ?? 0);
   const text = useText();
-  const list = useRef<HTMLDivElement>(null);
-  const tabs = store.manager.getSnapshot().records.flatMap((record): WindowTab[] => {
+  if (!store) return [];
+  return store.manager.getSnapshot().records.flatMap((record): WindowTab[] => {
     const native = record.placement === "native";
     const where = record.minimized ? text("已最小化", "Minimized") : native ? text("独立窗口", "Desktop window") : undefined;
     if (record.content.kind === "conversation") {
@@ -63,10 +65,18 @@ export function WindowTabs({ store, addSlot }: { store: ConversationWorkspaceSto
       focus: () => store.hosts.toolTab(record.id)?.focus(), close: () => store.hosts.toolTab(record.id)?.close(),
     }];
   });
-  // A focused window wins; with every window minimized, the conversation holding the shared chrome stays selected.
-  const owner = state.views.find(view => view.documentId === state.activeDocumentId);
-  const activeKey = tabs.some(tab => tab.key === focused) ? focused : owner ? `conversation:${owner.id}` : undefined;
-  const focusableKey = tabs.some(tab => tab.key === activeKey) ? activeKey : tabs[0]?.key;
+}
+
+/** 窗口标签条的共用呈现与键盘交互：工作台窗口模式、画布顶部栏使用同一套行为。 */
+export function WindowTabStrip({ tabs, activeKey, focusableKey, label, addSlot, className }: {
+  tabs: WindowTab[];
+  activeKey: string | undefined;
+  focusableKey: string | undefined;
+  label: string;
+  addSlot: ((node: HTMLElement | null) => void) | undefined;
+  className?: string | undefined;
+}) {
+  const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (activeKey) list.current?.querySelector<HTMLElement>(`[data-window-tab="${escapeAttrValue(activeKey)}"]`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [activeKey]);
@@ -92,8 +102,8 @@ export function WindowTabs({ store, addSlot }: { store: ConversationWorkspaceSto
       close(index);
     }
   };
-  return <div className="cw-tab-strip">
-    <div className="cw-tabs" ref={list} role="tablist" aria-label={text("窗口标签", "Window tabs")}>
+  return <div className={`cw-tab-strip${className ? ` ${className}` : ""}`}>
+    <div className="cw-tabs" ref={list} role="tablist" aria-label={label}>
       {tabs.map((tab, index) => {
         const active = tab.key === activeKey, focusable = tab.key === focusableKey ? 0 : -1;
         return <div key={tab.key} role="presentation" data-window-tab={tab.key} data-window-tint={tab.tint} className={`cw-tab${active ? " is-active" : ""}${tab.minimized ? " is-minimized" : ""}`}>
@@ -108,6 +118,34 @@ export function WindowTabs({ store, addSlot }: { store: ConversationWorkspaceSto
     </div>
     <span className="cw-tab-add-slot" ref={addSlot} />
   </div>;
+}
+
+/** Window mode: one tab per window, conversations and tools alike (minimized and desktop windows included), in the order they opened.
+    A tab focuses its window where it is; × closes it like the window's own ×. The active conversation's dock fills the + slot. */
+export function WindowTabs({ store, addSlot }: { store: ConversationWorkspaceStore; addSlot: (node: HTMLElement | null) => void }) {
+  const state = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const focused = useSyncExternalStore(store.windows.subscribe, () => store.windows.getSnapshot().activeId);
+  const binding = useSyncExternalStore(store.shellBridge.subscribe, store.shellBridge.getSnapshot);
+  const text = useText();
+  const tabs = useWindowTabs(store);
+  // 无限画布是工作台里的另一个窗口：窗口模式下与对话/工具标签并排，点击可切回画布。
+  if (binding && binding.route !== "canvas" && binding.canvasWindow.open) {
+    const { title, onOpen, onClose } = binding.canvasWindow;
+    tabs.push({
+      key: "canvas:window", tint: "orange", minimized: false, title,
+      label: [title, text("画布窗口", "Canvas window")].join(" · "),
+      mark: <Icon name="canvas" extra="sm" />, extra: null,
+      closeLabel: text(`关闭 ${title}`, `Close ${title}`),
+      closeTip: text("关闭画布窗口", "Close canvas window"),
+      focus: onOpen, close: onClose,
+    });
+  }
+  // A focused window wins; with every window minimized, the conversation holding the shared chrome stays selected.
+  const owner = state.views.find(view => view.documentId === state.activeDocumentId);
+  const focusedKey = focused ?? undefined;
+  const activeKey = focusedKey !== undefined && tabs.some(tab => tab.key === focusedKey) ? focusedKey : owner ? `conversation:${owner.id}` : undefined;
+  const focusableKey = (activeKey !== undefined && tabs.some(tab => tab.key === activeKey) ? activeKey : tabs[0]?.key) ?? undefined;
+  return <WindowTabStrip tabs={tabs} activeKey={activeKey} focusableKey={focusableKey} label={text("窗口标签", "Window tabs")} addSlot={addSlot} />;
 }
 
 /** Inside a conversation's dock: publishes its tool windows to the window tab bar. */

@@ -306,6 +306,17 @@ describe("conversation workspace", () => {
     expect(store.getSnapshot().views[0]?.placement).toBe("main");
     expect(store.allWindowed()).toBe(false);
   });
+  it("ensureWindowMode floats a main-area conversation so the window tab bar is available", () => {
+    const store = new ConversationWorkspaceStore(null);
+    store.open(a);
+    expect(store.allWindowed()).toBe(false);
+    store.ensureWindowMode();
+    expect(store.allWindowed()).toBe(true);
+    expect(store.getSnapshot().views.map(view => view.placement)).toEqual(["float"]);
+    const before = store.getSnapshot().views;
+    store.ensureWindowMode();
+    expect(store.getSnapshot().views.map(view => view.id)).toEqual(before.map(view => view.id));
+  });
   it("opens a new window in the active conversation's project and connection", () => {
     const store = new ConversationWorkspaceStore(null);
     store.float(store.open(b));

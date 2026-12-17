@@ -111,6 +111,8 @@ import { setSlashUiIntent } from './slashUiIntent'
 import { Titlebar } from './Titlebar'
 import { AppSidebar, SidebarFilesPanels } from '../sidebar/AppSidebar'
 import { AppTopbar } from './AppTopbar'
+import { CanvasTopbar, type CanvasTopbarAction } from './CanvasTopbar'
+import { canvasWindowState } from './canvasWindowState'
 import { WorkbenchCanvas } from './WorkbenchCanvas'
 import { clampBottomHeight } from './BottomPanelChrome'
 import { useSessionRename } from '../history/useSessionRename'
@@ -128,7 +130,6 @@ const EvaluationPage = lazyPanel(() => import('../evaluation/EvaluationPage').th
 
 const InfiniteCanvasPage = lazyPanel(() => import('../canvas/InfiniteCanvasPage'))
 const CanvasAgentPanel = lazyPanel(() => import('../canvas/CanvasAgentPanel').then(module => ({ default: module.CanvasAgentPanel })))
-const MediaPage = lazyPanel(() => import('../MediaPage').then(module => ({ default: module.MediaPage })))
 
 const AgentHubPage = lazyPanel(() => import('../AgentHub').then(module => ({ default: module.AgentHubPage })))
 
@@ -270,6 +271,8 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
   const [canvasActiveProject, setCanvasActiveProject] = useState<{ id: string; title: string } | undefined>(undefined)
   const [canvasAgentPanel, setCanvasAgentPanel] = useState<{ open: boolean; initialTab: import('../../../workbench/src/canvas-service-shared').CanvasAgentPanelTab }>({ open: false, initialTab: 'mcp' })
   const [canvasReloadNonce, setCanvasReloadNonce] = useState(0)
+  const [canvasRightPanelOpen, setCanvasRightPanelOpen] = useState(false)
+  const canvasWindowOpen = useSyncExternalStore(canvasWindowState.subscribe, canvasWindowState.getSnapshot)
   const clearComposerInsertion = useCallback(() => setComposerInsertion(undefined), [])
   const [selectedProvisionalSessionId, setSelectedProvisionalSessionId] = useTargetMemory<string | undefined>('provisional-session', () => undefined)
   const [dockSelection, setDockSelection] = useTargetMemory<DockScope>('dock-selection', () => {
@@ -674,6 +677,9 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
      user left, so their 「工作台」 entry and back button wear its icon and return to it. */
   const lastWorkbenchMode = useRef<WorkbenchMode>(state.route === 'canvas' ? 'canvas' : 'workbench')
   if (state.route === 'workbench' || state.route === 'canvas') lastWorkbenchMode.current = state.route
+  useEffect(() => {
+    if (state.route === 'canvas') canvasWindowState.open()
+  }, [state.route])
   const wantPage = isSecondary(state.route) && (!mdi || mdi.active)
   const { shown: deferredPage, phase: shellPhase } = useDeferredKey(wantPage)
   const showPage = motionReduced() ? wantPage : deferredPage
@@ -1393,6 +1399,22 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     setTrailAt(value => Math.min(value + 1, TRAIL_MAX - 1))
     return true
   }, [onRoute, trail, trailAt, state.model.workspaces])
+  const openCanvasWindow = useCallback(() => {
+    canvasWindowState.open()
+    go('canvas')
+  }, [go])
+  const closeCanvasWindow = useCallback(() => {
+    canvasWindowState.close()
+    if (state.route === 'canvas') go('workbench')
+  }, [go, state.route])
+  const runCanvasCommand = useCallback((action: CanvasTopbarAction) => {
+    window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action } }))
+  }, [])
+  const openNewWindowFromCanvas = useCallback(() => {
+    mdi?.store.ensureWindowMode()
+    mdi?.store.openNewWindow()
+    go('workbench')
+  }, [go, mdi?.store])
   useEffect(() => {
     if (mdi && !mdi.active) return
     const reveal = (event: Event) => { (event as CustomEvent<{ accepted: boolean }>).detail.accepted = go('workbench') }
@@ -3620,7 +3642,6 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
         <button className="menu-item" role="menuitem" onClick={() => go('agent-hub')}>Agent Hub</button>
         <button className="menu-item" role="menuitem" onClick={() => go('capabilities')}>{t('menu.capabilities')}</button>
         <button className="menu-item" role="menuitem" onClick={() => go('model-config')}>{t('menu.modelConfig')}</button>
-        <button className="menu-item" role="menuitem" onClick={() => go('media')}>{t('media.title')}</button>
         <button className="menu-item" role="menuitem" onClick={() => go('settings')}>{t('menu.settings')}</button>
         <button className="menu-item" role="menuitem" onClick={() => go('diagnostics')}>{t('menu.diagnostics')}</button>
         <div className="menu-sep" />
@@ -3704,6 +3725,12 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
       executionTargetId: executionTarget.id, onSelectTarget: executionTarget.select,
       theme, route: state.route,
       titlebar: titlebarProps, nav: navProps, sidebar: sidebarProps, sessionReferences,
+      canvasWindow: {
+        open: canvasWindowOpen,
+        title: zh ? '无限画布' : 'Infinite Canvas',
+        onOpen: openCanvasWindow,
+        onClose: closeCanvasWindow,
+      },
     })
   })
   useLayoutEffect(() => {
@@ -3850,9 +3877,30 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                             onOpenMain={() => go('workbench')}
                           />
                         ) : pageRoute === 'canvas' ? (
-                          <InfiniteCanvasPage key={`canvas-page-${canvasReloadNonce}`} onOpenModelConfig={() => go('model-config')} />
-                        ) : pageRoute === 'media' ? (
-                          <MediaPage remote={!!executionTarget.id} capabilities={capabilities} client={client} workspaceId={hubWorkspaceId} sessionId={snapshot?.sessionId} runtimeAvailable={hubRuntimeConnected} onInsert={insertPreparedPrompt} onRoute={go} />
+                          <div className="canvas-page-shell">
+                            <CanvasTopbar
+                              state={state}
+                              chrome={chrome}
+                              onRoute={go}
+                              sideOpen={canvasRightPanelOpen}
+                              onToggleSide={() => setCanvasRightPanelOpen(open => !open)}
+                              onCanvasCommand={runCanvasCommand}
+                              onNewConversation={openNewWindowFromCanvas}
+                              onOpenWorkbench={() => go('workbench')}
+                              onCloseCanvas={closeCanvasWindow}
+                            />
+                            <div className="canvas-page-main">
+                              <InfiniteCanvasPage key={`canvas-page-${canvasReloadNonce}`} onOpenModelConfig={() => go('model-config')} />
+                              {canvasRightPanelOpen ? (
+                                <CanvasAgentPanel
+                                  open
+                                  variant="side"
+                                  onClose={() => setCanvasRightPanelOpen(false)}
+                                  onOpenModelConfig={() => go('model-config')}
+                                />
+                              ) : null}
+                            </div>
+                          </div>
                         ) : pageRoute === 'evaluation' ? (
                           <EvaluationPage intent={evaluationIntent} onOpenModels={() => go('model-config')} onOpenDiagnostics={() => go('diagnostics')} client={client} sessionId={snapshot?.sessionId} workspaceId={hubWorkspaceId} available={hubRuntimeConnected} capabilities={capabilities} />
                         ) : pageRoute === 'model-config' ? (

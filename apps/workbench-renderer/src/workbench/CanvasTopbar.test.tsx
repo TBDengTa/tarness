@@ -1,0 +1,101 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { I18nProvider } from '../i18n'
+import { CanvasTopbar, type CanvasTopbarProps } from './CanvasTopbar'
+
+function makeProps(overrides: Partial<CanvasTopbarProps> = {}): CanvasTopbarProps {
+  const state = {
+    route: 'canvas',
+    model: {
+      workspaces: {
+        activeWorkspaceId: 'w1',
+        workspaces: [
+          { workspaceId: 'w1', name: '工作区项目', active: true },
+          { workspaceId: 'w2', name: '另一个项目', active: false },
+        ],
+      },
+    },
+  } as unknown as CanvasTopbarProps['state']
+  const chrome = {
+    theme: 'dark',
+    onToggleTheme: vi.fn(),
+    onSelectProject: vi.fn(),
+    projectShellUnavailable: 'disabled',
+    projectShellAction: null,
+    onOpenProjectInEditor: vi.fn(),
+    onOpenProjectDirectory: vi.fn(),
+    onOpenTerminalPanel: vi.fn(),
+  } as unknown as CanvasTopbarProps['chrome']
+  return {
+    state,
+    chrome,
+    onRoute: vi.fn(),
+    sideOpen: false,
+    onToggleSide: vi.fn(),
+    onCanvasCommand: vi.fn(),
+    onNewConversation: vi.fn(),
+    onOpenWorkbench: vi.fn(),
+    onCloseCanvas: vi.fn(),
+    ...overrides,
+  }
+}
+
+function renderTopbar(overrides: Partial<CanvasTopbarProps> = {}) {
+  const props = makeProps(overrides)
+  const view = render(
+    <I18nProvider forcedLanguage="zh">
+      <CanvasTopbar {...props} />
+    </I18nProvider>,
+  )
+  return { ...view, props }
+}
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+describe('CanvasTopbar', () => {
+  it('显示当前画布窗口标签及右侧面板、主题、主页按钮', () => {
+    const { props } = renderTopbar()
+    expect(screen.getByRole('tab', { name: /无限画布/ }).getAttribute('aria-selected')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: '右侧面板' }))
+    expect(props.onToggleSide).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: '切换主题' }))
+    expect(props.chrome.onToggleTheme).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: '首页' }))
+    expect(props.onRoute).toHaveBeenCalledWith('home')
+  })
+
+  it('右侧面板打开时反映 aria-expanded 并提供关闭画布窗口', () => {
+    const { props } = renderTopbar({ sideOpen: true })
+    expect(screen.getByRole('button', { name: '右侧面板' }).getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: '关闭 无限画布' }))
+    expect(props.onCloseCanvas).toHaveBeenCalledTimes(1)
+  })
+
+  it('项目菜单可切换工作区项目并触发画布项目操作', () => {
+    const { props } = renderTopbar()
+    fireEvent.click(document.querySelector('.canvas-topbar-crumb button')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: '另一个项目' }))
+    expect(props.chrome.onSelectProject).toHaveBeenCalledWith({ id: 'w2', name: '另一个项目' })
+    expect(props.onRoute).not.toHaveBeenCalled()
+
+    fireEvent.click(document.querySelector('.canvas-topbar-crumb button')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: '选择已有画布…' }))
+    expect(props.onCanvasCommand).toHaveBeenCalledWith('choose')
+  })
+
+  it('新建标签菜单可新建对话窗口和画布项目', () => {
+    const { props } = renderTopbar()
+    const add = screen.getByRole('button', { name: '新建标签' })
+    fireEvent.click(add)
+    fireEvent.click(screen.getByRole('menuitem', { name: '新建对话窗口' }))
+    expect(props.onNewConversation).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(add)
+    fireEvent.click(screen.getByRole('menuitem', { name: '新建画布项目' }))
+    expect(props.onCanvasCommand).toHaveBeenCalledWith('new')
+  })
+})

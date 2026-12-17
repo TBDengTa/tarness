@@ -74,4 +74,22 @@ describe('CanvasAgentPanel', () => {
     render(<CanvasAgentPanel open initialTab="plugins" onClose={() => undefined} />)
     expect(await screen.findByText('image-kit')).toBeTruthy()
   })
+
+  it('side 模式渲染为停靠右侧面板且不带模态遮罩', async () => {
+    const api = { getAgentState: vi.fn(async () => state) }
+    ;(globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api
+    const onClose = vi.fn()
+    render(<CanvasAgentPanel open variant="side" initialTab="mcp" onClose={onClose} />)
+
+    expect(await screen.findByText('tarness-canvas')).toBeTruthy()
+    const panel = document.querySelector('#canvasRightPanel')
+    expect(panel?.tagName).toBe('ASIDE')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.querySelector('.modal-backdrop')).toBeNull()
+    // 右侧面板不使用 Esc 全局关闭，由顶部栏开关或关闭按钮控制。
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '关闭' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })

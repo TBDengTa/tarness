@@ -21,6 +21,13 @@ export type WorkbenchShellBinding = {
   nav: ComponentProps<typeof AppNavRail>;
   sidebar: ComponentProps<typeof AppSidebar>;
   sessionReferences: Omit<ComponentProps<typeof SessionReferencesProvider>, "children">;
+  /** 本次会话打开的无限画布窗口；窗口模式下在工作台的窗口标签栏里也显示它。 */
+  canvasWindow: {
+    open: boolean;
+    title: string;
+    onOpen: () => void;
+    onClose: () => void;
+  };
 };
 
 /** Each workspace owns one binding; document changes update the existing chrome. */
