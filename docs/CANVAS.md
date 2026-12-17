@@ -22,16 +22,19 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 | `packages/canvas/canvas/src/mcp.ts` | 以受管名称 `tarness-canvas` 写入 Agent 侧 `mcp.json` 并在退出时清理 |
 | `apps/workbench/src/canvas-service.ts` | Electron 主进程：内嵌 `WebContentsView`、模型同步、数据目录切换、原生文件/目录选择器、安全策略 |
 | `apps/workbench/src/canvas-agent-sync.ts` | 画布 Agent 面板与 OMP 工作台的 MCP / 插件 / 技能 / Agents 同步快照与启停写回 |
+| `apps/workbench/src/canvas-agent-chat.ts` | 画布 Agent 对话适配器：命令请求/响应、超时、快照与模型列表校验、状态去重、停止/重置/切换模型 |
 | `apps/workbench/src/canvas-service-core.ts` | 内嵌视图控制器（bounds 限制、显示/隐藏、resize、attach/detach） |
 | `apps/workbench/src/canvas-service-ipc.ts` | 固定 IPC 通道注册与调用方/载荷校验 |
 | `apps/workbench/src/canvas-service-shared.ts` | Main / preload / renderer 共用的通道与类型、运行时解析器 |
 | `apps/workbench/src/canvas-picker.ts` | accept 过滤、MIME、默认目录解析等纯逻辑 |
-| `apps/workbench/src/canvas-preload.ts` | 画布独立 preload：最小宿主桥 + 主世界注入 |
-| `apps/workbench/src/canvas-integration.ts` | 注入画布页面：品牌与重复配置页签隐藏、主题变量与 `data-theme` 保护、模型写拦截、音频声音中文化与配置标签迁移、原生选择器适配 |
+| `apps/workbench/src/canvas-preload.ts` | 画布独立 preload：最小宿主桥 + 主世界注入，转发隐藏面板的 Agent 命令与快照 |
+| `apps/workbench/src/canvas-integration.ts` | 注入画布页面：品牌与重复配置页签隐藏、主题变量与 `data-theme` 保护、模型写拦截、音频声音中文化、隐藏上游 Agent 入口/面板并通过 DOM 驱动对话 |
 | `apps/workbench/src/storage-policy.ts` | 聊天记录、下载文件、无限画布三类本地目录策略与迁移/回滚 |
 | `apps/workbench/src/storage-ipc.ts` | 本地存储 IPC 通道与 `window.ompStudioStorage` preload |
 | `apps/workbench-renderer/src/canvas/InfiniteCanvasPage.tsx` | 内嵌宿主页：bounds 同步、主题推送、浮层遮挡显隐，支持全页与对话旁 `panel` 两种形态 |
-| `apps/workbench-renderer/src/canvas/CanvasAgentPanel.tsx` | 原生「画布 Agent 与插件」面板（MCP / 插件 / 技能 / Agents） |
+| `apps/workbench-renderer/src/canvas/CanvasAgentPanel.tsx` | 原生右侧「画布 Agent 与插件」面板：默认 Agent 对话页 + MCP / 插件 / 技能 / Agents 配置页 |
+| `apps/workbench-renderer/src/canvas/CanvasAgentChat.tsx` | 侧栏 Agent 对话 UI：模型选择、快捷建议、消息/流式/工具状态、停止、新对话 |
+| `apps/workbench-renderer/src/canvas/canvasAgentChatStore.ts` | 模块级对话 store：与 preload 桥接、快照/模型同步、乐观发送、关闭重开侧栏保留会话 |
 | `apps/workbench-renderer/src/settings/StoragePolicySettings.tsx` | 设置 → 本地存储界面 |
 | `apps/workbench-renderer/src/canvas/canvasTheme.ts` | 从 Tarness 根节点读取当前主题与设计 token |
 | `.agents/skills/infinite-canvas/SKILL.md` | Agent 侧操作画布的技能说明 |
@@ -53,7 +56,9 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
   的 bounds 随面板 `.canvas-host-stage` 的实时矩形同步。
 - 渲染层通过 `window.ompStudioCanvas` 使用 `status / attach / setBounds / setVisible /
   navigate / reload / refreshModels / setTheme / getAgentState / mutateAgent / revealSkillRoot /
-  listProjects / onAgentPanel`，不暴露端口、PID、数据目录或密钥。
+  listProjects / onAgentPanel / agentChatState / agentChatModels / sendAgentMessage /
+  stopAgentMessage / resetAgentConversation / selectAgentModel / onAgentChatState`，不暴露端口、
+  PID、数据目录或密钥。
 - 输入框 `@` 候选包含「画布」分组（最近画布项目与「当前画布」），choice 序列化为
   `@canvas:<projectId>`（当前画布为 `@canvas:current`）；分栏头部「发送到对话」可直接把画布胶囊
   插入输入框，Agent 通过画布 MCP 查看与制作当前画布。
@@ -157,11 +162,19 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 - 画布顶部栏的 `+ → 新建对话窗口` 以及点击工作台对话标签时，会先把主区域中的对话浮动为窗口
   （`ConversationWorkspaceStore.ensureWindowMode()`），使工作台进入窗口模式并在标签栏中同时显示对话与
   「无限画布」，避免新建对话后丢失画布标签入口。
-- 右侧「右侧面板」按钮切换原生 `CanvasAgentPanel` 的 `variant="side"` 停靠模式：渲染
-  `<aside id="canvasRightPanel">`，无遮罩、无 `role=dialog`，保留 MCP / 插件 / 技能 / Agents 页签、刷新与
-  模型配置；`AppShell` 用 `canvasRightPanelOpen` 控制显隐，面板宽度由 `canvas.css` 的
-  `clamp(280px, 28vw, 380px)` 决定（窄屏 `min(320px, 46vw)`）。stage 随面板收缩，现有 ResizeObserver 重新
-  上报 WebContentsView bounds，面板不覆盖原生视图。
+- 右侧「右侧面板」按钮、文件菜单「画布 Agent 与插件」与分栏入口均定位到原生 `CanvasAgentPanel`
+  的 `variant="side"` 停靠模式，默认打开「Agent」页：渲染 `<aside id="canvasRightPanel">`，无遮罩、
+  无 `role=dialog`，保留 MCP / 插件 / 技能 / Agents 配置页签与模型配置入口；`AppShell` 用
+  `canvasRightPanelOpen` 控制显隐，面板宽度由 `canvas.css` 的 `clamp(320px, 32vw, 420px)` 决定
+  （窄屏 `min(340px, 46vw)`）。stage 随面板收缩，现有 ResizeObserver 重新上报 WebContentsView
+  bounds，面板不覆盖原生视图。
+- 侧栏 Agent 页直接复用上游隐藏面板里的对话运行时：`canvas-integration.ts` 给上游工具条
+  「Agent」按钮、`aside[data-canvas-shortcuts-ignore]` 面板及其 wrapper 打上
+  `data-tarness-upstream-agent-hidden="true"` 并只在视觉上 `display:none`（不卸载 React 状态），
+  通过原生 DOM 事件驱动 textarea、发送/停止/新对话/模型选择器，并把消息、thinking、工具执行状态
+  解析为快照经 `canvas-preload.ts` → IPC 送到 `CanvasAgentChatAdapter` 与渲染层 store。
+  模型列表来自画布已同步的 OMP 渠道；若面板先于画布项目挂载，画布就绪后会自动补拉模型并清除
+  「尚未就绪」提示。关闭侧栏不中断回复，消息与同步状态保存在模块级 store 中。
 - 顶部栏样式追加在 `src/canvas/canvas.css`，全部使用主题 token；弹层依赖 `InfiniteCanvasPage` 的
   `OVERLAY_SELECTOR` 在覆盖舞台时自动隐藏原生视图，关闭后恢复。
 
@@ -195,6 +208,7 @@ pnpm --dir apps/workbench run build
 node --test apps/workbench/dist/test/canvas-service.test.js \
   apps/workbench/dist/test/canvas-ipc.test.js \
   apps/workbench/dist/test/canvas-model-sync.test.js \
+  apps/workbench/dist/test/canvas-agent-chat.test.js \
   apps/workbench/dist/test/storage-policy.test.js \
   apps/workbench/dist/test/canvas-mcp.test.js \
   apps/workbench/dist/test/storage-ipc.test.js
@@ -202,6 +216,7 @@ cd apps/workbench-renderer && npx vitest run \
   src/canvas/canvasTheme.test.ts \
   src/canvas/InfiniteCanvasPage.test.tsx \
   src/canvas/canvasIntegration.test.ts \
+  src/canvas/canvasAgentBridge.test.ts \
   src/canvas/CanvasAgentPanel.test.tsx \
   src/workbench/CanvasTopbar.test.tsx \
   src/conversationWorkspace/Tabs.canvas.test.tsx \

@@ -296,9 +296,10 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
   const [canvasSplitOpen, setCanvasSplitOpen] = useState(false)
   const [canvasProjects, setCanvasProjects] = useState<ReadonlyArray<{ id: string; title: string; nodeCount: number }>>([])
   const [canvasActiveProject, setCanvasActiveProject] = useState<{ id: string; title: string } | undefined>(undefined)
-  const [canvasAgentPanel, setCanvasAgentPanel] = useState<{ open: boolean; initialTab: import('../../../workbench/src/canvas-service-shared').CanvasAgentPanelTab }>({ open: false, initialTab: 'mcp' })
+  const [canvasAgentPanel, setCanvasAgentPanel] = useState<{ open: boolean; initialTab: import('../../../workbench/src/canvas-service-shared').CanvasAgentPanelTab }>({ open: false, initialTab: 'agent' })
   const [canvasReloadNonce, setCanvasReloadNonce] = useState(0)
   const [canvasRightPanelOpen, setCanvasRightPanelOpen] = useState(false)
+  const [canvasRightPanelTab, setCanvasRightPanelTab] = useState<import('../../../workbench/src/canvas-service-shared').CanvasAgentPanelTab>('agent')
   const canvasWindowOpen = useSyncExternalStore(canvasWindowState.subscribe, canvasWindowState.getSnapshot)
   const clearComposerInsertion = useCallback(() => setComposerInsertion(undefined), [])
   const [selectedProvisionalSessionId, setSelectedProvisionalSessionId] = useTargetMemory<string | undefined>('provisional-session', () => undefined)
@@ -1434,6 +1435,15 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     canvasWindowState.close()
     if (state.route === 'canvas') go('workbench')
   }, [go, state.route])
+  const openCanvasAgentPanel = useCallback((tab: import('../../../workbench/src/canvas-service-shared').CanvasAgentPanelTab = 'agent') => {
+    if (state.route === 'canvas') {
+      setCanvasRightPanelTab(tab)
+      setCanvasRightPanelOpen(true)
+      setCanvasAgentPanel(value => (value.open ? { ...value, open: false } : value))
+      return
+    }
+    setCanvasAgentPanel({ open: true, initialTab: tab })
+  }, [state.route])
   const runCanvasCommand = useCallback((action: CanvasTopbarAction) => {
     window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action } }))
   }, [])
@@ -3010,7 +3020,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
   useEffect(() => {
     const api = globalThis.ompStudioCanvas
     const unsubscribe = api?.onAgentPanel?.((panel) => {
-      setCanvasAgentPanel({ open: true, initialTab: panel === 'plugins' ? 'plugins' : 'mcp' })
+      openCanvasAgentPanel(panel === 'plugins' ? 'plugins' : 'agent')
     })
     const onStorageChanged = (event: Event): void => {
       const category = (event as CustomEvent<{ category?: string }>).detail?.category
@@ -3021,7 +3031,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
       unsubscribe?.()
       window.removeEventListener('tarness-storage-changed', onStorageChanged)
     }
-  }, [])
+  }, [openCanvasAgentPanel])
   useEffect(() => {
     if (!showCanvasSplit) return
     const api = globalThis.ompStudioCanvas
@@ -3713,7 +3723,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
         <button className="menu-item" role="menuitem" onClick={() => { setCanvasIntent({ mode: 'choose' }); go('canvas') }}>{zh ? '选择已有画布' : 'Choose Canvas'}</button>
         <button className="menu-item" role="menuitem" onClick={() => { setCanvasIntent({ mode: 'recent' }); go('canvas') }}>{zh ? '最近编辑画布' : 'Recent Canvas'}</button>
         <button className="menu-item" role="menuitem" onClick={() => { setOpenMenu(null); if (!go('workbench')) return; setCanvasSplitOpen(true) }}>{zh ? '在对话旁打开画布' : 'Open Canvas Beside Chat'}</button>
-        <button className="menu-item" role="menuitem" onClick={() => { setOpenMenu(null); setCanvasAgentPanel({ open: true, initialTab: 'mcp' }) }}>{zh ? '画布 Agent 与插件' : 'Canvas Agent & Plugins'}</button>
+        <button className="menu-item" role="menuitem" onClick={() => { setOpenMenu(null); openCanvasAgentPanel('agent') }}>{zh ? '画布 Agent 与插件' : 'Canvas Agent & Plugins'}</button>
         <button className="menu-item" role="menuitem" disabled={state.route !== 'canvas' && !canvasSplitOpen} onClick={() => { window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'reload' } })) }}>{zh ? '重新载入画布' : 'Reload Canvas'}</button>
         <button className="menu-item" role="menuitem" disabled={state.route !== 'canvas' && !canvasSplitOpen} onClick={() => { window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'models' } })) }}>{zh ? '同步模型到画布' : 'Sync Models to Canvas'}</button>
         <button className="menu-item" role="menuitem" onClick={() => startNewChat()}>{t('menu.newThread')}<span className="kbd">{formatShortcut(SHORTCUTS.newChat)}</span></button>
@@ -3962,7 +3972,14 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                               chrome={chrome}
                               onRoute={go}
                               sideOpen={canvasRightPanelOpen}
-                              onToggleSide={() => setCanvasRightPanelOpen(open => !open)}
+                              onToggleSide={() => {
+                                if (canvasRightPanelOpen) {
+                                  setCanvasRightPanelOpen(false)
+                                  return
+                                }
+                                setCanvasRightPanelTab('agent')
+                                setCanvasRightPanelOpen(true)
+                              }}
                               onCanvasCommand={runCanvasCommand}
                               onNewConversation={openNewWindowFromCanvas}
                               onOpenWorkbench={() => go('workbench')}
@@ -3974,6 +3991,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                                 <CanvasAgentPanel
                                   open
                                   variant="side"
+                                  initialTab={canvasRightPanelTab}
                                   onClose={() => setCanvasRightPanelOpen(false)}
                                   onOpenModelConfig={() => go('model-config')}
                                 />
@@ -4160,7 +4178,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                           >
                             {zh ? '发送到对话' : 'Send to Chat'}
                           </button>
-                          <button type="button" className="btn small outline" onClick={() => setCanvasAgentPanel({ open: true, initialTab: 'mcp' })}>
+                          <button type="button" className="btn small outline" onClick={() => openCanvasAgentPanel('agent')}>
                             {zh ? 'Agent 与插件' : 'Agent & Plugins'}
                           </button>
                           <button type="button" className="icon-btn" aria-label={zh ? '关闭画布分栏' : 'Close canvas split'} onClick={() => setCanvasSplitOpen(false)}>

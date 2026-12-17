@@ -55,12 +55,41 @@ export function installCanvasIntegration(): void {
     'a[href="/"] span[style*="logo.svg"]',
     '[data-tarness-hidden="true"]',
     '[data-tarness-brand-hidden="true"]',
+    '[data-tarness-upstream-agent-hidden="true"]',
+    'html.tarness-agent-probing [data-radix-popper-content-wrapper]',
   ].join(',\n')
+  const AGENT_SEND_LABELS = ['发送消息', '重试发送']
+  const AGENT_STOP_LABELS = ['停止回复', '取消发送']
+  const AGENT_TOOL_STATUSES: Record<string, string> = {
+    待确认: 'running',
+    准备中: 'running',
+    执行中: 'running',
+    完成: 'done',
+    已确认: 'done',
+    失败: 'failed',
+    已拒绝: 'failed',
+  }
+  const AGENT_BLOCK_TAGS = new Set([
+    'P', 'DIV', 'LI', 'UL', 'OL', 'PRE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+    'BLOCKQUOTE', 'TR', 'TABLE', 'HR', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER',
+  ])
 
-  const state: { theme: any; workspaceDirectory: string | undefined; hiddenTabRedirectPending: boolean } = {
+  const state: {
+    theme: any
+    workspaceDirectory: string | undefined
+    hiddenTabRedirectPending: boolean
+    agentModels: any[]
+    agentLastSnapshot: string
+    agentScanTimer: any
+    agentChatTabPending: boolean
+  } = {
     theme: undefined,
     workspaceDirectory: undefined,
     hiddenTabRedirectPending: false,
+    agentModels: [],
+    agentLastSnapshot: '',
+    agentScanTimer: undefined,
+    agentChatTabPending: false,
   }
 
   const host = win.__tarnessCanvasHost as any
@@ -334,9 +363,604 @@ export function installCanvasIntegration(): void {
     }
   }
 
+  function normalizeAgentText(value: unknown): string {
+    return String(value ?? '').replace(/\s+/g, ' ').trim()
+  }
+
+  function markAgentHidden(el: any): void {
+    if (!el || typeof el.setAttribute !== 'function') return
+    if (el.getAttribute('data-tarness-upstream-agent-hidden') !== 'true') {
+      el.setAttribute('data-tarness-upstream-agent-hidden', 'true')
+    }
+  }
+
+  function getAgentPanel(): any {
+    const asides = Array.from(doc.querySelectorAll('aside[data-canvas-shortcuts-ignore="true"]')) as any[]
+    for (const aside of asides) {
+      if (!aside || typeof aside.querySelector !== 'function') continue
+      if (aside.querySelector('textarea.agent-chat-input') || aside.querySelector('button[aria-label="新对话"]')) return aside
+    }
+    return null
+  }
+
+  function ensureAgentChatTab(): any {
+    const aside = getAgentPanel()
+    if (!aside) return null
+    if (aside.querySelector('textarea.agent-chat-input')) return aside
+    const tabs = Array.from(aside.querySelectorAll('[role="tab"]')) as any[]
+    const chatTab = tabs.find((tab: any) => normalizeAgentText(tab.textContent) === '聊天')
+    if (chatTab && chatTab.getAttribute('aria-selected') !== 'true' && !state.agentChatTabPending) {
+      state.agentChatTabPending = true
+      pressAgentButton(chatTab)
+      setTimeout(() => {
+        state.agentChatTabPending = false
+        scheduleAgentScan()
+      }, 140)
+    }
+    return aside
+  }
+
+  function pressAgentButton(el: any): boolean {
+    if (!el || el.disabled || typeof el.dispatchEvent !== 'function') return false
+    try {
+      const base = { bubbles: true, cancelable: true, button: 0, buttons: 1 }
+      if (typeof win.PointerEvent === 'function') {
+        el.dispatchEvent(new win.PointerEvent('pointerdown', { ...base, pointerId: 1, pointerType: 'mouse', isPrimary: true }))
+      }
+      el.dispatchEvent(new win.MouseEvent('mousedown', base))
+      if (typeof win.PointerEvent === 'function') {
+        el.dispatchEvent(new win.PointerEvent('pointerup', { ...base, buttons: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true }))
+      }
+      el.dispatchEvent(new win.MouseEvent('mouseup', { ...base, buttons: 0 }))
+      if (typeof el.click === 'function') el.click()
+      return true
+    } catch {
+      try {
+        if (typeof el.click === 'function') {
+          el.click()
+          return true
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    return false
+  }
+
+  function waitAgentMs(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms))
+  }
+
+  async function waitAgentFor<T>(getter: () => T | undefined | null, timeoutMs = 800, intervalMs = 40): Promise<T | undefined> {
+    const started = Date.now()
+    while (Date.now() - started <= timeoutMs) {
+      const value = getter()
+      if (value) return value
+      await waitAgentMs(intervalMs)
+    }
+    const last = getter()
+    return last || undefined
+  }
+
+  function findAgentButton(aside: any, labels: string[]): any {
+    if (!aside || typeof aside.querySelectorAll !== 'function') return null
+    const buttons = Array.from(aside.querySelectorAll('button')) as any[]
+    return buttons.find((button: any) => labels.includes(String(button.getAttribute('aria-label') || '').trim())) || null
+  }
+
+  function findAgentComposer(aside: any): any {
+    const textarea = aside && aside.querySelector ? aside.querySelector('textarea.agent-chat-input') : null
+    if (!textarea) return null
+    let node = textarea.parentElement
+    for (let depth = 0; node && depth < 6; depth += 1, node = node.parentElement) {
+      const buttons = Array.from(node.querySelectorAll('button')) as any[]
+      const hasAction = buttons.some((button: any) => {
+        const label = String(button.getAttribute('aria-label') || '').trim()
+        return AGENT_SEND_LABELS.includes(label) || AGENT_STOP_LABELS.includes(label)
+      })
+      if (hasAction) return node
+    }
+    return textarea.parentElement?.parentElement ?? null
+  }
+
+  function findAgentModelTrigger(aside: any): any {
+    const composer = findAgentComposer(aside)
+    if (!composer) return null
+    const buttons = Array.from(composer.querySelectorAll('button')) as any[]
+    return buttons.find((button: any) => {
+      if (button.getAttribute('aria-label')) return false
+      if (button.getAttribute('role') === 'tab') return false
+      return Boolean(button.getAttribute('title') || button.querySelector('span.truncate'))
+    }) || buttons.find((button: any) => !button.getAttribute('aria-label')) || null
+  }
+
+  function readAgentModelLabel(aside: any): string | undefined {
+    const trigger = findAgentModelTrigger(aside)
+    if (!trigger) return undefined
+    const span = trigger.querySelector('span.truncate')
+    const text = normalizeAgentText(span ? span.textContent : trigger.textContent)
+    return text || undefined
+  }
+
+  function readAgentAlert(aside: any): string | undefined {
+    if (!aside) return undefined
+    const alert = aside.querySelector('p[role="alert"]')
+    if (!alert) return undefined
+    const text = readAgentReadableText(alert)
+    return text || undefined
+  }
+
+  function readAgentReadableText(root: any): string {
+    let output = ''
+    const walk = (node: any): void => {
+      if (!node) return
+      if (node.nodeType === 3) {
+        output += String(node.nodeValue || '')
+        return
+      }
+      if (node.nodeType !== 1) return
+      const tag = String(node.tagName || '').toUpperCase()
+      if (tag === 'BUTTON' || tag === 'SVG' || tag === 'IMG' || tag === 'STYLE' || tag === 'SCRIPT' || tag === 'NOSCRIPT') return
+      if (tag === 'BR') {
+        output += '\n'
+        return
+      }
+      const block = AGENT_BLOCK_TAGS.has(tag)
+      if (block) output += '\n'
+      const children = Array.from(node.childNodes || []) as any[]
+      for (const child of children) walk(child)
+      if (block) output += '\n'
+    }
+    walk(root)
+    return output
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n[ \t]+/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  }
+
+  function readAgentToolRow(el: any): { label: string; status: string } {
+    let statusText = ''
+    let statusRaw = ''
+    const candidates = Array.from(el.querySelectorAll('span,div')) as any[]
+    for (const node of candidates) {
+      const text = normalizeAgentText(node.textContent)
+      if (text && text.length <= 4 && AGENT_TOOL_STATUSES[text]) {
+        statusRaw = text
+        statusText = AGENT_TOOL_STATUSES[text] || ''
+        break
+      }
+    }
+    const labelNode = el.querySelector('span.font-medium')
+    let label = normalizeAgentText(labelNode ? labelNode.textContent : '')
+    if (!label) {
+      label = readAgentReadableText(el)
+      if (statusRaw) label = label.replace(statusRaw, '').trim()
+    }
+    return { label: label || '画布操作', status: statusText || 'done' }
+  }
+
+  function readAgentMessages(aside: any): any[] {
+    const messages: any[] = []
+    const log = aside ? aside.querySelector('[role="log"]') : null
+    if (!log) return messages
+    let container: any = null
+    const bubble = log.querySelector('.is-user, .is-assistant')
+    if (bubble && bubble.parentElement) {
+      container = bubble.parentElement
+    } else {
+      const tool = log.querySelector('.not-prose')
+      if (tool) {
+        let node: any = tool
+        while (node && node.parentElement && node.parentElement !== log) {
+          if (node.parentElement.parentElement === log) {
+            container = node.parentElement
+            break
+          }
+          node = node.parentElement
+        }
+      }
+      if (!container) {
+        const notice = log.querySelector('p[role="status"]')
+        if (notice && notice.parentElement && notice.parentElement !== log) container = notice.parentElement
+      }
+    }
+    if (!container) return messages
+    const children = Array.from(container.children || []) as any[]
+    for (let index = 0; index < children.length; index += 1) {
+      const child = children[index]
+      if (!child || typeof child.matches !== 'function') continue
+      if (child.matches('.is-user')) {
+        const textNode = child.querySelector('.whitespace-pre-wrap') || child
+        const text = readAgentReadableText(textNode)
+        if (text) messages.push({ id: `msg-${index}`, role: 'user', text })
+        continue
+      }
+      if (child.matches('.is-assistant')) {
+        const response = child.querySelector('.agent-streamdown') || child
+        const text = readAgentReadableText(response)
+        if (text) messages.push({ id: `msg-${index}`, role: 'assistant', text })
+        continue
+      }
+      if (child.matches('p[role="status"]')) {
+        const text = readAgentReadableText(child)
+        if (text) {
+          const looksLikeError = /(未完成|失败|不可用|不支持|异常|错误|无法|请检查|请稍后|请先|尚未)/.test(text)
+          messages.push({ id: `msg-${index}`, role: looksLikeError ? 'error' : 'notice', text })
+        }
+        continue
+      }
+      const toolRoot = child.matches('.not-prose') ? child : (child.querySelector ? child.querySelector('.not-prose') : null)
+      if (toolRoot) {
+        const tool = readAgentToolRow(toolRoot)
+        messages.push({ id: `msg-${index}`, role: 'tool', text: tool.label, label: tool.label, status: tool.status })
+        continue
+      }
+      if (child.querySelector && !child.querySelector('.is-user,.is-assistant')) {
+        const badge = (Array.from(child.querySelectorAll('span')) as any[]).find((span: any) => {
+          const text = normalizeAgentText(span.textContent)
+          return text.length > 0 && text.length <= 4 && Boolean(AGENT_TOOL_STATUSES[text])
+        })
+        if (badge) {
+          const tool = readAgentToolRow(child)
+          messages.push({ id: `msg-${index}`, role: 'tool', text: tool.label, label: tool.label, status: tool.status })
+        }
+      }
+    }
+    return messages
+  }
+
+  function syncAgentModelSelection(aside: any): string | undefined {
+    const modelLabel = readAgentModelLabel(aside)
+    if (state.agentModels.length > 0) {
+      if (modelLabel && state.agentModels.some((item: any) => item.label === modelLabel)) {
+        state.agentModels = state.agentModels.map((item: any) => ({
+          ...item,
+          selected: item.label === modelLabel,
+        }))
+      } else {
+        state.agentModels = state.agentModels.map((item: any) => {
+          const next = { ...item }
+          delete next.selected
+          return next
+        })
+      }
+    }
+    return modelLabel
+  }
+
+  function scanAgentState(): any {
+    const aside = getAgentPanel()
+    const projectMatch = /\/canvas\/([^/?#]+)/.exec(String((win.location && win.location.pathname) || ''))
+    let projectId: string | undefined
+    if (projectMatch && projectMatch[1]) {
+      try {
+        projectId = decodeURIComponent(projectMatch[1])
+      } catch {
+        projectId = projectMatch[1]
+      }
+    }
+    const snapshot: any = {
+      available: false,
+      ready: false,
+      running: false,
+      messages: [],
+      models: state.agentModels.map((item: any) => ({ ...item })),
+      updatedAt: Date.now(),
+    }
+    if (projectId) snapshot.projectId = projectId
+    if (!aside) return snapshot
+    const textarea = aside.querySelector('textarea.agent-chat-input')
+    if (textarea) {
+      snapshot.available = true
+      snapshot.ready = !textarea.readOnly
+    }
+    const messages = readAgentMessages(aside)
+    snapshot.messages = messages
+    const stopButton = findAgentButton(aside, AGENT_STOP_LABELS)
+    const log = aside.querySelector('[role="log"]')
+    const thinkingNode = log ? log.querySelector('[role="status"][aria-live="polite"]') : null
+    const thinking = thinkingNode ? normalizeAgentText(thinkingNode.textContent) : ''
+    snapshot.running = Boolean(stopButton) || Boolean(thinking) || messages.some((item: any) => item.role === 'tool' && item.status === 'running')
+    if (thinking) snapshot.thinking = thinking
+    const modelLabel = syncAgentModelSelection(aside)
+    if (modelLabel) snapshot.model = modelLabel
+    snapshot.models = state.agentModels.map((item: any) => ({ ...item }))
+    const alert = readAgentAlert(aside)
+    if (alert) snapshot.alert = alert
+    return snapshot
+  }
+
+  function publishAgentSnapshot(snapshot?: any): any {
+    const next = snapshot || scanAgentState()
+    const signature = JSON.stringify({ ...next, updatedAt: 0 })
+    if (signature !== state.agentLastSnapshot) {
+      state.agentLastSnapshot = signature
+      if (host && typeof host.reportAgentSnapshot === 'function') {
+        try {
+          void Promise.resolve(host.reportAgentSnapshot(next)).catch(() => undefined)
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    return next
+  }
+
+  function scheduleAgentScan(): void {
+    if (state.agentScanTimer !== undefined) return
+    state.agentScanTimer = setTimeout(() => {
+      state.agentScanTimer = undefined
+      publishAgentSnapshot()
+    }, 90)
+  }
+
+  function hideUpstreamAgent(): void {
+    const buttons = Array.from(doc.querySelectorAll('button')) as any[]
+    for (const button of buttons) {
+      if (button.getAttribute('role') === 'tab') continue
+      if (button.closest && button.closest('[role="dialog"]')) continue
+      if (normalizeAgentText(button.textContent) !== 'Agent') continue
+      markAgentHidden(button)
+      const parent = button.parentElement
+      if (parent && parent !== doc.body && normalizeAgentText(parent.textContent) === 'Agent') markAgentHidden(parent)
+    }
+    const aside = ensureAgentChatTab()
+    if (!aside) return
+    markAgentHidden(aside)
+    const wrapper = aside.parentElement
+    if (wrapper && wrapper !== doc.body && wrapper !== doc.documentElement) markAgentHidden(wrapper)
+    const resizer = aside.querySelector('button[aria-label="调整右侧面板宽度"]')
+    if (resizer) markAgentHidden(resizer)
+  }
+
+  async function closeAgentPopover(trigger: any): Promise<void> {
+    const isOpen = (): boolean => Boolean(doc.querySelector('[role="listbox"][aria-label="模型列表"]'))
+    if (!isOpen()) return
+    try {
+      const target = doc.activeElement || doc.body || doc
+      const eventInit: any = { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true }
+      const event = new win.KeyboardEvent('keydown', eventInit)
+      target.dispatchEvent(event)
+      if (target !== doc) doc.dispatchEvent(new win.KeyboardEvent('keydown', eventInit))
+    } catch {
+      /* ignore */
+    }
+    await waitAgentFor(() => !isOpen(), 180, 30)
+    if (isOpen() && trigger) {
+      pressAgentButton(trigger)
+      await waitAgentFor(() => !isOpen(), 200, 30)
+    }
+  }
+
+  async function probeAgentModels(selectValue?: string): Promise<any> {
+    ensureAgentChatTab()
+    const aside = await waitAgentFor(() => {
+      const panel = getAgentPanel()
+      return panel && panel.querySelector('textarea.agent-chat-input') ? panel : undefined
+    }, 400, 40)
+    if (!aside) return { ok: false, error: '画布 Agent 尚未就绪，请等待画布加载完成后再试。' }
+    const trigger = findAgentModelTrigger(aside)
+    if (!trigger) return { ok: false, error: '画布模型选择器尚未就绪，请稍后重试。' }
+    const root = doc.documentElement
+    if (root) root.classList.add('tarness-agent-probing')
+    let outcome: any
+    try {
+      pressAgentButton(trigger)
+      const listbox = await waitAgentFor(() => doc.querySelector('[role="listbox"][aria-label="模型列表"]'), 900, 40)
+      if (!listbox) {
+        outcome = { ok: false, error: '无法读取画布模型列表，请稍后重试。' }
+      } else {
+        const options = Array.from(listbox.querySelectorAll('button[role="option"], [role="option"]')) as any[]
+        const entries = options.map((option: any) => {
+          const main = option.querySelector('span.min-w-0.flex-1') || option
+          const labelNode = main.querySelector('span.block.truncate:not(.text-xs)') || main.children?.[0] || null
+          const descNode = main.querySelector('span.block.truncate.text-xs') || null
+          const label = normalizeAgentText(labelNode ? labelNode.textContent : '') || normalizeAgentText(main.textContent)
+          const description = normalizeAgentText(descNode ? descNode.textContent : '')
+          const value = description ? `${label}\u0000${description}` : label
+          return {
+            option,
+            model: {
+              value,
+              label,
+              ...(description ? { description } : {}),
+              ...(option.getAttribute('aria-selected') === 'true' ? { selected: true } : {}),
+            },
+          }
+        }).filter((entry: any) => Boolean(entry.model.label))
+        const models = entries.map((entry: any) => entry.model)
+        if (selectValue !== undefined) {
+          const target = entries.find((entry: any) => entry.model.value === selectValue)
+            || entries.find((entry: any) => entry.model.label === selectValue)
+          if (!target) {
+            outcome = { ok: false, error: '未找到所选模型，请刷新模型列表后重试。' }
+          } else {
+            pressAgentButton(target.option)
+            await waitAgentFor(() => !doc.querySelector('[role="listbox"][aria-label="模型列表"]'), 500, 40)
+            state.agentModels = models.map((model: any) => ({
+              ...model,
+              ...(model.value === target.model.value ? { selected: true } : { selected: false }),
+            }))
+            await waitAgentMs(80)
+            const modelLabel = readAgentModelLabel(aside) || target.model.label
+            outcome = { ok: true, models: state.agentModels.map((item: any) => ({ ...item })), model: modelLabel }
+          }
+        } else {
+          const current = readAgentModelLabel(aside)
+          state.agentModels = models.map((model: any) => {
+            const selected = current && model.label === current ? true : (!current && model.selected === true)
+            const next: any = { ...model }
+            if (selected) next.selected = true
+            else delete next.selected
+            return next
+          })
+          outcome = { ok: true, models: state.agentModels.map((item: any) => ({ ...item })), model: current }
+        }
+      }
+    } finally {
+      await closeAgentPopover(trigger)
+      if (root) root.classList.remove('tarness-agent-probing')
+    }
+    if (outcome && outcome.ok) scheduleAgentScan()
+    return outcome
+  }
+
+  async function sendAgentText(text: string): Promise<any> {
+    ensureAgentChatTab()
+    const aside = await waitAgentFor(() => {
+      const panel = getAgentPanel()
+      return panel && panel.querySelector('textarea.agent-chat-input') ? panel : undefined
+    }, 450, 40)
+    if (!aside) return { ok: false, error: '画布 Agent 尚未就绪，请等待画布加载完成后再试。' }
+    if (findAgentButton(aside, AGENT_STOP_LABELS)) {
+      return { ok: false, error: 'Agent 正在回复，请稍候或先停止当前回复。' }
+    }
+    const textarea = aside.querySelector('textarea.agent-chat-input')
+    if (!textarea) return { ok: false, error: '画布 Agent 尚未就绪，请等待画布加载完成后再试。' }
+    if (textarea.readOnly) {
+      const alertText = readAgentAlert(aside)
+      return { ok: false, error: alertText || '画布聊天记录暂时不可用，请稍后重试。' }
+    }
+    const before = scanAgentState()
+    try {
+      const proto = win.HTMLTextAreaElement && win.HTMLTextAreaElement.prototype
+      const descriptor = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : undefined
+      if (descriptor && typeof descriptor.set === 'function') descriptor.set.call(textarea, text)
+      else textarea.value = text
+    } catch {
+      textarea.value = text
+    }
+    textarea.dispatchEvent(new win.Event('input', { bubbles: true }))
+    const sendButton = await waitAgentFor(() => {
+      const button = findAgentButton(aside, AGENT_SEND_LABELS)
+      return button && !button.disabled ? button : undefined
+    }, 900, 40)
+    if (!sendButton) {
+      const alertText = readAgentAlert(aside)
+      const current = scanAgentState()
+      if (current.running) return { ok: false, error: 'Agent 正在回复，请稍候或先停止当前回复。' }
+      return {
+        ok: false,
+        error: alertText || (textarea.readOnly
+          ? '画布聊天记录暂时不可用，请稍后重试。'
+          : '当前无法发送消息：请先在模型配置中启用可用的文本模型，并确认画布对话已加载完成。'),
+      }
+    }
+    pressAgentButton(sendButton)
+    const wanted = text.trim()
+    const accepted = await waitAgentFor(() => {
+      const current = scanAgentState()
+      if (current.running) return current
+      const lastUser = [...current.messages].reverse().find((item: any) => item.role === 'user')
+      if (lastUser && String(lastUser.text || '').trim() === wanted) return current
+      if (current.messages.length > before.messages.length) return current
+      if (current.alert && current.alert !== before.alert) return current
+      return undefined
+    }, 2400, 60)
+    if (!accepted) {
+      const alertText = readAgentAlert(aside)
+      const current = scanAgentState()
+      if (current.running) return { ok: true, state: current }
+      return { ok: false, error: alertText || '消息未发送：当前画布对话或模型尚未就绪，请稍后重试。' }
+    }
+    scheduleAgentScan()
+    return { ok: true, state: accepted }
+  }
+
+  async function stopAgentRun(): Promise<any> {
+    const aside = getAgentPanel()
+    if (!aside) return { ok: true, state: scanAgentState() }
+    const stopButton = findAgentButton(aside, AGENT_STOP_LABELS)
+    if (!stopButton) return { ok: true, state: scanAgentState() }
+    pressAgentButton(stopButton)
+    const stopped = await waitAgentFor(() => !findAgentButton(aside, AGENT_STOP_LABELS), 1800, 50)
+    scheduleAgentScan()
+    const snapshot = scanAgentState()
+    if (!stopped && snapshot.running) return { ok: false, error: '停止回复超时，请稍后重试。', state: snapshot }
+    return { ok: true, state: snapshot }
+  }
+
+  async function newAgentConversation(): Promise<any> {
+    let aside = getAgentPanel()
+    if (!aside) return { ok: false, error: '画布 Agent 尚未就绪，请等待画布加载完成后再试。' }
+    const stopButton = findAgentButton(aside, AGENT_STOP_LABELS)
+    if (stopButton) {
+      pressAgentButton(stopButton)
+      await waitAgentFor(() => !findAgentButton(aside, AGENT_STOP_LABELS), 1800, 50)
+    }
+    aside = getAgentPanel()
+    const newButton = await waitAgentFor(() => {
+      const button = aside && aside.querySelector('button[aria-label="新对话"]')
+      return button && !button.disabled ? button : undefined
+    }, 2200, 50)
+    if (!newButton) return { ok: false, error: '当前对话仍在回复或聊天记录不可用，请稍后重试。' }
+    pressAgentButton(newButton)
+    const cleared = await waitAgentFor(() => {
+      const snapshot = scanAgentState()
+      return snapshot.messages.length === 0 && !snapshot.running ? snapshot : undefined
+    }, 1200, 50)
+    scheduleAgentScan()
+    return { ok: true, state: cleared || scanAgentState() }
+  }
+
+  async function handleAgentCommand(request: any): Promise<any> {
+    const command = request && typeof request === 'object' ? request.command : undefined
+    if (!command || typeof command !== 'object' || typeof command.kind !== 'string') {
+      return { ok: false, error: '无效的画布 Agent 指令。' }
+    }
+    try {
+      if (command.kind === 'state') {
+        ensureAgentChatTab()
+        await waitAgentFor(() => {
+          const panel = getAgentPanel()
+          return panel && panel.querySelector('textarea.agent-chat-input') ? panel : undefined
+        }, 350, 40)
+        const snapshot = publishAgentSnapshot()
+        return { ok: true, state: snapshot }
+      }
+      if (command.kind === 'list-models') {
+        const result = await probeAgentModels()
+        if (!result || !result.ok) return result || { ok: false, error: '读取模型列表失败，请稍后重试。' }
+        return { ok: true, models: result.models, model: result.model, state: scanAgentState() }
+      }
+      if (command.kind === 'select-model') {
+        const model = typeof command.model === 'string' ? command.model.trim() : ''
+        if (!model || model.length > 320) return { ok: false, error: '请选择一个可用的文本模型。' }
+        const result = await probeAgentModels(model)
+        if (!result || !result.ok) return result || { ok: false, error: '切换模型失败，请稍后重试。' }
+        const snapshot = publishAgentSnapshot()
+        return { ok: true, model: result.model || snapshot.model, models: result.models, state: snapshot }
+      }
+      if (command.kind === 'send') {
+        const text = typeof command.text === 'string' ? command.text.trim() : ''
+        if (!text) return { ok: false, error: '请输入要发送的消息。' }
+        if (text.length > 20000) return { ok: false, error: '消息过长，请缩短到 20000 字以内再发送。' }
+        const result = await sendAgentText(text)
+        if (result && result.ok) publishAgentSnapshot(result.state)
+        return result
+      }
+      if (command.kind === 'stop') {
+        const result = await stopAgentRun()
+        if (result && result.state) publishAgentSnapshot(result.state)
+        return result
+      }
+      if (command.kind === 'new-conversation') {
+        const result = await newAgentConversation()
+        if (result && result.state) publishAgentSnapshot(result.state)
+        return result
+      }
+      return { ok: false, error: '不支持画布 Agent 指令。' }
+    } catch (error: any) {
+      const message = error && error.message ? String(error.message) : String(error)
+      return { ok: false, error: `画布 Agent 操作失败：${message}` }
+    }
+  }
+
   function hideUpstreamChrome(): void {
     localizeAudioVoiceLabels()
     localizeAudioSummaryLabels()
+    hideUpstreamAgent()
     const brandLinks = doc.querySelectorAll('header a[href="/"]')
     for (const link of Array.from(brandLinks) as any[]) {
       const hasLogo = typeof link.querySelector === 'function' && link.querySelector('span[style*="logo.svg"]') !== null
@@ -547,6 +1171,7 @@ export function installCanvasIntegration(): void {
     chromeTimer = setTimeout(() => {
       chromeTimer = undefined
       hideUpstreamChrome()
+      scheduleAgentScan()
     }, 120)
   }
 
@@ -575,6 +1200,15 @@ export function installCanvasIntegration(): void {
         console.error('[tarness] 读取画布启动配置失败', error)
       })
     }
+    if (host && typeof host.subscribeAgentCommand === 'function') {
+      try {
+        host.subscribeAgentCommand((request: any) => handleAgentCommand(request))
+      } catch (error) {
+        console.error('[tarness] 订阅画布 Agent 指令失败', error)
+      }
+    }
+    scheduleChromeScan()
+    scheduleAgentScan()
     const root = doc.documentElement
     if (root && typeof win.MutationObserver === 'function') {
       const rootObserver = new win.MutationObserver(() => {
@@ -593,7 +1227,10 @@ export function installCanvasIntegration(): void {
       doc.__tarnessRootObserver = rootObserver
     }
     if (doc.body && typeof win.MutationObserver === 'function') {
-      const bodyObserver = new win.MutationObserver(() => scheduleChromeScan())
+      const bodyObserver = new win.MutationObserver(() => {
+        scheduleChromeScan()
+        scheduleAgentScan()
+      })
       bodyObserver.observe(doc.body, { childList: true, subtree: true, characterData: true })
       doc.__tarnessBodyObserver = bodyObserver
     }

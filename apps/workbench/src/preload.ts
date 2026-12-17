@@ -194,6 +194,20 @@ contextBridge.exposeInMainWorld('ompStudioCanvas', Object.freeze({
   mutateAgent: (input: Parameters<CanvasBridgeApi['mutateAgent']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.mutateAgent, input),
   revealSkillRoot: (scope?: 'user' | 'project') => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.revealSkillRoot, scope ?? 'user'),
   listProjects: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.listProjects),
+  agentChatState: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.agentChatState),
+  agentChatModels: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.agentChatModels),
+  sendAgentMessage: (text: string) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.agentChatSend, text),
+  stopAgentMessage: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.agentChatStop),
+  resetAgentConversation: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.agentChatReset),
+  selectAgentModel: (model: string) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.agentChatSelectModel, model),
+  onAgentChatState: (listener: (state: import('./canvas-service-shared.js').CanvasAgentChatState) => void) => {
+    if (typeof listener !== 'function') return () => undefined
+    const wrapped = (_event: unknown, state: unknown): void => {
+      if (state && typeof state === 'object') listener(state as import('./canvas-service-shared.js').CanvasAgentChatState)
+    }
+    ipcRenderer.on(CANVAS_IPC_CHANNELS.agentChatEvent, wrapped)
+    return () => { ipcRenderer.removeListener(CANVAS_IPC_CHANNELS.agentChatEvent, wrapped) }
+  },
   onAgentPanel: (listener: (panel: import('./canvas-service-shared.js').CanvasAgentPanelKind) => void) => {
     if (typeof listener !== 'function') return () => undefined
     const wrapped = (_event: unknown, panel: unknown): void => {

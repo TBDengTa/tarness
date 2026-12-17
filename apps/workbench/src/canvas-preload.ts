@@ -48,6 +48,42 @@ const hostBridge: CanvasHostBridge = {
   openAgentPanel(panel): Promise<void> {
     return ipcRenderer.invoke(CANVAS_INTERNAL_IPC_CHANNELS.openAgentPanel, panel) as Promise<void>
   },
+  subscribeAgentCommand(listener) {
+    if (typeof listener !== 'function') return () => undefined
+    const wrapped = (_event: unknown, payload: unknown): void => {
+      const request = payload as { id?: unknown; command?: unknown } | undefined
+      if (!request || typeof request.id !== 'string' || !request.command) return
+      const id = request.id
+      const command = request.command as Parameters<typeof listener>[0]['command']
+      Promise.resolve()
+        .then(() => listener({ id, command }))
+        .then((result) => {
+          const normalized = result && typeof result === 'object'
+            ? result
+            : { ok: false, error: '画布 Agent 返回了无法识别的结果。' }
+          return ipcRenderer.invoke(CANVAS_INTERNAL_IPC_CHANNELS.agentCommandResult, { id, result: normalized })
+        })
+        .catch((error) => {
+          console.error('[tarness] canvas agent command failed', error)
+          return ipcRenderer.invoke(CANVAS_INTERNAL_IPC_CHANNELS.agentCommandResult, {
+            id,
+            result: { ok: false, error: '画布 Agent 操作失败，请稍后重试。' },
+          })
+        })
+        .catch(() => undefined)
+    }
+    ipcRenderer.on(CANVAS_INTERNAL_IPC_CHANNELS.agentCommand, wrapped)
+    return () => {
+      ipcRenderer.removeListener(CANVAS_INTERNAL_IPC_CHANNELS.agentCommand, wrapped)
+    }
+  },
+  reportAgentSnapshot(snapshot) {
+    return ipcRenderer.invoke(CANVAS_INTERNAL_IPC_CHANNELS.agentSnapshot, snapshot)
+      .then(() => undefined)
+      .catch((error) => {
+        console.error('[tarness] canvas agent snapshot failed', error)
+      })
+  },
   getPathForFile(file: File): string | null {
     try {
       return webUtils.getPathForFile(file) || null

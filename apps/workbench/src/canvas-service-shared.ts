@@ -21,6 +21,13 @@ export const CANVAS_IPC_CHANNELS = Object.freeze({
   revealSkillRoot: 'tarness:canvas:reveal-skill-root',
   listProjects: 'tarness:canvas:list-projects',
   agentPanel: 'tarness:canvas:agent-panel',
+  agentChatState: 'tarness:canvas:agent-chat-state',
+  agentChatModels: 'tarness:canvas:agent-chat-models',
+  agentChatSend: 'tarness:canvas:agent-chat-send',
+  agentChatStop: 'tarness:canvas:agent-chat-stop',
+  agentChatReset: 'tarness:canvas:agent-chat-reset',
+  agentChatSelectModel: 'tarness:canvas:agent-chat-select-model',
+  agentChatEvent: 'tarness:canvas:agent-chat-event',
 })
 
 /** 仅画布 preload / 主进程使用的内部通道（渲染层 preload 不暴露）。 */
@@ -31,6 +38,9 @@ export const CANVAS_INTERNAL_IPC_CHANNELS = Object.freeze({
   theme: 'tarness:canvas-internal:theme',
   workspaceDirectory: 'tarness:canvas-internal:workspace-directory',
   openAgentPanel: 'tarness:canvas-internal:open-agent-panel',
+  agentCommand: 'tarness:canvas-internal:agent-command',
+  agentCommandResult: 'tarness:canvas-internal:agent-command-result',
+  agentSnapshot: 'tarness:canvas-internal:agent-snapshot',
 })
 
 /** 打开方式，与上游 `?mode=` 取值一致。 */
@@ -233,6 +243,65 @@ export interface CanvasAgentMutationResult {
   readonly snapshot: CanvasAgentSnapshot
 }
 
+export type CanvasAgentChatRole = 'user' | 'assistant' | 'tool' | 'notice' | 'error'
+export type CanvasAgentChatToolStatus = 'running' | 'done' | 'failed'
+
+/** 画布 Agent 对话中的一条消息（由画布页内置 Agent 渲染结果归整而来）。 */
+export interface CanvasAgentChatMessage {
+  readonly id: string
+  readonly role: CanvasAgentChatRole
+  readonly text: string
+  /** 工具调用的中文名称，如「读取画布」。 */
+  readonly label?: string
+  /** 工具调用状态；仅 tool 角色携带。 */
+  readonly status?: CanvasAgentChatToolStatus
+}
+
+/** 画布服务已同步到上游的文本模型选项。value 是上游模型 + 渠道组唯一键。 */
+export interface CanvasAgentChatModel {
+  readonly value: string
+  readonly label: string
+  readonly description?: string
+  readonly selected?: boolean
+}
+
+/** 画布页内置 Agent 的当前状态快照，由主进程校验整理后推给渲染层。 */
+export interface CanvasAgentChatState {
+  readonly available: boolean
+  readonly ready: boolean
+  readonly projectId?: string
+  readonly running: boolean
+  readonly messages: readonly CanvasAgentChatMessage[]
+  readonly thinking?: string
+  readonly model?: string
+  readonly models: readonly CanvasAgentChatModel[]
+  readonly alert?: string
+  readonly updatedAt: number
+}
+
+export type CanvasAgentCommand =
+  | { readonly kind: 'state' }
+  | { readonly kind: 'list-models' }
+  | { readonly kind: 'select-model'; readonly model: string }
+  | { readonly kind: 'send'; readonly text: string }
+  | { readonly kind: 'stop' }
+  | { readonly kind: 'new-conversation' }
+
+export interface CanvasAgentCommandSuccess {
+  readonly ok: true
+  readonly state?: CanvasAgentChatState
+  readonly models?: readonly CanvasAgentChatModel[]
+  readonly model?: string
+}
+
+export interface CanvasAgentCommandFailure {
+  readonly ok: false
+  readonly error: string
+  readonly state?: CanvasAgentChatState
+}
+
+export type CanvasAgentCommandResult = CanvasAgentCommandSuccess | CanvasAgentCommandFailure
+
 /** preload 暴露给渲染层的画布接口（`window.ompStudioCanvas`）。 */
 export interface CanvasBridgeApi {
   status(): Promise<CanvasWindowStatus | undefined>
@@ -247,6 +316,13 @@ export interface CanvasBridgeApi {
   mutateAgent(input: CanvasAgentMutation): Promise<CanvasAgentMutationResult | undefined>
   revealSkillRoot(scope?: 'user' | 'project'): Promise<void>
   listProjects(): Promise<readonly CanvasProjectSummary[]>
+  agentChatState(): Promise<CanvasAgentChatState | undefined>
+  agentChatModels(): Promise<CanvasAgentCommandResult>
+  sendAgentMessage(text: string): Promise<CanvasAgentCommandResult>
+  stopAgentMessage(): Promise<CanvasAgentCommandResult>
+  resetAgentConversation(): Promise<CanvasAgentCommandResult>
+  selectAgentModel(model: string): Promise<CanvasAgentCommandResult>
+  onAgentChatState(listener: (state: CanvasAgentChatState) => void): () => void
   onAgentPanel(listener: (panel: CanvasAgentPanelKind) => void): () => void
 }
 
@@ -261,5 +337,7 @@ export interface CanvasHostBridge {
   subscribeTheme(listener: (payload: CanvasThemePayload) => void): () => void
   workspaceDirectory(): Promise<string | undefined>
   openAgentPanel?(panel: CanvasAgentPanelKind): Promise<void>
+  subscribeAgentCommand?(listener: (request: { readonly id: string; readonly command: CanvasAgentCommand }) => CanvasAgentCommandResult | Promise<CanvasAgentCommandResult>): () => void
+  reportAgentSnapshot?(snapshot: CanvasAgentChatState): Promise<void>
   getPathForFile?(file: File): string | null
 }

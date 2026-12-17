@@ -22,10 +22,14 @@ import {
   type CanvasOpenMode,
 } from '@tarness/canvas'
 import { CanvasAgentSyncService, type CanvasAgentMutation, type CanvasAgentMutationResult, type CanvasAgentSnapshot } from './canvas-agent-sync.js'
+import { CanvasAgentChatAdapter } from './canvas-agent-chat.js'
 
 import { CanvasEmbedController, type CanvasEmbedView, type CanvasEmbedWindow } from './canvas-service-core.js'
 import {
   CANVAS_INTERNAL_IPC_CHANNELS,
+  CANVAS_IPC_CHANNELS,
+  type CanvasAgentChatState,
+  type CanvasAgentCommandResult,
   type CanvasAttachPayload,
   type CanvasBootstrap,
   type CanvasBounds,
@@ -159,6 +163,7 @@ export class CanvasDesktopService {
   #modelWatchTimer: NodeJS.Timeout | undefined
   #modelWatchAttempted = false
   #lastPickDir: string | undefined
+  #agentChat: CanvasAgentChatAdapter
 
   constructor(options: CanvasDesktopServiceOptions) {
     this.#options = options
@@ -167,6 +172,19 @@ export class CanvasDesktopService {
     this.#agentSync = new CanvasAgentSyncService({
       home: options.home,
       getCwd: () => options.getWorkspaceDirectory?.(),
+    })
+    this.#agentChat = new CanvasAgentChatAdapter({
+      sendCommand: (request) => {
+        const contents = this.#viewRaw?.webContents
+        if (!contents || contents.isDestroyed()) return false
+        contents.send(CANVAS_INTERNAL_IPC_CHANNELS.agentCommand, request)
+        return true
+      },
+    })
+    this.#agentChat.subscribe((state) => {
+      const owner = this.#owner
+      if (!owner || owner.isDestroyed()) return
+      owner.webContents.send(CANVAS_IPC_CHANNELS.agentChatEvent, state)
     })
   }
 
@@ -223,6 +241,41 @@ export class CanvasDesktopService {
 
   async revealSkillRoot(scope: 'user' | 'project' = 'user'): Promise<void> {
     await this.#agentSync.revealSkillsRoot(scope)
+  }
+
+  async agentChatState(): Promise<CanvasAgentChatState | undefined> {
+    return this.#agentChat.getState() ?? await this.#agentChat.refreshState()
+  }
+
+  async agentChatModels(): Promise<CanvasAgentCommandResult> {
+    return await this.#agentChat.listModels()
+  }
+
+  async sendAgentMessage(text: string): Promise<CanvasAgentCommandResult> {
+    return await this.#agentChat.sendMessage(text)
+  }
+
+  async stopAgentMessage(): Promise<CanvasAgentCommandResult> {
+    return await this.#agentChat.stopMessage()
+  }
+
+  async resetAgentConversation(): Promise<CanvasAgentCommandResult> {
+    return await this.#agentChat.newConversation()
+  }
+
+  async selectAgentModel(model: string): Promise<CanvasAgentCommandResult> {
+    return await this.#agentChat.selectModel(model)
+  }
+
+  /** 画布页集成脚本上报的归一化 Agent 快照（内部通道，仅当前画布视图可调用）。 */
+  handleAgentSnapshot(sender: CanvasIpcSender, payload: unknown): void {
+    if (!this.ownsSender(sender)) return
+    this.#agentChat.handlePageSnapshot(payload)
+  }
+
+  handleAgentCommandResult(sender: CanvasIpcSender, payload: unknown): void {
+    if (!this.ownsSender(sender)) return
+    this.#agentChat.handleCommandResult(payload)
   }
 
   /** 读取画布项目摘要（上游项目以 JSON 文件存在 `<dataDir>/projects`）。 */
@@ -451,6 +504,7 @@ export class CanvasDesktopService {
 
   #destroyView(): void {
     this.#closing = true
+    this.#agentChat.reset('画布已重新载入，请稍后重试。')
     try {
       this.#controller?.destroy()
     } catch {
@@ -488,6 +542,7 @@ export class CanvasDesktopService {
     const shouldLoad = payload.mode !== undefined || this.#loadedUrl === undefined
     if (shouldLoad) {
       const mode = this.#currentMode
+      this.#agentChat.reset('画布已重新载入，请稍后重试。')
       try {
         await controller.loadURL(canvasPageUrl(url, mode))
         this.#loadedUrl = canvasPageUrl(url, mode)
@@ -533,6 +588,7 @@ export class CanvasDesktopService {
     })
     try {
       const pageUrl = canvasPageUrl(url, mode)
+      this.#agentChat.reset('画布已重新载入，请稍后重试。')
       await this.#controller.loadURL(pageUrl)
       this.#loadedUrl = pageUrl
       this.#viewError = undefined
@@ -550,6 +606,7 @@ export class CanvasDesktopService {
   }
 
   async reload(_sender: CanvasIpcSender): Promise<CanvasWindowStatus> {
+    this.#agentChat.reset('画布已重新载入，请稍后重试。')
     this.#controller?.reload()
     return this.status()
   }
@@ -754,6 +811,7 @@ export class CanvasDesktopService {
     } finally {
       this.#closing = false
     }
+    this.#agentChat.dispose()
     await this.#runtime.stop()
     this.#mcpRegistered = false
     this.#mcpUrl = undefined

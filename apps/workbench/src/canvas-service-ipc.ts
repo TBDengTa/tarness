@@ -50,6 +50,14 @@ export interface CanvasIpcService {
   mutateAgent?(input: import('./canvas-agent-sync.js').CanvasAgentMutation): Promise<import('./canvas-agent-sync.js').CanvasAgentMutationResult>
   revealSkillRoot?(scope: 'user' | 'project'): Promise<void>
   listProjects?(): Promise<readonly import('./canvas-service-shared.js').CanvasProjectSummary[]>
+  agentChatState?(): Promise<import('./canvas-service-shared.js').CanvasAgentChatState | undefined>
+  agentChatModels?(): Promise<import('./canvas-service-shared.js').CanvasAgentCommandResult>
+  sendAgentMessage?(text: string): Promise<import('./canvas-service-shared.js').CanvasAgentCommandResult>
+  stopAgentMessage?(): Promise<import('./canvas-service-shared.js').CanvasAgentCommandResult>
+  resetAgentConversation?(): Promise<import('./canvas-service-shared.js').CanvasAgentCommandResult>
+  selectAgentModel?(model: string): Promise<import('./canvas-service-shared.js').CanvasAgentCommandResult>
+  handleAgentSnapshot?(sender: CanvasIpcSender, payload: unknown): void
+  handleAgentCommandResult?(sender: CanvasIpcSender, payload: unknown): void
   ownsSender(sender: CanvasIpcSender): boolean
   bootstrapFor(sender: CanvasIpcSender): CanvasBootstrap
   pickDirectory(sender: CanvasIpcSender, request: CanvasPickDirectoryRequest): Promise<CanvasPickDirectoryResult>
@@ -87,7 +95,11 @@ const INTERNAL_CHANNELS = [
   CANVAS_INTERNAL_IPC_CHANNELS.pickFiles,
   CANVAS_INTERNAL_IPC_CHANNELS.workspaceDirectory,
   CANVAS_INTERNAL_IPC_CHANNELS.openAgentPanel,
+  CANVAS_INTERNAL_IPC_CHANNELS.agentCommandResult,
+  CANVAS_INTERNAL_IPC_CHANNELS.agentSnapshot,
 ]
+
+const AGENT_FAILURE = (error: string): import('./canvas-service-shared.js').CanvasAgentCommandResult => ({ ok: false, error })
 
 export function registerCanvasIpc(options: CanvasIpcOptions): CanvasIpcHandle {
   const { ipcMain, service } = options
@@ -169,6 +181,41 @@ export function registerCanvasIpc(options: CanvasIpcOptions): CanvasIpcHandle {
     return await service.listProjects()
   })
 
+  ipcMain.handle(CANVAS_IPC_CHANNELS.agentChatState, async (event) => {
+    if (!trusted(event.sender) || service.agentChatState === undefined) return undefined
+    return await service.agentChatState()
+  })
+
+  ipcMain.handle(CANVAS_IPC_CHANNELS.agentChatModels, async (event) => {
+    if (!trusted(event.sender) || service.agentChatModels === undefined) return AGENT_FAILURE('画布 Agent 服务尚未就绪。')
+    return await service.agentChatModels()
+  })
+
+  ipcMain.handle(CANVAS_IPC_CHANNELS.agentChatSend, async (event, payload) => {
+    if (!trusted(event.sender) || service.sendAgentMessage === undefined) return AGENT_FAILURE('画布 Agent 服务尚未就绪。')
+    const text = typeof payload === 'string' ? payload.trim() : ''
+    if (text.length === 0) return AGENT_FAILURE('请输入要发送的消息。')
+    if (text.length > 20_000) return AGENT_FAILURE('消息过长，请缩短到 20000 字以内再发送。')
+    return await service.sendAgentMessage(text)
+  })
+
+  ipcMain.handle(CANVAS_IPC_CHANNELS.agentChatStop, async (event) => {
+    if (!trusted(event.sender) || service.stopAgentMessage === undefined) return AGENT_FAILURE('画布 Agent 服务尚未就绪。')
+    return await service.stopAgentMessage()
+  })
+
+  ipcMain.handle(CANVAS_IPC_CHANNELS.agentChatReset, async (event) => {
+    if (!trusted(event.sender) || service.resetAgentConversation === undefined) return AGENT_FAILURE('画布 Agent 服务尚未就绪。')
+    return await service.resetAgentConversation()
+  })
+
+  ipcMain.handle(CANVAS_IPC_CHANNELS.agentChatSelectModel, async (event, payload) => {
+    if (!trusted(event.sender) || service.selectAgentModel === undefined) return AGENT_FAILURE('画布 Agent 服务尚未就绪。')
+    const model = typeof payload === 'string' ? payload.trim() : ''
+    if (model.length === 0 || model.length > 320) return AGENT_FAILURE('请选择一个可用的文本模型。')
+    return await service.selectAgentModel(model)
+  })
+
   ipcMain.handle(CANVAS_INTERNAL_IPC_CHANNELS.bootstrap, (event) => {
     if (!owns(event.sender)) return {}
     return service.bootstrapFor(event.sender)
@@ -192,6 +239,16 @@ export function registerCanvasIpc(options: CanvasIpcOptions): CanvasIpcHandle {
   ipcMain.handle(CANVAS_INTERNAL_IPC_CHANNELS.openAgentPanel, async (event, panel) => {
     if (!owns(event.sender)) return
     await service.openAgentPanel?.(event.sender, panel === 'plugins' ? 'plugins' : 'agent')
+  })
+
+  ipcMain.handle(CANVAS_INTERNAL_IPC_CHANNELS.agentCommandResult, (event, payload) => {
+    if (!owns(event.sender)) return
+    service.handleAgentCommandResult?.(event.sender, payload)
+  })
+
+  ipcMain.handle(CANVAS_INTERNAL_IPC_CHANNELS.agentSnapshot, (event, payload) => {
+    if (!owns(event.sender)) return
+    service.handleAgentSnapshot?.(event.sender, payload)
   })
 
   return Object.freeze({
