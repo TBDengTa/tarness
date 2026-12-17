@@ -38,11 +38,18 @@ import type {
   SessionThinkingSelector,
   SessionTelemetrySnapshot,
   StateVersion,
+  ApprovalMode,
   StudioBridgeEvent,
+  StudioCompactionSpeculation,
   StudioEventEnvelope,
+  StudioOperation,
   StudioProtocolError,
   StudioReceipt,
   StudioRequest,
+  StudioRuntimeSettingsActivation,
+  StudioRuntimeSettingsGetResult,
+  StudioRuntimeSettingsSetResult,
+  StudioRuntimeSettingsSnapshot,
   StudioSnapshotResponse,
 } from '@tarness/studio-protocol'
 import {
@@ -59,6 +66,20 @@ export interface BridgeSink {
   snapshot(response: StudioSnapshotResponse): void
 }
 
+/** Runtime-owned settings surface consumed by the studio bridge. */
+export interface BridgeRuntimeSettingsProvider {
+  snapshot(): {
+    readonly values: Partial<StudioRuntimeSettingsSnapshot>
+    readonly activation?: StudioRuntimeSettingsActivation
+    readonly approvalMode?: ApprovalMode
+    readonly compactionSpeculation?: StudioCompactionSpeculation
+  }
+  get(input: { readonly keys?: ReadonlyArray<string>; readonly checkHindsight?: boolean }): StudioRuntimeSettingsGetResult | Promise<StudioRuntimeSettingsGetResult>
+  set(input: { readonly key: string; readonly value: unknown; readonly persist?: boolean }): StudioRuntimeSettingsSetResult | Promise<StudioRuntimeSettingsSetResult>
+  /** Optional runtime-backed settings preferences and availability operations. */
+  invoke?(operation: StudioOperation): Promise<unknown> | unknown
+}
+
 /** Construction inputs for one hub. */
 export interface BridgeSessionHubOptions {
   readonly kernel: KernelPort
@@ -72,6 +93,8 @@ export interface BridgeSessionHubOptions {
   readonly now?: () => Date
   /** Asked to stop after a `runtime.shutdown` receipt was written. */
   readonly onShutdown?: () => void
+  /** Optional Runtime settings implementation exposed through snapshot and runtime.settings.*. */
+  readonly runtimeSettings?: BridgeRuntimeSettingsProvider
 }
 
 /** Receipts retained for `runtime.snapshot`, newest last. */
@@ -86,14 +109,83 @@ const SUPPORTED_OPERATIONS = new Set<string>([
   'core.followUp',
   'runtime.snapshot',
   'runtime.capabilities',
+  'runtime.settings.get',
+  'runtime.settings.set',
+  'permissions.mode.set',
+  'approvals.forget',
+  'preferences.features.get',
+  'preferences.features.set',
+  'preferences.features.clearOverride',
+  'preferences.native.get',
+  'preferences.native.set',
+  'preferences.native.clearOverride',
+  'dictation.inspect',
+  'prediction.status',
+  'prediction.configure',
+  'prediction.clearOverride',
+  'session.budget.get',
+  'session.budget.set',
+  'session.budget.clearOverride',
+  'advisors.config.get',
+  'advisors.config.save',
+  'secrets.listMeta',
+  'secrets.register',
+  'secrets.remove',
+  'models.available.read',
+  'models.available.release',
+  'models.available.refresh',
   'session.transcript.read',
   'session.model.set',
+])
+
+const PREFERENCES_OPERATIONS: ReadonlySet<string> = new Set([
+  'permissions.mode.set',
+  'approvals.forget',
+  'preferences.features.get',
+  'preferences.features.set',
+  'preferences.features.clearOverride',
+  'preferences.native.get',
+  'preferences.native.set',
+  'preferences.native.clearOverride',
+  'dictation.inspect',
+  'prediction.status',
+  'prediction.configure',
+  'prediction.clearOverride',
+  'session.budget.get',
+  'session.budget.set',
+  'session.budget.clearOverride',
+  'advisors.config.get',
+  'advisors.config.save',
+  'secrets.listMeta',
+  'secrets.register',
+  'secrets.remove',
+  'models.available.read',
+  'models.available.release',
+  'models.available.refresh',
+])
+
+const MUTATING_PREFERENCES_OPERATIONS: ReadonlySet<string> = new Set([
+  'permissions.mode.set',
+  'approvals.forget',
+  'preferences.features.set',
+  'preferences.features.clearOverride',
+  'preferences.native.set',
+  'preferences.native.clearOverride',
+  'prediction.configure',
+  'prediction.clearOverride',
+  'session.budget.set',
+  'session.budget.clearOverride',
+  'advisors.config.save',
+  'secrets.register',
+  'secrets.remove',
+  'models.available.refresh',
 ])
 
 export class BridgeSessionHub {
   readonly #kernel: KernelPort
   readonly #now: () => Date
   readonly #onShutdown: (() => void) | undefined
+  readonly #runtimeSettings: BridgeRuntimeSettingsProvider | undefined
   readonly #instanceId: string
   #sessionId: SessionId
   #stateVersion: StateVersion = 0 as StateVersion
@@ -116,6 +208,7 @@ export class BridgeSessionHub {
     this.#kernel = options.kernel
     this.#now = options.now ?? (() => new Date())
     this.#onShutdown = options.onShutdown
+    this.#runtimeSettings = options.runtimeSettings
     this.#instanceId = options.instanceId
     this.#runtimeEpoch = options.runtimeEpoch ?? (1 as RuntimeEpoch)
     this.#sessionId = options.sessionId ?? ('' as SessionId)
@@ -168,6 +261,7 @@ export class BridgeSessionHub {
   }
 
   snapshot(): OperatorStateSnapshot {
+    const settings = this.#runtimeSettings?.snapshot()
     return {
       runtimeId: this.#instanceId as unknown as OperatorStateSnapshot['runtimeId'],
       runtimeEpoch: this.#runtimeEpoch,
@@ -176,7 +270,8 @@ export class BridgeSessionHub {
       isStreaming: this.#streaming,
       isCompacting: false,
       activeMode: 'normal',
-      approvalMode: 'always-ask',
+      approvalMode: settings?.approvalMode ?? 'always-ask',
+      ...(settings?.compactionSpeculation === undefined ? { compactionSpeculation: 'idle' as StudioCompactionSpeculation } : { compactionSpeculation: settings.compactionSpeculation }),
       pendingMessages: this.#pendingMessages,
       activeCommandIds: [...this.#activeCommands],
       agentsRevision: this.#agents.size,
@@ -185,6 +280,12 @@ export class BridgeSessionHub {
       jobs: [],
       ...(this.#sessionTitle === undefined ? {} : { sessionTitle: this.#sessionTitle }),
       ...(this.#telemetry === undefined ? {} : { telemetry: this.#telemetry }),
+      ...(settings === undefined
+        ? {}
+        : {
+            runtimeSettings: settings.values as StudioRuntimeSettingsSnapshot,
+            ...(settings.activation === undefined ? {} : { runtimeSettingsActivation: settings.activation }),
+          }),
     }
   }
 
@@ -227,8 +328,59 @@ export class BridgeSessionHub {
       }
       return
     }
+    if (operation.kind === 'runtime.settings.get') {
+      const settings = this.#runtimeSettings
+      if (settings === undefined) {
+        this.#reject(request.requestId, 'CAPABILITY_UNAVAILABLE', 'this runtime does not expose settings', sink)
+        return
+      }
+      try {
+        const result = await settings.get({
+          ...(operation.keys === undefined ? {} : { keys: operation.keys }),
+          ...(operation.checkHindsight === undefined ? {} : { checkHindsight: operation.checkHindsight }),
+        })
+        sink.receipt(this.#receipt(request.requestId, 'completed', undefined, { result }))
+      } catch (error) {
+        this.#reject(request.requestId, 'INVALID_ARGUMENT', error instanceof Error ? error.message : 'runtime settings read failed', sink)
+      }
+      return
+    }
+    if (operation.kind === 'runtime.settings.set') {
+      const settings = this.#runtimeSettings
+      if (settings === undefined) {
+        this.#reject(request.requestId, 'CAPABILITY_UNAVAILABLE', 'this runtime does not expose settings', sink)
+        return
+      }
+      try {
+        const result = await settings.set({
+          key: operation.key,
+          value: operation.value,
+          persist: operation.persist,
+        })
+        sink.receipt(this.#receipt(request.requestId, 'completed', undefined, { result }))
+        this.#emitStateChanged(sink)
+      } catch (error) {
+        this.#reject(request.requestId, 'INVALID_ARGUMENT', error instanceof Error ? error.message : 'runtime setting rejected', sink)
+      }
+      return
+    }
     if (operation.kind === 'session.model.set') {
       await this.#setModel(request, operation.selector, operation.thinking, sink)
+      return
+    }
+    if (PREFERENCES_OPERATIONS.has(operation.kind)) {
+      const settings = this.#runtimeSettings
+      if (settings?.invoke === undefined) {
+        this.#reject(request.requestId, 'CAPABILITY_UNAVAILABLE', `${operation.kind} is not implemented by this runtime`, sink)
+        return
+      }
+      try {
+        const result = await settings.invoke(operation)
+        sink.receipt(this.#receipt(request.requestId, 'completed', undefined, { result }))
+        if (MUTATING_PREFERENCES_OPERATIONS.has(operation.kind)) this.#emitStateChanged(sink)
+      } catch (error) {
+        this.#reject(request.requestId, 'INVALID_ARGUMENT', error instanceof Error ? error.message : `${operation.kind} failed`, sink)
+      }
       return
     }
     if (operation.kind === 'session.transcript.read') {

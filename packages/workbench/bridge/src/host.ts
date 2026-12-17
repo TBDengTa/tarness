@@ -15,7 +15,7 @@ import { createServer, type Server, type Socket } from 'node:net'
 import { unlink } from 'node:fs/promises'
 import type { KernelIdentity, KernelPort } from './kernel-port.js'
 import type { RuntimeEpoch, SessionId } from '@tarness/studio-protocol'
-import { BridgeSessionHub } from './session-hub.js'
+import { BridgeSessionHub, type BridgeRuntimeSettingsProvider } from './session-hub.js'
 import { attachStudioBridge, type StudioBridgeServer } from './studio-server.js'
 
 /** What a host needs to accept workbench connections. */
@@ -35,6 +35,8 @@ export interface ServeStudioBridgeOptions {
   readonly now?: () => Date
   /** Called after a client requested graceful shutdown. */
   readonly onShutdown?: () => void
+  /** Optional Runtime settings surface exposed on the snapshot and via runtime.settings.*. */
+  readonly runtimeSettings?: BridgeRuntimeSettingsProvider
 }
 
 /** A listening bridge. */
@@ -62,6 +64,7 @@ export async function serveStudioBridge(options: ServeStudioBridgeOptions): Prom
       ...(options.runtimeEpoch === undefined ? {} : { runtimeEpoch: options.runtimeEpoch }),
       ...(options.now === undefined ? {} : { now: options.now }),
       ...(options.onShutdown === undefined ? {} : { onShutdown: options.onShutdown }),
+      ...(options.runtimeSettings === undefined ? {} : { runtimeSettings: options.runtimeSettings }),
     })
     const created = attachStudioBridge(socket, {
       hub,

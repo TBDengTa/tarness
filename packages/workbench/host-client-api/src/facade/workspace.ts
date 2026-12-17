@@ -40,7 +40,7 @@ const QUERY_NAMES: ReadonlySet<QueryName> = new Set([
   "canvas.projects.list", "canvas.project.read", "canvas.project.runs",
   "timeTravel.settings.get", "timeTravel.storage.get", "timeTravel.timeline.read",
   "timeTravel.restore.preview", "artifacts.text.read", "artifacts.list",
-  "artifacts.storage.get", "skills.get", "mcp.get",
+  "artifacts.storage.get", "skills.get", "plugins.market.list", "mcp.get",
   "mcp.logs.get", "agents.definitions.get", "projects.list",
   "fs.places", "fs.list", "fs.file.inspect",
   "fs.file.readText", "fs.file.readChunk", "workspace.file.inspect",
@@ -67,9 +67,9 @@ const COMMAND_NAMES: ReadonlySet<CommandName> = new Set([
   "workspace.pick", "workspace.file.writeText", "fs.file.writeText",
   "fs.directory.create", "fs.rename", "fs.trash",
   "workspace.file.create", "workspace.directory.create", "artifacts.saveText",
-  "artifacts.delete", "plugins.setEnabled", "skills.setEnabled",
+  "artifacts.delete", "plugins.setEnabled", "plugins.install", "skills.setEnabled",
   "skills.reveal", "skills.revealRoot", "mcp.setInstructions",
-  "mcp.setEnabled", "mcp.refresh", "mcp.test",
+  "mcp.setEnabled", "mcp.install", "mcp.refresh", "mcp.test",
   "agents.definition.upsert", "agents.definition.delete", "agents.definition.configure",
   "git.execute", "github.execute",
 ]);
@@ -146,6 +146,12 @@ export class WorkspaceFacade {
       }
       case "mcp.get": {
         const result = await this.#queryMcp();
+        return { ok: true, queryName: request.queryName, result } as ClientQueryResponse;
+      }
+      case "plugins.market.list": {
+        const service = this.#context.options.extensibility;
+        if (!service?.market) throw clientError("CAPABILITY_UNAVAILABLE", "plugins.market.list is not available: no plugin market adapter is wired");
+        const result = await service.market(request.input as never);
         return { ok: true, queryName: request.queryName, result } as ClientQueryResponse;
       }
       case "mcp.logs.get": {
@@ -385,19 +391,24 @@ export class WorkspaceFacade {
           return { deleted: true, artifactId };
         });
       }
+      case "plugins.install":
       case "plugins.setEnabled":
+      case "plugins.create":
+      case "skills.create":
       case "skills.setEnabled":
       case "skills.reveal":
       case "skills.revealRoot": {
         return this.#commandExtensibility(
-          request as ClientCommandRequest<"plugins.setEnabled" | "skills.setEnabled" | "skills.reveal" | "skills.revealRoot">,
+          request as ClientCommandRequest<"plugins.install" | "plugins.setEnabled" | "plugins.create" | "skills.create" | "skills.setEnabled" | "skills.reveal" | "skills.revealRoot">,
         );
       }
+      case "mcp.install":
+      case "mcp.create":
       case "mcp.setInstructions":
       case "mcp.setEnabled":
       case "mcp.refresh":
       case "mcp.test": {
-        return this.#commandMcp(request as ClientCommandRequest<"mcp.setEnabled" | "mcp.setInstructions" | "mcp.refresh" | "mcp.test">);
+        return this.#commandMcp(request as ClientCommandRequest<"mcp.install" | "mcp.create" | "mcp.setEnabled" | "mcp.setInstructions" | "mcp.refresh" | "mcp.test">);
       }
       case "agents.definition.upsert":
       case "agents.definition.delete":
@@ -556,7 +567,7 @@ export class WorkspaceFacade {
    * disk mutations and never require a Runtime snapshot.
    */
   async #commandExtensibility(
-    request: ClientCommandRequest<"plugins.setEnabled" | "skills.setEnabled" | "skills.reveal" | "skills.revealRoot">,
+    request: ClientCommandRequest<"plugins.install" | "plugins.setEnabled" | "plugins.create" | "skills.create" | "skills.setEnabled" | "skills.reveal" | "skills.revealRoot">,
   ): Promise<ClientCommandAccepted> {
     const service = this.#context.options.extensibility;
     if (
@@ -569,6 +580,15 @@ export class WorkspaceFacade {
     }
     return this.#context.commandLocalTask(request, () => {
       switch (request.commandName) {
+        case "plugins.install":
+          if (!service.install) throw clientError("CAPABILITY_UNAVAILABLE", "Plugin installation is unavailable in this Host");
+          return service.install(request.input as never);
+        case "plugins.create":
+          if (!service.createPlugin) throw clientError("CAPABILITY_UNAVAILABLE", "Plugin creation is unavailable in this Host");
+          return service.createPlugin(request.input as never);
+        case "skills.create":
+          if (!service.createSkill) throw clientError("CAPABILITY_UNAVAILABLE", "Skill creation is unavailable in this Host");
+          return service.createSkill(request.input as never);
         case "plugins.setEnabled": return service.setEnabled(request.input as never);
         case "skills.setEnabled": return service.setSkillEnabled(request.input as never);
         case "skills.reveal": return service.revealSkill(request.input as never);
@@ -581,7 +601,7 @@ export class WorkspaceFacade {
    * MCP enable/disable, refresh, and one-shot probe: Host-owned; no Runtime required.
    */
   async #commandMcp(
-    request: ClientCommandRequest<"mcp.setEnabled" | "mcp.setInstructions" | "mcp.refresh" | "mcp.test">,
+    request: ClientCommandRequest<"mcp.install" | "mcp.create" | "mcp.setEnabled" | "mcp.setInstructions" | "mcp.refresh" | "mcp.test">,
   ): Promise<ClientCommandAccepted> {
     const service = this.#context.options.mcp;
     if (service === undefined) {
@@ -589,6 +609,12 @@ export class WorkspaceFacade {
     }
     return this.#context.commandLocalTask(request, () => {
       switch (request.commandName) {
+        case "mcp.install":
+          if (!service.install) throw clientError("CAPABILITY_UNAVAILABLE", "MCP catalog installation is unavailable in this Host");
+          return service.install(request.input as never);
+        case "mcp.create":
+          if (!service.create) throw clientError("CAPABILITY_UNAVAILABLE", "MCP creation is unavailable in this Host");
+          return service.create(request.input as never);
         case "mcp.setInstructions":
           if (!service.setInstructions) throw clientError("CAPABILITY_UNAVAILABLE", "MCP instructions are unavailable in this Host");
           return service.setInstructions(request.input as never);

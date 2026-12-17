@@ -931,6 +931,8 @@ export type PluginConfigStatus = "configured" | "error";
 export interface PluginRecord {
   readonly name: string;
   readonly version: string;
+  /** Human-readable summary shown on capability cards. */
+  readonly description?: string;
   readonly sourceKind: PluginSourceKind;
   /** Safe display label: npm / 市场 / 链接 / git. */
   readonly srcLabel: string;
@@ -990,6 +992,8 @@ export interface McpServerRecord {
   /** Native per-server instructions policy; absent on older Hosts. */
   readonly instructions?: boolean;
   readonly instructionsWritable?: boolean;
+  /** Human-readable summary shown on capability cards. */
+  readonly description?: string;
   readonly name: string;
   readonly transport: McpTransport;
   /** Effective enabled after denylist / allowlist / per-entry flags. */
@@ -1002,12 +1006,63 @@ export interface McpServerRecord {
   readonly lastProbe?: McpLastProbe;
 }
 
+/** One install-time input required by a built-in MCP catalog entry. */
+export interface McpCatalogField {
+  readonly key: string;
+  readonly label: string;
+  readonly placeholder?: string;
+  readonly required: boolean;
+  readonly secret?: boolean;
+  readonly defaultValue?: string;
+}
+
+/** One curated, one-click installable MCP server definition. */
+export interface McpCatalogEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly description: string;
+  readonly category: string;
+  readonly transport: McpTransport;
+  readonly packageName: string;
+  readonly requirement?: string;
+  readonly fields: ReadonlyArray<McpCatalogField>;
+  readonly installed: boolean;
+}
+
+/** One plugin offered by a public plugin market index. */
+export interface PluginMarketEntry {
+  readonly name: string;
+  readonly title?: string;
+  readonly description?: string;
+  readonly author?: string;
+  readonly version?: string;
+  readonly category?: string;
+  readonly labels: ReadonlyArray<string>;
+  readonly sourceKind: "npm" | "git";
+  readonly installed: boolean;
+}
+
+/** Public plugin market inventory, aggregated from built-in indexes. */
+export interface PluginMarketReadModel {
+  readonly source: string;
+  readonly sourceUrl: string;
+  readonly plugins: ReadonlyArray<PluginMarketEntry>;
+  readonly total: number;
+  readonly page: number;
+  readonly pageSize: number;
+  readonly warnings: ReadonlyArray<string>;
+  readonly generatedAt: string;
+  readonly unavailableReason?: string;
+}
+
 /**
  * Configured MCP server inventory. Disk scan of OMP-native mcp.json paths,
  * not live MCPManager connection state.
  */
 export interface McpReadModel {
   readonly servers: ReadonlyArray<McpServerRecord>;
+  /** Curated one-click installable servers, when the Host provides a catalog. */
+  readonly catalog?: ReadonlyArray<McpCatalogEntry>;
   /** Pre-redacted parse / collision notes. Never paths. */
   readonly warnings: ReadonlyArray<string>;
   readonly generatedAt: string;
@@ -1103,6 +1158,27 @@ export interface AgentDefinitionsReadModel {
 }
 
 export type ConfigRuntimeEffect = "immediate" | "new-session" | "restart-process";
+
+/** One amount from a provider account-balance response. */
+export interface ModelProviderBalanceItem {
+  readonly kind: "total" | "granted" | "toppedUp" | "cash" | "voucher";
+  /** Decimal string exactly as reported by the provider; never recomputed here. */
+  readonly amount: string;
+  readonly currency?: string;
+}
+
+/** Terminal result of an on-demand provider balance query. Never a Runtime snapshot. */
+export interface ModelProviderBalanceResult {
+  readonly ok: boolean;
+  /** False for endpoints without an official API-key balance interface. */
+  readonly supported: boolean;
+  readonly items: ReadonlyArray<ModelProviderBalanceItem>;
+  /** DeepSeek's `is_available` flag when the provider reports it. */
+  readonly isAvailable?: boolean;
+  readonly latencyMs: number;
+  readonly detail: string;
+  readonly httpStatus?: number;
+}
 
 /** Terminal result of a provider connection smoke test. Never a Runtime snapshot. */
 export interface ModelProviderTestResult {

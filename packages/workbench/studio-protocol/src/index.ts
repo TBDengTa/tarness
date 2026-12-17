@@ -88,6 +88,7 @@ export * from "./contracts/prediction-channel.js";
 
 export * from "./contracts/feature-settings.js";
 export * from "./contracts/settings-registry.js";
+export * from "./contracts/settings-defaults.js";
 export * from "./contracts/session-compaction.js";
 
 export * from "./contracts/session-portability.js";
@@ -112,3 +113,4 @@ export * from "./contracts/todo-backend.js";
 export * from "./contracts/scheduled-prompts.js";
 export * from "./contracts/sampling.js";
 export * from "./contracts/managed-skills.js";
+export * from "./contracts/settings-defaults.js";

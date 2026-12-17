@@ -35,6 +35,7 @@ import type {
   McpLogsReadModel,
   McpReadModel,
   McpTestResult,
+  PluginMarketReadModel,
   AgentDefinitionConfigureInput,
   AgentDefinitionDeleteInput,
   AgentDefinitionsReadModel,
@@ -46,6 +47,8 @@ import type {
   ModelConfigReadModel,
   ModelDiscoveryResult,
   ModelFallbackSetInput,
+  ModelProviderBalanceInput,
+  ModelProviderBalanceResult,
   ModelProviderProbeInput,
   ModelProviderSetEnabledInput,
   ModelProviderTestResult,
@@ -531,6 +534,7 @@ export interface HostModelsService {
   startLogin(input: { readonly providerId: string; readonly loginId?: string }): ConfigWriteResult | Promise<ConfigWriteResult>;
   logout(input: { readonly providerId: string }): ConfigWriteResult | Promise<ConfigWriteResult>;
   testProvider(input: { readonly providerId?: string; readonly api?: string; readonly endpointUrl?: string; readonly apiKey?: string }): ModelProviderTestResult | Promise<ModelProviderTestResult>;
+  getProviderBalance?(input: ModelProviderBalanceInput): ModelProviderBalanceResult | Promise<ModelProviderBalanceResult>;
   probeProvider(input: ModelProviderProbeInput): ModelDiscoveryResult | Promise<ModelDiscoveryResult>;
   refreshDiscovery(): ConfigWriteResult | Promise<ConfigWriteResult>;
   setCycleOrder(input: { readonly order: ReadonlyArray<string> }): ConfigWriteResult | Promise<ConfigWriteResult>;
@@ -545,6 +549,32 @@ export interface HostModelsService {
  */
 export interface HostExtensibilityService {
   get(): ExtensibilityReadModel | Promise<ExtensibilityReadModel>;
+  /** Browse the built-in public plugin market index. */
+  market?(input: {
+    readonly query?: string;
+    readonly page?: number;
+    readonly pageSize?: number;
+    readonly category?: string;
+  }): PluginMarketReadModel | Promise<PluginMarketReadModel>;
+  /** Create a local SKILL.md using the Host-owned capability directory. */
+  createSkill?(input: {
+    readonly name: string;
+    readonly description: string;
+    readonly instructions?: string;
+    readonly scope?: "user" | "project";
+    readonly icon?: string;
+  }): ConfigWriteResult | Promise<ConfigWriteResult>;
+  /** Scaffold a local dsh plugin bundle and register it in the active profile. */
+  createPlugin?(input: {
+    readonly name: string;
+    readonly description?: string;
+    readonly template?: "tool" | "command" | "bootstrap";
+  }): ConfigWriteResult | Promise<ConfigWriteResult>;
+  /** Install one plugin package into the active dsh profile. */
+  install?(input: {
+    readonly name: string;
+    readonly version?: string;
+  }): ConfigWriteResult | Promise<ConfigWriteResult>;
   /**
    * Whole-package plugin enable/disable (OMP-native files, no uninstall).
    * `scope` selects the user vs project inventory; the adapter resolves it
@@ -587,6 +617,19 @@ export interface HostExtensibilityService {
  */
 export interface HostMcpService {
   setInstructions?(input: {readonly name:string;readonly enabled:boolean;readonly scope:"user"|"project"}): ConfigWriteResult | Promise<ConfigWriteResult>;
+  /** Install a curated catalog server into the profile directory (Node entrypoint). */
+  install?(input: {
+    readonly id: string;
+    readonly values?: Readonly<Record<string, string>>;
+  }): ConfigWriteResult | Promise<ConfigWriteResult>;
+  /** Create a custom stdio MCP server entry. */
+  create?(input: {
+    readonly name: string;
+    readonly description?: string;
+    readonly command: string;
+    readonly args?: ReadonlyArray<string>;
+    readonly env?: Readonly<Record<string, string>>;
+  }): ConfigWriteResult | Promise<ConfigWriteResult>;
   get(): McpReadModel | Promise<McpReadModel>;
   setEnabled(input: {
     readonly name: string;

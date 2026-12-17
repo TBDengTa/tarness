@@ -15,6 +15,14 @@
       "types": "./lib/types/identity.d.ts",
       "default": "./lib/identity.js"
     },
+    "./runtime-settings": {
+      "types": "./lib/types/runtime-settings.d.ts",
+      "default": "./lib/runtime-settings.js"
+    },
+    "./runtime-provider": {
+      "types": "./lib/types/runtime-provider.d.ts",
+      "default": "./lib/runtime-provider.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

@@ -18,6 +18,8 @@ export type SkillPreview = {
   managedScope?: "user" | "project";
   name: string;
   desc: string;
+  /** Optional frontmatter category for grouping in the capabilities page. */
+  category?: string;
   src: string;
   scope: SkillScope;
   path: string;
@@ -33,6 +35,7 @@ export type SkillPreview = {
 export type PluginPreview = {
   kind: "plugin";
   name: string;
+  description?: string;
   src: string;
   status: "loaded" | "error";
   tools: number;

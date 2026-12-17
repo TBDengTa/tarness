@@ -85,6 +85,7 @@ import type {
   McpLogsReadModel,
   McpReadModel,
   McpTestResult,
+  PluginMarketReadModel,
   AgentDefinitionsReadModel,
   AgentThinkingLevel,
   HomeReadModel,
@@ -93,6 +94,7 @@ import type {
   ModelConfigReadModel,
   ModelDiscoveryResult,
   ModelOverridePatch,
+  ModelProviderBalanceResult,
   ModelProviderTestResult,
   ModelWebSearchSetInput,
   ModelWebSearchCredentialSetInput,
@@ -199,6 +201,7 @@ export interface QueryInputMap extends SecretsQueryMap, RuntimeViewQueryMap, Con
   "models.provider.iconPreview": { readonly value: string };
   "models.adaptation.resolve": ModelAdaptationInput;
   "skills.get": EmptyInput;
+  "plugins.market.list": { readonly query?: string; readonly page?: number; readonly pageSize?: number; readonly category?: string };
   "mcp.get": EmptyInput;
   /** Recent Host-owned probe log for one configured MCP server. */
   "mcp.logs.get": { readonly name: string };
@@ -304,6 +307,8 @@ export interface QueryResultMap extends Omit<import("@tarness/studio-protocol").
   "models.adaptation.resolve": ModelAdaptationResult;
   /** Configured OMP skills + plugins. Not Runtime CapabilityManifest. */
   "skills.get": ExtensibilityReadModel;
+  /** Public plugin market inventory filtered to installable dsh plugins. */
+  "plugins.market.list": PluginMarketReadModel;
   /** Configured OMP MCP servers. Disk scan, not MCPManager connection state. */
   "mcp.get": McpReadModel;
   /** Last Host probe lines for one MCP server. Never connection secrets. */
@@ -424,6 +429,15 @@ export interface ModelProviderTestInput {
   readonly api?: ModelApiKind | string;
   readonly endpointUrl?: string;
   readonly apiKey?: string;
+}
+
+/** On-demand account-balance query for a provider (draft or saved). Never persists. */
+export interface ModelProviderBalanceInput {
+  readonly providerId?: string;
+  readonly endpointUrl?: string;
+  readonly apiKey?: string;
+  /** Draft custom headers; auth headers are applied after these. */
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 /** Toggle a provider via `config.yml` `disabledProviders` only. */
@@ -802,6 +816,8 @@ interface CoreCommandInputMap {
   "models.login.logout": { readonly providerId: string };
   /** Non-persisting connectivity smoke test against a provider endpoint. */
   "models.provider.test": ModelProviderTestInput;
+  /** On-demand account-balance query. Does not write configuration or credentials. */
+  "models.provider.balance": ModelProviderBalanceInput;
   /** One-shot discovery HTTP probe. Does not write `models.db`. */
   "models.provider.probe": ModelProviderProbeInput;
   /** Refresh the current native registry; without a Runtime, refresh the CLI cache for a later session. */
@@ -845,6 +861,38 @@ interface CoreCommandInputMap {
     readonly enabled: boolean;
     /** Which inventory scope to edit; resolved by the Host when omitted. */
     readonly scope?: "user" | "project";
+  };
+  /** Create a local SKILL.md in the current project or user skills directory. */
+  "skills.create": {
+    readonly name: string;
+    readonly description: string;
+    readonly instructions?: string;
+    readonly scope?: "user" | "project";
+    readonly icon?: string;
+  };
+  /** Create a custom stdio MCP server entry in the desktop capability preferences. */
+  "mcp.create": {
+    readonly name: string;
+    readonly description?: string;
+    readonly command: string;
+    readonly args?: ReadonlyArray<string>;
+    readonly env?: Readonly<Record<string, string>>;
+  };
+  /** Scaffold a local dsh plugin bundle and register it in the active profile. */
+  "plugins.create": {
+    readonly name: string;
+    readonly description?: string;
+    readonly template?: "tool" | "command" | "bootstrap";
+  };
+  /** Install one plugin package from the built-in public market into the dsh profile. */
+  "plugins.install": {
+    readonly name: string;
+    readonly version?: string;
+  };
+  /** Install a catalog MCP server into the profile directory and launch it with Node. */
+  "mcp.install": {
+    readonly id: string;
+    readonly values?: Readonly<Record<string, string>>;
   };
   /**
    * Whole-skill enable/disable: toggles the SKILL.md frontmatter `enabled`
@@ -972,6 +1020,7 @@ interface CoreCommandResultMap {
   "models.login.start": ConfigWriteResult;
   "models.login.logout": ConfigWriteResult;
   "models.provider.test": ModelProviderTestResult;
+  "models.provider.balance": ModelProviderBalanceResult;
   "models.provider.probe": ModelDiscoveryResult;
   "models.discovery.refresh": ConfigWriteResult;
   "models.catalog.refresh": ModelCatalogRefreshResult;
@@ -993,13 +1042,18 @@ interface CoreCommandResultMap {
   "fs.trash": { readonly paths: readonly string[] };
   "workspace.directory.create": WorkspaceFileMutationResult;
   "plugins.setEnabled": ConfigWriteResult;
+  "plugins.install": ConfigWriteResult;
+  "plugins.create": ConfigWriteResult;
   "skills.setEnabled": ConfigWriteResult;
+  "skills.create": ConfigWriteResult;
   "skills.reveal": ConfigWriteResult;
   "skills.revealRoot": ConfigWriteResult;
   "mcp.setEnabled": ConfigWriteResult;
   "mcp.setInstructions": ConfigWriteResult;
   "mcp.refresh": ConfigWriteResult;
   "mcp.test": McpTestResult;
+  "mcp.install": ConfigWriteResult;
+  "mcp.create": ConfigWriteResult;
   "agents.definition.upsert": ConfigWriteResult;
   "agents.definition.delete": ConfigWriteResult;
   "agents.definition.configure": ConfigWriteResult;

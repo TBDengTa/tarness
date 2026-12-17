@@ -5,7 +5,9 @@ import { loadLearnedSkills, loadRuntimeSkills, runtimeSkillToPreview, useRuntime
 import { ForgetSkillDialog } from "./skills/ForgetSkillDialog";
 import { ManagedSkillProvenance } from "./skills/ManagedSkillProvenance";
 import { ResourcesPane } from "./capabilities/ResourcesPane";
+import { CapabilityCreateDialog, type CapabilityCreateKind } from "./capabilities/CapabilitiesCreateDialogs";
 import { DesignModePane } from "./design/DesignModePane";
+import "./capabilities/capabilityCards.css";
 import { McpRuntimePane, PromptTemplatesPane } from "./capabilities/RuntimeCatalogPanes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -13,8 +15,11 @@ import { createPortal } from "react-dom";
 import type {
   ClientBootstrap,
   ConfigWriteResult,
+  McpCatalogEntry,
   McpServerRecord,
   McpTestResult,
+  PluginMarketEntry,
+  PluginMarketReadModel,
   StudioClient,
 } from "@tarness/client-contract";
 import type { OperatorCommandManifest } from "@tarness/studio-protocol";
@@ -199,6 +204,12 @@ function Summary({
 }
 
 
+function paginationNumbers(page: number, totalPages: number): number[] {
+  if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1);
+  const start = Math.max(1, Math.min(page - 2, totalPages - 4));
+  return Array.from({ length: 5 }, (_, index) => start + index);
+}
+
 function formatMcpSourceLabel(label: string | undefined, t: (k: string) => string): string {
   if (!label) return "";
   if (label === "用户" || label === "User") return t("subagents.scopeUser");
@@ -226,7 +237,8 @@ export function CapabilitiesPage({
   const { preview, marks } = usePreviewMode();
   const zh = resolvedLanguage === "zh";
   const [skillsView, setSkillsView] = useState<"local" | "learned" | "registry">("local");
-  const [mcpView,setMcpView] = useState<"config"|"runtime">("config");
+  const [mcpView,setMcpView] = useState<"config"|"catalog"|"runtime">("config");
+  const [pluginsView, setPluginsView] = useState<"installed" | "market">("installed");
   const [commandsView,setCommandsView] = useState<"commands"|"templates">("commands");
   const supports = (id:string) => capabilities?.capabilities.some(row=>row.id===id&&row.grade!=="unavailable") === true;
   const canReadLearned = runtimeAvailable && supports("skills.managed.list");
@@ -251,6 +263,18 @@ export function CapabilitiesPage({
   const [previewMcpOverrides, setPreviewMcpOverrides] = useState<Record<string, Partial<Pick<PreviewMcp, "status" | "instructions">>>>({});
   const mcp = useMemo(() => preview ? createPreviewMcp(zh).map(server => ({ ...server, ...previewMcpOverrides[server.name] })) : [], [preview, previewMcpOverrides, zh]);
   const [mcpServers, setMcpServers] = useState<McpServerRecord[]>([]);
+  const [mcpCatalog, setMcpCatalog] = useState<McpCatalogEntry[]>([]);
+  const [catalogOpen, setCatalogOpen] = useState<string | null>(null);
+  const [catalogForms, setCatalogForms] = useState<Record<string, Record<string, string>>>({});
+  const [catalogBusy, setCatalogBusy] = useState<string | null>(null);
+  const [market, setMarket] = useState<PluginMarketReadModel | null>(null);
+  const [marketPlugins, setMarketPlugins] = useState<PluginMarketEntry[]>([]);
+  const [marketQuery, setMarketQuery] = useState("");
+  const [marketPage, setMarketPage] = useState(1);
+  const [skillPage, setSkillPage] = useState(1);
+  const [marketLoading, setMarketLoading] = useState(false);
+  const [pluginInstallBusy, setPluginInstallBusy] = useState<string | null>(null);
+  const marketQueryEpoch = useRef(0);
   const [commandManifest, setCommandManifest] = useState<OperatorCommandManifest | undefined>();
   const [loadError, setLoadError] = useState<LocalizedMessage | null>(null);
   const loadErrorText = loadError && (typeof loadError === "string" ? loadError : t(loadError.key, loadError.params));
@@ -261,6 +285,7 @@ export function CapabilitiesPage({
   const [mcpBusy, setMcpBusy] = useState<ReadonlySet<string>>(new Set());
   const [mcpTesting, setMcpTesting] = useState<ReadonlySet<string>>(new Set());
   const [mcpLogs, setMcpLogs] = useState<McpLogView | null>(null);
+  const [createDialog, setCreateDialog] = useState<CapabilityCreateKind | null>(null);
   const itemRefs = useRef(new Map<string, HTMLElement>());
   const tabIndex = TABS.findIndex(([id]) => id === tab);
   const { incoming, outgoing, dir, live, stageRef } = useOverlappingTabs(tab, tabIndex);
@@ -331,8 +356,10 @@ export function CapabilitiesPage({
     setRealPlugins(nextPlugins);
     if (mcpResult.status === "fulfilled") {
       setMcpServers([...mcpResult.value.servers]);
+      setMcpCatalog([...(mcpResult.value.catalog ?? [])]);
     } else {
       setMcpServers([]);
+      setMcpCatalog([]);
     }
     setCommandManifest(manifestResult.status === "fulfilled" ? manifestResult.value : undefined);
     const loadError = skillsResult.status === "rejected"
@@ -429,6 +456,82 @@ export function CapabilitiesPage({
       toast(receipt.message ?? t("capabilities.openedUserSkillDir"));
     } catch (error) {
       toast(hostErrorMessage(error, t("capabilities.openDirFailed")));
+    }
+  };
+
+  const loadPluginMarket = useCallback(async (page: number, reset: boolean, query: string) => {
+    if (preview) return;
+    const epoch = ++marketQueryEpoch.current;
+    setMarketLoading(true);
+    try {
+      const result = await client.query("plugins.market.list", {
+        ...(query.trim().length > 0 ? { query: query.trim() } : {}),
+        page,
+        pageSize: 12,
+      });
+      if (epoch !== marketQueryEpoch.current) return;
+      setMarket(result);
+      setMarketPage(page);
+      setMarketPlugins([...result.plugins]);
+    } catch (error) {
+      if (epoch !== marketQueryEpoch.current) return;
+      setMarket(null);
+      if (reset) setMarketPlugins([]);
+      toast(hostErrorMessage(error, t("capabilities.pluginMarketLoadFailed")));
+    } finally {
+      if (epoch === marketQueryEpoch.current) setMarketLoading(false);
+    }
+  }, [client, preview, t]);
+
+  useEffect(() => {
+    if (preview || pluginsView !== "market") return;
+    const timer = window.setTimeout(() => {
+      void loadPluginMarket(1, true, marketQuery);
+    }, marketQuery.length === 0 ? 0 : 300);
+    return () => window.clearTimeout(timer);
+  }, [loadPluginMarket, marketQuery, pluginsView, preview]);
+
+  const installCatalogMcp = async (entry: McpCatalogEntry) => {
+    if (preview || catalogBusy !== null) return;
+    setCatalogBusy(entry.id);
+    try {
+      const handle = await client.command("mcp.install", { id: entry.id, values: catalogForms[entry.id] ?? {} });
+      const receipt = await waitReceipt<ConfigWriteResult>(client, handle.requestId);
+      toast(receipt.message ?? t("capabilities.mcpInstalledToast", { name: entry.label }));
+      setCatalogOpen(null);
+      setCatalogForms(current => {
+        const next = { ...current };
+        delete next[entry.id];
+        return next;
+      });
+      await refresh();
+    } catch (error) {
+      toast(hostErrorMessage(error, t("capabilities.mcpInstallFailed")));
+    } finally {
+      setCatalogBusy(null);
+    }
+  };
+
+  const installMarketPlugin = async (plugin: PluginMarketEntry) => {
+    if (preview || pluginInstallBusy !== null) return;
+    setPluginInstallBusy(plugin.name);
+    try {
+      const handle = await client.command("plugins.install", {
+        name: plugin.name,
+        ...(plugin.version === undefined ? {} : { version: plugin.version }),
+      });
+      const receipt = await waitReceipt<ConfigWriteResult>(client, handle.requestId);
+      if (receipt.applied === false) {
+        toast(receipt.message ?? t("capabilities.pluginMarketInstallFailed"));
+      } else {
+        toast(receipt.message ?? t("capabilities.pluginMarketInstalledToast", { name: plugin.title ?? plugin.name }));
+        await loadPluginMarket(1, true, marketQuery);
+        await refresh();
+      }
+    } catch (error) {
+      toast(hostErrorMessage(error, t("capabilities.pluginMarketInstallFailed")));
+    } finally {
+      setPluginInstallBusy(null);
     }
   };
 
@@ -602,6 +705,11 @@ export function CapabilitiesPage({
     const fail = skills.filter((skill) => Boolean(skill.error)).length;
     const disabled = skills.filter((skill) => skill.enabled === false).length;
     const ok = preview ? skills.filter((skill) => skill.session).length : skills.length - fail - disabled;
+    const allSkillRows = withUniqueDrawerKeys(rows);
+    const skillPageSize = 12;
+    const skillTotalPages = Math.max(1, Math.ceil(allSkillRows.length / skillPageSize));
+    const safeSkillPage = Math.min(skillPage, skillTotalPages);
+    const pagedSkillRows = learnedOnly ? allSkillRows : allSkillRows.slice((safeSkillPage - 1) * skillPageSize, safeSkillPage * skillPageSize);
     return (
       <>
 
@@ -614,7 +722,8 @@ export function CapabilitiesPage({
           ]}
         /> : null}
         {learnedOnly && rows.length === 0 ? <p className="empty" role="status">{t("skills.learnedEmpty")}</p> : null}
-        {withUniqueDrawerKeys(rows).map(({ item: skill, key }) => {
+        <div className="cap-card-grid">
+        {pagedSkillRows.map(({ item: skill, key }) => {
           const scope = scopeOf(t, skill);
           const tone = skill.error ? "amber" : preview ? (skill.session ? "purple" : "gray") : "purple";
           const sourcePath = skill.path && skill.path !== skill.src ? skill.path : "";
@@ -693,6 +802,17 @@ export function CapabilitiesPage({
             </div>
           );
         })}
+        </div>
+        {!learnedOnly && skillTotalPages > 1 ? (
+          <div className="cap-pagination" role="navigation" aria-label={zh ? "技能分页" : "Skill pages"}>
+            <button type="button" disabled={safeSkillPage <= 1} onClick={() => setSkillPage(safeSkillPage - 1)}>{zh ? "上一页" : "Previous"}</button>
+            {paginationNumbers(safeSkillPage, skillTotalPages).map((n) => (
+              <button key={n} type="button" className={n === safeSkillPage ? "active" : ""} onClick={() => setSkillPage(n)}>{n}</button>
+            ))}
+            <button type="button" disabled={safeSkillPage >= skillTotalPages} onClick={() => setSkillPage(safeSkillPage + 1)}>{zh ? "下一页" : "Next"}</button>
+            <span className="cap-pagination-info">{zh ? `第 ${safeSkillPage} / ${skillTotalPages} 页` : `Page ${safeSkillPage} / ${skillTotalPages}`}</span>
+          </div>
+        ) : null}
       </>
     );
   };
@@ -711,6 +831,7 @@ export function CapabilitiesPage({
             { cls: "red", n: fail, label: t("capabilities.statusFailed") },
           ]}
         />
+        <div className="cap-card-grid">
         {withUniqueDrawerKeys(plugins).map(({ item: plugin, key }) => {
           const err = Boolean(plugin.err);
           const enabled = plugin.enabled ?? plugin.status === "loaded";
@@ -747,8 +868,10 @@ export function CapabilitiesPage({
                   <Disabled className="icon-btn small" tip={CONTRACT.plugin}><Icon name="more" extra="sm" /></Disabled>
                 </div>
               </div>
-              <div className="cap-item-provides">
-                <Provide icon="terminal" label={t("capabilities.toolsProvided")} count={plugin.tools} items={plugin.toolItems ?? []} />
+              <div className="cap-item-body">
+                <p className="cap-item-desc">{plugin.description ?? (plugin.src === "内置" ? (zh ? "Tarness 内置能力插件，随桌面运行时自动加载。" : "Built-in Tarness capability plugin loaded with the desktop runtime.") : (zh ? "已安装的能力插件。" : "Installed capability plugin."))}</p>
+                <div className="cap-item-provides">
+                  <Provide icon="terminal" label={t("capabilities.toolsProvided")} count={plugin.tools} items={plugin.toolItems ?? []} />
                 <Provide icon="slash" label={t("capabilities.commandsProvided")} count={plugin.commands} items={plugin.commandItems ?? []} />
                 <Provide icon="zap" label={t("capabilities.hooksProvided")} count={plugin.hooks} items={plugin.hookItems ?? []} />
                 <Provide
@@ -757,6 +880,7 @@ export function CapabilitiesPage({
                   count={plugin.uiItems?.length ?? (plugin.ui ? 1 : 0)}
                   items={plugin.uiItems ?? (plugin.ui ? [t("capabilities.provideUi")] : [])}
                 />
+              </div>
               </div>
               {plugin.err ? (
                 <div className="cap-error">
@@ -767,6 +891,183 @@ export function CapabilitiesPage({
             </div>
           );
         })}
+        </div>
+      </>
+    );
+  };
+
+  const renderPluginMarket = () => {
+    const total = market?.total ?? 0;
+    const pageSize = market?.pageSize ?? 12;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const pageNumbers = paginationNumbers(marketPage, totalPages);
+    return (
+      <div className="cap-plugin-market">
+        <div className="cap-market-grid-head">
+          <input
+            className="input"
+            type="search"
+            value={marketQuery}
+            onChange={(event) => setMarketQuery(event.target.value)}
+            placeholder={t("capabilities.pluginMarketSearch")}
+            aria-label={t("capabilities.pluginMarketSearch")}
+          />
+          {market ? <span className="cap-market-count">{t("capabilities.pluginMarketTotal", { count: total })}</span> : null}
+        </div>
+        {market?.source ? <p className="tiny muted">{t("capabilities.pluginMarketSource", { source: market.source })}</p> : null}
+        {market?.unavailableReason ? (
+          <p className="cap-error" role="alert"><Icon name="alert-c" extra="xs" /><span>{market.unavailableReason}</span></p>
+        ) : null}
+        {marketLoading && marketPlugins.length === 0 ? <p className="muted small" role="status">{t("capabilities.pluginMarketLoading")}</p> : null}
+        {!marketLoading && marketPlugins.length === 0 && market?.unavailableReason === undefined ? (
+          <p className="empty" role="status">{t("capabilities.pluginMarketEmpty")}</p>
+        ) : null}
+        <div className="cap-card-grid">
+        {marketPlugins.map((plugin) => (
+          <div key={plugin.name} className="cap-item" data-name={plugin.name}>
+            <div className="cap-item-summary">
+              <span className="a-ic blue"><Icon name="package" extra="sm" /></span>
+              <div className="cap-item-main">
+                <div className="cap-item-name-row">
+                  <span className="cap-item-name">{plugin.title ?? plugin.name}</span>
+                  {plugin.version ? <span className="chip outline xs">{plugin.version}</span> : null}
+                  {plugin.category ? <span className="chip outline xs">{plugin.category}</span> : null}
+                  {plugin.labels.includes("install-verified") ? <span className="chip green xs">{zh ? "已验证安装" : "install-verified"}</span> : null}
+                </div>
+                {plugin.title && plugin.title !== plugin.name ? <span className="cap-source">{plugin.name}</span> : null}
+              </div>
+              <div className="cap-item-actions">
+                {plugin.installed ? (
+                  <span className="chip green xs">{t("capabilities.pluginMarketInstalled")}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn small primary"
+                    disabled={pluginInstallBusy !== null}
+                    onClick={() => void installMarketPlugin(plugin)}
+                  >
+                    {pluginInstallBusy === plugin.name ? t("capabilities.pluginMarketInstalling") : t("capabilities.pluginMarketInstall")}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="cap-item-body">
+              <p className="cap-item-desc">{plugin.description ?? plugin.name}</p>
+              {plugin.author ? <span className="cap-source">{plugin.author}</span> : null}
+            </div>
+          </div>
+        ))}
+        </div>
+        {totalPages > 1 ? (
+          <div className="cap-pagination" role="navigation" aria-label={zh ? "插件市场分页" : "Plugin market pages"}>
+            <button type="button" disabled={marketLoading || marketPage <= 1} onClick={() => void loadPluginMarket(marketPage - 1, true, marketQuery)}>
+              {zh ? "上一页" : "Prev"}
+            </button>
+            {pageNumbers.map(pageNumber => (
+              <button
+                key={pageNumber}
+                type="button"
+                className={pageNumber === marketPage ? "active" : ""}
+                disabled={marketLoading}
+                onClick={() => void loadPluginMarket(pageNumber, true, marketQuery)}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            <button type="button" disabled={marketLoading || marketPage >= totalPages} onClick={() => void loadPluginMarket(marketPage + 1, true, marketQuery)}>
+              {zh ? "下一页" : "Next"}
+            </button>
+            <span className="cap-pagination-info">{zh ? `第 ${marketPage} / ${totalPages} 页` : `Page ${marketPage} / ${totalPages}`}</span>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  const renderMcpCatalog = () => {
+    const installedCount = mcpCatalog.filter((entry) => entry.installed).length;
+    return (
+      <>
+        <Summary
+          total={mcpCatalog.length}
+          stats={[{ cls: "green", n: installedCount, label: t("capabilities.mcpCatalogInstalled") }]}
+        />
+        {mcpCatalog.length === 0 ? <p className="muted small">{t("capabilities.mcpCatalogEmpty")}</p> : null}
+        <div className="cap-card-grid">
+        {mcpCatalog.map((entry) => {
+          const open = catalogOpen === entry.id;
+          const busy = catalogBusy === entry.id;
+          const values = catalogForms[entry.id] ?? {};
+          const canConfirm = entry.fields.every((field) => !field.required || (values[field.key] ?? field.defaultValue ?? "").trim().length > 0);
+          return (
+            <div key={entry.id} className="cap-item" data-name={entry.id}>
+              <div className="cap-item-summary">
+                <span className="a-ic green"><Icon name="plug" extra="sm" /></span>
+                <div className="cap-item-main">
+                  <div className="cap-item-name-row">
+                    <span className="cap-item-name">{entry.label}</span>
+                    <span className="chip outline xs">{entry.category}</span>
+                    {entry.installed ? <span className="chip green xs">{t("capabilities.mcpCatalogInstalled")}</span> : null}
+                  </div>
+                  <span className="cap-source">{entry.packageName}</span>
+                </div>
+                <div className="cap-item-actions">
+                  {entry.installed ? null : open ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn small primary"
+                        disabled={busy || !canConfirm}
+                        onClick={() => void installCatalogMcp(entry)}
+                      >
+                        {busy ? t("capabilities.mcpInstalling") : t("capabilities.mcpCatalogConfirm")}
+                      </button>
+                      <button type="button" className="btn small outline" disabled={busy} onClick={() => setCatalogOpen(null)}>
+                        {zh ? "取消" : "Cancel"}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn small outline"
+                      onClick={() => {
+                        setCatalogOpen(entry.id);
+                        setCatalogForms((current) => ({ ...current, [entry.id]: current[entry.id] ?? {} }));
+                      }}
+                    >
+                      {t("capabilities.mcpCatalogAdd")}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="cap-item-body">
+                <p className="cap-item-desc">{entry.description}</p>
+                {open && entry.fields.length > 0 ? (
+                  <div className="cap-market-fields">
+                    {entry.fields.map((field) => (
+                      <label key={field.key} className="cap-market-field">
+                        <span>{field.label}{field.required ? " *" : ""}</span>
+                        <input
+                          className="input"
+                          type={field.secret ? "password" : "text"}
+                          value={values[field.key] ?? ""}
+                          placeholder={field.placeholder ?? field.defaultValue ?? ""}
+                          autoComplete="off"
+                          onChange={(event) => setCatalogForms((current) => ({
+                            ...current,
+                            [entry.id]: { ...(current[entry.id] ?? {}), [field.key]: event.target.value },
+                          }))}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                ) : null}
+                {entry.requirement ? <span className="cap-source">{entry.requirement}</span> : null}
+              </div>
+            </div>
+          );
+        })}
+        </div>
       </>
     );
   };
@@ -786,6 +1087,7 @@ export function CapabilitiesPage({
               { cls: "gray", n: off, label: t("capabilities.statusDisconnected") },
             ]}
           />
+          <div className="cap-card-grid">
           {mcp.map((item) => {
             const tone = item.status === "connected" ? "green" : item.status === "reconnecting" ? "amber" : "gray";
             const isOn = item.status !== "disabled";
@@ -842,6 +1144,7 @@ export function CapabilitiesPage({
               </div>
             );
           })}
+          </div>
         </>
       );
     }
@@ -862,6 +1165,7 @@ export function CapabilitiesPage({
         {mcpServers.length === 0 ? (
           <p className="muted small">{t("capabilities.noMcpConfigFound")}</p>
         ) : null}
+        <div className="cap-card-grid">
         {mcpServers.map((item) => {
           const tone = item.status === "enabled" ? "green" : item.status === "shadowed" ? "amber" : "gray";
           const chipLabel = t(item.status === "enabled" ? "capabilities.statusEnabled" : item.status === "shadowed" ? "capabilities.statusShadowed" : "capabilities.statusDisabled");
@@ -928,6 +1232,7 @@ export function CapabilitiesPage({
                 </div>
               </div>
               <div className="cap-item-body">
+                <p className="cap-item-desc">{item.description ?? (item.name === "tarness" ? "Tarness 内置协作工具集，提供技能与工作区能力。" : item.name === "tarness-database" ? "数据库结构检查、查询与性能调优工具。" : item.name === "tarness-api" ? "接口定义解析与 HTTP 请求调试工具。" : item.name === "tarness-design" ? "设计系统、配色方案与界面审查工具。" : "本地 MCP 服务。")}</p>
                 <div className="cap-item-meta">
                   <span>{t("capabilities.toolsProvided")} {item.lastProbe?.toolCount ?? "—"}</span>
                   <span>{t("capabilities.resourcesProvided")} —</span>
@@ -944,6 +1249,7 @@ export function CapabilitiesPage({
             </div>
           );
         })}
+        </div>
       </>
     );
   };
@@ -1017,7 +1323,7 @@ export function CapabilitiesPage({
       <WorkspaceTabs<"local" | "learned" | "registry"> id="cap-skills-view" label={t("skills.categoriesAria")} value={skillsView} onChange={setSkillsView} items={[
         { id: "local", icon: "book", label: t("skills.discovered") },
         { id: "learned", icon: "brain", label: t("skills.learned") },
-        { id: "registry", icon: "package", label: "Skillshare" },
+        { id: "registry", icon: "package", label: t("skills.market") },
       ]} />
       <WorkspacePanel id="cap-skills-view" name="local" active={skillsView === "local"}>
         {skillsView === "local" ? renderSkills() : null}
@@ -1029,13 +1335,28 @@ export function CapabilitiesPage({
         <SkillsharePane client={client} sessionId={sessionId} available={runtimeAvailable && supports("skillshare.status")} visible={tab === "skills" && skillsView === "registry"} />
       </WorkspacePanel>
     </>;
-    if (id === "plugins") return renderPlugins();
+    if (id === "plugins") return <>
+      <WorkspaceTabs<"installed" | "market"> id="cap-plugins-view" label={t("capabilities.pluginsTab")} value={pluginsView} onChange={setPluginsView} items={[
+        { id: "installed", icon: "package", label: t("capabilities.pluginsInstalledView") },
+        { id: "market", icon: "download", label: t("capabilities.pluginsMarketView") },
+      ]} />
+      <WorkspacePanel id="cap-plugins-view" name="installed" active={pluginsView === "installed"}>
+        {pluginsView === "installed" ? renderPlugins() : null}
+      </WorkspacePanel>
+      <WorkspacePanel id="cap-plugins-view" name="market" active={pluginsView === "market"}>
+        {pluginsView === "market" ? renderPluginMarket() : null}
+      </WorkspacePanel>
+    </>;
     if (id === "mcp") return <>
-      <WorkspaceTabs<"config" | "runtime"> id="cap-mcp-view" label="MCP" value={mcpView} onChange={setMcpView} items={[
+      <WorkspaceTabs<"config" | "catalog" | "runtime"> id="cap-mcp-view" label="MCP" value={mcpView} onChange={setMcpView} items={[
         { id: "config", icon: "settings", label: t("capabilities.mcpConfigView") },
+        { id: "catalog", icon: "package", label: t("capabilities.mcpCatalogView") },
         { id: "runtime", icon: "pulse", label: t("capabilities.mcpRuntimeView") },
       ]} />
       <WorkspacePanel id="cap-mcp-view" name="config" active={mcpView === "config"}>{renderMcp()}</WorkspacePanel>
+      <WorkspacePanel id="cap-mcp-view" name="catalog" active={mcpView === "catalog"}>
+        {mcpView === "catalog" ? renderMcpCatalog() : null}
+      </WorkspacePanel>
       <WorkspacePanel id="cap-mcp-view" name="runtime" active={mcpView === "runtime"}>
         <McpRuntimePane client={client} sessionId={sessionId} available={runtimeAvailable && supports("mcp.runtime.status")}
           authAvailable={runtimeAvailable && supports("mcp.auth.reauth")} dynamicAvailable={runtimeAvailable && supports("mcp.runtime.mount")}
@@ -1062,10 +1383,12 @@ export function CapabilitiesPage({
           ) : null}
         </div>
         <span className="spacer" />
-        {tab === "skills" || tab === "plugins" ? <div className="cap-page-actions"><button type="button" className="btn outline" onClick={() => void revealSkillRoot()}>
+        {tab === "skills" || tab === "plugins" || tab === "mcp" ? <div className="cap-page-actions"><button type="button" className="btn outline" onClick={() => void revealSkillRoot()}>
           <Icon name="folder" extra="sm" />{t("capabilities.openSourceDir")}
         </button>
-        <Disabled className="btn primary" tip={CONTRACT.create}><Icon name="plus" extra="sm" />{t("capabilities.createSkill")}</Disabled></div> : null}
+        <button type="button" className="btn primary" onClick={() => setCreateDialog(tab === "skills" ? "skill" : tab === "plugins" ? "plugin" : "mcp")}>
+          <Icon name="plus" extra="sm" />{tab === "skills" ? (zh ? "创建 Skill" : "Create Skill") : tab === "plugins" ? (zh ? "创建插件" : "Create Plugin") : (zh ? "创建 MCP" : "Create MCP")}
+        </button></div> : null}
       </div>
       <ToastHost
         message={mcpTesting.size > 0 ? t("capabilities.mcpTesting", { name: [...mcpTesting].join(", ") }) : typeof flash === "string" ? flash : flash ? t(flash.key, flash.params) : null}
@@ -1103,6 +1426,19 @@ export function CapabilitiesPage({
           </div>
         </div>
       </div>
+      {createDialog ? (
+        <CapabilityCreateDialog
+          kind={createDialog}
+          client={client}
+          preview={preview}
+          onClose={() => setCreateDialog(null)}
+          onCreated={(message) => {
+            toast(message ?? (zh ? "创建成功" : "Created"));
+            void refresh();
+          }}
+          onAiCreate={onInsertPrompt}
+        />
+      ) : null}
       {mcpLogs ? createPortal(
         <div className="modal-backdrop create-project-backdrop" role="presentation" onMouseDown={() => setMcpLogs(null)}>
           <section

@@ -28,6 +28,7 @@ export function pluginToPreview(plugin: PluginRecord): PluginPreview {
   return {
     kind: "plugin",
     name: plugin.name,
+    ...(plugin.description === undefined ? {} : { description: plugin.description }),
     src: plugin.srcLabel,
     status: plugin.status === "error" ? "error" : "loaded",
     tools: plugin.tools,
