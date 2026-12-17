@@ -182,6 +182,29 @@ export interface RuntimeInstallState {
   readonly message?: string;
 }
 
+/** One engine shipped alongside the bundled dsh runtime. */
+export interface BundledEngineReadModel {
+  readonly name: string;
+  readonly version: string;
+  readonly available: boolean;
+}
+
+/**
+ * Identity of the Runtime that ships inside the desktop app. Present when the
+ * active Runtime is the built-in dsh host, so no page offers installer,
+ * updater, channel or legacy managed-runtime actions for it.
+ */
+export interface BundledRuntimeReadModel {
+  readonly kind: "dsh";
+  readonly label: string;
+  readonly runtimeVersion: string;
+  readonly upstreamVersion: string;
+  readonly upstreamCommit: string;
+  readonly nodeVersion: string;
+  readonly profile: string;
+  readonly engines: ReadonlyArray<BundledEngineReadModel>;
+}
+
 /** Environment page read model: platform, authority, runtime and installer. */
 export interface EnvironmentReadModel {
   readonly platform: PlatformId;
@@ -189,6 +212,8 @@ export interface EnvironmentReadModel {
   readonly authority: PublicAuthorityIdentity;
   readonly runtime: RuntimeConnection;
   readonly installer: RuntimeInstallState;
+  /** Set only when the Runtime is bundled with the desktop app (dsh). */
+  readonly bundledRuntime?: BundledRuntimeReadModel;
 }
 
 export type DiagnosticLevel = "info" | "warning" | "error";

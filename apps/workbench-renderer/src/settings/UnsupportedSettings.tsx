@@ -2,27 +2,6 @@ import { useI18n } from "../i18n";
 
 export const UNSUPPORTED_SETTINGS = [
   {
-    "key": "input.paste",
-    "label": "settings.interaction.paste",
-    "desc": "settings.interaction.pasteDesc",
-    "reason": "settings.interaction.pasteReason",
-    "group": "InteractionTab"
-  },
-  {
-    "key": "input.autocomplete",
-    "label": "settings.interaction.autocomplete",
-    "desc": "settings.interaction.autocompleteDesc",
-    "reason": "settings.interaction.autocompleteReason",
-    "group": "InteractionTab"
-  },
-  {
-    "key": "input.emoji",
-    "label": "settings.interaction.emoji",
-    "desc": "settings.interaction.emojiDesc",
-    "reason": "settings.interaction.emojiReason",
-    "group": "InteractionTab"
-  },
-  {
     "key": "tool.fileRead",
     "label": "settings.permissions.toolFileRead",
     "desc": "settings.permissions.toolFileReadDesc",
@@ -128,41 +107,6 @@ export const UNSUPPORTED_SETTINGS = [
     "group": "FilesTab"
   },
   {
-    "key": "goal.status",
-    "label": "settings.tasks.goalStatus",
-    "desc": "settings.tasks.goalStatusDesc",
-    "reason": "settings.tasks.goalStatusReason",
-    "group": "TasksTab"
-  },
-  {
-    "key": "goal.autoplay",
-    "label": "settings.tasks.goalAutoplay",
-    "desc": "settings.tasks.goalAutoplayDesc",
-    "reason": "settings.tasks.goalAutoplayReason",
-    "group": "TasksTab"
-  },
-  {
-    "key": "exec.polling",
-    "label": "settings.tasks.execPolling",
-    "desc": "settings.tasks.execPollingDesc",
-    "reason": "settings.reasons.task",
-    "group": "TasksTab"
-  },
-  {
-    "key": "task.preferDelegate",
-    "label": "settings.tasks.taskPreferDelegate",
-    "desc": "settings.tasks.taskPreferDelegateDesc",
-    "reason": "settings.reasons.task",
-    "group": "TasksTab"
-  },
-  {
-    "key": "conversation.tokenUsage",
-    "label": "settings.interaction.showTokenUsage",
-    "desc": "settings.interaction.showTokenUsageDesc",
-    "reason": "settings.interaction.showTokenUsageReason",
-    "group": "InteractionTab"
-  },
-  {
     "key": "security.manageRules",
     "label": "settings.permissions.ruleTableLabel",
     "desc": "settings.permissions.ruleTableDesc",
@@ -212,13 +156,17 @@ export function UnsupportedSettings() {
   return <div className="settings-pending">
     <h3>{resolvedLanguage === "zh" ? "待支持" : "Planned settings"}</h3>
     <p className="desc">{resolvedLanguage === "zh" ? "这些功能尚未接入，当前不会修改运行行为。" : "These settings are not connected and do not change Runtime behavior."}</p>
-    {Object.entries(GROUPS).map(([group, title]) => <section className="set-section" key={group}>
-      <h4>{title[resolvedLanguage === "zh" ? 0 : 1]}</h4>
-      {UNSUPPORTED_SETTINGS.filter(item => item.group === group).map(item => <div className="settings-pending-row" data-setting-label={t(item.label)} key={item.key}>
-        <strong>{t(item.label)}</strong>
-        <p>{t(item.desc)}</p>
-        <span>{t(item.reason)}</span>
-      </div>)}
-    </section>)}
+    {Object.entries(GROUPS).map(([group, title]) => {
+      const items = UNSUPPORTED_SETTINGS.filter(item => item.group === group);
+      if (items.length === 0) return null;
+      return <section className="set-section" key={group}>
+        <h4>{title[resolvedLanguage === "zh" ? 0 : 1]}</h4>
+        {items.map(item => <div className="settings-pending-row" data-setting-label={t(item.label)} key={item.key}>
+          <strong>{t(item.label)}</strong>
+          <p>{t(item.desc)}</p>
+          <span>{t(item.reason)}</span>
+        </div>)}
+      </section>;
+    })}
   </div>;
 }

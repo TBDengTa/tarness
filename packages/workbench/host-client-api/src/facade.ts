@@ -109,6 +109,12 @@ export interface StudioHostClientFacadeOptions {
   readonly workspaceCwd?: () => string | undefined;
   readonly diagnostics: HostDiagnosticsFactory;
   readonly install: HostRuntimeInstallService;
+  /** Bundled-runtime identity; when set, installer/update paths are inert. */
+  readonly bundledRuntime?: import("@tarness/client-contract").BundledRuntimeReadModel;
+  /** Host-side Skillshare marketplace commands for the built-in dsh Runtime. */
+  readonly skillshare?: { command(kind: string, input: unknown): Promise<unknown> };
+  /** Host-side MCP runtime catalogue commands for the built-in dsh Runtime. */
+  readonly mcpRuntime?: { command(kind: string, input: unknown): Promise<unknown> };
   /**
    * Optional local-artifact version probe. When set, `environment.get`
    * uses it instead of the last `runtime.install` receipt so a later

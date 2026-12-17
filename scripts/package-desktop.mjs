@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -11,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildDesktop, repoRoot } from "./build-desktop.mjs";
 import { copyBundledEnginesInto, defaultEngineCacheRoot, vendorDesktopEngines } from "./vendor-desktop-engines.mjs";
@@ -53,6 +54,130 @@ function buildDshRuntime() {
     cwd: repoRoot,
     shell,
   });
+}
+
+function importSpecifiers(source) {
+  const pattern = /\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)|\brequire\s*\(\s*["']([^"']+)["']\s*\)|\bimport\s*["']([^"']+)["']/g;
+  const names = new Set();
+  for (const match of source.matchAll(pattern)) {
+    const specifier = match[1] ?? match[2] ?? match[3] ?? match[4];
+    if (specifier !== undefined && specifier.startsWith("@tarness/")) names.add(specifier);
+  }
+  return names;
+}
+
+function workspacePackageMap() {
+  const map = new Map();
+  const visit = (dir, depth) => {
+    if (depth > 5) return;
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+      if (["lib", "src", "test", "tests", "dist", "docs", "assets", "config"].includes(entry.name)) continue;
+      const child = join(dir, entry.name);
+      const manifestPath = join(child, "package.json");
+      if (existsSync(manifestPath)) {
+        try {
+          const name = JSON.parse(readFileSync(manifestPath, "utf8")).name;
+          if (typeof name === "string" && name.length > 0 && !map.has(name)) map.set(name, child);
+        } catch {
+          // A malformed or unrelated package manifest must not break packaging.
+        }
+      }
+      visit(child, depth + 1);
+    }
+  };
+  for (const base of ["apps", "packages", "vendor"]) visit(join(repoRoot, base), 0);
+  return map;
+}
+
+function scanRuntimeImports(deployedApp) {
+  const wanted = new Map();
+  const visited = new Set();
+  const visit = (dir, depth) => {
+    if (depth > 7) return;
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        // Do not descend into nested node_modules: hoisted resolution is what
+        // Node uses inside the deployed app.
+        if (entry.name === "node_modules") continue;
+        visit(full, depth + 1);
+        continue;
+      }
+      if (!/\.(js|mjs|cjs)$/.test(entry.name)) continue;
+      let source;
+      try {
+        source = readFileSync(full, "utf8");
+      } catch {
+        continue;
+      }
+      const packageName = (specifier) => specifier.split("/").slice(0, 2).join("/");
+      for (const specifier of importSpecifiers(source)) {
+        const name = packageName(specifier);
+        if (visited.has(name)) continue;
+        visited.add(name);
+        if (!existsSync(join(deployedApp, "node_modules", name))) {
+          const owners = wanted.get(name) ?? new Set();
+          owners.add(relative(deployedApp, full));
+          wanted.set(name, owners);
+        }
+      }
+    }
+  };
+  visit(join(deployedApp, "dist"), 0);
+  visit(join(deployedApp, "node_modules"), 0);
+  return wanted;
+}
+
+function completeWorkspaceRuntimeDependencies(deployedApp) {
+  const workspace = workspacePackageMap();
+  const copied = [];
+  const skipped = new Set(["node_modules", "src", "test", "tests", "docs", ".git"]);
+  for (let pass = 0; pass < 4; pass += 1) {
+    const missing = scanRuntimeImports(deployedApp);
+    if (missing.size === 0) break;
+    let progress = false;
+    for (const name of [...missing.keys()].sort()) {
+      if (!name.startsWith("@tarness/")) continue;
+      const source = workspace.get(name);
+      if (source === undefined) continue;
+      const destination = join(deployedApp, "node_modules", name);
+      mkdirSync(dirname(destination), { recursive: true });
+      cpSync(source, destination, {
+        recursive: true,
+        dereference: true,
+        filter: (item) => {
+          const rel = relative(source, item);
+          if (rel.length === 0) return true;
+          const top = rel.split(sep)[0];
+          return !skipped.has(top) && !rel.endsWith(".tsbuildinfo");
+        },
+      });
+      copied.push(name);
+      progress = true;
+    }
+    if (!progress) break;
+  }
+  if (copied.length > 0) {
+    console.log(`[desktop] copied ${copied.length} workspace runtime packages missing from pnpm deploy`);
+    console.log(`[desktop]   ${copied.join(", ")}`);
+  }
+  const remaining = scanRuntimeImports(deployedApp);
+  if (remaining.size > 0) {
+    console.warn(`[desktop] warning: unresolved @tarness imports after deploy: ${[...remaining.keys()].join(", ")}`);
+  }
 }
 
 function runPnpmDeploy(target) {
@@ -151,6 +276,7 @@ export async function packageDesktop() {
     const deployedApp = join(resourcesDir, "app");
     console.log("[desktop] installing production dependencies into resources/app");
     runPnpmDeploy(deployedApp);
+    completeWorkspaceRuntimeDependencies(deployedApp);
 
     for (const relative of [
       "dist/src/main.js",

@@ -27,6 +27,11 @@ export type LongTaskThresholdMinutes = 3 | 5 | 10 | 15;
 /** Explorer 文件图标着色：`cat` 按类型着色，`tri` 全灰阶只留敏感文件警示。 */
 export type FileTypePalette = "cat" | "tri";
 export type WebControlPosition = { readonly x: number; readonly y: number };
+/** What happens when a large pasted block reaches the configured threshold. */
+export type LargePastePolicy = "ask" | "insert" | "attachment" | "codeblock";
+export type GoalAutoplayPolicy = "manual" | "auto";
+export type ExecPollingPolicy = "adaptive" | "fixed";
+export const AUTOCOMPLETE_MAX_VISIBLE_RANGE = { min: 3, max: 20, fallback: 10 } as const;
 
 export const CONVERSATION_WIDTH_MODES: readonly ConversationWidthMode[] = ["standard", "wide", "full", "custom"];
 export const CONVERSATION_WIDTH_LIMITS = { min: 640, max: 1440, step: 32 } as const;
@@ -87,6 +92,20 @@ export interface AppSettings {
   readonly showToolIntent: boolean;
   /** 预留：对话内 Token 用量视图尚未实现，控件显示「尚未接入」。 */
   readonly showTokenUsage: boolean;
+  /** Large-paste behavior: ask via menu, insert directly, attach as file, or wrap in a code block. */
+  readonly pastePolicy: LargePastePolicy;
+  /** Maximum number of rows shown by any autocomplete/suggestion popup. */
+  readonly autocompleteMaxVisible: number;
+  /** `:name:` emoji shortcode suggestions and text emoticon expansion. */
+  readonly emojiAutocomplete: boolean;
+  /** Show the active Goal state in conversation chrome. */
+  readonly goalStatusVisible: boolean;
+  /** Whether an active Goal may continue automatically between turns. */
+  readonly goalAutoplay: GoalAutoplayPolicy;
+  /** Background task polling strategy. */
+  readonly execPolling: ExecPollingPolicy;
+  /** Prefer delegating work to subagents when available. */
+  readonly preferDelegate: boolean;
 }
 
 export type ConversationWidthPreferences = Pick<AppSettings, typeof CONVERSATION_WIDTH_KEYS[number]>;
@@ -138,7 +157,14 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   dictationToggleShortcut: "",
   showThinkingSummary: true,
   showToolIntent: true,
-  showTokenUsage: false,
+  showTokenUsage: true,
+  pastePolicy: "ask",
+  autocompleteMaxVisible: AUTOCOMPLETE_MAX_VISIBLE_RANGE.fallback,
+  emojiAutocomplete: true,
+  goalStatusVisible: true,
+  goalAutoplay: "manual",
+  execPolling: "adaptive",
+  preferDelegate: false,
 };
 
 const APP_SETTINGS_STORAGE_KEY = "omp.appSettings";
@@ -235,6 +261,15 @@ function parseStoredSettings(raw: string | null): AppSettings {
       showThinkingSummary: pickBoolean(value.showThinkingSummary) ?? DEFAULT_APP_SETTINGS.showThinkingSummary,
       showToolIntent: pickBoolean(value.showToolIntent) ?? DEFAULT_APP_SETTINGS.showToolIntent,
       showTokenUsage: pickBoolean(value.showTokenUsage) ?? DEFAULT_APP_SETTINGS.showTokenUsage,
+      pastePolicy: pick(value.pastePolicy, ["ask", "insert", "attachment", "codeblock"] as const) ?? DEFAULT_APP_SETTINGS.pastePolicy,
+      autocompleteMaxVisible: typeof value.autocompleteMaxVisible === "number" && Number.isFinite(value.autocompleteMaxVisible)
+        ? Math.min(AUTOCOMPLETE_MAX_VISIBLE_RANGE.max, Math.max(AUTOCOMPLETE_MAX_VISIBLE_RANGE.min, Math.round(value.autocompleteMaxVisible)))
+        : DEFAULT_APP_SETTINGS.autocompleteMaxVisible,
+      emojiAutocomplete: pickBoolean(value.emojiAutocomplete) ?? DEFAULT_APP_SETTINGS.emojiAutocomplete,
+      goalStatusVisible: pickBoolean(value.goalStatusVisible) ?? DEFAULT_APP_SETTINGS.goalStatusVisible,
+      goalAutoplay: pick(value.goalAutoplay, ["manual", "auto"] as const) ?? DEFAULT_APP_SETTINGS.goalAutoplay,
+      execPolling: pick(value.execPolling, ["adaptive", "fixed"] as const) ?? DEFAULT_APP_SETTINGS.execPolling,
+      preferDelegate: pickBoolean(value.preferDelegate) ?? DEFAULT_APP_SETTINGS.preferDelegate,
     };
   } catch {
     return DEFAULT_APP_SETTINGS;

@@ -12,6 +12,7 @@ import { useExecutionTarget } from "../workspaces/ExecutionTargets";
 import { useWordPrediction, type ComposerPrediction } from "./useWordPrediction";
 import { isPrimaryModifier } from "../keyboard/shortcuts";
 import { useInputPreferences } from "./InputPreferences";
+import { useAppSettings } from "../settings/appSettings";
 import { MENTION_SCOPES, mentionScope, mentionSearch, orderMentionCandidates, scopedMentionQuery } from "./mentionScopes";
 import {
   forwardRef,
@@ -98,6 +99,7 @@ export type ChipComposerHandle = ComposerDictationHandle & {
   insertText(text: string): void;
   insertHistoryText(text: string): void;
   removeSkillChip(name: string): void;
+  /** 插入 `@画布` 引用芯片；不传项目时引用当前/最近画布。 */
   insertCanvasChip(project?: { readonly id: string; readonly title: string }): void;
   openFilePicker(): void;
   waitForAttachments?(): Promise<boolean>;
@@ -244,6 +246,58 @@ async function resolveOsPaths(
   return out;
 }
 
+const EMOJI_SHORTCODES: ReadonlyArray<readonly [name: string, emoji: string]> = [
+  ["smile", "😄"], ["smiley", "😃"], ["grin", "😁"], ["joy", "😂"], ["wink", "😉"], ["heart_eyes", "😍"],
+  ["thinking", "🤔"], ["neutral", "😐"], ["cry", "😢"], ["sob", "😭"], ["angry", "😠"], ["sweat_smile", "😅"],
+  ["thumbsup", "👍"], ["+1", "👍"], ["thumbsdown", "👎"], ["-1", "👎"],
+  ["ok_hand", "👌"], ["clap", "👏"], ["pray", "🙏"], ["muscle", "💪"], ["heart", "❤️"], ["broken_heart", "💔"],
+  ["fire", "🔥"], ["rocket", "🚀"], ["tada", "🎉"], ["sparkles", "✨"], ["star", "⭐"], ["check", "✅"],
+  ["white_check_mark", "✅"], ["x", "❌"], ["warning", "⚠️"], ["bulb", "💡"], ["bug", "🐛"], ["wrench", "🔧"],
+  ["hammer", "🔨"], ["gear", "⚙️"], ["lock", "🔒"], ["key", "🔑"], ["link", "🔗"], ["book", "📖"],
+  ["memo", "📝"], ["pencil", "📝"], ["package", "📦"], ["folder", "📁"], ["file", "📄"], ["chart", "📈"],
+  ["database", "🗄️"], ["computer", "💻"], ["phone", "📱"], ["mail", "📧"], ["bell", "🔔"], ["clock", "🕐"],
+  ["calendar", "📅"], ["coffee", "☕"], ["pizza", "🍕"], ["cake", "🎂"], ["sun", "☀️"], ["moon", "🌙"],
+];
+
+const EMOJI_BY_NAME = new Map(EMOJI_SHORTCODES);
+const TEXT_EMOTICONS: Readonly<Record<string, string>> = {
+  ":D": "😄", ":-D": "😄", ":)": "🙂", ":-)": "🙂", ":(": "🙁", ":-(": "🙁",
+  ":P": "😛", ":-P": "😛", ":p": "😛", ":O": "😮", ":-O": "😮", ";-)": "😉", ";)": "😉",
+  "<3": "❤️", ":/": "😕", ":-/": "😕", ":')": "🥲",
+};
+
+function emojiTokenFromEditor(editor: HTMLElement): { readonly start: number; readonly end: number; readonly query: string } | null {
+  const selection = window.getSelection();
+  if (!selection?.isCollapsed || selection.rangeCount === 0) return null;
+  const range = selection.getRangeAt(0);
+  const node = range.startContainer;
+  if (node.nodeType !== Node.TEXT_NODE || !editor.contains(node)) return null;
+  const text = node.textContent ?? "";
+  const offset = range.startOffset;
+  if (offset < 2 || text[offset - 1] === "@" || text[offset - 1] === "^") return null;
+  const before = text.slice(0, offset);
+  const match = /:([A-Za-z0-9_+-]{1,32})$/u.exec(before);
+  if (!match) return null;
+  const start = offset - match[0].length;
+  return { start, end: offset, query: match[1]! };
+}
+
+function emoticonBeforeCaret(editor: HTMLElement): { readonly token: string; readonly emoji: string } | null {
+  const selection = window.getSelection();
+  if (!selection?.isCollapsed || selection.rangeCount === 0) return null;
+  const range = selection.getRangeAt(0);
+  const node = range.startContainer;
+  if (node.nodeType !== Node.TEXT_NODE || !editor.contains(node)) return null;
+  const before = (node.textContent ?? "").slice(0, range.startOffset);
+  for (const token of [":-D", ":D", ":-)", ":)", ":-(", ":(", ":-P", ":P", ":O", ":-O", ";-)", ";)","<3", ":/", ":-/"]) {
+    if (!before.endsWith(token)) continue;
+    const prior = before[before.length - token.length - 1];
+    if (prior !== undefined && !/[\s([{]/u.test(prior)) continue;
+    return { token, emoji: TEXT_EMOTICONS[token]! };
+  }
+  return null;
+}
+
 export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipComposer(
   {
     id,
@@ -287,6 +341,7 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
   ref,
 ) {
   const inputPreferences = useInputPreferences();
+  const { settings: appSettings } = useAppSettings();
   const { resolvedLanguage, t } = useI18n();
   const zh = resolvedLanguage === "zh";
   const { preview: previewMode } = usePreviewMode();
@@ -425,6 +480,8 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
   const [preview, setPreview] = useState<(ImagePreviewSubject & { id: string }) | null>(null);
   const [annotatingId, setAnnotatingId] = useState<string | null>(null);
   const [mention, setMention] = useState<{ trigger: "@" | "^"; query: string } | null>(null);
+  const [emojiState, setEmojiState] = useState<{ readonly start: number; readonly end: number; readonly query: string } | null>(null);
+  const [emojiIndex, setEmojiIndex] = useState(0);
   const [candidates, setCandidates] = useState<MentionCandidate[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [slashSource, setSlashSource] = useState("");
@@ -1302,6 +1359,14 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
       ? filterSlashCommands(slashCompletion.name, slashCatalog, zh)
       : [];
   const commandOpen = (detachedCommand || slashCompletion !== null) && mention === null && !commandDismissed;
+  const maxAutocompleteVisible = appSettings.autocompleteMaxVisible;
+  const visibleCommandItems = commandItems.slice(0, maxAutocompleteVisible);
+  const visibleCandidates = candidates.slice(0, maxAutocompleteVisible);
+  const emojiMatches = appSettings.emojiAutocomplete && emojiState !== null && !mention && !commandOpen
+    ? EMOJI_SHORTCODES
+        .filter(([name]) => emojiState.query.length === 0 || name.startsWith(emojiState.query.toLowerCase()))
+        .slice(0, maxAutocompleteVisible)
+    : [];
   keyboardBlockedRef.current = !!disabled || !!mention || commandOpen || !!legacyPrediction;
   useEffect(()=>{
     setPrediction(null);
@@ -1383,11 +1448,27 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
     if (!overlay) clearCommandDraft();
   };
 
+  const refreshEmoji = (): void => {
+    const editor = editorRef.current;
+    if (!editor || !appSettings.emojiAutocomplete) {
+      setEmojiState(current => current === null ? current : null);
+      return;
+    }
+    const token = emojiTokenFromEditor(editor);
+    if (token === null) {
+      setEmojiState(current => current === null ? current : null);
+      return;
+    }
+    setEmojiState(current => current !== null && current.start === token.start && current.query === token.query ? current : token);
+    setEmojiIndex(0);
+  };
+
   const refreshMention = (): void => {
     const editor = editorRef.current;
     if (!editor || composingRef.current) return;
     const at = mentionAtCaret(editor);
     setMention(at ? { trigger: at.trigger, query: at.query } : null);
+    refreshEmoji();
   };
 
   const dictationActive = Boolean(dictation?.active) || dictationBindingActive || dictationSpanActive;
@@ -1606,17 +1687,24 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
     const lines = normalized.split("\n").length;
     const hasSecret = safe ? richTextHasSecret(safe) : false;
     const canFile = !hasSecret && (previewMode || Boolean(importAttachment));
-    const choice = await new Promise<PasteChoice>(resolve => {
-      setLargePaste({
-        lines,
-        canFile,
-        secretProtected: hasSecret,
-        resolve: picked => {
-          setLargePaste(undefined);
-          resolve(picked);
-        },
-      });
-    });
+    const policy = appSettings.pastePolicy;
+    const choice: PasteChoice = policy === "insert"
+      ? "editable"
+      : policy === "codeblock"
+        ? "wrapped"
+        : policy === "attachment"
+          ? "file"
+          : await new Promise<PasteChoice>(resolve => {
+              setLargePaste({
+                lines,
+                canFile,
+                secretProtected: hasSecret,
+                resolve: picked => {
+                  setLargePaste(undefined);
+                  resolve(picked);
+                },
+              });
+            });
     if (!current() || editorRef.current !== editor || choice === "cancel") return false;
     restorePasteCaret();
     if (choice === "wrapped" || choice === "inline") {
@@ -1873,6 +1961,31 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
     refreshMention();
   };
 
+  const acceptEmoji = (name: string, emoji: string): void => {
+    const editor = editorRef.current;
+    const token = emojiState;
+    if (!editor || token === null) return;
+    const selection = window.getSelection();
+    if (!selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const node = range.startContainer;
+    if (node.nodeType !== Node.TEXT_NODE || !editor.contains(node)) return;
+    const data = node.textContent ?? "";
+    if (data.slice(token.start, token.end) !== `:${token.query}`) return;
+    node.textContent = `${data.slice(0, token.start)}${emoji}${data.slice(token.end)}`;
+    const caret = token.start + emoji.length;
+    const nextRange = document.createRange();
+    nextRange.setStart(node, caret);
+    nextRange.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(nextRange);
+    setEmojiState(null);
+    setEmojiIndex(0);
+    emit();
+    refreshMention();
+    void name;
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const imeComposing = composingRef.current || event.nativeEvent.isComposing || event.keyCode === 229;
     if (approvalPending && inputPreferences["tools.approvalKeys"] === "strict" && !imeComposing && (mention || commandOpen) && event.key === "Enter" && isPrimaryModifier(event)) {
@@ -1930,15 +2043,64 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
       return;
     }
     if(event.key.startsWith("Arrow")||event.key==="Home"||event.key==="End")invalidatePrediction();
-    if (commandOpen && commandItems.length > 0) {
+    if (appSettings.emojiAutocomplete && event.key === " " && !mention && !commandOpen && !imeComposing) {
+      const editor = editorRef.current;
+      const hit = editor === null ? null : emoticonBeforeCaret(editor);
+      if (editor !== null && hit !== null) {
+        const selection = window.getSelection();
+        const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+        const node = range?.startContainer;
+        if (node?.nodeType === Node.TEXT_NODE && editor.contains(node)) {
+          const offset = range!.startOffset;
+          const text = node.textContent ?? "";
+          node.textContent = `${text.slice(0, offset - hit.token.length)}${hit.emoji} ${text.slice(offset)}`;
+          const caret = offset - hit.token.length + hit.emoji.length + 1;
+          const nextRange = document.createRange();
+          nextRange.setStart(node, caret);
+          nextRange.collapse(true);
+          selection?.removeAllRanges();
+          selection?.addRange(nextRange);
+          event.preventDefault();
+          emit();
+          refreshMention();
+          return;
+        }
+      }
+    }
+    if (emojiMatches.length > 0 && emojiState !== null && !mention && !commandOpen) {
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        setCommandIndex((index) => (index + 1) % commandItems.length);
+        setEmojiIndex(index => (index + 1) % emojiMatches.length);
         return;
       }
       if (event.key === "ArrowUp") {
         event.preventDefault();
-        setCommandIndex((index) => (index - 1 + commandItems.length) % commandItems.length);
+        setEmojiIndex(index => (index - 1 + emojiMatches.length) % emojiMatches.length);
+        return;
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        const picked = emojiMatches[Math.min(emojiIndex, emojiMatches.length - 1)];
+        if (picked !== undefined) {
+          event.preventDefault();
+          acceptEmoji(picked[0], picked[1]);
+          return;
+        }
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setEmojiState(null);
+        return;
+      }
+    }
+    if (commandOpen && visibleCommandItems.length > 0) {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setCommandIndex((index) => (index + 1) % visibleCommandItems.length);
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setCommandIndex((index) => (index - 1 + visibleCommandItems.length) % visibleCommandItems.length);
         return;
       }
       if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
@@ -1948,7 +2110,7 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
         }
         const exact = slashDraft ? lookupSlashCommand(slashDraft.name, slashCatalog, zh) : undefined;
         if (detachedCommand || exact === undefined) {
-          const item = commandItems[commandIndex];
+          const item = visibleCommandItems[commandIndex];
           if (item) {
             event.preventDefault();
             acceptCommand(item);
@@ -1962,9 +2124,9 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
         if (slashDraft && slashDraft.name.length === 0) replaceSlashCommand("", "bare-slash");
         return;
       }
-      if (event.key === "Tab" && commandItems[commandIndex]) {
+      if (event.key === "Tab" && visibleCommandItems[commandIndex]) {
         event.preventDefault();
-        const item = commandItems[commandIndex];
+        const item = visibleCommandItems[commandIndex];
         if (!item) return;
         if (detachedCommand) {
           acceptCommand(item);
@@ -1984,25 +2146,25 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
     if (mention?.trigger === "@" && event.key === "Backspace" && mentionScope(mention.query) && !mentionSearch(mention.query)) {
       event.preventDefault(); changeMentionScope(undefined); return;
     }
-    if (mention && candidates.length > 0) {
+    if (mention && visibleCandidates.length > 0) {
       if (event.key === "Tab") {
         event.preventDefault();
-        const item = candidates[activeIndex];
+        const item = visibleCandidates[activeIndex];
         if (item) acceptMention(item);
         return;
       }
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        setActiveIndex((index) => (index + 1) % candidates.length);
+        setActiveIndex((index) => (index + 1) % visibleCandidates.length);
         return;
       }
       if (event.key === "ArrowUp") {
         event.preventDefault();
-        setActiveIndex((index) => (index - 1 + candidates.length) % candidates.length);
+        setActiveIndex((index) => (index - 1 + visibleCandidates.length) % visibleCandidates.length);
         return;
       }
       if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
-        const item = candidates[activeIndex];
+        const item = visibleCandidates[activeIndex];
         if (item) {
           event.preventDefault();
           acceptMention(item);
@@ -2209,6 +2371,7 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
           query={detachedCommand ? "" : (slashDraft?.name ?? "")}
           items={commandItems}
           activeIndex={commandIndex}
+          maxVisible={maxAutocompleteVisible}
           onSelect={acceptCommand}
           onHover={setCommandIndex}
         />
@@ -2216,8 +2379,9 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
         <MentionMenu
           trigger={mention.trigger}
           query={mention.query}
-          items={candidates}
+          items={visibleCandidates}
           activeIndex={activeIndex}
+          maxVisible={maxAutocompleteVisible}
           {...(() => {
             const scope = mention.trigger === "^" ? "models" : mentionScope(mention.query);
             if (scope === "secrets" && !previewMode && !secretChannel) {
@@ -2232,6 +2396,24 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
           onHover={setActiveIndex}
           onScope={changeMentionScope}
         />
+      ) : null}
+      {emojiMatches.length > 0 && emojiState !== null && !mention && !commandOpen ? (
+        <div className="cm-mention cm-emoji" role="listbox" aria-label={zh ? "表情符号" : "Emoji"}>
+          <div className="cm-mention-head"><span>{zh ? "表情符号" : "Emoji"}</span><span className="muted tiny">:{emojiState.query}</span></div>
+          {emojiMatches.map(([name, glyph], index) => (
+            <button
+              key={name}
+              type="button"
+              role="option"
+              aria-selected={index === emojiIndex}
+              className={`cm-mention-item cm-emoji-item${index === emojiIndex ? " active" : ""}`}
+              onMouseEnter={() => setEmojiIndex(index)}
+              onMouseDown={event => { event.preventDefault(); acceptEmoji(name, glyph); }}
+            >
+              <span className="cm-emoji-glyph">{glyph}</span><span className="cm-mention-label">:{name}:</span>
+            </button>
+          ))}
+        </div>
       ) : null}
       <input
         ref={fileRef}

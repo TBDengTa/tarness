@@ -245,6 +245,28 @@ export interface BackgroundContextValue {
 
 const BackgroundContext = createContext<BackgroundContextValue | undefined>(undefined);
 
+const BACKGROUND_SYNC_EVENT = "tarness:background-sync";
+const BACKGROUND_CHANNEL = "tarness-background";
+
+/** Tell other MDI windows / Settings panes that shared background state changed. */
+function broadcastBackgroundSync(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.dispatchEvent(new Event(BACKGROUND_SYNC_EVENT));
+  } catch {
+    /* ignore */
+  }
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel(BACKGROUND_CHANNEL);
+      channel.postMessage({ type: "changed" });
+      channel.close();
+    }
+  } catch {
+    /* BroadcastChannel is optional */
+  }
+}
+
 export interface BackgroundProviderProps {
   readonly preview: boolean;
   readonly theme: BackgroundTheme;
@@ -354,7 +376,10 @@ export function BackgroundProvider(props: BackgroundProviderProps) {
     if (!isCurrent()) return;
     settingsRef.current = next;
     dispatch({ type: "settings", settings: next });
-    if (!scope.preview) writeBackgroundSettings(next);
+    if (!scope.preview) {
+      writeBackgroundSettings(next);
+      broadcastBackgroundSync();
+    }
   }, [isCurrent, scope]);
 
   const set = useCallback((patch: Partial<BackgroundSettings>) => {
@@ -417,7 +442,8 @@ export function BackgroundProvider(props: BackgroundProviderProps) {
         enabled: true,
       }));
     }
-  }, [applySettings, isCurrent, library]);
+    if (!scope.preview) broadcastBackgroundSync();
+  }, [applySettings, isCurrent, library, scope.preview]);
 
   const remove = useCallback(async (id: string) => {
     try {
@@ -436,7 +462,8 @@ export function BackgroundProvider(props: BackgroundProviderProps) {
       }));
       dispatch({ type: "notice", notice: "removed-active" });
     }
-  }, [applySettings, isCurrent, library]);
+    if (!scope.preview) broadcastBackgroundSync();
+  }, [applySettings, isCurrent, library, scope.preview]);
 
   const clearUploads = useCallback(async () => {
     const current = uploadsRef.current;
@@ -460,7 +487,8 @@ export function BackgroundProvider(props: BackgroundProviderProps) {
       }));
       dispatch({ type: "notice", notice: "removed-active" });
     }
-  }, [applySettings, isCurrent, library]);
+    if (!scope.preview) broadcastBackgroundSync();
+  }, [applySettings, isCurrent, library, scope.preview]);
 
   const actions = useMemo<BackgroundActions>(() => ({
     set,
@@ -473,6 +501,37 @@ export function BackgroundProvider(props: BackgroundProviderProps) {
     dismissError,
     dismissNotice,
   }), [activate, clearUploads, dismissError, dismissNotice, importFiles, remove, resetParams, set, toggleEnabled]);
+
+  useEffect(() => {
+    if (scope.preview) return undefined;
+    let cancelled = false;
+    const refreshFromSharedState = (): void => {
+      if (cancelled || !isCurrent()) return;
+      const next = readBackgroundSettings();
+      settingsRef.current = next;
+      dispatch({ type: "settings", settings: next });
+      void library.list().then((rows) => {
+        if (cancelled || !isCurrent()) return;
+        uploadsRef.current = rows;
+        dispatch({ type: "uploads", uploads: rows });
+      }).catch(() => undefined);
+    };
+    let channel: BroadcastChannel | undefined;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel(BACKGROUND_CHANNEL);
+        channel.addEventListener("message", refreshFromSharedState);
+      }
+    } catch {
+      channel = undefined;
+    }
+    window.addEventListener(BACKGROUND_SYNC_EVENT, refreshFromSharedState);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(BACKGROUND_SYNC_EVENT, refreshFromSharedState);
+      channel?.close();
+    };
+  }, [isCurrent, library, scope.preview]);
 
   useEffect(() => {
     let cancelled = false;

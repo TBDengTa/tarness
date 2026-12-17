@@ -3714,9 +3714,9 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     <AnnotationsProvider client={client} workspaceId={hubWorkspaceId} sessionId={viewedSessionId} runtimeSessionId={snapshot?.sessionId} onInsert={insertPreparedPrompt}>
       <BrowserRevealProvider value={browserReveal}>
         <SessionReferencesProvider {...sessionReferences}>
-          <StandaloneBackground mdi={mdi !== null} preview={previewMode.preview} theme={theme}>
+          <BackgroundProvider preview={previewMode.preview} theme={theme}>
             <div className="app" id="appRoot" aria-busy={state.loading}>
-              {!mdi ? <AppBackgroundLayer route={state.route} theme={theme} /> : null}
+              <AppBackgroundLayer route={state.route} theme={theme} />
               <a className="skip-link" href="#convoScroll">{zh ? '跳到对话内容' : 'Skip to conversation'}</a>
               {!mdi ? <Titlebar {...titlebarProps} /> : null}
               {sessionActionError ? (
@@ -4239,13 +4239,9 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
               ) : null}
             </div>
             {!showPage && healthReady ? <WorkbenchHealth /> : null}
-          </StandaloneBackground>
+          </BackgroundProvider>
         </SessionReferencesProvider>
       </BrowserRevealProvider>
     </AnnotationsProvider>
   )
-}
-
-function StandaloneBackground({ mdi, children, ...props }: { mdi: boolean; children: ReactNode } & Omit<ComponentProps<typeof BackgroundProvider>, 'children'>) {
-  return mdi ? children : <BackgroundProvider {...props}>{children}</BackgroundProvider>
 }

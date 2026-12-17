@@ -327,7 +327,8 @@ export function DiagnosticsPage({
   const viewEnv = preview ? previewEnvironment(scenario, previewInstallerState, zh) : env;
   const viewDiag = preview ? previewDiagnostics(scenario, zh) : diag;
   const viewCaps = preview ? previewCapabilities(zh) : caps;
-  const runtimeUpdate = preview ? undefined : updates.state.check?.runtime;
+  const bundledRuntime = preview ? undefined : viewEnv?.bundledRuntime;
+  const runtimeUpdate = preview || bundledRuntime !== undefined ? undefined : updates.state.check?.runtime;
   const runtimeUpdateBlocker = preview
     ? scenario === "blocked" ? t(marks ? "diagnostics.runtimeUpdateBlockerDemo" : "diagnostics.runtimeUpdateBlocker", { version: mock.requiredAppVersion }) : undefined
     : runtimeUpdate?.plan === "blocked" ? runtimeUpdate.reason ?? t("diagnostics.runtimeUpdateBlocker") : undefined;
@@ -759,11 +760,15 @@ export function DiagnosticsPage({
     } else {
       const authority = viewDiag?.authority ?? viewEnv?.authority;
       const capList = viewCaps?.capabilities ?? [];
+      const reportVersion = bundledRuntime?.runtimeVersion ?? viewRuntime?.runtimeVersion;
+      const reportUpstream = bundledRuntime?.upstreamVersion ?? viewRuntime?.upstreamVersion;
+      const reportCommit = bundledRuntime?.upstreamCommit ?? viewRuntime?.upstreamCommit;
       lines.push(
-        `${t("diagnostics.reportOmpVersion")}: ${viewRuntime?.runtimeVersion ?? "—"}`,
-        `${t("diagnostics.reportUpstreamVersion")}: ${viewRuntime?.upstreamVersion ?? "—"}${viewRuntime?.upstreamCommit ? ` (${viewRuntime.upstreamCommit.slice(0, 7)})` : ""}`,
+        `${bundledRuntime ? (zh ? "内置运行时" : "Bundled runtime") : t("diagnostics.reportOmpVersion")}: ${bundledRuntime?.label ?? ""} ${reportVersion ?? "—"}`.trim(),
+        `${bundledRuntime ? (zh ? "Node 版本" : "Node version") : t("diagnostics.reportUpstreamVersion")}: ${bundledRuntime?.nodeVersion ?? reportUpstream ?? "—"}${reportCommit ? ` (${reportCommit.slice(0, 7)})` : ""}`,
         `${t("diagnostics.reportRuntimeStatus")}: ${viewRuntime ? formatRuntimeConnectionLine(viewRuntime, translate) : t("diagnostics.cannotRead")}`,
-        `${t("diagnostics.reportManagedInstall")}: ${viewEnv?.installer.status ?? "—"}${viewEnv?.installer.availableVersion ? ` · ${t("diagnostics.updatableTo", { version: viewEnv.installer.availableVersion })}` : ""}`,
+        `${bundledRuntime ? (zh ? "Runtime 来源" : "Runtime source") : t("diagnostics.reportManagedInstall")}: ${bundledRuntime ? (zh ? "随应用内置（无需安装或更新）" : "Bundled with the app (no install or update required)") : `${viewEnv?.installer.status ?? "—"}${viewEnv?.installer.availableVersion ? ` · ${t("diagnostics.updatableTo", { version: viewEnv.installer.availableVersion })}` : ""}`}`,
+        ...(bundledRuntime === undefined ? [] : [`${zh ? "内置引擎" : "Bundled engines"}: ${bundledRuntime.engines.filter(engine => engine.available).map(engine => `${engine.name} ${engine.version}`).join(" · ") || "—"}`]),
         `${t("diagnostics.reportBackend")}: ${viewRuntime?.backend ?? "—"}`,
         `${t("diagnostics.reportPlatform")}: ${viewEnv ? `${viewEnv.platform} · ${viewEnv.arch}` : "—"}`,
         `${t("diagnostics.reportAuthority")}: ${authority ? `${authority.authorityId} · epoch ${authority.authorityEpoch}` : "—"}`,
@@ -781,7 +786,7 @@ export function DiagnosticsPage({
     } catch {
       show(t("diagnostics.diagReportCopyFailed"), "alert-c");
     }
-  }, [marks, preview, mock, scenario, viewRuntime, viewEnv, viewDiag, viewCaps, show, t, translate]);
+  }, [marks, preview, mock, scenario, viewRuntime, viewEnv, viewDiag, viewCaps, show, t, translate, bundledRuntime, zh]);
 
   const copyVersion = useCallback(async (version: string) => {
     try {
@@ -805,6 +810,9 @@ export function DiagnosticsPage({
   const previewIssues = preview && scenario !== "ok" && scenario !== "fail";
   const issueCount = previewIssues ? mock.errors.length : problems.length;
 
+  const bundledSub = bundledRuntime !== undefined
+    ? `${zh ? "随应用内置" : "Bundled with the app"} · Node ${bundledRuntime.nodeVersion} · ${bundledRuntime.engines.filter(engine => engine.available).map(engine => engine.name).join(" / ") || "—"}`
+    : undefined;
   const managedSub = blocksLocalUpdate && installer?.status === "update-available" ? runtimeUpdateBlocker : installer?.status === "update-available" && installer.availableVersion
     ? t("diagnostics.updatableTo", { version: installer.availableVersion })
     : installer?.status === "not-installed" && installer.availableVersion
@@ -814,11 +822,17 @@ export function DiagnosticsPage({
         : installer?.status === "installed"
           ? t("diagnostics.isCurrentInstall")
           : t("diagnostics.noManagedInstall");
-  const tiles: ReadonlyArray<{ key: string; icon: IconName; label: string; value: string; sub: string | undefined; copy: string | undefined; flag?: string }> = [
-    { key: "managed", icon: "package", label: t("diagnostics.managedRuntimeTitle"), value: installer?.version ?? t("common.notInstalled"), sub: managedSub, copy: installer?.version, ...(installer?.status === "update-available" ? { flag: "update" } : installer?.status === "failed" ? { flag: "fail" } : {}) },
-    { key: "running", icon: "cpu", label: t("diagnostics.runningRuntimeTitle"), value: viewRuntime?.runtimeVersion ?? "—", sub: viewRuntime ? formatRuntimeConnectionLine(viewRuntime, translate) : t("diagnostics.cannotReadConnection"), copy: viewRuntime?.runtimeVersion, ...(viewRuntime?.status === "connected" ? { flag: "live" } : viewRuntime ? { flag: "fail" } : {}) },
-    { key: "upstream", icon: "branch", label: t("diagnostics.upstreamOmpTitle"), value: viewRuntime?.upstreamVersion ?? "—", sub: viewRuntime?.upstreamCommit ? viewRuntime.upstreamCommit.slice(0, 7) : t("diagnostics.noCommit"), copy: viewRuntime?.upstreamVersion },
-  ];
+  const tiles: ReadonlyArray<{ key: string; icon: IconName; label: string; value: string; sub: string | undefined; copy: string | undefined; flag?: string }> = bundledRuntime !== undefined
+    ? [
+        { key: "managed", icon: "package", label: zh ? "内置 dsh Runtime" : "Built-in dsh Runtime", value: bundledRuntime.runtimeVersion, sub: bundledSub, copy: bundledRuntime.runtimeVersion },
+        { key: "running", icon: "cpu", label: t("diagnostics.runningRuntimeTitle"), value: viewRuntime?.runtimeVersion ?? "—", sub: viewRuntime ? formatRuntimeConnectionLine(viewRuntime, translate) : t("diagnostics.cannotReadConnection"), copy: viewRuntime?.runtimeVersion, ...(viewRuntime?.status === "connected" ? { flag: "live" } : viewRuntime ? { flag: "fail" } : {}) },
+        { key: "upstream", icon: "branch", label: zh ? "内置 Node / 引擎" : "Bundled Node / engines", value: bundledRuntime.nodeVersion, sub: bundledRuntime.engines.filter(engine => engine.available).map(engine => `${engine.name} ${engine.version}`).join(" · ") || bundledRuntime.label, copy: bundledRuntime.nodeVersion },
+      ]
+    : [
+        { key: "managed", icon: "package", label: t("diagnostics.managedRuntimeTitle"), value: installer?.version ?? t("common.notInstalled"), sub: managedSub, copy: installer?.version, ...(installer?.status === "update-available" ? { flag: "update" } : installer?.status === "failed" ? { flag: "fail" } : {}) },
+        { key: "running", icon: "cpu", label: t("diagnostics.runningRuntimeTitle"), value: viewRuntime?.runtimeVersion ?? "—", sub: viewRuntime ? formatRuntimeConnectionLine(viewRuntime, translate) : t("diagnostics.cannotReadConnection"), copy: viewRuntime?.runtimeVersion, ...(viewRuntime?.status === "connected" ? { flag: "live" } : viewRuntime ? { flag: "fail" } : {}) },
+        { key: "upstream", icon: "branch", label: t("diagnostics.upstreamOmpTitle"), value: viewRuntime?.upstreamVersion ?? "—", sub: viewRuntime?.upstreamCommit ? viewRuntime.upstreamCommit.slice(0, 7) : t("diagnostics.noCommit"), copy: viewRuntime?.upstreamVersion },
+      ];
 
   return (
     <div className="page-wide diag-page dx-page">
@@ -884,7 +898,7 @@ export function DiagnosticsPage({
               <Icon name={primaryIcon(view.hero.primary)} extra={`sm${busy !== null ? " dx-spin" : ""}`} />
               {primaryLabel(view.hero.primary, busy, t)}
             </button>
-            {view.hero.kind === "down" || view.hero.kind === "failed" ? (
+            {bundledRuntime === undefined && (view.hero.kind === "down" || view.hero.kind === "failed") ? (
               <button type="button" className="btn outline" disabled={busy !== null || !canReinstall} onClick={() => setConfirmReinstall(true)}>
                 <Icon name="refresh" extra="sm" />{t("diagnostics.reinstall")}
               </button>
@@ -973,7 +987,7 @@ export function DiagnosticsPage({
         </div>
       </section>
 
-      {confirmReinstall ? (
+      {bundledRuntime === undefined && confirmReinstall ? (
         <div className="dx-confirm" role="dialog" aria-labelledby="diagReinstallTitle" aria-modal="true">
           <span className="dx-confirm-icon" aria-hidden="true"><Icon name="alert" /></span>
           <div className="dx-confirm-copy">
@@ -992,35 +1006,49 @@ export function DiagnosticsPage({
           <span className="dx-panel-icon" aria-hidden="true"><Icon name="wrench" extra="sm" /></span>
           <h3>{t("diagnostics.maintenanceTitle")}</h3>
         </header>
-        <div className="dx-group-label">{zh ? "Runtime 版本" : "Runtime versions"}</div>
-        <div className="dx-actions">
-          <ActionCard icon="update" label={t("diagnostics.checkUpdateLabel")} desc={t("diagnostics.checkUpdateDesc")}>
-            <button type="button" className="btn outline" disabled={busy !== null} onClick={() => void checkUpdate(true)}>
-              <Icon name="update" extra="sm" />{t("diagnostics.checkUpdateLabel")}
-            </button>
-          </ActionCard>
-          {(runtimeUpdate?.plan === "available" || runtimeUpdate?.plan === "blocked") ? (
-            <ActionCard icon="download" tone={runtimeUpdateBlocker ? "warn" : "accent"} label={`${t("diagnostics.updateRuntime")} · ${runtimeUpdate.runtimeVersion}`} desc={runtimeUpdateBlocker} descRole="status">
-              <button type="button" className="btn outline" disabled={busy !== null || Boolean(runtimeUpdateBlocker)} onClick={() => void installRuntime("update")}>{t("common.update")}</button>
-            </ActionCard>
-          ) : null}
-          <ActionCard icon="refresh" label={t("diagnostics.reinstallRuntimeLabel")} desc={t("diagnostics.reinstallRuntimeDesc")}>
-            <button type="button" className="btn outline" disabled={busy !== null || !canReinstall} onClick={() => setConfirmReinstall(true)}>
-              <Icon name="refresh" extra="sm" />{t("common.reinstall")}
-            </button>
-          </ActionCard>
-          <ActionCard icon="folder" label={t("updates.importLocalDir")} desc={t("updates.importLocalHint")}>
-            <button type="button" className="btn outline" disabled={busy !== null} onClick={() => void installRuntime("import")}>
-              <Icon name="folder" extra="sm" />{t("updates.importLocalFile")}
-            </button>
-          </ActionCard>
-          <ActionCard icon="rewind" label={zh ? "版本回滚" : "Rollback"} desc={zh ? "切回上一个已安装的 Runtime 版本" : "Switch back to the previously installed Runtime"}>
-            <button type="button" className="btn outline" disabled={busy !== null || (!preview && !globalThis.ompStudioChrome?.rollbackRuntimeUpdate)} onClick={() => void maintainRuntime("rollback")}>{t("updates.rollbackRuntime")}</button>
-          </ActionCard>
-          <ActionCard icon="trash" label={zh ? "工件缓存" : "Artifact cache"} desc={zh ? "移除不再使用的旧版 Runtime 工件，释放磁盘空间" : "Remove old Runtime artifacts that are no longer used to free disk space"}>
-            <button type="button" className="btn outline" disabled={busy !== null || (!preview && !globalThis.ompStudioChrome?.pruneRuntimeUpdates)} onClick={() => void maintainRuntime("prune")}>{t("updates.pruneOld")}</button>
-          </ActionCard>
-        </div>
+        {bundledRuntime === undefined ? (
+          <>
+            <div className="dx-group-label">{zh ? "Runtime 版本" : "Runtime versions"}</div>
+            <div className="dx-actions">
+              <ActionCard icon="update" label={t("diagnostics.checkUpdateLabel")} desc={t("diagnostics.checkUpdateDesc")}>
+                <button type="button" className="btn outline" disabled={busy !== null} onClick={() => void checkUpdate(true)}>
+                  <Icon name="update" extra="sm" />{t("diagnostics.checkUpdateLabel")}
+                </button>
+              </ActionCard>
+              {(runtimeUpdate?.plan === "available" || runtimeUpdate?.plan === "blocked") ? (
+                <ActionCard icon="download" tone={runtimeUpdateBlocker ? "warn" : "accent"} label={`${t("diagnostics.updateRuntime")} · ${runtimeUpdate.runtimeVersion}`} desc={runtimeUpdateBlocker} descRole="status">
+                  <button type="button" className="btn outline" disabled={busy !== null || Boolean(runtimeUpdateBlocker)} onClick={() => void installRuntime("update")}>{t("common.update")}</button>
+                </ActionCard>
+              ) : null}
+              <ActionCard icon="refresh" label={t("diagnostics.reinstallRuntimeLabel")} desc={t("diagnostics.reinstallRuntimeDesc")}>
+                <button type="button" className="btn outline" disabled={busy !== null || !canReinstall} onClick={() => setConfirmReinstall(true)}>
+                  <Icon name="refresh" extra="sm" />{t("common.reinstall")}
+                </button>
+              </ActionCard>
+              <ActionCard icon="folder" label={t("updates.importLocalDir")} desc={t("updates.importLocalHint")}>
+                <button type="button" className="btn outline" disabled={busy !== null} onClick={() => void installRuntime("import")}>
+                  <Icon name="folder" extra="sm" />{t("updates.importLocalFile")}
+                </button>
+              </ActionCard>
+              <ActionCard icon="rewind" label={zh ? "版本回滚" : "Rollback"} desc={zh ? "切回上一个已安装的 Runtime 版本" : "Switch back to the previously installed Runtime"}>
+                <button type="button" className="btn outline" disabled={busy !== null || (!preview && !globalThis.ompStudioChrome?.rollbackRuntimeUpdate)} onClick={() => void maintainRuntime("rollback")}>{t("updates.rollbackRuntime")}</button>
+              </ActionCard>
+              <ActionCard icon="trash" label={zh ? "工件缓存" : "Artifact cache"} desc={zh ? "移除不再使用的旧版 Runtime 工件，释放磁盘空间" : "Remove old Runtime artifacts that are no longer used to free disk space"}>
+                <button type="button" className="btn outline" disabled={busy !== null || (!preview && !globalThis.ompStudioChrome?.pruneRuntimeUpdates)} onClick={() => void maintainRuntime("prune")}>{t("updates.pruneOld")}</button>
+              </ActionCard>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="dx-group-label">{zh ? "内置 Runtime" : "Built-in Runtime"}</div>
+            <div className="dx-kv">
+              <div className="dk"><div className="k">{zh ? "运行时" : "Runtime"}</div><div className="v">{bundledRuntime.label} {bundledRuntime.runtimeVersion}</div></div>
+              <div className="dk"><div className="k">{zh ? "内置 Node" : "Bundled Node"}</div><div className="v">{bundledRuntime.nodeVersion}</div></div>
+              <div className="dk"><div className="k">{zh ? "内置引擎" : "Bundled engines"}</div><div className="v">{bundledRuntime.engines.filter(engine => engine.available).map(engine => `${engine.name} ${engine.version}`).join(" · ") || "—"}</div></div>
+              <div className="dk"><div className="k">{zh ? "更新方式" : "Updates"}</div><div className="v">{zh ? "随应用一起更新，无需单独安装或回滚 Runtime" : "Ships with the app; no separate Runtime install or rollback"}</div></div>
+            </div>
+          </>
+        )}
         <div className="dx-group-label">{zh ? "进程与日志" : "Process and logs"}</div>
         <div className="dx-actions">
           <ActionCard icon="rotate" label={t("diagnostics.restartRuntimeLabel")} desc={t("diagnostics.restartRuntimeDesc")}>

@@ -10,8 +10,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-/** Must match the packaged Windows app identity. */
-export const APP_USER_MODEL_ID = "com.tarness.desktop";
+/** Must match the packaged Windows app identity (Start Menu shortcut + toast). */
+export const APP_USER_MODEL_ID = "com.tarness.workbench";
 
 /** Override for dev/preview runs so their taskbar identity never shares the packaged app's. */
 export function resolveAppUserModelId(env: NodeJS.ProcessEnv = process.env): string {
@@ -48,6 +48,21 @@ export function resolveAppIconPath(options: {
  * `Resources/darwin`); the "Template" suffix lets the system tint it. Other
  * platforms reuse the app icon.
  */
+/** PNG variant of the app icon, used as fallback when an ICO cannot be decoded. */
+export function resolveAppPngPath(options: {
+  readonly appPath: string;
+  readonly exists?: (path: string) => boolean;
+}): string | undefined {
+  const exists = options.exists ?? existsSync;
+  const candidates = [
+    join(options.appPath, "..", "icon.png"),
+    join(options.appPath, "resources", "icon.png"),
+    join(options.appPath, "apps", "workbench", "resources", "icon.png"),
+    join(options.appPath, "apps", "desktop", "resources", "icon.png"),
+  ];
+  return candidates.find(path => exists(path));
+}
+
 export function resolveTrayIconPath(options: {
   readonly appPath: string;
   readonly platform: NodeJS.Platform;

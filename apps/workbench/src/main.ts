@@ -11,7 +11,6 @@ import { LocalCredentialVault } from './remote/local-vault.js'
 import { connectRemoteServices } from './remote/connected-services.js'
 import { timeTravelService } from './time-travel-service.js'
 import { RuntimeInstaller } from '@tarness/runtime-installer'
-import { createOmpModelsService } from '@tarness/host-client-api/models'
 import { defaultOmpAgentDir } from '@tarness/studio-host'
 import { DesktopPrediction, registerPredictionIpc } from './prediction.js'
 import { registerSkillshareTokenIpc } from './chrome-skillshare.js'
@@ -64,7 +63,8 @@ import {
   registerDesktopLanguageIpc,
 } from './desktop-language.js'
 import { desktopText } from './desktop-language-shared.js'
-import { resolveAppIconPath, resolveAppUserModelId, resolveTrayIconPath } from './app-icon.js'
+import { resolveAppIconPath, resolveAppPngPath, resolveAppUserModelId, resolveTrayIconPath } from './app-icon.js'
+import { applyWindowsWindowBranding, registerWindowsAppIdentity } from './windows-branding.js'
 import { APP_MENU_COMMAND_CHANNEL, type AppMenuCommand } from './app-menu-shared.js'
 import { registerMediaAccessIpc } from './chrome-media-access.js'
 import { buildApplicationMenuTemplate } from './platform/app-menu.js'
@@ -229,6 +229,8 @@ async function offerMoveToApplications(): Promise<boolean> {
 }
 
 export async function main(): Promise<void> {
+  app.setName('Tarness')
+  if (process.platform === 'win32') app.setAppUserModelId(resolveAppUserModelId())
   const migrationIndex = process.argv.indexOf('--omp-migrate-runtime')
   if (migrationIndex !== -1) {
     const legacyInstallRoot = process.argv[migrationIndex + 1]
@@ -294,8 +296,22 @@ export async function main(): Promise<void> {
   const payloadRoot = resolve(app.getAppPath(), '..', PAYLOAD_DIR)
 
   const appIcon = resolveAppIconPath({ appPath: app.getAppPath(), platform: process.platform })
+  const appPngIcon = resolveAppPngPath({ appPath: app.getAppPath() })
   const appNativeIcon = appIcon !== undefined ? nativeImage.createFromPath(appIcon) : undefined
-  const validAppIcon = appNativeIcon !== undefined && !appNativeIcon.isEmpty() ? appNativeIcon : undefined
+  const appPngNativeIcon = appPngIcon !== undefined ? nativeImage.createFromPath(appPngIcon) : undefined
+  const validAppIcon = appNativeIcon !== undefined && !appNativeIcon.isEmpty()
+    ? appNativeIcon
+    : appPngNativeIcon !== undefined && !appPngNativeIcon.isEmpty()
+      ? appPngNativeIcon
+      : undefined
+  const brandingIconPath = appIcon !== undefined && appNativeIcon !== undefined && !appNativeIcon.isEmpty()
+    ? appIcon
+    : appPngIcon
+  if (process.platform === 'win32') {
+    void ready.then(() => {
+      registerWindowsAppIdentity({ appUserId: resolveAppUserModelId(), iconPath: brandingIconPath })
+    })
+  }
   // Packaged Mac apps take the Dock icon from the bundle; a dev run shows Electron's otherwise.
   if (process.platform === 'darwin' && !app.isPackaged && validAppIcon !== undefined) app.dock?.setIcon(validAppIcon)
 
@@ -343,16 +359,7 @@ export async function main(): Promise<void> {
   })
   const syncMemoryCredentials = () => hostFactory.syncMemoryCredentials(() => memoryCredentials.list('local'))
   memoryCredentials.subscribe((target) => { if (target === 'local') void syncMemoryCredentials().catch(error => hostFactory.log.write('warn', 'memory.credentials', String(error))) })
-  void ready
-    .then(() => createOmpModelsService({ agentDir: defaultOmpAgentDir() }).syncCatalogOnStartup?.())
-    .then((result) => {
-      if (result && (result.updated || (result.backfilledModels ?? 0) > 0)) {
-        hostFactory.log?.write('info', 'models.catalog.startup', result.message)
-      }
-    })
-    .catch((error) => {
-      hostFactory.log?.write('warn', 'models.catalog.startup', error instanceof Error ? error.message : String(error))
-    })
+  // 内置 dsh Runtime 直接读取自己的模型配置，启动时不再同步旧 OMP 模型目录。
   // P0-6: GPU / low-spec probe. `getGPUInfo("basic")` cannot distinguish
   // hardware from software compositing (its fields are identical), so the
   // grading reads `app.getGPUFeatureStatus()` and only falls back to the
@@ -745,6 +752,8 @@ export async function main(): Promise<void> {
     onShellAction: sendShellAction,
     onAttentionCue: () => taskbarController?.requestAttentionCue(),
     initialPrefs: shellPrefs,
+    appName: 'Tarness',
+    ...(brandingIconPath === undefined ? {} : { iconPath: brandingIconPath }),
   })
   setActiveNotificationService(notificationService)
 
@@ -827,6 +836,7 @@ export async function main(): Promise<void> {
     if (validAppIcon !== undefined && typeof window.setIcon === 'function') {
       window.setIcon(validAppIcon)
     }
+    applyWindowsWindowBranding(window as BrowserWindow, { appUserId: resolveAppUserModelId(), iconPath: brandingIconPath })
     // Fixed named channels only; every payload validated at this boundary.
     // `dispose` removes handlers before Host shutdown on app quit.
     let hasVisibleFloatingWindow = false
@@ -1521,6 +1531,11 @@ export async function main(): Promise<void> {
       // not prove visibility; handleMainWindowClose owns the close policy.
       try {
         const iconForTone = createTrayToneIconProvider<NativeImage>((buf, opts) => nativeImage.createFromBitmap(buf, opts))
+        let trayIconPath = resolveTrayIconPath({ appPath: app.getAppPath(), platform: process.platform })
+        if (trayIconPath !== undefined) {
+          const probe = nativeImage.createFromPath(trayIconPath)
+          if (probe.isEmpty()) trayIconPath = resolveAppPngPath({ appPath: app.getAppPath() }) ?? trayIconPath
+        }
         const tray = createAppTray({
           electron: {
             createImageFromPath: iconPath => nativeImage.createFromPath(iconPath),
@@ -1540,7 +1555,7 @@ export async function main(): Promise<void> {
               }
             },
           },
-          iconPath: resolveTrayIconPath({ appPath: app.getAppPath(), platform: process.platform }),
+          iconPath: trayIconPath,
           persistRoot: resolveProfilePersistRoot(app.getPath('appData')),
           locale: getDesktopLanguage(),
           initialPrefs: shellPrefs,

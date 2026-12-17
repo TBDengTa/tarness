@@ -457,16 +457,18 @@ export function deriveDiagnosticsView(
   t: I18nT = zhT,
 ): DiagnosticsViewModel {
   const installer = input.environment?.installer;
+  const bundled = input.environment?.bundledRuntime;
   const runtime = input.runtime ?? input.environment?.runtime;
   const problems = (input.diagnostics?.entries ?? []).filter((entry) => entry.level === "error" || entry.level === "warning");
   const capCount = input.capabilities?.capabilities.length ?? 0;
-  const runtimeVersion = runtime?.runtimeVersion ?? installer?.version;
+  const runtimeVersion = runtime?.runtimeVersion ?? bundled?.runtimeVersion ?? installer?.version;
   const generatedAt = input.diagnostics?.generatedAt;
   const hero = deriveHero(
     {
       problemCount: problems.length,
       ...(runtime === undefined ? {} : { runtime }),
       ...(installer === undefined ? {} : { installer }),
+      ...(bundled === undefined ? {} : { bundled }),
       ...(runtimeVersion === undefined ? {} : { runtimeVersion }),
       ...(generatedAt === undefined ? {} : { generatedAt }),
     },
@@ -475,14 +477,44 @@ export function deriveDiagnosticsView(
   return {
     hero,
     problemCount: problems.length,
-    checks: [
-      runtimeCheck(runtime, t),
-      installCheck(installer, t),
-      signatureCheck(installer, t),
-      platformCheck(input.environment, t),
-      capabilityCheck(capCount, t),
-      problemsCheck(problems.length, t),
-    ],
+    checks: bundled !== undefined
+      ? [
+          runtimeCheck(runtime, t),
+          bundledRuntimeCheck(bundled, t),
+          bundledEnginesCheck(bundled, t),
+          platformCheck(input.environment, t),
+          capabilityCheck(capCount, t),
+          problemsCheck(problems.length, t),
+        ]
+      : [
+          runtimeCheck(runtime, t),
+          installCheck(installer, t),
+          signatureCheck(installer, t),
+          platformCheck(input.environment, t),
+          capabilityCheck(capCount, t),
+          problemsCheck(problems.length, t),
+        ],
+  };
+}
+
+function bundledRuntimeCheck(bundled: import("@tarness/client-contract").BundledRuntimeReadModel, t: I18nT): DiagnosticsCheck {
+  return {
+    id: "install",
+    label: t("diagnostics.checkInstallLabel"),
+    detail: `${bundled.label} ${bundled.runtimeVersion} · Node ${bundled.nodeVersion} · ${bundled.profile}`,
+    tone: "ok",
+  };
+}
+
+function bundledEnginesCheck(bundled: import("@tarness/client-contract").BundledRuntimeReadModel, t: I18nT): DiagnosticsCheck {
+  const available = bundled.engines.filter(engine => engine.available);
+  return {
+    id: "signature",
+    label: t("diagnostics.checkSignatureLabel"),
+    detail: available.length > 0
+      ? available.map(engine => `${engine.name} ${engine.version}`).join(" · ")
+      : bundled.label,
+    tone: "ok",
   };
 }
 
@@ -490,6 +522,7 @@ function deriveHero(
   input: {
     readonly runtime?: RuntimeConnection;
     readonly installer?: RuntimeInstallState;
+    readonly bundled?: import("@tarness/client-contract").BundledRuntimeReadModel;
     readonly problemCount: number;
     readonly runtimeVersion?: string;
     readonly generatedAt?: string;
@@ -497,6 +530,47 @@ function deriveHero(
   t: I18nT,
 ): DiagnosticsHero {
   const checked = t("diagnostics.heroCheckedAt", { time: formatCheckedAt(input.generatedAt, t) });
+  if (input.bundled !== undefined) {
+    const version = `${input.bundled.label} ${input.bundled.runtimeVersion}`;
+    const bundledDetail = `${version} · Node ${input.bundled.nodeVersion} · ${checked}`;
+    if (input.runtime?.status === "connecting") {
+      return {
+        kind: "connecting",
+        title: t("diagnostics.heroConnectingTitle"),
+        detail: bundledDetail,
+        primary: "recheck",
+        showReinstall: false,
+      };
+    }
+    if (input.runtime?.status === "unavailable") {
+      const copy = formatRuntimeUnavailableCopy(input.runtime.unavailableCode, input.runtime.unavailableReason, t, input.runtime.rejectionCode);
+      return {
+        kind: "down",
+        title: copy.title,
+        detail: `${copy.detail} · ${bundledDetail}`,
+        primary: runtimeCanReconnect(input.runtime) ? "reconnect" : "recheck",
+        showReinstall: false,
+      };
+    }
+    if (input.runtime?.status === "disconnected") {
+      const copy = formatRuntimeDisconnectCopy(input.runtime.disconnectCode, input.runtime.disconnectReason, t, input.runtime);
+      return {
+        kind: "down",
+        title: copy.title,
+        detail: `${copy.detail} · ${bundledDetail}`,
+        primary: "reconnect",
+        showReinstall: false,
+      };
+    }
+    const extra = input.problemCount > 0 ? ` · ${t("diagnostics.heroRecentProblems", { count: input.problemCount })}` : "";
+    return {
+      kind: "ok",
+      title: t("diagnostics.heroOkTitle"),
+      detail: `${bundledDetail}${extra}`,
+      primary: "recheck",
+      showReinstall: false,
+    };
+  }
   const version = input.runtimeVersion
     ? t("diagnostics.heroCurrentVersion", { version: input.runtimeVersion })
     : t("diagnostics.versionUnknown");

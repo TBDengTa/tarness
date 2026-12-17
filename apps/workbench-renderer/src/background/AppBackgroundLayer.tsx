@@ -14,6 +14,9 @@ import { BackgroundMedia } from "./BackgroundMedia";
 import { titlebarTint, type BackgroundTheme } from "./backgroundTint";
 import { BACKDROP_VARIABLES, backdropCssVars } from "./backgroundVars";
 
+/** Several MDI document windows render their own layer over shared root variables. */
+let mountedVisibleLayers = 0;
+
 export function AppBackgroundLayer({
   route,
   theme,
@@ -49,7 +52,10 @@ export function AppBackgroundLayer({
     for (const [name, value] of Object.entries(variables)) root.style.setProperty(name, value);
     root.dataset.backdrop = "on";
     root.dataset.backdropScope = settings.scope;
+    mountedVisibleLayers += 1;
     return () => {
+      mountedVisibleLayers = Math.max(0, mountedVisibleLayers - 1);
+      if (mountedVisibleLayers > 0) return;
       delete root.dataset.backdrop;
       delete root.dataset.backdropScope;
       for (const name of BACKDROP_VARIABLES) root.style.removeProperty(name);

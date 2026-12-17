@@ -109,6 +109,47 @@ body {
   --code-bg: color-mix(in srgb, var(--bd-code-base) 80%, transparent);
 }
 
+/* ---------- MDI / 多窗口工作区 ----------
+   新窗口模式的结构底色原本是纯色 --bg，会完全盖住窗口内背景层；开启背景后
+   让外壳和停靠面板透出壁纸，卡片/输入框继续使用上面的半透明表面 token。 */
+:root[data-backdrop="on"] .conversation-workspace,
+:root[data-backdrop="on"] .cw-shell,
+:root[data-backdrop="on"] .cw-workbench,
+:root[data-backdrop="on"] .cw-canvas,
+:root[data-backdrop="on"] .cw-main-conversation,
+:root[data-backdrop="on"] .cw-document,
+:root[data-backdrop="on"] .cw-document-body,
+:root[data-backdrop="on"] .cw-page-slot,
+:root[data-backdrop="on"] .cw-shared-page {
+  background: transparent;
+}
+
+:root[data-backdrop="on"] .cw-tab-strip {
+  background: color-mix(in srgb, var(--bd-surface-base) 48%, transparent);
+  backdrop-filter: blur(14px) saturate(1.04);
+}
+
+:root[data-backdrop="on"] :is(.dock-conversation-window, .dock-float[data-workbench-surface], .dock-pane) {
+  background: color-mix(in srgb, var(--bd-surface-base) 26%, transparent);
+  backdrop-filter: blur(18px) saturate(1.06);
+}
+
+:root[data-backdrop="on"] :is(.dock-conversation-window.is-active-window, .dock-conversation-window:focus-within) {
+  background: color-mix(in srgb, var(--bd-surface-base) 18%, transparent);
+}
+
+:root[data-backdrop="on"] :is(.dock-conversation-window .cw-view-content, .dock-conversation-window .dock-group-body, .dock-float .dock-panel-content) {
+  background: transparent;
+}
+
+/* 低透明度 / 低动态 / 性能档位下仍保证文字可读：卡片更实，模糊减弱。 */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-backdrop="on"] :is(.dock-conversation-window, .dock-float[data-workbench-surface], .dock-pane, .cw-tab-strip) {
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+}
+
 /* 只给需要「隔着玻璃读字」的少量浮层/输入壳加背景模糊，避免对话流里几十个 .codeblock 同时开 backdrop-filter 合成层。 */
 :root[data-backdrop="on"] .composer,
 :root[data-backdrop="on"] .menu,

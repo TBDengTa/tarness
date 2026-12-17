@@ -235,6 +235,9 @@ export class RuntimeFacade {
   }
 
   async command(request: ClientCommandRequest): Promise<ClientCommandAccepted> {
+    if (this.#context.options.bundledRuntime !== undefined && request.commandName === "runtime.install") {
+      throw clientError("CAPABILITY_UNAVAILABLE", hostText("当前使用内置 dsh Runtime，无需安装、更新或回滚 Runtime。", "The built-in dsh Runtime is active; installing, updating or rolling back a Runtime is not available."));
+    }
     switch (request.commandName) {
       case "runtime.install": {
         // The switch verified the discriminant; TS cannot re-narrow the envelope type.
@@ -254,9 +257,76 @@ export class RuntimeFacade {
         const modeRequest = request as ClientCommandRequest<"permissions.mode.set">;
         return this.#commandSetApprovalMode(modeRequest);
       }
+      case "skillshare.status":
+      case "skillshare.home":
+      case "skillshare.search":
+      case "skillshare.package":
+      case "skillshare.installed":
+      case "skillshare.tokens":
+      case "skillshare.prepare":
+      case "skillshare.execute":
+      case "skillshare.action":
+      case "skillshare.discard":
+        return this.#commandExtensionBridge(request, this.#context.options.skillshare);
+      case "mcp.runtime.status":
+      case "mcp.runtime.list":
+      case "mcp.runtime.describe":
+      case "mcp.runtime.mount":
+      case "mcp.runtime.unmount":
+      case "mcp.runtime.restart":
+        return this.#commandExtensionBridge(request, this.#context.options.mcpRuntime);
+      case "session.skills.list":
+      case "skills.managed.list": {
+        const extensibility = this.#context.options.extensibility;
+        if (extensibility === undefined) {
+          throw clientError("CAPABILITY_UNAVAILABLE", `${request.commandName} is not available in this Host`);
+        }
+        const adapter = {
+          command: async () => {
+            const model = await extensibility.get();
+            if (request.commandName === "session.skills.list") {
+              return {
+                skills: model.skills.map(skill => ({
+                  id: `${skill.scope}:${skill.name}`,
+                  name: skill.name,
+                  description: skill.desc,
+                  namespace: skill.sourceLabel,
+                  source: skill.sourceLabel,
+                  scope: skill.scope,
+                  conflict: false,
+                })),
+                warnings: [],
+              };
+            }
+            return {
+              skills: (model.managedSkills ?? model.skills.filter(skill => skill.sourceKind === "managed")).map(skill => ({
+                name: skill.name,
+                description: skill.desc,
+                providerId: "omp-managed",
+              })),
+            };
+          },
+        };
+        return this.#commandExtensionBridge(request, adapter);
+      }
       default:
         return this.#dispatchRuntimeCommand(request);
     }
+  }
+
+  async #commandExtensionBridge(
+    request: ClientCommandRequest,
+    service: { command(kind: string, input: unknown): Promise<unknown> } | undefined,
+  ): Promise<ClientCommandAccepted> {
+    if (service === undefined) {
+      throw clientError("CAPABILITY_UNAVAILABLE", `${request.commandName} is not available in this Host`);
+    }
+    const snapshot = this.currentSnapshotRef();
+    if (snapshot === undefined) throw unavailableError(`${request.commandName} requires a Runtime snapshot`);
+    return this.#context.commandLocalTask(request as ClientCommandRequest<"skillshare.status">, async () => ({
+      snapshot,
+      result: await service.command(request.commandName, request.input),
+    }) as never);
   }
 
   get installInProgress(): boolean {
@@ -486,6 +556,17 @@ export class RuntimeFacade {
 
   async #queryEnvironment(): Promise<EnvironmentReadModel> {
     this.syncRuntimeEvents();
+    const bundledRuntime = this.#context.options.bundledRuntime;
+    if (bundledRuntime !== undefined) {
+      return {
+        platform: this.#context.options.platform,
+        arch: this.#context.options.arch,
+        authority: { ...this.#context.options.authority },
+        runtime: this.currentConnection(),
+        installer: { status: "installed", version: bundledRuntime.runtimeVersion, signature: "verified" },
+        bundledRuntime,
+      };
+    }
     const installed = await this.#currentInstalledManifest();
     return {
       platform: this.#context.options.platform,
@@ -543,8 +624,24 @@ export class RuntimeFacade {
     const connection = this.currentConnection();
     const installed = await this.#currentInstalledManifest();
     const installer = await this.#installState(installed);
+    const bundled = this.#context.options.bundledRuntime;
     const entries: DiagnosticEntry[] = [];
-    if (installer.status === "update-available") {
+    if (bundled !== undefined) {
+      entries.push({
+        entryId: this.#context.options.diagnostics.newEntryId(),
+        scope: "installer",
+        level: "info",
+        message: "Built-in dsh Runtime is active",
+        detail: {
+          label: bundled.label,
+          version: bundled.runtimeVersion,
+          nodeVersion: bundled.nodeVersion,
+          profile: bundled.profile,
+          engines: bundled.engines.filter(engine => engine.available).map(engine => `${engine.name}@${engine.version}`),
+        },
+        occurredAt: now,
+      });
+    } else if (installer.status === "update-available") {
       entries.push({
         entryId: this.#context.options.diagnostics.newEntryId(),
         scope: "installer",
@@ -668,6 +765,10 @@ export class RuntimeFacade {
   }
 
   async #installState(installed: { readonly manifest: RuntimeInstallationManifest } | undefined): Promise<RuntimeInstallState> {
+    const bundled = this.#context.options.bundledRuntime;
+    if (bundled !== undefined) {
+      return { status: "installed", version: bundled.runtimeVersion, signature: "verified" };
+    }
     if (this.#installInFlight) {
       return { status: "installing", signature: "unknown" };
     }

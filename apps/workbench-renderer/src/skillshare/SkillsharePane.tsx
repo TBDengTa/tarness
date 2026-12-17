@@ -234,13 +234,24 @@ export function SkillsharePane({
       return;
     }
     if (!available || !sessionId || !visible) return;
-    const [state, inventory] = await Promise.all([
+    const [state, inventory, home] = await Promise.all([
       invoke("skillshare.status", { sessionId }),
       invoke("skillshare.installed", { sessionId }),
+      invoke("skillshare.home", { sessionId }),
     ]);
     if (generation === epoch.current) {
       setStatus(state);
       setInstalled(inventory);
+      setSearch((current) => current ?? {
+        hits: [
+          ...new Map(
+            [...home.trending, ...home.popular, ...home.recent].map((hit) => [hit.package, hit]),
+          ).values(),
+        ],
+        total: home.stats.packages,
+        page: 0,
+        perPage: 150,
+      });
     }
   }, [preview, available, sessionId, invoke, visible, zh]);
   useEffect(() => {

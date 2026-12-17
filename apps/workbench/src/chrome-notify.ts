@@ -35,14 +35,19 @@ export function createElectronNotificationService(options: {
   readonly onShellAction?: (action: DesktopShellAction) => void;
   readonly onAttentionCue?: () => void;
   readonly initialPrefs?: DesktopShellPrefs;
+  readonly iconPath?: string;
+  readonly appName?: string;
 }): DesktopNotificationService {
+  const appName = options.appName ?? "Tarness";
+  const titleOf = (title: string): string => (title.startsWith(appName) ? title : `${appName} · ${title}`);
   return new DesktopNotificationService({
     isSupported: () => Notification.isSupported(),
     createNotification: (opts) => new Notification({
-      title: opts.title,
+      title: titleOf(opts.title),
       ...(opts.body === undefined ? {} : { body: opts.body }),
       ...(opts.silent === undefined ? {} : { silent: opts.silent }),
       ...(opts.urgency === undefined ? {} : { urgency: opts.urgency }),
+      ...(options.iconPath === undefined ? {} : { icon: options.iconPath }),
     }),
     isAppFocused: options.isAppFocused ?? (() => BrowserWindow.getFocusedWindow() !== null),
     ...(options.getFocusedSessionId ? { getFocusedSessionId: options.getFocusedSessionId } : {}),

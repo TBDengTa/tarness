@@ -23965,9 +23965,18 @@ importers:
       '@tarness/dsh':
         specifier: workspace:*
         version: link:../../../apps/cli
+      '@tarness/dsh-brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@tarness/dsh-error':
+        specifier: workspace:*
+        version: link:../../util/error
       '@tarness/dsh-sdk-client':
         specifier: workspace:*
         version: link:../../sdk/client
+      '@tarness/dsh-sdk-protocol':
+        specifier: workspace:*
+        version: link:../../sdk/protocol
       '@tarness/studio-protocol':
         specifier: workspace:*
         version: link:../studio-protocol

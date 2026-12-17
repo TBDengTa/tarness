@@ -35,12 +35,13 @@ export function localizeMentionStatus(status: string, zh: boolean): string {
   }
 }
 
-export function MentionMenu({ trigger, query, items, activeIndex, emptyHint, onSelect, onHover, onScope }: {
+export function MentionMenu({ trigger, query, items, activeIndex, emptyHint, maxVisible, onSelect, onHover, onScope }: {
   trigger: "@" | "/" | "^";
   query: string;
   items: readonly MentionCandidate[];
   activeIndex: number;
   emptyHint?: string;
+  maxVisible?: number;
   onSelect: (item: MentionCandidate) => void;
   onHover: (index: number) => void;
   onScope?: (scope: ComposerMentionCategory | undefined) => void;
@@ -69,7 +70,9 @@ export function MentionMenu({ trigger, query, items, activeIndex, emptyHint, onS
   };
   const scope = trigger === "^" ? "models" : mentionScope(query);
   const search = mentionSearch(query);
-  const ordered = orderMentionCandidates(items);
+  const orderedAll = orderMentionCandidates(items);
+  const limit = maxVisible !== undefined && maxVisible > 0 ? maxVisible : orderedAll.length;
+  const ordered = orderedAll.slice(0, limit);
   const grouped: Array<{ category: MentionGroup; entries: Array<{ item: MentionCandidate; index: number }> }> = [];
   for (let index = 0; index < ordered.length; index += 1) {
     const item = ordered[index]!;

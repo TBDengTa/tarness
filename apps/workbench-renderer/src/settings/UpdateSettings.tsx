@@ -83,31 +83,7 @@ export function AdvancedTab({ demo, runtime }: { demo?: RuntimeDemoApi | undefin
             ) : null}
           </div>
         </SettingRow>
-        <SettingRow
-          label={t("updates.channel")}
-          source={!available ? "unavailable" : (prefs?.runtimeChannel === "canary" ? "user" : "default")}
-          {...(!available ? { reason: t("common.unavailable") } : {})}
-        >
-          <Select
-            className="select"
-            aria-label={t("updates.channel")}
-            value={prefs?.runtimeChannel ?? "stable"}
-            disabled={disabled}
-            onChange={(e) => {
-              const channel = e.target.value as "stable" | "canary";
-              if (preview) {
-                setPreviewPrefs((prev) => ({ ...prev, runtimeChannel: channel }));
-              } else {
-                setSaveError("");
-                void updates.savePrefs({ runtimeChannel: channel }).then(result => { if (!result) setSaveError(resolvedLanguage === "zh" ? "无法保存更新通道。" : "Could not save the update channel."); });
-              }
-            }}
-          >
-            <option value="stable">Stable</option>
-            <option value="canary">Canary</option>
-          </Select>
-        </SettingRow>
-        {prefs?.skippedAppVersion ? (
+                {prefs?.skippedAppVersion ? (
           <SettingRow
             label={t("updates.skipVersion")}
             desc={`${t("updates.skipped")}: ${prefs.skippedAppVersion}`}

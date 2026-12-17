@@ -11,16 +11,19 @@ export function CommandMenu({
   query,
   items,
   activeIndex,
+  maxVisible,
   onSelect,
   onHover,
 }: {
   query: string;
   items: readonly StudioSlashCommand[];
   activeIndex: number;
+  maxVisible?: number;
   onSelect: (item: StudioSlashCommand) => void;
   onHover: (index: number) => void;
 }) {
   const { t } = useI18n();
+  const visibleItems = maxVisible !== undefined && maxVisible > 0 ? items.slice(0, maxVisible) : items;
   let lastGroup: SlashGroup | undefined;
   return (
     <div className="cm-mention cm-command" role="listbox" aria-label={t("composer.slashCommands")}>
@@ -31,7 +34,7 @@ export function CommandMenu({
       {items.length === 0 ? (
         <div className="cm-mention-empty muted small">{t("composer.noMatchingCommands")}</div>
       ) : (
-        items.map((item, index) => {
+        visibleItems.map((item, index) => {
           const showGroup = item.group !== lastGroup;
           lastGroup = item.group;
           const hint = item.hint ?? (item.allowArgs ? t("composer.paramPlaceholder") : undefined);

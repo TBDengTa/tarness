@@ -30,6 +30,9 @@
     "@tarness/bridge": "workspace:*",
     "@tarness/dsh": "workspace:*",
     "@tarness/dsh-sdk-client": "workspace:*",
+    "@tarness/dsh-sdk-protocol": "workspace:*",
+    "@tarness/dsh-brand": "workspace:*",
+    "@tarness/dsh-error": "workspace:*",
     "@tarness/studio-protocol": "workspace:*"
   },
   "license": "Apache-2.0"

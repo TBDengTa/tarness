@@ -71,7 +71,14 @@ export const PREVIEW_APP_SETTINGS: AppSettings = {
   dictationToggleShortcut: "",
   showThinkingSummary: true,
   showToolIntent: true,
-  showTokenUsage: false,
+  showTokenUsage: true,
+  pastePolicy: "ask",
+  autocompleteMaxVisible: 10,
+  emojiAutocomplete: true,
+  goalStatusVisible: true,
+  goalAutoplay: "manual",
+  execPolling: "adaptive",
+  preferDelegate: false,
 };
 
 /** Demo catalog only; never presented as an inventory of the user's system. */

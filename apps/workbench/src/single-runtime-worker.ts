@@ -405,7 +405,7 @@ export function createSingleDesktopRuntimeSessionPort({
       ...(options.supportedProtocolVersions === undefined
         ? {}
         : { supportedProtocolVersions: options.supportedProtocolVersions }),
-      ...(options.handshakeTimeoutMs === undefined ? {} : { handshakeTimeoutMs: options.handshakeTimeoutMs }),
+      handshakeTimeoutMs: options.handshakeTimeoutMs ?? 40_000,
       ...(options.requestTimeoutMs === undefined ? {} : { requestTimeoutMs: options.requestTimeoutMs }),
       ...(options.connectSocket === undefined ? {} : { connectSocket: options.connectSocket }),
       onInternalError: (error, source) => {

@@ -25,6 +25,7 @@ import { CopySessionMenuItem } from "../composer/SessionReferences";
 import { useI18n } from "../i18n";
 import { useViewedSessionTelemetry, type ViewedSessionTelemetryState } from "../telemetry/useViewedSessionTelemetry";
 import { usePreviewMode } from "../preview/PreviewContext";
+import { useAppSettings } from "../settings/appSettings";
 import { getPreviewProjects, findPreviewProject, findPreviewThread } from "../preview/fixtures";
 import { PreviewContextPanel, PreviewContextTrigger, PreviewTokenTrigger } from "../preview/surfaces";
 import { usableCapabilityManifest } from "../deck/interactionGate";
@@ -112,6 +113,8 @@ export function AppTopbar({ state, client, chrome, onRoute, threadTitle, sideOpe
   const conversation = useConversationView();
   const conversationWorkspace = useConversationWorkspace();
   const { document, window } = useConversationDom();
+  const { settings: appSettings } = useAppSettings();
+  const showTokenUsage = appSettings.showTokenUsage;
   const { t, resolvedLanguage } = useI18n();
   const dock = useDockEngine();
   const browserReveal = useBrowserReveal();
@@ -385,7 +388,7 @@ export function AppTopbar({ state, client, chrome, onRoute, threadTitle, sideOpe
                 <MenuItem icon="diff" onClick={() => run(onOpenChanges)}>Changes</MenuItem>
                 <MenuItem icon="branch" onClick={() => run(onOpenGit)}>Git</MenuItem>
                 <div className="menu-sep" />
-                <MenuItem onClick={() => setOpenMenu("overflow-tokens")}>{t("shell.tokenUsageDetails")}</MenuItem>
+                {showTokenUsage ? <MenuItem onClick={() => setOpenMenu("overflow-tokens")}>{t("shell.tokenUsageDetails")}</MenuItem> : null}
                 <MenuItem onClick={() => setOpenMenu("overflow-context")}>{t("shell.contextCompositionDetails")}</MenuItem>
                 <MenuItem icon="code" onClick={openTokenCounter}>{resolvedLanguage === "zh" ? "离线 Token 计数" : "Offline token counter"}</MenuItem>
                 <MenuItem icon="minimize" disabled={!sessionLive || sessionBusy} onClick={() => run(chrome.onCompactThread)}>{t("shell.compactThread")}</MenuItem>
@@ -396,20 +399,24 @@ export function AppTopbar({ state, client, chrome, onRoute, threadTitle, sideOpe
         </div>
         <div className="telemetry">
           <AnnotationButton iconOnly />
-          <AnchoredPop
-            id="tokens"
-            openId={openMenu}
-            onToggle={setOpenMenu}
-            tip="Token"
-            label={t("shell.tokenUsageDetails")}
-            align="end"
-            triggerClassName="t-group"
-            popoverClassName="telemetry-pop tok-pop"
-            panel={<TokenUsagePanel telemetry={telemetry} view={viewedTelemetry} onClose={() => setOpenMenu(null)} onOpenCounter={openTokenCounter} />}
-          >
-            {preview ? <PreviewTokenTrigger /> : <RealTokenTrigger telemetry={telemetry} />}
-          </AnchoredPop>
-          <span className="t-sep" aria-hidden="true" />
+          {showTokenUsage ? (
+            <>
+              <AnchoredPop
+                id="tokens"
+                openId={openMenu}
+                onToggle={setOpenMenu}
+                tip="Token"
+                label={t("shell.tokenUsageDetails")}
+                align="end"
+                triggerClassName="t-group"
+                popoverClassName="telemetry-pop tok-pop"
+                panel={<TokenUsagePanel telemetry={telemetry} view={viewedTelemetry} onClose={() => setOpenMenu(null)} onOpenCounter={openTokenCounter} />}
+              >
+                {preview ? <PreviewTokenTrigger /> : <RealTokenTrigger telemetry={telemetry} />}
+              </AnchoredPop>
+              <span className="t-sep" aria-hidden="true" />
+            </>
+          ) : null}
           <AnchoredPop
             id="context"
             openId={openMenu}

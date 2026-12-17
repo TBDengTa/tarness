@@ -6,8 +6,9 @@
  * serves the same studio bridge over the dsh SDK kernel.
  */
 
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import type { BundledEngineReadModel, BundledRuntimeReadModel } from '@tarness/client-contract'
 import { fileURLToPath } from 'node:url'
 import { createDshRuntimeManifest, DSH_RUNTIME_IDENTITY } from '@tarness/dsh-runtime/identity'
 import type { InstalledRuntimeManifest } from '@tarness/runtime-installer'
@@ -27,6 +28,52 @@ export interface BundledDshRuntime {
   readonly installerInstance: { currentManifest(): Promise<InstalledRuntimeManifest> }
   /** Root holding the bundled agent engines for this process. */
   readonly enginesRoot: string | undefined
+  /** Public, path-free identity shown by Environment and Diagnostics pages. */
+  readonly bundledRuntime: BundledRuntimeReadModel
+}
+
+const BUNDLED_ENGINE_NAMES = ['codex', 'kimi', 'minimax'] as const
+
+function readBundledRuntimeIdentity(
+  enginesRoot: string | undefined,
+  platform: string,
+  arch: string,
+  fallbackNodeVersion: string,
+): BundledRuntimeReadModel {
+  let nodeVersion = fallbackNodeVersion
+  const manifestEngines = new Map<string, string>()
+  if (enginesRoot !== undefined) {
+    try {
+      const raw = JSON.parse(readFileSync(join(enginesRoot, `${platform}-${arch}`, 'manifest.json'), 'utf8')) as {
+        nodeVersion?: unknown
+        engines?: Record<string, { version?: unknown }>
+      }
+      if (typeof raw.nodeVersion === 'string' && raw.nodeVersion.length > 0) nodeVersion = raw.nodeVersion
+      if (raw.engines !== null && typeof raw.engines === 'object') {
+        for (const [name, value] of Object.entries(raw.engines)) {
+          if (typeof value?.version === 'string') manifestEngines.set(name, value.version)
+        }
+      }
+    } catch {
+      // A missing or malformed engine manifest still leaves the bundled runtime identity usable.
+    }
+  }
+  const extraNames = [...manifestEngines.keys()].filter(name => !(BUNDLED_ENGINE_NAMES as readonly string[]).includes(name))
+  const engines: BundledEngineReadModel[] = [...BUNDLED_ENGINE_NAMES, ...extraNames].map(name => ({
+    name,
+    version: manifestEngines.get(name) ?? 'bundled',
+    available: manifestEngines.has(name),
+  }))
+  return {
+    kind: 'dsh',
+    label: '内置 dsh Runtime',
+    runtimeVersion: DSH_RUNTIME_IDENTITY.runtimeVersion,
+    upstreamVersion: DSH_RUNTIME_IDENTITY.upstreamVersion,
+    upstreamCommit: DSH_RUNTIME_IDENTITY.upstreamCommit,
+    nodeVersion,
+    profile: 'sdk',
+    engines,
+  }
 }
 
 function existingFile(candidates: readonly string[]): string | undefined {
@@ -126,6 +173,7 @@ export function resolveBundledDshRuntime(input: {
     smokeStatus: 'skipped',
     shutdownStatus: 'skipped',
   }
+  const enginesRoot = enginesRootFor(here, input.platform, input.arch)
   return {
     nodeExecutable,
     scriptPath,
@@ -134,6 +182,7 @@ export function resolveBundledDshRuntime(input: {
     installerInstance: {
       currentManifest: async () => installed,
     },
-    enginesRoot: enginesRootFor(here, input.platform, input.arch),
+    enginesRoot,
+    bundledRuntime: readBundledRuntimeIdentity(enginesRoot, input.platform, input.arch, process.versions.node),
   }
 }

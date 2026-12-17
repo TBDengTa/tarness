@@ -881,7 +881,7 @@ export function HomePage({
   const [installing, setInstalling] = useState(false);
   const [installStep, setInstallStep] = useState(1);
   const [installMessage, setInstallMessage] = useState<string | undefined>(undefined);
-  const runtimeMissing = !preview && runtime?.status !== "connected";
+  const runtimeMissing = !preview && runtime?.unavailableCode === "not-installed";
   const statusText = ompStatusText(runtime, preview, extraBits, t);
 
   return (

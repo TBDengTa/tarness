@@ -128,6 +128,8 @@ import {
 } from "@tarness/studio-host";
 import type { BundledDshRuntime } from "./dsh-runtime.js";
 import { resolveBundledDshRuntime } from "./dsh-runtime.js";
+import { createDshCapabilityAdapters } from "./dsh-capabilities.js";
+import { createDshExtensionBridge } from "./dsh-extensions-bridge.js";
 import { mkdir, mkdtemp, rm, readFile } from "node:fs/promises";
 
 import { join } from "node:path";
@@ -827,9 +829,11 @@ function projectAdapterFactories(
   backend: HostBackend,
   { openUrl, revealDirectory, managedSkillSources }: DesktopFacadeSeams,
   dshRuntimeActive: boolean,
+  profileDirectory?: string,
 ) {
   return {
     models: (cwd: string | undefined) => createOmpModelsService({
+      ...(profileDirectory === undefined ? {} : { agentDir: join(profileDirectory, "dsh-home") }),
       ...(dshRuntimeActive
         ? { locateOmp: async () => undefined }
         : {
@@ -850,7 +854,22 @@ function projectAdapterFactories(
 
 function buildFacade(context: FacadeContext): { readonly facade: StudioHostClientFacade; readonly commands: HostSemanticCommandService } {
   const seams = context.seams;
-  const projectAdapters = projectAdapterFactories(context.backend, seams, context.dshRuntime !== undefined);
+  const projectAdapters = projectAdapterFactories(context.backend, seams, context.dshRuntime !== undefined, context.profileDirectory);
+  const dshCapabilities = context.dshRuntime === undefined
+    ? undefined
+    : createDshCapabilityAdapters({
+        profileDirectory: context.profileDirectory,
+        getCwd: () => context.workspaceCwd.current,
+        nodeExecutable: context.dshRuntime.nodeExecutable,
+        ...(seams.revealDirectory === undefined ? {} : { revealDirectory: seams.revealDirectory }),
+      });
+  const dshExtensions = dshCapabilities === undefined
+    ? undefined
+    : createDshExtensionBridge({
+        profileDirectory: context.profileDirectory,
+        getCwd: () => context.workspaceCwd.current,
+        capabilities: dshCapabilities,
+      });
   const sessionRef = context.sessionRef;
   const catalog = seams.catalog ?? createWorkspaceSessionCatalog(() => context.workspaceCwd.current);
   const residents: HostResidentsService = seams.residents ?? {
@@ -1142,17 +1161,21 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
       context.runtimeTouched.current = true;
       return installRuntime(channel);
     }),
-    ...(seams.installProbe !== undefined
-      ? { installProbe: seams.installProbe }
-      : context.managedInstall === undefined
-        ? {}
-        : {
-            installProbe: createDesktopRuntimeInstallProbe({
-              backend: context.backend,
-              platform: `${context.platform}-${context.arch}`,
-              locateArtifact: createManagedArtifactLocator(context.managedInstall),
+    ...(context.dshRuntime !== undefined ? { bundledRuntime: context.dshRuntime.bundledRuntime } : {}),
+    ...(dshExtensions === undefined ? {} : { skillshare: dshExtensions.skillshare, mcpRuntime: dshExtensions.mcpRuntime }),
+    ...(context.dshRuntime !== undefined
+      ? {}
+      : seams.installProbe !== undefined
+        ? { installProbe: seams.installProbe }
+        : context.managedInstall === undefined
+          ? {}
+          : {
+              installProbe: createDesktopRuntimeInstallProbe({
+                backend: context.backend,
+                platform: `${context.platform}-${context.arch}`,
+                locateArtifact: createManagedArtifactLocator(context.managedInstall),
+              }),
             }),
-          }),
     commands: runtimeCommandService,
     artifacts: artifactLibraryForProfile(context.profileDirectory),
     evaluations: evaluationsFor(context.evaluationOwner, {
@@ -1173,9 +1196,11 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
       context.projectReads.scoped("models", () => context.workspaceCwd.current, projectAdapters.models),
     extensibility:
       seams.extensibility ??
+      dshCapabilities?.extensibility ??
       context.projectReads.scoped("skills", () => context.workspaceCwd.current, projectAdapters.skills),
     mcp:
       seams.mcp ??
+      dshCapabilities?.mcp ??
       context.projectReads.scoped("mcp", () => context.workspaceCwd.current, projectAdapters.mcp),
     agentDefinitions:
       seams.agentDefinitions ??
@@ -1190,15 +1215,19 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
     ...(bot === undefined ? {} : { bot }),
     ...(seams.gitlab === undefined ? {} : { gitlab: seams.gitlab }),
     ...(context.runtimeSession?.attachForgeSink ? { onForgeChanged: context.runtimeSession.attachForgeSink } : {}),
-    usage: seams.usage ?? (context.usage ??= createOmpUsageService({
-      ...(seams.openUrl === undefined ? {} : { openUrl: seams.openUrl }),
-      // The managed Runtime ships its own `omp`; a machine without OMP on PATH
-      // can still start the statistics dashboard. PATH lookup stays the fallback.
-      locateOmp: async () => {
-        const manifest = await context.backend.installer.currentManifest();
-        return manifest?.entrypointPath ?? (await defaultLocateOmp());
-      },
-    })),
+    ...(context.dshRuntime !== undefined
+      ? { ...(seams.usage === undefined ? {} : { usage: seams.usage }) }
+      : {
+          usage: seams.usage ?? (context.usage ??= createOmpUsageService({
+            ...(seams.openUrl === undefined ? {} : { openUrl: seams.openUrl }),
+            // The managed Runtime ships its own `omp`; a machine without OMP on PATH
+            // can still start the statistics dashboard. PATH lookup stays the fallback.
+            locateOmp: async () => {
+              const manifest = await context.backend.installer.currentManifest();
+              return manifest?.entrypointPath ?? (await defaultLocateOmp());
+            },
+          })),
+        }),
     // Live accessors follow workspace/runtime rebind. Conversation and
     // interaction events are not buffered; reload never replays old deltas.
     runtime: {
