@@ -67,9 +67,9 @@ const COMMAND_NAMES: ReadonlySet<CommandName> = new Set([
   "workspace.pick", "workspace.file.writeText", "fs.file.writeText",
   "fs.directory.create", "fs.rename", "fs.trash",
   "workspace.file.create", "workspace.directory.create", "artifacts.saveText",
-  "artifacts.delete", "plugins.setEnabled", "plugins.install", "skills.setEnabled",
-  "skills.reveal", "skills.revealRoot", "mcp.setInstructions",
-  "mcp.setEnabled", "mcp.install", "mcp.refresh", "mcp.test",
+  "artifacts.delete", "plugins.setEnabled", "plugins.install", "plugins.create",
+  "skills.create", "skills.setEnabled", "skills.reveal", "skills.revealRoot",
+  "mcp.setInstructions", "mcp.setEnabled", "mcp.install", "mcp.create", "mcp.refresh", "mcp.test",
   "agents.definition.upsert", "agents.definition.delete", "agents.definition.configure",
   "git.execute", "github.execute",
 ]);
