@@ -6,9 +6,7 @@ import { Select } from "./ui/Select"
 import { PageTabBar } from "./PageTabBar";
 import { ModelCompactionPane } from "./models/ModelCompactionPane";
 import { ModelPresetsPane } from "./models/ModelPresetsPane";
-import { SessionOptionsPane } from "./models/SessionOptionsPane";
-import { AccountStatusPane } from "./models/AccountStatusPane";
-import { isOpenCodeProvider, NativeModelAccessPane } from "./models/NativeModelAccessPane";
+import { NativeModelAccessPane } from "./models/NativeModelAccessPane";
 import { ModelSystemTemplates, ModelSystemTemplateInspector } from "./models/ModelSystemTemplates";
 import { modelServiceAvailable, useModelAuth } from "./models/useModelAuth";
 import { ModelAvailabilityStrip } from "./models/ModelAvailabilityStrip";
@@ -1566,7 +1564,7 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
           { id: "subagents", icon: "bot", label: t("modelConfig.subagentsTab"), buttonId: TAB_BUTTON_ID.subagents, panelId: "mcPanelSubagents", badge: <span className="chip gray xs">{agentCount}<span className="sr-only"> {t("modelConfig.subagentsCountAria", { count: agentCount })}</span></span> },
           { id: "websearch", icon: "globe", label: t("modelConfig.webSearchTab"), buttonId: TAB_BUTTON_ID.websearch, panelId: "mcPanelWebSearch", badge: <span className={`chip ${webSearchReadyCount === 0 ? "amber" : "gray"} xs`}>{webSearchReadyCount}<span className="sr-only"> {t("modelConfig.webSearchCountAria", { count: webSearchReadyCount })}</span></span> },
           { id: "presets", icon: "layers", label: resolvedLanguage === "zh" ? "预设" : "Presets", buttonId: TAB_BUTTON_ID.presets, panelId: "mcPanelPresets" },
-          { id: "accounts", icon: "user", label: resolvedLanguage === "zh" ? "账户" : "Accounts", buttonId: TAB_BUTTON_ID.accounts, panelId: "mcPanelAccounts" },
+          { id: "accounts", icon: "user", label: resolvedLanguage === "zh" ? "唐博账户" : "Tangbo Account", buttonId: TAB_BUTTON_ID.accounts, panelId: "mcPanelAccounts" },
         ]}
         actions={
           <div className="mc-catalog-update">
@@ -1599,9 +1597,17 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
           <ModelPresetsPane client={client} sessionId={sessionId} available={runtimeAvailable} capabilities={capabilities} visible={shownTab === "presets"} />
         </section>
         <section id="mcPanelAccounts" role="tabpanel" aria-labelledby="mcTabAccounts" hidden={shownTab !== "accounts"} {...tabPanelMotion("accounts")}>
-          <AccountStatusPane sessionId={sessionId} standalone visible={shownTab === "accounts"} client={client} available={runtimeAvailable} capabilities={capabilities} />
-          <SessionOptionsPane client={client} sessionId={sessionId} available={runtimeAvailable} capabilities={capabilities} visible={shownTab === "accounts"} />
-          <NativeModelAccessPane context={modelContext} auth={nativeAuth} visible={shownTab === "accounts"} accounts selected={nativeProvider} onSelect={setNativeProvider} onChanged={() => { void refresh(); }} />
+          <div className="feature-settings" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", minHeight: "320px", gap: "14px", padding: "48px 24px" }}>
+            <span style={{ width: "44px", height: "44px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", background: "var(--bg-subtle, rgba(127,127,127,0.1))", opacity: 0.75 }} aria-hidden="true">
+              <Icon name="user" />
+            </span>
+            <h3 style={{ margin: 0 }}>{resolvedLanguage === "zh" ? "唐博账户" : "Tangbo Account"}</h3>
+            <p className="muted" style={{ margin: 0, fontSize: "15px", lineHeight: 1.8 }}>
+              {resolvedLanguage === "zh"
+                ? "唐博账户与配套AI系统正在开发中……敬请期待"
+                : "Tangbo Account and its companion AI system are in development. Stay tuned."}
+            </p>
+          </div>
         </section>
         <section id="mcPanelProviders" role="tabpanel" aria-labelledby="mcTabProviders" hidden={shownTab !== "providers"} {...tabPanelMotion("providers")}>
           <div className={editorLive ? `mc-view ${pagePhaseClass(editorPhase)}` : "mc-view"} data-page-dir={pageDir(editorDir)}>
@@ -1747,13 +1753,6 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                 />
                 <div className="auth-box">
                   {editor.authType === "oauth" ? (() => {
-                    if (isOpenCodeProvider(editor.id)) return (
-                      <div className="auth-actions">
-                        <button type="button" className="btn small outline" onClick={() => { setNativeProvider(editor.id); setTab("accounts"); }}>
-                          <Icon name="key" extra="sm" />{t("modelConfig.openCode.configure")}
-                        </button>
-                      </div>
-                    );
                     const login = preview ? data?.loginProviders.find(item => item.id === editor.id) : nativeAuth.providers?.find(item => item.id === editor.id);
                     const authed = Boolean(login?.authenticated);
                     const account = marks ? data?.providers.find((item) => item.id === editor.id)?.auth.account : undefined;
@@ -1776,9 +1775,6 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                             <Icon name="key" extra="sm" />
                             {authed ? t("modelConfig.relogin") : t("modelConfig.login")}
                           </button>
-                          {authed ? (
-                            <button type="button" className="btn small outline" disabled={busy} onClick={() => discard.guard(providerFormDirty || modelsYmlDirty || providerLimitDirty, () => { setEditor(null); setTab("accounts"); })}>{resolvedLanguage === "zh" ? "管理账户" : "Manage accounts"}</button>
-                          ) : null}
                         </div>
                         {nativeAuth.error ? <p role="alert" className="small">{nativeAuth.error}</p> : null}
                       </>
@@ -2680,7 +2676,6 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
             context={{ sessionId, available: runtimeAvailable, capabilities }}
             visible={shownTab === "subagents"}
             onAccountDirtyChange={setAccountPoolsDirty}
-            onManageAccounts={() => setTab("accounts")}
             {...(agentIntent === undefined ? {} : { initialAgent: agentIntent })}
           />
 </section>
