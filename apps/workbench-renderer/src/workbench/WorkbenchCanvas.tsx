@@ -251,7 +251,7 @@ const PROMPT_SEND_PHASE_LABEL: Record<PromptSendPhase, string> = {
   initiating: "Initiating",
 };
 
-export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismiss, state, client, onOpenWorktree, selectedSessionId, viewedSessionName, viewedAgents, selectedThreadId, viewIdentity, previewProjectId, previewThreadId, sessionCreating, waitForNewSession, ensureNewSession, draftPresetEditable = false, draftPreset, onDraftPresetChange, retryDraftPreset, onSelectProject, onSelectPreviewProject, onSelectPreviewThread, onSelectThread, onBranchedSession, onForkedSession, forkNonce, hiddenPreviewThreads, onPreviewDeckWait, sideOpen, panelWidth, onResizePanel, bottomOpen, onBottomOpenChange, bottomVisible, onBottomVisibleChange, bottomHeight, onResizeBottom, onRoute, onOpenChanges, onOpenGit, composerRef, workspaceId, onSlashUi, onDraftSkillsChange, onUsedSkillsChange, onSessionTitleMaybeChanged, onProvisionalSessionChange, onPinCompleted, btwSession, onBtwDemoNext, onBtwPreviewAsk, createProjectNonce, compactPending, onCompactThread, onCompactPending, isCompactCancelled, onViewedTelemetryRefresh, telemetryRefreshToken, composerDraft, composerDraftOwner, onComposerDraftChange, onComposerDraftPublished, onComposerDraftRestored, onComposerSubmitted, composerInsertion, onComposerInsertionApplied, fileViewerActions }: {
+export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismiss, state, client, onOpenWorktree, selectedSessionId, viewedSessionName, viewedAgents, selectedThreadId, viewIdentity, previewProjectId, previewThreadId, sessionCreating, waitForNewSession, ensureNewSession, draftPresetEditable = false, draftPreset, onDraftPresetChange, retryDraftPreset, onSelectProject, onSelectPreviewProject, onSelectPreviewThread, onSelectThread, defaultWorkspaceName, onSelectDefaultWorkspace, onBranchedSession, onForkedSession, forkNonce, hiddenPreviewThreads, onPreviewDeckWait, sideOpen, panelWidth, onResizePanel, bottomOpen, onBottomOpenChange, bottomVisible, onBottomVisibleChange, bottomHeight, onResizeBottom, onRoute, onOpenChanges, onOpenGit, composerRef, workspaceId, onSlashUi, onDraftSkillsChange, onUsedSkillsChange, onSessionTitleMaybeChanged, onProvisionalSessionChange, onPinCompleted, btwSession, onBtwDemoNext, onBtwPreviewAsk, createProjectNonce, compactPending, onCompactThread, onCompactPending, isCompactCancelled, onViewedTelemetryRefresh, telemetryRefreshToken, composerDraft, composerDraftOwner, onComposerDraftChange, onComposerDraftPublished, onComposerDraftRestored, onComposerSubmitted, composerInsertion, onComposerInsertionApplied, fileViewerActions }: {
   workbenchVisible: boolean;
   railMode: "hidden" | "expanded" | "compact";
   state: ViewState;
@@ -276,6 +276,8 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
   previewThreadId?: string;
   onPreviewDeckWait?: (kind: ThreadWaitKind | undefined) => void;
   onSelectProject: (project: SelectedProject) => void;
+  defaultWorkspaceName?: string;
+  onSelectDefaultWorkspace?: () => void;
   onSelectPreviewProject: (id: string) => void;
   onSelectPreviewThread?: (id: string) => void;
   onSelectThread?: (entry: SessionHistoryEntry) => void;
@@ -2983,7 +2985,13 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
                       </div>
                       <div className="menu-sep" />
                       <MenuItem icon="plus" onClick={openCreateProject}>{t("shell.newProject")}</MenuItem>
-                      <MenuItem icon="x" disabled title={t("shell.needsWorkspace")}>{t("shell.notInProject")}</MenuItem>
+                      <MenuItem
+                        icon="folder-open"
+                        disabled={onSelectDefaultWorkspace === undefined}
+                        title={onSelectDefaultWorkspace === undefined ? t("shell.needsWorkspace") : (zh ? "使用本地存储中设置的默认对话工作区" : "Use the default conversation workspace from local storage")}
+                        hint={defaultWorkspaceName}
+                        onClick={onSelectDefaultWorkspace === undefined ? undefined : () => { setContextProjectMenuOpen(false); onSelectDefaultWorkspace() }}
+                      >{t("shell.notInProject")}</MenuItem>
                     </div>
                   </>
                 ) : null}

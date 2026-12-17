@@ -45,6 +45,13 @@ function marketPageNumbers(page: number, total: number): number[] {
   const start = Math.max(1, Math.min(page - 2, total - 5));
   return Array.from({ length: 5 }, (_, i) => start + i);
 }
+function skillDisplayTitle(pkg: string): string {
+  const slug = pkg.includes("/") ? pkg.slice(pkg.lastIndexOf("/") + 1) : pkg;
+  return slug.replace(/[-_]+/gu, " ").replace(/\b\w/gu, letter => letter.toUpperCase());
+}
+function skillOwnerHandle(pkg: string): string | undefined {
+  return pkg.includes("/") ? pkg.slice(0, pkg.indexOf("/")) : undefined;
+}
 
 const ACTION_LABELS: Record<
   SkillshareAction["type"],
@@ -190,7 +197,7 @@ export function SkillsharePane({
   );
   const [marketPage, setMarketPage] = useState(1);
   const [category, setCategory] = useState("all");
-  const [scope, setScope] = useState<"project" | "user">("project");
+  const [scope, setScope] = useState<"project" | "user">("user");
   const [specs, setSpecs] = useState("");
   const [packageName, setPackageName] = useState("");
   const [actionType, setActionType] =
@@ -537,7 +544,7 @@ export function SkillsharePane({
   return (
     <section className="skillshare-pane" aria-label="Skillshare">
       <div className="skillshare-toolbar">
-        <h3>Skillshare</h3>
+        <h3>Skill 市场 · ClawHub</h3>
         {preview && marks ? (
           <span className="chip gray">{t("演示", "Demo")}</span>
         ) : null}
@@ -554,8 +561,8 @@ export function SkillsharePane({
       </div>
       <p className="small muted">
         {t(
-          "安装与发布复用 Tarness 原生注册表。远程写入必须先检查确认单；脚本不会在安装时执行。",
-          "Uses the native Tarness registry. Review every remote write before confirming; installation does not execute package scripts.",
+          "接入开源 ClawHub 技能市场（clawhub.ai）：可直接搜索、下载并安装社区 SKILL.md，默认安装到当前用户，安装过程不会执行包内脚本。",
+          "Connected to the open-source ClawHub marketplace (clawhub.ai): search, download and install community SKILL.md packages into your user skills directory. Downloaded scripts are never executed during installation.",
         )}
       </p>
       {!enabled ? (
@@ -568,26 +575,19 @@ export function SkillsharePane({
       ) : null}
       {status ? (
         <p className="small muted">
-          {t("账户认证", "Account authentication")}:{" "}
-          {status.accountAuthenticated ? "✓" : "—"} ·{" "}
-          {t("发布认证", "Publishing authentication")}:{" "}
-          {status.publishAuthenticated ? "✓" : "—"} ·{" "}
-          {t(
-            "在模型凭据中登录 Stencil；发布也可沿用 Runtime 的 SKILLS_TOKEN。",
-            "Sign into Stencil in model credentials; publishing also honors the Runtime SKILLS_TOKEN.",
-          )}
+          {t("开源市场：ClawHub · 支持搜索、分页浏览、详情查看与一键安装到本机", "Open-source registry: ClawHub · Search, browse pages, inspect details and install locally")}
         </p>
       ) : null}
       <SlidingTabs ariaLabel={t("注册表视图", "Registry view")} value={tab} orientation="horizontal" className="skillshare-tabs"
-        items={(["browse", "installed", "manage", "tokens"] as const).map(id => ({ id, icon: "package", label: { browse: t("发现与安装", "Discover / install"), installed: t("已安装", "Installed"), manage: t("发布与维护", "Publish / maintain"), tokens: t("发布令牌", "Publish tokens") }[id], buttonId: `skillshare-tab-${id}`, panelId: `skillshare-${id}` }))}
+        items={(["browse", "installed"] as const).map(id => ({ id, icon: "package", label: { browse: t("发现与安装", "Discover / install"), installed: t("已安装", "Installed") }[id], buttonId: `skillshare-tab-${id}`, panelId: `skillshare-${id}` }))}
         onChange={setTab} />
       {tab === "browse" ? (
         <>
           <div className="skillshare-toolbar">
             <input
               className="input"
-              aria-label={t("搜索 Skillshare", "Search Skillshare")}
-              placeholder="owner:scope / keyword:review"
+              aria-label={t("搜索 ClawHub 技能", "Search ClawHub skills")}
+              placeholder={t("搜索技能名称或关键词，例如 pdf / excel / 设计…", "Search skills, e.g. pdf / excel / design…")}
               value={query}
               onChange={(event) => { setQuery(event.target.value); setMarketPage(1); }}
             />
@@ -678,13 +678,16 @@ export function SkillsharePane({
                   <div className="skillshare-card-head">
                     <span className="skillshare-card-icon" aria-hidden="true">{meta.icon}</span>
                     <div className="skillshare-card-title">
-                      <strong title={hit.package}>{hit.package}</strong>
-                      <span>{zh ? meta.zh : meta.en} · v{hit.version}</span>
+                      <strong title={hit.package}>{skillDisplayTitle(hit.package)}</strong>
+                      <span>
+                        {skillOwnerHandle(hit.package) ? `@${skillOwnerHandle(hit.package)} · ` : ""}
+                        {zh ? meta.zh : meta.en} · v{hit.version}
+                      </span>
                     </div>
                   </div>
                   <p className="skillshare-card-desc">{hit.description || t("暂无简介", "No description")}{hit.deprecated ? ` · ${hit.deprecated}` : ""}</p>
                   <div className="skillshare-card-foot">
-                    <span className="skillshare-card-stat">⬇ {hit.downloads} {t("周下载", "/wk")}</span>
+                    <span className="skillshare-card-stat">⬇ {hit.downloads.toLocaleString()} {t("次下载", "downloads")}</span>
                     <button
                       type="button"
                       className="btn small primary"
@@ -710,8 +713,8 @@ export function SkillsharePane({
           {!search ? (
             <p className="muted">
               {t(
-                "搜索或浏览注册表以查看可安装的技能。",
-                "Search or explore the registry for skills.",
+                "搜索或浏览 ClawHub 开源技能市场，点击卡片可查看详情并安装。",
+                "Search or browse the open-source ClawHub skill marketplace; open a card to inspect and install.",
               )}
             </p>
           ) : null}
@@ -723,7 +726,7 @@ export function SkillsharePane({
               )}
               <input
                 className="input"
-                placeholder="@scope/name@^1.0.0"
+                placeholder="pskoett/self-improving-agent 或 owner/slug@版本"
                 value={specs}
                 onChange={(event) => setSpecs(event.target.value)}
               />
@@ -1124,6 +1127,21 @@ export function SkillsharePane({
         >
           <section className="skillshare-detail">
             <div className="skillshare-toolbar">
+              <button
+                type="button"
+                className="btn small primary"
+                disabled={busy || !enabled}
+                onClick={() => {
+                  setDetail(undefined);
+                  prepare({
+                    type: "install",
+                    specs: [detail.package + (detail.selected ? "@" + detail.selected.version.version : "")],
+                    scope: "user",
+                  });
+                }}
+              >
+                {t("安装到当前用户", "Install for current user")}
+              </button>
               <button
                 className="btn small outline"
                 onClick={() => {

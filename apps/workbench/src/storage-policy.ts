@@ -14,7 +14,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 
 import { canvasAgentDir } from '@tarness/canvas'
 
-export type StorageCategory = 'chatHistory' | 'downloads' | 'canvasProjects'
+export type StorageCategory = 'chatHistory' | 'downloads' | 'canvasProjects' | 'defaultWorkspace'
 
 export interface StorageCategoryState {
   readonly id: StorageCategory
@@ -36,6 +36,7 @@ interface StoredPolicy {
   chatHistory?: string
   downloads?: string
   canvasProjects?: string
+  defaultWorkspace?: string
   backups?: Record<string, string>
   chatBackups?: { sessions?: string; archive?: string }
   previousCanvasDir?: string
@@ -58,7 +59,7 @@ export interface StoragePolicyOptions {
   readonly hooks: StoragePolicyHooks
 }
 
-const CATEGORIES: readonly StorageCategory[] = ['chatHistory', 'downloads', 'canvasProjects']
+const CATEGORIES: readonly StorageCategory[] = ['chatHistory', 'downloads', 'canvasProjects', 'defaultWorkspace']
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -142,11 +143,47 @@ export class StoragePolicyService {
   }
 
   /** 启动时读取已保存的策略（不迁移、不重建链接）。 */
-  async initialize(): Promise<{ downloads: string; canvasProjects: string }> {
+  async initialize(): Promise<{ downloads: string; canvasProjects: string; defaultWorkspace: string }> {
     await this.#load()
     const downloads = this.#configuredPath('downloads') ?? this.#defaultPath('downloads')
     const canvasProjects = this.#configuredPath('canvasProjects') ?? this.#defaultPath('canvasProjects')
-    return { downloads, canvasProjects }
+    const defaultWorkspace = this.#configuredPath('defaultWorkspace') ?? this.#defaultPath('defaultWorkspace')
+    // 默认对话工作区即使尚未使用也先准备好，用户可以直接“不在项目中工作”与 AI 对话。
+    await mkdir(defaultWorkspace, { recursive: true }).catch(() => undefined)
+    if (this.#configuredPath('defaultWorkspace') === undefined) await this.#ensureDefaultWorkspaceGuide(defaultWorkspace)
+    return { downloads, canvasProjects, defaultWorkspace }
+  }
+
+  async #ensureDefaultWorkspaceGuide(directory: string): Promise<void> {
+    const guide = join(directory, 'AGENTS.md')
+    try {
+      await lstat(guide)
+    } catch {
+      const content = [
+        '# Tarness 默认对话工作区',
+        '',
+        '这是 Tarness 的默认对话工作区，用户可以直接在这里与 AI 对话，让 AI 创建 SKILL、插件或整理文件。',
+        '',
+        '## 当用户要求创建 SKILL',
+        '',
+        '- 在当前工作区的 `.dsh/skills/<英文 slug>/SKILL.md` 创建文件。',
+        '- 使用 YAML frontmatter，至少包含 `name`、`description`、`version`、`icon` 字段，并写清适用场景、执行步骤、检查清单和输出格式。',
+        '- 创建完成后告诉用户文件路径，并提示可在能力中心刷新查看。',
+        '',
+        '## 当用户要求创建插件',
+        '',
+        '- 在当前工作区的 `.dsh/plugins/<英文 slug>/` 创建 `package.json`、`patch.yml` 和 `index.js`。',
+        '- `package.json` 需包含 `name`（`tarness-plugin-<slug>`）、`version`、`description`、`type: "module"`、`main: "index.js"`、`exports`，以及 `dsh.bundle.patch: "patch.yml"`。',
+        '- `patch.yml` 按本地插件格式写入 `- insert:` 条目；`index.js` 导出 `name`、`inject` 与 `apply()`。',
+        '- 不要创建 `node_modules`，不要执行危险外部命令。完成后告诉用户在能力中心刷新或重启应用后启用。',
+        '',
+        '## 当用户要求安装现成 SKILL',
+        '',
+        '- 提示用户打开 能力中心 → Skills → 发现市场（ClawHub 开源技能市场），搜索并一键安装。',
+        '',
+      ].join('\n')
+      await writeFile(guide, content, { encoding: 'utf8', flag: 'wx' }).catch(() => undefined)
+    }
   }
 
   #serialize<T>(task: () => Promise<T>): Promise<T> {
@@ -158,6 +195,7 @@ export class StoragePolicyService {
   #defaultPath(id: StorageCategory): string {
     if (id === 'chatHistory') return this.#chatRoot
     if (id === 'downloads') return resolve(this.#options.hooks.defaultDownloadsDir)
+    if (id === 'defaultWorkspace') return resolve(this.#options.home, 'TarnessWorkspace')
     return resolve(this.#options.hooks.defaultCanvasDir)
   }
 
@@ -210,6 +248,7 @@ export class StoragePolicyService {
       if (target === current) return await this.snapshot()
       if (id === 'chatHistory') await this.#applyChatHistory(target)
       else if (id === 'downloads') await this.#applyDownloads(target)
+      else if (id === 'defaultWorkspace') await this.#applyDefaultWorkspace(target)
       else await this.#applyCanvasProjects(target)
       return await this.snapshot()
     })
@@ -229,6 +268,13 @@ export class StoragePolicyService {
       await this.#options.hooks.setDownloadsDir(this.#defaultPath('downloads'))
       const next = { ...this.#policy }
       delete next.downloads
+      await this.#save(next)
+    } else if (id === 'defaultWorkspace') {
+      const fallback = this.#defaultPath('defaultWorkspace')
+      await mkdir(fallback, { recursive: true })
+      await this.#ensureDefaultWorkspaceGuide(fallback)
+      const next = { ...this.#policy }
+      delete next.defaultWorkspace
       await this.#save(next)
     } else {
       const current = this.#options.hooks.canvasDataDir()
@@ -269,6 +315,11 @@ export class StoragePolicyService {
       await Promise.resolve(this.#options.hooks.setDownloadsDir(previous)).catch(() => undefined)
       throw error
     }
+  }
+
+  async #applyDefaultWorkspace(target: string): Promise<void> {
+    await mkdir(target, { recursive: true })
+    await this.#save({ ...this.#policy, defaultWorkspace: target })
   }
 
   async #applyCanvasProjects(target: string): Promise<void> {

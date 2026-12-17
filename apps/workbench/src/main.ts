@@ -1176,6 +1176,7 @@ export async function main(): Promise<void> {
           chatHistory: desktopText('选择聊天记录文件夹', 'Choose Chat History Folder'),
           downloads: desktopText('选择下载文件文件夹', 'Choose Downloads Folder'),
           canvasProjects: desktopText('选择无限画布项目文件夹', 'Choose Canvas Projects Folder'),
+          defaultWorkspace: desktopText('选择默认对话工作区文件夹', 'Choose Default Conversation Workspace Folder'),
         }
         const options = { title: titles[id], properties: ['openDirectory', 'createDirectory'] as Array<'openDirectory' | 'createDirectory'> }
         const result = owner ? await dialog.showOpenDialog(owner, options) : await dialog.showOpenDialog(options)

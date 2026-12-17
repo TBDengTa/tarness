@@ -15,7 +15,7 @@ export interface StorageBridgeApi {
 }
 
 export function parseStorageCategory(value: unknown): StorageCategory | undefined {
-  return value === 'chatHistory' || value === 'downloads' || value === 'canvasProjects' ? value : undefined
+  return value === 'chatHistory' || value === 'downloads' || value === 'canvasProjects' || value === 'defaultWorkspace' ? value : undefined
 }
 
 export type { StorageCategory, StoragePolicySnapshot, StorageCategoryState } from './storage-policy.js'

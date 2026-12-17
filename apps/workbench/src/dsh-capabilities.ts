@@ -10,7 +10,7 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { delimiter, dirname, join, resolve } from "node:path";
@@ -919,8 +919,55 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
     return marketCache;
   };
 
+  /** 将工作区 `.dsh/plugins/*` 中由 AI 或用户编写的本地插件同步到 dsh 本地插件目录。 */
+  function syncWorkspacePlugins(): void {
+    const cwd = getCwd();
+    if (cwd === undefined) return;
+    const sourceRoot = join(cwd, ".dsh", "plugins");
+    if (!existsSync(sourceRoot)) return;
+    const targetRoot = join(dshHomeDirectory(profileDirectory), "local-plugins");
+    let entries: import("node:fs").Dirent[];
+    try {
+      entries = readdirSync(sourceRoot, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+      const source = join(sourceRoot, entry.name);
+      const manifestPath = join(source, "package.json");
+      if (!existsSync(manifestPath)) continue;
+      let manifest: { name?: unknown; version?: unknown; dsh?: { bundle?: { patch?: unknown } } };
+      try {
+        manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as typeof manifest;
+      } catch {
+        continue;
+      }
+      if (typeof manifest.name !== "string" || manifest.name.length === 0) continue;
+      if (typeof manifest.dsh?.bundle?.patch !== "string") continue;
+      if (!existsSync(join(source, manifest.dsh.bundle.patch))) continue;
+      const destination = join(targetRoot, entry.name);
+      try {
+        if (existsSync(join(destination, "package.json")) && readFileSync(join(destination, "package.json"), "utf8") === readFileSync(manifestPath, "utf8")) continue;
+        mkdirSync(targetRoot, { recursive: true });
+        cpSync(source, destination, {
+          recursive: true,
+          force: true,
+          filter: candidate => !/[\\/](?:node_modules|\.git)(?:[\\/]|$)/u.test(candidate.slice(source.length)),
+        });
+      } catch {
+        // 单个工作区插件同步失败不影响能力列表加载。
+      }
+    }
+  }
+
   const extensibility: DshCapabilityAdapters["extensibility"] = {
     async get() {
+      try {
+        syncWorkspacePlugins();
+      } catch {
+        // ignore workspace plugin sync failures
+      }
       const skills = await listSkills();
       const builtins: PluginRecord[] = BUILTIN_PLUGIN_MODULES.map(entry => ({
         name: entry.name,

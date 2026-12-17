@@ -134,3 +134,30 @@ test('无限画布目录复制迁移，切换失败时回滚', async () => {
   assert.equal(await readFile(join(dirs.defaultCanvas, 'projects', 'p2.json'), 'utf8'), await readFile(join(target, 'projects', 'p2.json'), 'utf8'))
   await rm(dirs.root, { recursive: true, force: true })
 })
+
+test('默认对话工作区可设置、恢复并带 AI 创建指南', async () => {
+  const dirs = await workspace()
+  const service = new StoragePolicyService({
+    userDataDir: dirs.userData,
+    home: dirs.home,
+    env: {},
+    hooks: {
+      defaultDownloadsDir: dirs.defaultDownloads,
+      defaultCanvasDir: dirs.defaultCanvas,
+      canvasDataDir: () => dirs.defaultCanvas,
+      relocateCanvas: async () => undefined,
+      setDownloadsDir: async () => undefined,
+    },
+  })
+  const initialized = await service.initialize()
+  assert.equal(initialized.defaultWorkspace, join(dirs.home, 'TarnessWorkspace'))
+  assert.match(await readFile(join(initialized.defaultWorkspace, 'AGENTS.md'), 'utf8'), /当用户要求创建插件/)
+  const custom = join(dirs.root, 'my-workspace')
+  const snapshot = await service.setDirectory('defaultWorkspace', custom)
+  assert.equal(snapshot.categories.find(item => item.id === 'defaultWorkspace')?.path, custom)
+  assert.equal(snapshot.categories.find(item => item.id === 'defaultWorkspace')?.custom, true)
+  const restored = await service.restoreDefault('defaultWorkspace')
+  assert.equal(restored.categories.find(item => item.id === 'defaultWorkspace')?.path, initialized.defaultWorkspace)
+  assert.equal(restored.categories.find(item => item.id === 'defaultWorkspace')?.custom, false)
+  await rm(dirs.root, { recursive: true, force: true })
+})

@@ -11,6 +11,10 @@ import { SettingSection } from './SettingRow'
 import '../canvas/canvas.css'
 
 const CATEGORY_COPY: Record<StorageCategory, { label: string; desc: string }> = {
+  defaultWorkspace: {
+    label: '默认对话工作区',
+    desc: '“不在项目中工作”时使用的默认文件夹。设置后可以直接在对话里让 AI 读写文件、创建 SKILL 和插件；项目菜单里的“不在项目中工作”也会切换到这个工作区。',
+  },
   chatHistory: {
     label: '聊天记录',
     desc: '保存会话记录与归档。OMP 仍从原目录读取，Tarness 用受管目录链接指向你选择的位置，旧目录会保留为备份。',
@@ -25,7 +29,7 @@ const CATEGORY_COPY: Record<StorageCategory, { label: string; desc: string }> = 
   },
 }
 
-const CATEGORY_ORDER: readonly StorageCategory[] = ['chatHistory', 'downloads', 'canvasProjects']
+const CATEGORY_ORDER: readonly StorageCategory[] = ['defaultWorkspace', 'chatHistory', 'downloads', 'canvasProjects']
 
 function describeError(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -64,7 +68,9 @@ export function StoragePolicySettings({ onChanged }: StoragePolicySettingsProps)
       const next = await action()
       if (next) setSnapshot(next)
       const copy = CATEGORY_COPY[id]
-      setNotice(id === 'canvasProjects'
+      setNotice(id === 'defaultWorkspace'
+        ? '默认对话工作区已更新，现在可以直接在对话中让 AI 创建 SKILL 和插件。'
+        : id === 'canvasProjects'
         ? `${copy.label}已切换，画布会重新载入新位置。`
         : id === 'chatHistory'
           ? '聊天记录目录已切换，迁移前的内容保留在备份目录。'
@@ -109,7 +115,7 @@ export function StoragePolicySettings({ onChanged }: StoragePolicySettingsProps)
   }
 
   return (
-    <SettingSection title="本地存储" desc="统一管理聊天记录、下载文件与无限画布项目的保存位置。更改目录会安全迁移并保留可回退的备份，不移动模型与 MCP 配置。">
+    <SettingSection title="本地存储与工作区" desc="统一管理默认对话工作区、聊天记录、下载文件与无限画布项目的保存位置。默认对话工作区用于不选择项目时直接与 AI 对话；其他目录更改会安全迁移并保留可回退的备份，不移动模型与 MCP 配置。">
       {error ? <div className="storage-policy-alert is-error" role="alert"><Icon name="alert" extra="sm" />{error}</div> : null}
       {notice ? <div className="storage-policy-alert" role="status"><Icon name="check" extra="sm" />{notice}</div> : null}
       <div className="storage-policy-list">

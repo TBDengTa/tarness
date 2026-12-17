@@ -266,6 +266,33 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
   draftPresetRef.current = draftPreset
   const pendingPresetRestore = useRef<string | undefined>(undefined)
   const [composerInsertion, setComposerInsertion] = useState<{ owner: string | undefined; text: string }>()
+  const [defaultWorkspacePath, setDefaultWorkspacePath] = useState<string>()
+  const [defaultWorkspaceChanged, setDefaultWorkspaceChanged] = useState(0)
+  const defaultWorkspaceAutoOpened = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    let alive = true
+    const refreshDefaultWorkspace = async () => {
+      try {
+        const snapshot = await globalThis.ompStudioStorage?.snapshot()
+        const path = snapshot?.categories.find(category => category.id === 'defaultWorkspace')?.path
+        if (alive) setDefaultWorkspacePath(path)
+      } catch {
+        // 非桌面端或本地存储接口不可用时保持未配置状态。
+      }
+    }
+    const onStorageChanged = (event: Event) => {
+      const category = (event as CustomEvent<{ category?: string } | undefined>).detail?.category
+      if (category !== 'defaultWorkspace') return
+      void refreshDefaultWorkspace()
+      setDefaultWorkspaceChanged(value => value + 1)
+    }
+    void refreshDefaultWorkspace()
+    window.addEventListener('tarness-storage-changed', onStorageChanged)
+    return () => {
+      alive = false
+      window.removeEventListener('tarness-storage-changed', onStorageChanged)
+    }
+  }, [])
   const [canvasSplitOpen, setCanvasSplitOpen] = useState(false)
   const [canvasProjects, setCanvasProjects] = useState<ReadonlyArray<{ id: string; title: string; nodeCount: number }>>([])
   const [canvasActiveProject, setCanvasActiveProject] = useState<{ id: string; title: string } | undefined>(undefined)
@@ -2424,6 +2451,54 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     }))
   }, [client, expandProject, loadProjectHistory, navigationGate, previewMode.preview, go, onNewThread, onWorkspacesChange, runSessionCreate, refreshSessionTitles, workspaceActionQueue, mdi?.store, executionTarget.id, reuseEmptyDraft])
 
+  /** 打开本地存储里配置的默认对话工作区，并直接开始一段新对话。 */
+  const openDefaultConversationWorkspace = useCallback(async (): Promise<boolean> => {
+    if (previewMode.preview) return false
+    const snapshot = await globalThis.ompStudioStorage?.snapshot()
+    const path = snapshot?.categories.find(category => category.id === 'defaultWorkspace')?.path
+    if (!path) {
+      setShellNotice({ text: zhRef.current ? '请先在 设置 → 本地存储 中配置默认对话工作区' : 'Set a default conversation workspace in Settings → Local storage first', icon: 'info' })
+      return false
+    }
+    const handle = await client.command('workspace.openPath', { path })
+    const model = await waitReceipt<WorkspaceListReadModel>(client, handle.requestId)
+    onWorkspacesChange(model)
+    const active = model.workspaces.find(row => row.workspaceId === model.activeWorkspaceId)
+      ?? model.workspaces.find(row => row.active)
+      ?? model.workspaces.find(row => (row.root ?? "").toLocaleLowerCase() === path.toLocaleLowerCase())
+    if (!active) return false
+    // 确保 Host 的 Runtime 工作目录也切换到默认对话工作区，再开启新对话。
+    const opened = await client.command('workspace.open', { workspaceId: active.workspaceId })
+    const bound = await waitReceipt<WorkspaceListReadModel>(client, opened.requestId)
+    onWorkspacesChange(bound)
+    startNewChatInProject({ id: active.workspaceId, name: active.name })
+    return true
+  }, [client, onWorkspacesChange, previewMode.preview, setShellNotice, startNewChatInProject])
+
+  const selectDefaultConversationWorkspace = useCallback(() => {
+    void openDefaultConversationWorkspace().catch(cause => {
+      setShellNotice({ text: hostErrorMessage(cause, zhRef.current ? '打开默认对话工作区失败' : 'Failed to open default conversation workspace'), icon: 'alert' })
+    })
+  }, [openDefaultConversationWorkspace, setShellNotice])
+
+  // 用户在本地存储设置里切换默认工作区后，立刻在新工作区打开对话，便于直接让 AI 创建 SKILL / 插件。
+  const defaultWorkspaceChangeHandled = useRef(0)
+  useEffect(() => {
+    if (defaultWorkspaceChanged === 0 || defaultWorkspaceChanged === defaultWorkspaceChangeHandled.current) return
+    defaultWorkspaceChangeHandled.current = defaultWorkspaceChanged
+    selectDefaultConversationWorkspace()
+  }, [defaultWorkspaceChanged, selectDefaultConversationWorkspace])
+
+  // 冷启动时没有活动项目，则自动进入默认对话工作区。
+  useEffect(() => {
+    if (previewMode.preview || !defaultWorkspacePath || state.loading || mdi) return
+    const workspaces = state.model.workspaces
+    if (!workspaces || workspaces.activeWorkspaceId) return
+    if (defaultWorkspaceAutoOpened.current === defaultWorkspacePath) return
+    defaultWorkspaceAutoOpened.current = defaultWorkspacePath
+    selectDefaultConversationWorkspace()
+  }, [defaultWorkspacePath, mdi, previewMode.preview, selectDefaultConversationWorkspace, state.loading, state.model.workspaces])
+
   const openManagedWorktree = useCallback(async (workspaceId: string) => {
     await waitForNewSession()
     const projects = await client.query('projects.list', {})
@@ -4006,6 +4081,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                       {...(creatingSession ? { sessionCreating: true } : {})}
                       {...(previewMode.preview ? { previewProjectId: chrome.previewProjectId, previewThreadId: chrome.previewThreadId, onPreviewDeckWait: setPreviewDeckWait } : {})}
                       onSelectProject={chrome.onSelectProject}
+                      {...(defaultWorkspacePath ? { defaultWorkspaceName: defaultWorkspacePath.split(/[\\/]/u).filter(Boolean).pop(), onSelectDefaultWorkspace: selectDefaultConversationWorkspace } : {})}
                       onSelectPreviewProject={chrome.onSelectPreviewProject}
                       onSelectPreviewThread={chrome.onSelectPreviewThread}
                       onSelectThread={openHistoryEntry}

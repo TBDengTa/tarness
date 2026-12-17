@@ -51,28 +51,43 @@ export function CapabilityCreateDialog({ kind, client, preview, onClose, onCreat
       ? t("登记一个本地 stdio MCP 服务，保存后重启 Runtime 生效", "Register a local stdio MCP server; restart Runtime to apply")
       : t("生成一个本地 dsh 插件包并登记到当前配置", "Scaffold a local dsh plugin bundle and register it");
 
-  const submitAiSkill = () => {
+  const submitAiCreate = () => {
     const finalName = fieldValue(name);
     const finalDesc = fieldValue(description);
     if (finalName.length < 2) {
-      setError(t("请填写技能名称（至少 2 个字符）", "Enter a skill name (at least 2 characters)"));
+      setError(t("请填写名称（至少 2 个字符）", "Enter a name (at least 2 characters)"));
       return;
     }
     if (finalDesc.length === 0) {
-      setError(t("请简单描述这个技能的用途", "Describe what this skill should do"));
+      setError(kind === "skill" ? t("请简单描述这个技能的用途", "Describe what this skill should do") : t("请简单描述这个插件的用途", "Describe what this plugin should do"));
       return;
     }
     if (onAiCreate === undefined) {
       setError(t("当前工作台不支持 AI 创建入口", "AI creation is unavailable in this workbench"));
       return;
     }
-    const prompt = [
-      `请帮我创建一个 Tarness 技能，名称为「${finalName}」。`,
-      `用途说明：${finalDesc}`,
-      `请先查看当前项目结构，然后在项目的 \`.dsh/skills/${finalName}/SKILL.md\` 创建完整的中文技能文件。`,
-      "文件需要包含 YAML frontmatter（name、description、version、icon）以及清晰的适用场景、执行步骤、检查清单和输出格式。",
-      "写好后请简要说明文件路径和使用方式。",
-    ].join("\n");
+    let prompt: string;
+    if (kind === "plugin") {
+      const slug = finalName.toLocaleLowerCase().replace(/[^a-z0-9._-]+/gu, "-").replace(/^-+|-+$/gu, "").slice(0, 48) || `local-${Date.now().toString(36)}`;
+      const packageName = `tarness-plugin-${slug}`;
+      prompt = [
+        `请帮我在当前工作区创建一个 Tarness 插件，名称为「${finalName}」。`,
+        `功能说明：${finalDesc}`,
+        `请在当前工作区的 \`.dsh/plugins/${slug}/\` 目录下创建完整的本地插件文件：`,
+        `1. \`package.json\`：name 为 \`${packageName}\`，version 为 \`1.0.0\`，description 使用上面的功能说明，type 为 \`module\`，main 为 \`index.js\`，exports 包含 \`\".\"\` 和 \`\"./plugin\"\` 都指向 \`./index.js\`，并声明 \`dsh.bundle.patch\` 为 \`patch.yml\`；`,
+        `2. \`patch.yml\`：写入 \`- insert:\`，包含 id 为 \`${packageName}\`、name 为 \`${packageName}\`、config 中 template 为 \`tool\` 的条目；`,
+        `3. \`index.js\`：使用 ES module，导出 \`name\`、\`inject\` 与 \`apply()\`，并尽量实现上述功能说明里的逻辑（保持安全，不执行危险外部命令）。`,
+        "请勿创建 node_modules。写好后请列出创建的文件路径，并提示我在能力中心刷新或重新启动应用后启用插件。",
+      ].join("\n");
+    } else {
+      prompt = [
+        `请帮我创建一个 Tarness 技能，名称为「${finalName}」。`,
+        `用途说明：${finalDesc}`,
+        `请先查看当前工作区结构，然后在当前工作区的 \`.dsh/skills/${finalName}/SKILL.md\` 创建完整的中文技能文件。`,
+        "文件需要包含 YAML frontmatter（name、description、version、icon）以及清晰的适用场景、执行步骤、检查清单和输出格式。",
+        "写好后请简要说明文件路径和使用方式。",
+      ].join("\n");
+    }
     onAiCreate(prompt);
     onClose();
   };
@@ -159,7 +174,7 @@ export function CapabilityCreateDialog({ kind, client, preview, onClose, onCreat
           </button>
         </div>
         <div className="create-project-body cap-create-body">
-          {kind === "skill" ? (
+          {kind === "skill" || kind === "plugin" ? (
             <div className="cap-create-mode" role="tablist" aria-label={t("创建方式", "Creation mode")}>
               <button type="button" role="tab" aria-selected={skillMode === "manual"} className={skillMode === "manual" ? "active" : ""} onClick={() => setSkillMode("manual")}>
                 <Icon name="file-plus" extra="sm" /> {t("手动创建", "Manual")}
@@ -169,10 +184,12 @@ export function CapabilityCreateDialog({ kind, client, preview, onClose, onCreat
               </button>
             </div>
           ) : null}
-          {kind === "skill" && skillMode === "ai" ? (
+          {(kind === "skill" || kind === "plugin") && skillMode === "ai" ? (
             <div className="cap-create-ai-note">
               <Icon name="sparkles" extra="sm" />
-              <span>{t("填写技能名称和用途后，将跳转到工作台并自动填入创建指令；发送消息后由当前 AI 生成完整的中文 SKILL.md。", "Fill in the name and purpose, then the workbench composer is prefilled; send the message and AI will write the SKILL.md.")}</span>
+              <span>{kind === "skill"
+                ? t("填写技能名称和用途后，将跳转到工作台并自动填入创建指令；发送消息后由当前 AI 在当前工作区生成完整的中文 SKILL.md。", "Fill in the name and purpose, then the workbench composer is prefilled; send the message and AI will write the SKILL.md in the current workspace.")
+                : t("填写插件名称和用途后，将跳转到工作台并自动填入创建指令；发送消息后由当前 AI 在当前工作区生成完整插件，回到能力中心刷新后即可看到。", "Fill in the name and purpose, then the workbench composer is prefilled; send the message and AI will scaffold the plugin in the current workspace.")}</span>
             </div>
           ) : null}
           <label className="cap-create-field">
@@ -222,7 +239,7 @@ export function CapabilityCreateDialog({ kind, client, preview, onClose, onCreat
               </div>
             </>
           ) : null}
-          {kind === "plugin" ? (
+          {kind === "plugin" && skillMode === "manual" ? (
             <label className="cap-create-field">
               <span>{t("插件模板", "Template")}</span>
               <select className="input" value={template} onChange={event => setTemplate(event.target.value as typeof template)}>
@@ -238,8 +255,8 @@ export function CapabilityCreateDialog({ kind, client, preview, onClose, onCreat
         </div>
         <div className="create-project-foot">
           <button type="button" className="btn outline" disabled={busy} onClick={onClose}>{t("取消", "Cancel")}</button>
-          {kind === "skill" && skillMode === "ai" ? (
-            <button type="button" className="btn primary" disabled={busy} onClick={submitAiSkill}>
+          {(kind === "skill" || kind === "plugin") && skillMode === "ai" ? (
+            <button type="button" className="btn primary" disabled={busy} onClick={submitAiCreate}>
               <Icon name="sparkles" extra="sm" /> {t("让 AI 创建", "Create with AI")}
             </button>
           ) : (
