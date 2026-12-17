@@ -5,7 +5,7 @@
  * 模型选择来自画布服务同步的 OMP 文本模型，发送/停止/新对话走主进程适配器。
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 import { Icon } from '../icons'
 import {
@@ -38,10 +38,18 @@ function currentModelValue(models: readonly CanvasAgentChatModel[], currentModel
   return selected?.value ?? ''
 }
 
-export function CanvasAgentChat() {
+export interface CanvasAgentChatProps {
+  onOpenModelConfig?: () => void
+}
+
+export function CanvasAgentChat({ onOpenModelConfig }: CanvasAgentChatProps = {}) {
   const store = useSyncExternalStore(subscribeCanvasAgentChat, getCanvasAgentChatState)
   const [draft, setDraft] = useState('')
+  const [modelMenuOpen, setModelMenuOpen] = useState(false)
   const logRef = useRef<HTMLDivElement | null>(null)
+  const modelPickerRef = useRef<HTMLDivElement | null>(null)
+  const modelTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const modelListId = useId()
   const snapshot = store.snapshot
   const available = snapshot?.available === true
   const running = snapshot?.running === true
@@ -52,18 +60,43 @@ export function CanvasAgentChat() {
   const showThinking = running && (Boolean(snapshot?.thinking) || (!runningTool && lastMessage?.role !== 'assistant'))
   const thinkingText = snapshot?.thinking || '正在思考…'
   const modelValue = currentModelValue(store.models, snapshot?.model)
-  const selectValue = modelValue || ''
   const showEmpty = available && messages.length === 0 && !running && !store.loading
-  const hasModels = store.models.length > 0
   const modelDisabled = !available || busy || running || store.selectingModel || store.modelsLoading
   const newConversationDisabled = !available || store.resetting
   const sendDisabled = !available || running || busy || draft.trim().length === 0
   const lastMessageText = lastMessage && 'text' in lastMessage ? lastMessage.text : ''
   const lastMessageId = lastMessage?.id
+  const selectedModel = store.models.find(model => model.value === modelValue)
+  const triggerLabel = selectedModel?.label || snapshot?.model || (store.modelsLoading ? '正在读取模型…' : '选择模型')
+  const triggerDescription = selectedModel?.description
+    || (selectedModel ? '' : store.modelsLoading ? '同步画布配置中' : available ? '从当前模型配置选择' : '等待画布连接')
 
   useEffect(() => {
     void syncCanvasAgentChat()
   }, [])
+
+  useEffect(() => {
+    if (!modelMenuOpen) return
+    const onPointerDown = (event: PointerEvent): void => {
+      if (modelPickerRef.current?.contains(event.target as Node)) return
+      setModelMenuOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      setModelMenuOpen(false)
+      modelTriggerRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [modelMenuOpen])
+
+  useEffect(() => {
+    if (modelDisabled && modelMenuOpen) setModelMenuOpen(false)
+  }, [modelDisabled, modelMenuOpen])
 
   useEffect(() => {
     const element = logRef.current
@@ -90,38 +123,102 @@ export function CanvasAgentChat() {
     void selectCanvasAgentModel(value)
   }
 
+  const handleModelTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
+    if (modelDisabled) return
+    if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      setModelMenuOpen(true)
+    }
+  }
+
   const handleNewConversation = async (): Promise<void> => {
     setDraft('')
     await resetCanvasAgentConversation()
   }
 
-  const selectedSummary = store.snapshot?.model || (hasModels ? '选择模型' : '选择模型')
+  const selectedSummary = snapshot?.model || triggerLabel
 
   return (
     <div className="canvas-agent-chat">
       <div className="canvas-agent-chat-top">
-        <label className="canvas-agent-chat-model">
-          <span className="sr-only">选择文本模型</span>
-          <select
+        <div className={`canvas-agent-chat-model${modelMenuOpen ? ' is-open' : ''}`} ref={modelPickerRef}>
+          <button
+            ref={modelTriggerRef}
+            type="button"
+            className="canvas-agent-model-trigger"
+            role="combobox"
             aria-label="选择文本模型"
-            value={selectValue}
+            aria-haspopup="listbox"
+            aria-expanded={modelMenuOpen}
+            aria-controls={modelListId}
             disabled={modelDisabled}
             title={selectedSummary}
-            onChange={event => handleModelChange(event.target.value)}
+            onClick={() => setModelMenuOpen(open => !open)}
+            onKeyDown={handleModelTriggerKeyDown}
           >
-            {!modelValue ? (
-              <option value="">{snapshot?.model || (store.modelsLoading ? '正在读取模型…' : '选择模型')}</option>
-            ) : null}
-            {modelValue && !store.models.some(model => model.value === modelValue) ? (
-              <option value={modelValue}>{snapshot?.model || '当前模型'}</option>
-            ) : null}
-            {store.models.map((model) => (
-              <option key={model.value} value={model.value}>
-                {model.label}{model.description ? ` · ${model.description}` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+            <span className="canvas-agent-model-trigger-icon" aria-hidden="true"><Icon name="cpu" extra="sm" /></span>
+            <span className="canvas-agent-model-trigger-copy">
+              <span className="canvas-agent-model-trigger-name">{triggerLabel}</span>
+              <span className="canvas-agent-model-trigger-sub">{triggerDescription}</span>
+            </span>
+            <span className="canvas-agent-model-trigger-chevron" aria-hidden="true"><Icon name="chevron-d" extra="sm" /></span>
+          </button>
+          {modelMenuOpen ? (
+            <div className="canvas-agent-model-menu" id={modelListId} role="listbox" aria-label="文本模型列表">
+              {store.modelsLoading ? (
+                <div className="canvas-agent-model-menu-loading" role="status">
+                  <span className="canvas-agent-chat-spinner" aria-hidden="true" />
+                  正在读取模型…
+                </div>
+              ) : store.models.length === 0 ? (
+                <div className="canvas-agent-model-menu-empty">
+                  <span className="canvas-agent-model-menu-empty-icon" aria-hidden="true"><Icon name="cpu" /></span>
+                  <strong>还没有可用的文本模型</strong>
+                  <span>在模型配置中添加并启用文本模型后，这里会自动同步到画布。</span>
+                  {onOpenModelConfig ? (
+                    <button
+                      type="button"
+                      className="canvas-agent-model-menu-config"
+                      onClick={() => {
+                        setModelMenuOpen(false)
+                        onOpenModelConfig()
+                      }}
+                    >
+                      前往模型配置
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  <div className="canvas-agent-model-menu-head">选择文本模型</div>
+                  {store.models.map((model) => {
+                    const selected = model.value === modelValue || (!modelValue && model.selected === true)
+                    return (
+                      <button
+                        key={model.value}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`canvas-agent-model-option${selected ? ' is-selected' : ''}`}
+                        onClick={() => {
+                          setModelMenuOpen(false)
+                          handleModelChange(model.value)
+                        }}
+                      >
+                        <span className="canvas-agent-model-option-icon" aria-hidden="true"><Icon name="sparkles" extra="sm" /></span>
+                        <span className="canvas-agent-model-option-copy">
+                          <b>{model.label}</b>
+                          {model.description ? <small>{model.description}</small> : null}
+                        </span>
+                        {selected ? <span className="canvas-agent-model-option-check" aria-hidden="true"><Icon name="check" extra="sm" /></span> : null}
+                      </button>
+                    )
+                  })}
+                </>
+              )}
+            </div>
+          ) : null}
+        </div>
         <button
           type="button"
           className="canvas-agent-chat-new"

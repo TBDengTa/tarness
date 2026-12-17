@@ -160,10 +160,11 @@ describe('CanvasAgentPanel', () => {
     expect(fixture.api.agentChatState).toHaveBeenCalled()
     expect(fixture.api.agentChatModels).toHaveBeenCalled()
 
-    const modelSelect = screen.getByLabelText('选择文本模型') as HTMLSelectElement
-    fireEvent.change(modelSelect, { target: { value: 'Claude Sonnet\u0000备用渠道' } })
+    const modelPicker = screen.getByRole('combobox', { name: '选择文本模型' })
+    fireEvent.click(modelPicker)
+    fireEvent.click(screen.getByRole('option', { name: /Claude Sonnet/ }))
     await waitFor(() => expect(fixture.api.selectAgentModel).toHaveBeenCalledWith('Claude Sonnet\u0000备用渠道'))
-    await waitFor(() => expect((screen.getByLabelText('选择文本模型') as HTMLSelectElement).value).toBe('Claude Sonnet\u0000备用渠道'))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: '选择文本模型' }).textContent).toContain('Claude Sonnet'))
 
     fireEvent.click(screen.getByRole('button', { name: '帮我整理当前画布上的节点' }))
     await waitFor(() => expect(fixture.api.sendAgentMessage).toHaveBeenCalledWith('帮我整理当前画布上的节点'))
@@ -272,7 +273,8 @@ describe('CanvasAgentPanel', () => {
     })
     await waitFor(() => expect(fixture.api.agentChatModels).toHaveBeenCalledTimes(2))
     expect(await screen.findByText('描述你想在画布上完成的事情')).toBeTruthy()
-    await waitFor(() => expect((screen.getByLabelText('选择文本模型') as HTMLSelectElement).options.length).toBe(2))
+    fireEvent.click(screen.getByRole('combobox', { name: '选择文本模型' }))
+    expect(screen.getAllByRole('option')).toHaveLength(2)
     expect(screen.queryByText('画布 Agent 尚未就绪，请等待画布加载完成后再试。')).toBeNull()
   })
 

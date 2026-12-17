@@ -57,6 +57,10 @@ export function installCanvasIntegration(): void {
     '[data-tarness-brand-hidden="true"]',
     '[data-tarness-upstream-agent-hidden="true"]',
     'html.tarness-agent-probing [data-radix-popper-content-wrapper]',
+    // 画布内置 Agent 的模型选择弹窗由右侧 Tarness 面板接管，探测后若上游仍残留弹窗也不展示。
+    '[data-radix-popper-content-wrapper]:has([role="listbox"][aria-label="模型列表"])',
+    '[data-radix-popper-content-wrapper]:has(input[placeholder^="搜索模型"])',
+    '[data-radix-popper-content-wrapper]:has(input[placeholder*="Search model"])',
   ].join(',\n')
   const AGENT_SEND_LABELS = ['发送消息', '重试发送']
   const AGENT_STOP_LABELS = ['停止回复', '取消发送']
@@ -715,7 +719,10 @@ export function installCanvasIntegration(): void {
   }
 
   async function closeAgentPopover(trigger: any): Promise<void> {
-    const isOpen = (): boolean => Boolean(doc.querySelector('[role="listbox"][aria-label="模型列表"]'))
+    const findPopover = (): any => doc.querySelector(
+      '[role="listbox"][aria-label="模型列表"], [data-radix-popper-content-wrapper] [data-slot="popover-content"], [data-radix-popper-content-wrapper] input[placeholder^="搜索模型"], [data-radix-popper-content-wrapper] input[placeholder*="Search model"]',
+    )
+    const isOpen = (): boolean => Boolean(findPopover())
     if (!isOpen()) return
     try {
       const target = doc.activeElement || doc.body || doc
@@ -730,6 +737,20 @@ export function installCanvasIntegration(): void {
     if (isOpen() && trigger) {
       pressAgentButton(trigger)
       await waitAgentFor(() => !isOpen(), 200, 30)
+    }
+    // 上游在空模型时渲染的是普通提示气泡而不是模型列表，Escape/按钮有时关不掉；再点一次页面空白兜底。
+    if (isOpen()) {
+      try {
+        const body = doc.body
+        if (body && typeof body.dispatchEvent === 'function') {
+          body.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse' }))
+          body.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+          body.click()
+        }
+      } catch {
+        /* ignore */
+      }
+      await waitAgentFor(() => !isOpen(), 160, 30)
     }
   }
 

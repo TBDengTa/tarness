@@ -247,7 +247,7 @@ export function CanvasAgentPanel({ open, initialTab = 'agent', onClose, onOpenMo
       </div>
       {isAgentTab ? (
         <div className="canvas-agent-chat-panel" role="tabpanel" aria-label="画布 Agent 对话">
-          <CanvasAgentChat />
+          <CanvasAgentChat onOpenModelConfig={onOpenModelConfig} />
         </div>
       ) : (
         <>
