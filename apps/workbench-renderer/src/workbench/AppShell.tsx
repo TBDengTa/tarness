@@ -3371,7 +3371,11 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     previewThreadId,
     ...(previewDeckWait === undefined ? {} : { previewDeckWait }),
     onToggleSidebar: toggleSidebar,
-    onToggleSkills: () => setSkillsOpen(value => !value),
+    onToggleSkills: () => {
+      // 侧栏入口直接进入新版能力中心（卡片市场、分页与创建入口）；旧抽屉仅保留为内部兼容组件。
+      setSkillsOpen(false)
+      go('capabilities')
+    },
     onSkillsEnabledCount: setSkillsEnabledCount,
     onToggleExplorer: () => setExplorerOpen(value => !value),
     onToggleTheme: () => updateAppSettings({ theme: theme === 'light' ? 'dark' : 'light' }),
