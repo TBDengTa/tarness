@@ -88,9 +88,9 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 - `CanvasAgentSyncService` 读取 OMP 工作台的 MCP、扩展（插件/技能）与 Agents 定义，输出脱敏快照；
   画布原生面板 `CanvasAgentPanel` 的四个标签页直接展示并支持启停写回，不再维护画布独立配置。
 - 上游画布设置弹窗里的重复配置入口（渠道、模型配置、渠道配置、Agent 配置、MCP、插件、本地代理、
-  对象存储、本地存储等）由注入脚本隐藏，不再代理到原生面板；若被隐藏页签当前处于激活状态，会
-  自动切到第一个可见页签（外观 / 偏好设置 / 提示词来源）。原生「画布 Agent 与插件」面板由 Tarness
-  文件菜单与双栏头部按钮打开。
+  对象存储、本地存储等）在安装期由 `scripts/patch-infinite-canvas-ui.mjs` 从画布前端资源中直接移除，
+  不再参与渲染，因此打开设置时不会先闪现再隐藏；注入脚本里的同名单页签隐藏逻辑仅作为兼容兜底。
+  原生「画布 Agent 与插件」面板由 Tarness 文件菜单与双栏头部按钮打开。
 - 画布 MCP 使用受管名称 `tarness-canvas`（`{ type: "http", url: "<base>/mcp", instructions: true,
   managedBy: "tarness" }`）登记到 OMP `mcp.json`；启动时清理旧名称 `infinite-canvas` 的本机回环
   条目和 `disabledServers` 残留，退出画布服务时只注销托管的回环条目，其他用户配置保持不变。
@@ -111,10 +111,11 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 ## 品牌、主题与选择器
 
 - 画布 `WebContentsView` 使用独立 preload（`dist/canvas-preload.cjs`），通过
-  `contextBridge.executeInMainWorld` 注入集成脚本，不改上游 `node_modules` 源码。
+  `contextBridge.executeInMainWorld` 注入集成脚本；上游多余的设置页签由
+  `scripts/patch-infinite-canvas-ui.mjs` 在 `postinstall` 阶段从 UI 资源中删除，其余品牌、主题与交互
+  调整通过注入脚本完成。
 - 隐藏上游 chrome：配置/主题/文档/版本/GitHub 动作按钮、docs.canvas.best 与
-  github.com/basketikun 外链、`logo.svg` 上游 LOGO、设置弹窗里的渠道/模型/Agent/插件/存储等
-  重复配置页签；页面标题固定为「无限画布 · Tarness」。
+  github.com/basketikun 外链、`logo.svg` 上游 LOGO；页面标题固定为「无限画布 · Tarness」。
 - 主题：宿主页观察 `html[data-theme]` 等根属性，把 Tarness 设计 token（背景、面板、文字、
   边框、主色、字体、圆角等）推给主进程，再送到画布 preload；注入的 `<style>` 覆盖 shadcn
   语义变量、`--workbench-*`、`--canvas-*` 系列变量，并同步 `html[data-theme]`、`.dark`、

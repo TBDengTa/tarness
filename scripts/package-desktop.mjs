@@ -277,6 +277,15 @@ export async function packageDesktop() {
     console.log("[desktop] installing production dependencies into resources/app");
     runPnpmDeploy(deployedApp);
     completeWorkspaceRuntimeDependencies(deployedApp);
+    // pnpm deploy 从内容寻址存储取回原始文件，需要再次把画布设置页签补丁应用到发布目录。
+    run(
+      process.execPath,
+      [
+        join(repoRoot, "scripts", "patch-infinite-canvas-ui.mjs"),
+        join(deployedApp, "node_modules", "@basketikun", "infinite-canvas"),
+      ],
+      { cwd: repoRoot },
+    );
 
     for (const relative of [
       "dist/src/main.js",
@@ -308,6 +317,13 @@ export async function packageDesktop() {
     if (existsSync(askpass)) {
       copyTree(askpass, join(resourcesDir, "ssh-askpass"));
     }
+
+    console.log("[desktop] copying bundled domestic app runtime");
+    const ofmSource = join(repoRoot, "vendor", "our-free-model");
+    if (!existsSync(join(ofmSource, "packages", "standalone", "cli.mjs"))) {
+      fail("Bundled domestic app runtime is missing at vendor/our-free-model/packages/standalone/cli.mjs");
+    }
+    copyTree(ofmSource, join(resourcesDir, "our-free-model"));
 
     console.log("[desktop] copying bundled agent engines");
     copyBundledEnginesInto({ sourceRoot: defaultEngineCacheRoot, resourcesDir, platform, arch });
