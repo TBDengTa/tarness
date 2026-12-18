@@ -1,13 +1,15 @@
 import { SlidingTabs } from "../SlidingTabs";
-import { Select } from "../ui/Select"
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Select } from "../ui/Select";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WorkspaceDialog } from "../workspaces/Workspace";
 import type { CommandInput, StudioClient } from "@tarness/client-contract";
 import {
   type SkillshareAction,
   type SkillshareActionState,
+  type SkillshareHit,
   type SkillshareResultMap,
   type SkillshareReview,
+  type SkillshareSource,
 } from "@tarness/studio-protocol";
 import { useI18n } from "../i18n";
 import { usePreviewMode } from "../preview/PreviewContext";
@@ -17,46 +19,93 @@ import {
   getPreviewSkillshareSearch,
   PREVIEW_SKILLSHARE_INSTALLED,
   PREVIEW_SKILLSHARE_STATUS,
-  PREVIEW_SKILLSHARE_TOKENS,
 } from "../preview/skillsharePreview";
 import "./skillshare.css";
 
-type SkillCategory = { id: string; zh: string; en: string; icon: string };
+const SOURCE_STORAGE_KEY = "tarness.skillshare.source";
+
+type SkillCategory = { id: string; zh: string; en: string };
 const SKILL_CATEGORY_DEFS: Array<SkillCategory & { match: RegExp }> = [
-  { id: "database", zh: "数据库", en: "Database", icon: "🗄️", match: /database|sql|postgres|mysql|mongo|redis|supabase|data-/i },
-  { id: "design", zh: "设计与前端", en: "Design & UI", icon: "🎨", match: /design|frontend|ui-|ux|css|tailwind|react|vue|chart|diagram|poster|cover|image|draw|canvas|theme|color/i },
-  { id: "docs", zh: "办公文档", en: "Documents", icon: "📄", match: /word|ppt|excel|pdf|resume|weekly|official|document|report|slides|sheet|note|markdown|writing/i },
-  { id: "devops", zh: "开发与运维", en: "Dev & Ops", icon: "🛠️", match: /test|debug|log|monitor|deploy|docker|k8s|ops|security|review|commit|git|ci-|backend|api|architecture|devops/i },
-  { id: "content", zh: "内容创作", en: "Content", icon: "✍️", match: /copy|script|video|product|social|content|marketing|translate|xiaohongshu/i },
+  { id: "office", zh: "办公套件", en: "Office", match: /word|ppt|excel|pdf|resume|weekly|official|document|report|slides|sheet|note|markdown|writing|office/i },
+  { id: "design", zh: "视觉设计", en: "Design", match: /design|frontend|ui-|ux|css|tailwind|react|vue|chart|diagram|poster|cover|image|draw|canvas|theme|color/i },
+  { id: "dev", zh: "代码开发", en: "Development", match: /test|debug|code|review|commit|git|ci-|backend|api|architecture|program|bug/i },
+  { id: "content", zh: "内容创作", en: "Content", match: /copy|script|video|product|social|content|marketing|translate|xiaohongshu/i },
+  { id: "data", zh: "数据分析", en: "Data", match: /database|sql|postgres|mysql|mongo|redis|supabase|data-|analysis|analytics/i },
+  { id: "ops", zh: "运维部署", en: "Operations", match: /log|monitor|deploy|docker|k8s|ops|security|linux|shell|server|devops/i },
 ];
 const SKILL_CATEGORIES: SkillCategory[] = [
-  { id: "all", zh: "全部", en: "All", icon: "✨" },
+  { id: "all", zh: "全部", en: "All" },
   ...SKILL_CATEGORY_DEFS.map(({ match: _match, ...rest }) => rest),
-  { id: "other", zh: "其他", en: "Other", icon: "📦" },
+  { id: "other", zh: "其他", en: "Other" },
 ];
-function skillCategoryMeta(pkg: string, desc: string, zh: boolean): SkillCategory {
-  const text = `${pkg} ${desc}`;
-  const hit = SKILL_CATEGORY_DEFS.find((item) => item.match.test(text));
-  if (hit) return { id: hit.id, zh: hit.zh, en: hit.en, icon: hit.icon };
-  return zh ? { id: "other", zh: "其他", en: "Other", icon: "📦" } : { id: "other", zh: "其他", en: "Other", icon: "📦" };
+const DSH_CATEGORY_IDS: Record<string, string> = {
+  办公套件: "office",
+  视觉设计: "design",
+  代码开发: "dev",
+  内容创作: "content",
+  数据分析: "data",
+  运维部署: "ops",
+};
+
+function readInitialSource(): SkillshareSource {
+  try {
+    return localStorage.getItem(SOURCE_STORAGE_KEY) === "clawhub" ? "clawhub" : "dsh";
+  } catch {
+    return "dsh";
+  }
 }
+
+function sourceLabel(source: SkillshareSource, zh: boolean): string {
+  if (source === "dsh") return zh ? "DSH 市场" : "DSH Market";
+  return "ClawHub";
+}
+
+function categoryLabel(category: SkillCategory, zh: boolean): string {
+  return zh ? category.zh : category.en;
+}
+
+function skillCategoryMeta(hit: Pick<SkillshareHit, "package" | "description" | "category" | "tags">, zh: boolean): SkillCategory {
+  if (hit.category) {
+    const mapped = DSH_CATEGORY_IDS[hit.category];
+    const found = SKILL_CATEGORY_DEFS.find((item) => item.id === mapped);
+    if (found) return { id: found.id, zh: found.zh, en: found.en };
+  }
+  const text = `${hit.package} ${hit.description} ${(hit.tags ?? []).join(" ")}`;
+  const found = SKILL_CATEGORY_DEFS.find((item) => item.match.test(text));
+  if (found) return { id: found.id, zh: found.zh, en: found.en };
+  return { id: "other", zh: "其他", en: "Other" };
+}
+
 function marketPageNumbers(page: number, total: number): number[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
   const start = Math.max(1, Math.min(page - 2, total - 5));
   return Array.from({ length: 5 }, (_, i) => start + i);
 }
+
 function skillDisplayTitle(pkg: string): string {
   const slug = pkg.includes("/") ? pkg.slice(pkg.lastIndexOf("/") + 1) : pkg;
-  return slug.replace(/[-_]+/gu, " ").replace(/\b\w/gu, letter => letter.toUpperCase());
+  return slug.replace(/[-_]+/gu, " ").replace(/\b\w/gu, (letter) => letter.toUpperCase());
 }
+
 function skillOwnerHandle(pkg: string): string | undefined {
   return pkg.includes("/") ? pkg.slice(0, pkg.indexOf("/")) : undefined;
 }
 
-const ACTION_LABELS: Record<
-  SkillshareAction["type"],
-  readonly [string, string]
-> = {
+function homeSearch(home: SkillshareResultMap["skillshare.home"]): SkillshareResultMap["skillshare.search"] {
+  const hits = [
+    ...new Map(
+      [...home.trending, ...home.popular, ...home.recent].map((hit) => [hit.package, hit]),
+    ).values(),
+  ];
+  return {
+    hits,
+    total: home.stats.packages,
+    page: 0,
+    perPage: 150,
+  };
+}
+
+const ACTION_LABELS: Record<SkillshareAction["type"], readonly [string, string]> = {
   install: ["安装技能", "Install skills"],
   update: ["更新技能", "Update skills"],
   uninstall: ["移除技能", "Remove skills"],
@@ -73,10 +122,7 @@ const ACTION_LABELS: Record<
   "token.revoke": ["撤销发布令牌", "Revoke publishing token"],
   reload: ["重新加载技能", "Reload skills"],
 };
-const ACTION_STATES: Record<
-  SkillshareActionState["state"],
-  readonly [string, string]
-> = {
+const ACTION_STATES: Record<SkillshareActionState["state"], readonly [string, string]> = {
   ready: ["等待确认", "Ready"],
   running: ["执行中", "Running"],
   completed: ["已完成", "Completed"],
@@ -84,71 +130,42 @@ const ACTION_STATES: Record<
   uncertain: ["结果待核实", "Outcome unknown"],
 };
 
-function SkillshareRequestSummary({
-  action,
-  zh,
-}: {
-  action: SkillshareAction;
-  zh: boolean;
-}) {
+function SkillshareRequestSummary({ action, zh }: { action: SkillshareAction; zh: boolean }) {
   const t = (cn: string, en: string) => (zh ? cn : en);
   const rows: Array<[string, string]> = [];
-  if (
-    action.type === "install" ||
-    action.type === "update" ||
-    action.type === "uninstall"
-  ) {
+  if (action.type === "install" || action.type === "update" || action.type === "uninstall") {
     rows.push([
       t("范围", "Scope"),
-      action.scope === "project"
-        ? t("当前项目", "Current project")
-        : t("当前用户", "Current user"),
+      action.scope === "project" ? t("当前项目", "Current project") : t("当前用户", "Current user"),
     ]);
+    if ("source" in action && action.source) {
+      rows.push([t("来源", "Source"), sourceLabel(action.source, zh)]);
+    }
     rows.push([
       t("技能包", "Packages"),
-      (action.type === "install" ? action.specs : action.names).join(", ") ||
-        t("按原生清单处理", "Use the native manifest"),
+      (action.type === "install" ? action.specs : action.names).join(", ") || t("按原生清单处理", "Use the native manifest"),
     ]);
   } else if ("package" in action) {
     rows.push([t("技能包", "Package"), action.package]);
     if ("version" in action) rows.push([t("版本", "Version"), action.version]);
     if ("tag" in action) rows.push([t("标签", "Tag"), action.tag]);
-    if ("username" in action)
-      rows.push([t("维护者", "Maintainer"), action.username]);
-    if ("message" in action)
-      rows.push([
-        t("弃用说明", "Deprecation notice"),
-        action.message ?? t("清除说明", "Clear notice"),
-      ]);
-    if ("yanked" in action)
-      rows.push([
-        t("版本可用性", "Version availability"),
-        action.yanked
-          ? t("撤回此版本", "Withdraw version")
-          : t("恢复此版本", "Restore version"),
-      ]);
+    if ("username" in action) rows.push([t("维护者", "Maintainer"), action.username]);
+    if ("message" in action) rows.push([t("弃用说明", "Deprecation notice"), action.message ?? t("清除说明", "Clear notice")]);
+    if ("yanked" in action) {
+      rows.push([t("版本可用性", "Version availability"), action.yanked ? t("撤回此版本", "Withdraw version") : t("恢复此版本", "Restore version")]);
+    }
   } else if (action.type === "publish" || action.type === "version") {
     rows.push([t("目录", "Directory"), action.directory]);
     if (action.type === "publish") {
       rows.push([t("发布范围", "Publishing scope"), action.scope]);
       rows.push([t("标签", "Tag"), action.tag ?? "latest"]);
     } else rows.push([t("版本变更", "Version change"), action.bump]);
-  } else if (action.type === "import")
-    rows.push([t("导入文件", "Import file"), action.file]);
+  } else if (action.type === "import") rows.push([t("导入文件", "Import file"), action.file]);
   else if (action.type === "token.create") {
     rows.push([t("名称", "Name"), action.name]);
-    rows.push([
-      t("允许发布的包", "Allowed packages"),
-      action.packages.join(", ") || t("全部", "All packages"),
-    ]);
-    rows.push([
-      t("有效期", "Validity"),
-      action.expiresInDays === undefined
-        ? t("沿用原生默认", "Native default")
-        : action.expiresInDays + t(" 天", " days"),
-    ]);
-  } else if (action.type === "token.revoke")
-    rows.push([t("令牌", "Token"), action.id]);
+    rows.push([t("允许发布的包", "Allowed packages"), action.packages.join(", ") || t("全部", "All packages")]);
+    rows.push([t("有效期", "Validity"), action.expiresInDays === undefined ? t("沿用原生默认", "Native default") : action.expiresInDays + t(" 天", " days")]);
+  } else if (action.type === "token.revoke") rows.push([t("令牌", "Token"), action.id]);
   return rows.length ? (
     <dl className="skillshare-request-summary">
       {rows.map(([label, value]) => (
@@ -176,48 +193,22 @@ export function SkillsharePane({
   const { resolvedLanguage } = useI18n();
   const zh = resolvedLanguage === "zh";
   const t = (cn: string, en: string) => (zh ? cn : en);
-  const [tab, setTab] = useState<"browse" | "installed" | "manage" | "tokens">(
-    "browse",
-  );
-  const secretView = useRef("");
-  secretView.current = visible ? tab : "";
-  const [status, setStatus] =
-    useState<SkillshareResultMap["skillshare.status"]>();
-  const [search, setSearch] =
-    useState<SkillshareResultMap["skillshare.search"]>();
-  const [detail, setDetail] =
-    useState<SkillshareResultMap["skillshare.package"]>();
-  const [installed, setInstalled] =
-    useState<SkillshareResultMap["skillshare.installed"]>();
-  const [tokens, setTokens] =
-    useState<SkillshareResultMap["skillshare.tokens"]>();
+  const [source, setSource] = useState<SkillshareSource>(readInitialSource);
+  const [tab, setTab] = useState<"browse" | "installed">("browse");
+  const [status, setStatus] = useState<SkillshareResultMap["skillshare.status"]>();
+  const [search, setSearch] = useState<SkillshareResultMap["skillshare.search"]>();
+  const [detail, setDetail] = useState<SkillshareResultMap["skillshare.package"]>();
+  const [installed, setInstalled] = useState<SkillshareResultMap["skillshare.installed"]>();
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"relevance" | "downloads" | "recent">(
-    "relevance",
-  );
+  const [sort, setSort] = useState<"relevance" | "downloads" | "recent">("relevance");
   const [marketPage, setMarketPage] = useState(1);
   const [category, setCategory] = useState("all");
   const [scope, setScope] = useState<"project" | "user">("user");
   const [specs, setSpecs] = useState("");
-  const [packageName, setPackageName] = useState("");
-  const [actionType, setActionType] =
-    useState<SkillshareAction["type"]>("publish");
-  const [directory, setDirectory] = useState(".");
-  const [publishScope, setPublishScope] = useState("");
-  const [tag, setTag] = useState("latest");
-  const [version, setVersion] = useState("");
-  const [bump, setBump] = useState("patch");
-  const [username, setUsername] = useState("");
-  const [message, setMessage] = useState("");
-  const [yanked, setYanked] = useState(true);
-  const [tokenName, setTokenName] = useState("");
-  const [tokenPackages, setTokenPackages] = useState("");
-  const [expiry, setExpiry] = useState("");
   const [review, setReview] = useState<SkillshareReview>();
   const [allowScripts, setAllowScripts] = useState(false);
   const [allowSecrets, setAllowSecrets] = useState(false);
   const [action, setAction] = useState<SkillshareActionState>();
-  const [secret, setSecret] = useState<{ token: string; name: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const epoch = useRef(0);
@@ -225,21 +216,13 @@ export function SkillsharePane({
   const confirm = useRef<HTMLButtonElement>(null);
   const enabled = preview || (available && !!sessionId);
   const invoke = useCallback(
-    async <K extends keyof SkillshareResultMap>(
-      kind: K,
-      input: CommandInput<K>,
-    ): Promise<SkillshareResultMap[K]> => {
+    async <K extends keyof SkillshareResultMap>(kind: K, input: CommandInput<K>): Promise<SkillshareResultMap[K]> => {
       const handle = await client.command(kind, input);
-      return (
-        await waitReceipt<{ result: SkillshareResultMap[K] }>(
-          client,
-          handle.requestId,
-          90000,
-        )
-      ).result;
+      return (await waitReceipt<{ result: SkillshareResultMap[K] }>(client, handle.requestId, 90000)).result;
     },
     [client],
   );
+
   const run = async (fn: (generation: number) => Promise<void>) => {
     if (lock.current) return;
     const generation = epoch.current;
@@ -249,8 +232,7 @@ export function SkillsharePane({
     try {
       await fn(generation);
     } catch (cause) {
-      if (generation === epoch.current)
-        setError(hostErrorMessage(cause, "Skillshare request failed"));
+      if (generation === epoch.current) setError(hostErrorMessage(cause, "Skillshare request failed"));
     } finally {
       if (generation === epoch.current) {
         lock.current = false;
@@ -258,36 +240,28 @@ export function SkillsharePane({
       }
     }
   };
+
   const load = useCallback(async () => {
     const generation = epoch.current;
     if (preview) {
       setStatus(PREVIEW_SKILLSHARE_STATUS);
-      setSearch(getPreviewSkillshareSearch(zh));
+      setSearch(getPreviewSkillshareSearch(zh, source));
       setInstalled(PREVIEW_SKILLSHARE_INSTALLED);
-      setTokens(PREVIEW_SKILLSHARE_TOKENS);
       return;
     }
     if (!available || !sessionId || !visible) return;
     const [state, inventory, home] = await Promise.all([
       invoke("skillshare.status", { sessionId }),
       invoke("skillshare.installed", { sessionId }),
-      invoke("skillshare.home", { sessionId }),
+      invoke("skillshare.home", { sessionId, source }),
     ]);
     if (generation === epoch.current) {
       setStatus(state);
       setInstalled(inventory);
-      setSearch((current) => current ?? {
-        hits: [
-          ...new Map(
-            [...home.trending, ...home.popular, ...home.recent].map((hit) => [hit.package, hit]),
-          ).values(),
-        ],
-        total: home.stats.packages,
-        page: 0,
-        perPage: 150,
-      });
+      setSearch((current) => current ?? homeSearch(home));
     }
-  }, [preview, available, sessionId, invoke, visible, zh]);
+  }, [preview, available, sessionId, invoke, visible, zh, source]);
+
   useEffect(() => {
     const generation = ++epoch.current;
     lock.current = false;
@@ -296,34 +270,29 @@ export function SkillsharePane({
     setSearch(undefined);
     setDetail(undefined);
     setInstalled(undefined);
-    setTokens(undefined);
     setReview(undefined);
     setAction(undefined);
-    setSecret(undefined);
     setError("");
     return () => {
       epoch.current++;
     };
-  }, [preview, available, sessionId, invoke]);
+  }, [preview, available, sessionId, invoke, source]);
+
+  useEffect(() => {
+    setQuery("");
+    setCategory("all");
+    setMarketPage(1);
+  }, [source]);
+
   useEffect(() => {
     const generation = epoch.current;
-    if (visible)
+    if (visible) {
       void load().catch((cause) => {
-        if (generation === epoch.current)
-          setError(hostErrorMessage(cause, "Registry unavailable"));
+        if (generation === epoch.current) setError(hostErrorMessage(cause, "Registry unavailable"));
       });
-    else setSecret(undefined);
+    }
   }, [load, visible]);
-  useEffect(() => {
-    const hide = () => {
-      if (document.hidden) setSecret(undefined);
-    };
-    document.addEventListener("visibilitychange", hide);
-    return () => document.removeEventListener("visibilitychange", hide);
-  }, []);
-  useEffect(() => {
-    setSecret(undefined);
-  }, [tab]);
+
   useEffect(() => {
     if (review) {
       setAllowScripts(false);
@@ -331,36 +300,20 @@ export function SkillsharePane({
       confirm.current?.focus();
     }
   }, [review]);
+
   useEffect(() => {
-    if (
-      preview ||
-      !sessionId ||
-      !visible ||
-      !action ||
-      action.state !== "running"
-    )
-      return;
+    if (preview || !sessionId || !visible || !action || action.state !== "running") return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
-        const value = await invoke("skillshare.action", {
-          sessionId,
-          id: action.id,
-        });
+        const value = await invoke("skillshare.action", { sessionId, id: action.id });
         if (!alive) return;
         setAction(value.action);
-        if (value.action.state === "running")
-          timer = setTimeout(() => void poll(), 1500);
+        if (value.action.state === "running") timer = setTimeout(() => void poll(), 1500);
         else await load();
       } catch (cause) {
-        if (alive)
-          setError(
-            hostErrorMessage(
-              cause,
-              "Action result is unknown; inspect the registry before submitting again",
-            ),
-          );
+        if (alive) setError(hostErrorMessage(cause, "Action result is unknown; inspect the registry before submitting again"));
       }
     };
     void poll();
@@ -369,55 +322,69 @@ export function SkillsharePane({
       clearTimeout(timer);
     };
   }, [action?.id, action?.state, preview, sessionId, invoke, load, visible]);
+
+  const switchSource = (next: SkillshareSource) => {
+    if (next === source) return;
+    try {
+      localStorage.setItem(SOURCE_STORAGE_KEY, next);
+    } catch {
+      // Storage is optional.
+    }
+    setDetail(undefined);
+    setSource(next);
+  };
+
   const prepare = (request: SkillshareAction) =>
     void run(async (generation) => {
-      setSecret(undefined);
+      const requestWithSource: SkillshareAction =
+        request.type === "install" || request.type === "update"
+          ? { ...request, source: request.source ?? source }
+          : request;
       if (preview) {
         const id = crypto.randomUUID();
-        const scripts = ["install", "publish", "update"].includes(request.type)
-          ? ["scripts/check.sh"]
-          : [];
+        const scripts = ["install", "publish", "update"].includes(requestWithSource.type) ? ["scripts/check.sh"] : [];
+        const packageRows =
+          requestWithSource.type === "install"
+            ? requestWithSource.specs
+            : requestWithSource.type === "update"
+              ? requestWithSource.names
+              : "package" in requestWithSource
+                ? [requestWithSource.package]
+                : [];
+        const reviewSource = "source" in requestWithSource ? requestWithSource.source : undefined;
+        const preparedDetail = getPreviewSkillsharePackage(zh, reviewSource ?? source);
+        const targetVersion = preparedDetail.selected?.version.version ?? "1.0.0";
         setReview({
           id,
           digest: "0".repeat(64),
           expiresAt: Date.now() + 600000,
-          action: request,
+          action: requestWithSource,
           registry: PREVIEW_SKILLSHARE_STATUS.registry,
-          remoteWrite: ![
-            "install",
-            "update",
-            "uninstall",
-            "version",
-            "reload",
-          ].includes(request.type),
-          changes:
-            "package" in request
-              ? [{ package: request.package, to: "1.2.0" }]
-              : [],
+          remoteWrite: !["install", "update", "uninstall", "version", "reload"].includes(requestWithSource.type),
+          ...(reviewSource === undefined ? {} : { source: reviewSource }),
+          changes: packageRows.map((packageName) => ({
+            package: packageName,
+            to: targetVersion,
+          })),
           files:
-            request.type === "publish"
-              ? getPreviewSkillsharePackage(zh).selected!.files
+            requestWithSource.type === "install" || requestWithSource.type === "update"
+              ? [{ path: "SKILL.md", size: 3200, executable: false }]
               : [],
-          filesTotal: request.type === "publish" ? 2 : 0,
+          filesTotal: requestWithSource.type === "install" || requestWithSource.type === "update" ? 1 : 0,
           scripts,
           secrets: [],
-          warnings: marks
-            ? [
-                t(
-                  "演示操作只更新此界面。",
-                  "Demo actions update only this surface.",
-                ),
-              ]
-            : [],
+          warnings: marks ? [t("演示操作只更新此界面。", "Demo actions update only this surface.")] : [],
         });
         return;
       }
       const value = await invoke("skillshare.prepare", {
         sessionId: sessionId!,
-        action: request,
+        action: requestWithSource,
+        source: "source" in requestWithSource && requestWithSource.source ? requestWithSource.source : source,
       });
       if (generation === epoch.current) setReview(value.review);
     });
+
   const submit = () =>
     void run(async (generation) => {
       if (!review) return;
@@ -427,10 +394,7 @@ export function SkillsharePane({
           type: review.action.type,
           state: "completed",
           message: marks
-            ? t(
-                "演示操作已完成；没有写入本机或注册表。",
-                "Demo completed; no local or registry writes occurred.",
-              )
+            ? t("演示操作已完成；没有写入本机或注册表。", "Demo completed; no local or registry writes occurred.")
             : t("操作已完成。", "Completed."),
         });
         setReview(undefined);
@@ -448,33 +412,32 @@ export function SkillsharePane({
         setReview(undefined);
       }
     });
+
   const readPackage = (
     name: string,
     requestedVersion?: string,
     offset?: number,
+    packageSource: SkillshareSource = source,
   ) =>
     void run(async (generation) => {
       if (preview) {
-        const previewPkg = getPreviewSkillsharePackage(zh);
-        setDetail(previewPkg);
-        setPackageName(previewPkg.package);
+        setDetail(getPreviewSkillsharePackage(zh, packageSource));
         return;
       }
       const value = await invoke("skillshare.package", {
         sessionId: sessionId!,
         package: name,
+        source: packageSource,
         ...(requestedVersion ? { version: requestedVersion } : {}),
         ...(offset !== undefined ? { offset } : {}),
       });
-      if (generation === epoch.current) {
-        setDetail(value);
-        setPackageName(name);
-      }
+      if (generation === epoch.current) setDetail(value);
     });
+
   const find = (page = 0) =>
     void run(async (generation) => {
       if (preview) {
-        setSearch(getPreviewSkillshareSearch(zh));
+        setSearch(getPreviewSkillshareSearch(zh, source));
         return;
       }
       const value = await invoke("skillshare.search", {
@@ -482,293 +445,388 @@ export function SkillsharePane({
         query,
         sort,
         page,
+        source,
       });
       if (generation === epoch.current) setSearch(value);
     });
-  const actionLabel = (type: SkillshareAction["type"]) =>
-    ACTION_LABELS[type][zh ? 0 : 1];
+
+  const browseHome = () =>
+    void run(async (generation) => {
+      if (preview) {
+        setSearch(getPreviewSkillshareSearch(zh, source));
+        return;
+      }
+      const home = await invoke("skillshare.home", { sessionId: sessionId!, source });
+      if (generation === epoch.current) setSearch(homeSearch(home));
+    });
+
+  const actionLabel = (type: SkillshareAction["type"]) => ACTION_LABELS[type][zh ? 0 : 1];
+  const stateLabel = (state: SkillshareActionState["state"]) => ACTION_STATES[state][zh ? 0 : 1];
   const allHits = search?.hits ?? [];
   const keyword = query.trim().toLowerCase();
-  const classified = allHits.map((hit) => ({ hit, meta: skillCategoryMeta(hit.package, hit.description, zh) }));
+  const classified = useMemo(
+    () => allHits.map((hit) => ({ hit, meta: skillCategoryMeta(hit, zh) })),
+    [allHits, zh],
+  );
   const filtered = classified.filter(({ hit, meta }) => {
     if (category !== "all" && meta.id !== category) return false;
     if (!keyword) return true;
-    return `${hit.package} ${hit.description}`.toLowerCase().includes(keyword);
+    return `${hit.package} ${hit.description} ${hit.category ?? ""} ${(hit.tags ?? []).join(" ")}`.toLowerCase().includes(keyword);
   });
   const sorted = [...filtered].sort((a, b) => {
     if (sort === "downloads") return (b.hit.downloads ?? 0) - (a.hit.downloads ?? 0);
-    if (sort === "recent") return String(b.hit.updatedAt ?? "").localeCompare(String(a.hit.updatedAt ?? ""));
+    if (sort === "recent") return (b.hit.updatedAt ?? 0) - (a.hit.updatedAt ?? 0);
     return 0;
   });
+  const categoryCounts = new Map<string, number>();
+  for (const item of classified) categoryCounts.set(item.meta.id, (categoryCounts.get(item.meta.id) ?? 0) + 1);
   const marketPageSize = 12;
   const marketTotalPages = Math.max(1, Math.ceil(sorted.length / marketPageSize));
   const safeMarketPage = Math.min(marketPage, marketTotalPages);
   const pagedHits = sorted.slice((safeMarketPage - 1) * marketPageSize, safeMarketPage * marketPageSize);
-  const categoryCounts = new Map<string, number>();
-  for (const item of classified) categoryCounts.set(item.meta.id, (categoryCounts.get(item.meta.id) ?? 0) + 1);
-  const stateLabel = (state: SkillshareActionState["state"]) =>
-    ACTION_STATES[state][zh ? 0 : 1];
   const words = (value: string) => value.split(/[\s,]+/u).filter(Boolean);
-  const manage = () => {
-    const request: SkillshareAction =
-      actionType === "publish"
-        ? {
-            type: "publish",
-            directory,
-            scope: publishScope,
-            ...(tag ? { tag } : {}),
-          }
-        : actionType === "version"
-          ? { type: "version", directory, bump }
-          : actionType === "import"
-            ? { type: "import", file: directory }
-            : actionType === "tag.set"
-              ? { type: "tag.set", package: packageName, tag, version }
-              : actionType === "tag.remove"
-                ? { type: "tag.remove", package: packageName, tag }
-                : actionType === "yank"
-                  ? { type: "yank", package: packageName, version, yanked }
-                  : actionType === "deprecate"
-                    ? {
-                        type: "deprecate",
-                        package: packageName,
-                        version,
-                        message: message || null,
-                      }
-                    : actionType === "owner.add" ||
-                        actionType === "owner.remove"
-                      ? { type: actionType, package: packageName, username }
-                      : { type: "reload" };
-    prepare(request);
-  };
+  const detailSource = detail?.source ?? source;
+  const detailCategory = detail
+    ? SKILL_CATEGORIES.find((item) => item.id === (detail.category ? DSH_CATEGORY_IDS[detail.category] : undefined))
+    : undefined;
+  const heroDescription =
+    source === "dsh"
+      ? t(
+          "浏览随客户端内置的 DSH 精选技能，无需联网即可查看详情并安装到当前技能目录。",
+          "Browse curated skills bundled with DSH. No network is needed to inspect and install them into your skills directory.",
+        )
+      : t(
+          "搜索并安装 ClawHub 开源社区技能，安装过程不会执行技能包内的脚本。",
+          "Search and install community skills from ClawHub. Downloaded scripts are never executed during installation.",
+        );
+
   return (
-    <section className="skillshare-pane" aria-label="Skillshare">
-      <div className="skillshare-toolbar">
-        <h3>Skill 市场 · ClawHub</h3>
-        {preview && marks ? (
-          <span className="chip gray">{t("演示", "Demo")}</span>
-        ) : null}
-        <span className="small muted">
-          {status?.registry ?? t("未连接", "Disconnected")}
-        </span>
-        <button
-          className="btn small outline"
-          disabled={busy || !enabled}
-          onClick={() => void run(async () => load())}
-        >
-          {t("刷新状态", "Refresh status")}
-        </button>
-      </div>
-      <p className="small muted">
-        {t(
-          "接入开源 ClawHub 技能市场（clawhub.ai）：可直接搜索、下载并安装社区 SKILL.md，默认安装到当前用户，安装过程不会执行包内脚本。",
-          "Connected to the open-source ClawHub marketplace (clawhub.ai): search, download and install community SKILL.md packages into your user skills directory. Downloaded scripts are never executed during installation.",
-        )}
-      </p>
+    <section className="skillshare-pane" aria-label={t("技能市场", "Skill market")}>
+      <header className="skillshare-hero">
+        <div className="skillshare-hero-copy">
+          <div className="skillshare-title-row">
+            <h3>{t("技能市场", "Skill market")}</h3>
+            <span className={`skillshare-source-badge ${source}`}>{sourceLabel(source, zh)}</span>
+            {preview ? <span className="chip gray">{t("演示", "Demo")}</span> : null}
+          </div>
+          <p className="skillshare-hero-desc">{heroDescription}</p>
+        </div>
+        <div className="skillshare-source-switch" role="tablist" aria-label={t("技能市场来源", "Skill market source")}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={source === "dsh"}
+            className={`skillshare-source-option${source === "dsh" ? " active" : ""}`}
+            onClick={() => switchSource("dsh")}
+          >
+            <span className="skillshare-source-title">DSH 市场</span>
+            <span className="skillshare-source-hint">{t("内置精选", "Built in")}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={source === "clawhub"}
+            className={`skillshare-source-option${source === "clawhub" ? " active" : ""}`}
+            onClick={() => switchSource("clawhub")}
+          >
+            <span className="skillshare-source-title">ClawHub</span>
+            <span className="skillshare-source-hint">{t("社区技能", "Community")}</span>
+          </button>
+        </div>
+        <div className="skillshare-hero-status">
+          <span className={`skillshare-status-dot ${enabled ? "online" : "offline"}`} aria-hidden="true" />
+          <span className="skillshare-status-text">
+            {source === "dsh" ? t("本地可用", "Available offline") : status?.registry ?? "clawhub.ai"}
+          </span>
+          <button
+            type="button"
+            className="btn small outline"
+            disabled={busy || !enabled}
+            onClick={() => void run(async () => load())}
+          >
+            {t("刷新", "Refresh")}
+          </button>
+        </div>
+      </header>
+
       {!enabled ? (
-        <p className="muted">
-          {t(
-            "连接活动 Runtime 后可使用注册表。",
-            "Connect an active Runtime to use the registry.",
-          )}
-        </p>
+        <div className="skillshare-notice">
+          {t("连接活动 Runtime 后可使用技能市场。", "Connect an active Runtime to use the skill market.")}
+        </div>
       ) : null}
-      {status ? (
-        <p className="small muted">
-          {t("开源市场：ClawHub · 支持搜索、分页浏览、详情查看与一键安装到本机", "Open-source registry: ClawHub · Search, browse pages, inspect details and install locally")}
-        </p>
+
+      {error ? (
+        <div className="skillshare-error-banner" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="btn small outline"
+            disabled={busy || !enabled}
+            onClick={() => void run(async () => load())}
+          >
+            {t("重新加载", "Retry")}
+          </button>
+        </div>
       ) : null}
-      <SlidingTabs ariaLabel={t("注册表视图", "Registry view")} value={tab} orientation="horizontal" className="skillshare-tabs"
-        items={(["browse", "installed"] as const).map(id => ({ id, icon: "package", label: { browse: t("发现与安装", "Discover / install"), installed: t("已安装", "Installed") }[id], buttonId: `skillshare-tab-${id}`, panelId: `skillshare-${id}` }))}
-        onChange={setTab} />
+
+      <SlidingTabs
+        ariaLabel={t("技能市场视图", "Skill market view")}
+        value={tab}
+        orientation="horizontal"
+        className="workspace-tabs skillshare-tabs"
+        items={[
+          { id: "browse", icon: "package", label: t("发现与安装", "Discover / install"), buttonId: "skillshare-tab-browse", panelId: "skillshare-browse" },
+          { id: "installed", icon: "download", label: t("已安装", "Installed"), buttonId: "skillshare-tab-installed", panelId: "skillshare-installed" },
+        ]}
+        onChange={setTab}
+      />
+
       {tab === "browse" ? (
-        <>
-          <div className="skillshare-toolbar">
+        <div className="skillshare-browse" id="skillshare-browse">
+          <div className="skillshare-searchbar">
             <input
-              className="input"
-              aria-label={t("搜索 ClawHub 技能", "Search ClawHub skills")}
-              placeholder={t("搜索技能名称或关键词，例如 pdf / excel / 设计…", "Search skills, e.g. pdf / excel / design…")}
+              className="input skillshare-search-input"
+              aria-label={source === "dsh" ? t("搜索 DSH 市场技能", "Search DSH market skills") : t("搜索 ClawHub 技能", "Search ClawHub skills")}
+              placeholder={t("搜索技能名称、分类或关键词…", "Search skills, categories or keywords…")}
               value={query}
-              onChange={(event) => { setQuery(event.target.value); setMarketPage(1); }}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setMarketPage(1);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  setMarketPage(1);
+                  find();
+                }
+              }}
             />
             <Select
-              className="select"
+              className="select skillshare-sort-select"
               aria-label={t("搜索排序", "Search order")}
               value={sort}
-              onChange={(event) => setSort(event.target.value as typeof sort)}
+              onChange={(event) => {
+                setSort(event.target.value as typeof sort);
+                setMarketPage(1);
+              }}
             >
               <option value="relevance">{t("相关性", "Relevance")}</option>
               <option value="downloads">{t("下载量", "Downloads")}</option>
               <option value="recent">{t("最近更新", "Recent")}</option>
             </Select>
             <button
-              className="btn small"
+              type="button"
+              className="btn small primary"
               disabled={busy || !enabled}
-              onClick={() => { setMarketPage(1); find(); }}
+              onClick={() => {
+                setMarketPage(1);
+                find();
+              }}
             >
               {t("搜索", "Search")}
             </button>
             <button
+              type="button"
               className="btn small outline"
               disabled={busy || !enabled}
               onClick={() => {
                 setMarketPage(1);
                 setCategory("all");
-                void run(async (generation) => {
-                  if (preview) {
-                    setSearch(getPreviewSkillshareSearch(zh));
-                    return;
-                  }
-                  const home = await invoke("skillshare.home", {
-                    sessionId: sessionId!,
-                  });
-                  if (generation === epoch.current) {
-                    setSearch({
-                      hits: [
-                        ...new Map(
-                          [
-                            ...home.trending,
-                            ...home.popular,
-                            ...home.recent,
-                          ].map((hit) => [hit.package, hit]),
-                        ).values(),
-                      ],
-                      total: home.stats.packages,
-                      page: 0,
-                      perPage: 150,
-                    });
-                  }
-                });
+                browseHome();
               }}
             >
-              {t("浏览热门与新发布", "Explore registry")}
+              {t("浏览全部", "Browse all")}
             </button>
           </div>
-          <div className="cap-filter-chips skillshare-categories">
+
+          <div className="skillshare-category-row" role="group" aria-label={t("技能分类", "Skill categories")}>
             {SKILL_CATEGORIES.map((item) => {
-              const count = item.id === "all" ? classified.length : (categoryCounts.get(item.id) ?? 0);
+              const count = item.id === "all" ? classified.length : categoryCounts.get(item.id) ?? 0;
               if (item.id !== "all" && count === 0) return null;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  className={`cap-filter-chip${category === item.id ? " active" : ""}`}
-                  onClick={() => { setCategory(item.id); setMarketPage(1); }}
+                  className={`skillshare-category-chip${category === item.id ? " active" : ""}`}
+                  onClick={() => {
+                    setCategory(item.id);
+                    setMarketPage(1);
+                  }}
                 >
-                  <span>{item.icon}</span> {zh ? item.zh : item.en} <span className="cap-filter-count">{count}</span>
+                  {categoryLabel(item, zh)}
+                  <span className="skillshare-category-count">{count}</span>
                 </button>
               );
             })}
           </div>
+
           {search ? (
-            <div className="cap-market-grid-head">
-              <span className="cap-market-count">{t("共", "Total")} {sorted.length} {t("个技能", "skills")} · {t("第", "Page")} {safeMarketPage}/{marketTotalPages} {t("页", "")}</span>
+            <div className="skillshare-result-head">
+              <span className="skillshare-result-count">
+                {t("共", "Total")} {sorted.length} {t("个技能", "skills")} · {t("第", "Page")} {safeMarketPage}/{marketTotalPages} {t("页", "")}
+              </span>
             </div>
           ) : null}
+
           {!search ? (
-            <p className="muted">{t("正在加载技能市场…", "Loading registry…")}</p>
+            !error ? (
+              <div className="skillshare-loading" role="status">
+                <span className="skillshare-spinner" aria-hidden="true" />
+                <span>{source === "dsh" ? t("正在加载 DSH 市场…", "Loading DSH market…") : t("正在加载 ClawHub…", "Loading ClawHub…")}</span>
+              </div>
+            ) : null
           ) : allHits.length === 0 ? (
-            <p className="muted">{t("没有找到匹配的技能，换个关键词或分类试试。", "No matching skills. Try another keyword or category.")}</p>
+            <div className="skillshare-empty">
+              <strong>{t("没有找到匹配的技能", "No matching skills")}</strong>
+              <p>{t("换个关键词或分类试试，或切回全部分类。", "Try another keyword or category, or switch back to all categories.")}</p>
+              {query ? (
+                <button
+                  type="button"
+                  className="btn small outline"
+                  onClick={() => {
+                    setQuery("");
+                    setCategory("all");
+                    setMarketPage(1);
+                  }}
+                >
+                  {t("清空搜索", "Clear search")}
+                </button>
+              ) : null}
+            </div>
           ) : sorted.length === 0 ? (
-            <p className="muted">{t("当前筛选条件下没有技能。", "No skills match the current filters.")}</p>
+            <div className="skillshare-empty">
+              <strong>{t("当前筛选条件下没有技能", "No skills match these filters")}</strong>
+              <button
+                type="button"
+                className="btn small outline"
+                onClick={() => {
+                  setCategory("all");
+                  setMarketPage(1);
+                }}
+              >
+                {t("查看全部分类", "Show all categories")}
+              </button>
+            </div>
           ) : (
             <div className="skillshare-grid">
-              {pagedHits.map(({ hit, meta }) => (
-                <div className="skillshare-card" key={hit.package}>
-                  <div className="skillshare-card-head">
-                    <span className="skillshare-card-icon" aria-hidden="true">{meta.icon}</span>
-                    <div className="skillshare-card-title">
-                      <strong title={hit.package}>{skillDisplayTitle(hit.package)}</strong>
-                      <span>
-                        {skillOwnerHandle(hit.package) ? `@${skillOwnerHandle(hit.package)} · ` : ""}
-                        {zh ? meta.zh : meta.en} · v{hit.version}
-                      </span>
+              {pagedHits.map(({ hit, meta }) => {
+                const hitSource = hit.source ?? source;
+                const owner = skillOwnerHandle(hit.package);
+                return (
+                  <article className="skillshare-card" key={hit.package}>
+                    <div className="skillshare-card-head">
+                      <div className="skillshare-card-title">
+                        <strong title={hit.package}>{skillDisplayTitle(hit.package)}</strong>
+                        <span>
+                          {owner ? `${owner.startsWith("@") ? owner : `@${owner}`} · ` : ""}
+                          {categoryLabel(meta, zh)} · v{hit.version}
+                        </span>
+                      </div>
+                      <span className={`skillshare-source-tag ${hitSource}`}>{sourceLabel(hitSource, zh)}</span>
                     </div>
-                  </div>
-                  <p className="skillshare-card-desc">{hit.description || t("暂无简介", "No description")}{hit.deprecated ? ` · ${hit.deprecated}` : ""}</p>
-                  <div className="skillshare-card-foot">
-                    <span className="skillshare-card-stat">⬇ {hit.downloads.toLocaleString()} {t("次下载", "downloads")}</span>
-                    <button
-                      type="button"
-                      className="btn small primary"
-                      disabled={busy || !enabled}
-                      onClick={() => readPackage(hit.package, hit.version)}
-                    >
-                      {t("查看 / 安装", "View / Install")}
-                    </button>
-                  </div>
-                </div>
-              ))}
+                    <p className="skillshare-card-desc">{hit.description || t("暂无简介", "No description")}</p>
+                    {hit.tags?.length ? (
+                      <div className="skillshare-card-tags">
+                        {hit.tags.slice(0, 3).map((tag) => (
+                          <span className="skillshare-tag" key={tag}>{tag}</span>
+                        ))}
+                      </div>
+                    ) : null}
+                    <div className="skillshare-card-foot">
+                      <span className="skillshare-card-stat">
+                        {hitSource === "dsh"
+                          ? t("内置技能", "Built in")
+                          : `${hit.downloads.toLocaleString()} ${t("次下载", "downloads")}`}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn small primary"
+                        disabled={busy || !enabled}
+                        onClick={() => readPackage(hit.package, hit.version, undefined, hitSource)}
+                      >
+                        {t("查看 / 安装", "View / Install")}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
+
           {marketTotalPages > 1 ? (
-            <div className="cap-pagination">
-              <button type="button" className="cap-page-btn" disabled={safeMarketPage <= 1} onClick={() => setMarketPage(safeMarketPage - 1)}>{t("上一页", "Previous")}</button>
+            <div className="skillshare-pagination">
+              <button type="button" className="skillshare-page-btn" disabled={safeMarketPage <= 1} onClick={() => setMarketPage(safeMarketPage - 1)}>
+                {t("上一页", "Previous")}
+              </button>
               {marketPageNumbers(safeMarketPage, marketTotalPages).map((n) => (
-                <button key={n} type="button" className={`cap-page-btn${n === safeMarketPage ? " active" : ""}`} onClick={() => setMarketPage(n)}>{n}</button>
+                <button
+                  key={n}
+                  type="button"
+                  className={`skillshare-page-btn${n === safeMarketPage ? " active" : ""}`}
+                  onClick={() => setMarketPage(n)}
+                >
+                  {n}
+                </button>
               ))}
-              <button type="button" className="cap-page-btn" disabled={safeMarketPage >= marketTotalPages} onClick={() => setMarketPage(safeMarketPage + 1)}>{t("下一页", "Next")}</button>
+              <button type="button" className="skillshare-page-btn" disabled={safeMarketPage >= marketTotalPages} onClick={() => setMarketPage(safeMarketPage + 1)}>
+                {t("下一页", "Next")}
+              </button>
             </div>
           ) : null}
-          {!search ? (
-            <p className="muted">
-              {t(
-                "搜索或浏览 ClawHub 开源技能市场，点击卡片可查看详情并安装。",
-                "Search or browse the open-source ClawHub skill marketplace; open a card to inspect and install.",
-              )}
+
+          <details className="skillshare-manual">
+            <summary>{t("手动安装", "Manual install")}</summary>
+            <div className="skillshare-manual-body">
+              <label>
+                {t("安装包（空格分隔，留空恢复 manifest / lock）", "Package specs (space separated; blank restores manifest / lock)")}
+                <input
+                  className="input"
+                  placeholder={source === "dsh" ? "pdf-toolkit" : "owner/slug@版本"}
+                  value={specs}
+                  onChange={(event) => setSpecs(event.target.value)}
+                />
+              </label>
+              <label>
+                {t("安装范围", "Install scope")}
+                <Select className="select" value={scope} onChange={(event) => setScope(event.target.value as typeof scope)}>
+                  <option value="project">{t("当前项目", "Project")}</option>
+                  <option value="user">{t("当前用户", "User")}</option>
+                </Select>
+              </label>
+              <button
+                type="button"
+                className="btn small primary"
+                disabled={busy || !enabled}
+                onClick={() => prepare({ type: "install", specs: words(specs), scope })}
+              >
+                {t("检查安装请求", "Review installation")}
+              </button>
+            </div>
+            <p className="skillshare-hint">
+              {source === "dsh"
+                ? t("输入 DSH 市场中的技能名称，例如 pdf-toolkit。", "Enter a DSH market skill name, for example pdf-toolkit.")
+                : t("输入 ClawHub 的 owner/slug，可附加 @版本号。", "Enter a ClawHub owner/slug, optionally followed by @version.")}
             </p>
-          ) : null}
-          <div className="skillshare-form">
-            <label>
-              {t(
-                "安装包（空格分隔，留空恢复 manifest / lock）",
-                "Package specs (space separated; blank restores manifest / lock)",
-              )}
-              <input
-                className="input"
-                placeholder="pskoett/self-improving-agent 或 owner/slug@版本"
-                value={specs}
-                onChange={(event) => setSpecs(event.target.value)}
-              />
-            </label>
-            <label>
-              {t("安装范围", "Install scope")}
+          </details>
+        </div>
+      ) : null}
+
+      {tab === "installed" ? (
+        <div className="skillshare-installed" id="skillshare-installed">
+          <div className="skillshare-toolbar skillshare-installed-toolbar">
+            <label className="skillshare-inline-field">
+              <span>{t("安装范围", "Scope")}</span>
               <Select
                 className="select"
+                aria-label={t("更新范围", "Update scope")}
                 value={scope}
-                onChange={(event) =>
-                  setScope(event.target.value as typeof scope)
-                }
+                onChange={(event) => setScope(event.target.value as typeof scope)}
               >
                 <option value="project">{t("当前项目", "Project")}</option>
                 <option value="user">{t("当前用户", "User")}</option>
               </Select>
             </label>
             <button
-              className="btn small primary"
-              disabled={busy || !enabled}
-              onClick={() =>
-                prepare({ type: "install", specs: words(specs), scope })
-              }
-            >
-              {t("检查安装请求", "Review installation")}
-            </button>
-          </div>
-        </>
-      ) : null}
-      {tab === "installed" ? (
-        <>
-          <div className="skillshare-toolbar">
-            <Select
-              className="select"
-              aria-label={t("更新范围", "Update scope")}
-              value={scope}
-              onChange={(event) => setScope(event.target.value as typeof scope)}
-            >
-              <option value="project">{t("当前项目", "Project")}</option>
-              <option value="user">{t("当前用户", "User")}</option>
-            </Select>
-            <button
+              type="button"
               className="btn small"
               disabled={busy || !enabled}
               onClick={() => prepare({ type: "update", names: [], scope })}
@@ -776,6 +834,7 @@ export function SkillsharePane({
               {t("检查该范围全部更新", "Review all updates in scope")}
             </button>
             <button
+              type="button"
               className="btn small outline"
               disabled={busy || !enabled}
               onClick={() => prepare({ type: "reload" })}
@@ -786,649 +845,284 @@ export function SkillsharePane({
           <div className="skillshare-installed-grid">
             {installed?.skills.map((row) => {
               const match = allHits.find((item) => item.package === row.package);
-              const meta = skillCategoryMeta(row.package, match?.description ?? "", zh);
+              const meta = skillCategoryMeta(
+                match ?? { package: row.package, description: "", category: undefined, tags: undefined },
+                zh,
+              );
+              const rowSource = match?.source ?? source;
               return (
-                <div className="skillshare-card" key={row.scope + row.package}>
-                  <div className="skillshare-card-head">
-                    <span className="skillshare-card-icon" aria-hidden="true">{meta.icon}</span>
+                <article className="skillshare-installed-card" key={row.scope + row.package}>
+                  <div className="skillshare-installed-head">
                     <div className="skillshare-card-title">
-                      <strong title={row.package}>{row.package}</strong>
-                      <span>{row.scope === "project" ? t("当前项目", "Project") : t("当前用户", "User")} · v{row.version ?? "—"} · {row.range ?? "—"}</span>
+                      <strong title={row.package}>{skillDisplayTitle(row.package)}</strong>
+                      <span>{row.package}</span>
                     </div>
+                    <span className={`skillshare-scope-pill ${row.scope}`}>
+                      {row.scope === "project" ? t("当前项目", "Project") : t("当前用户", "User")}
+                    </span>
+                  </div>
+                  <div className="skillshare-installed-meta">
+                    <span className="skillshare-tag">{categoryLabel(meta, zh)}</span>
+                    <span className="skillshare-tag">v{row.version ?? "—"}</span>
+                    {row.range ? <span className="skillshare-tag">{row.range}</span> : null}
                   </div>
                   <p className="skillshare-card-desc">
-                    {match?.description || t("已安装的 Skillshare 技能包。", "Installed Skillshare package.")}
+                    {match?.description || t("已安装的共享技能包。", "Installed shared skill package.")}
                     {row.stored ? "" : t(" · 需要恢复文件", " · needs restore")}
                   </p>
-                  <div className="skillshare-card-foot">
-                    <button className="btn small outline" onClick={() => readPackage(row.package, row.version)}>
+                  <div className="skillshare-installed-actions">
+                    <button
+                      type="button"
+                      className="btn small outline"
+                      disabled={busy || !enabled}
+                      onClick={() => readPackage(row.package, row.version, undefined, rowSource)}
+                    >
                       {t("查看详情", "Details")}
                     </button>
-                    <div className="skillshare-card-actions">
-                      <button
-                        className="btn small outline"
-                        disabled={busy || !enabled}
-                        onClick={() => prepare({ type: "update", names: [row.package], scope: row.scope })}
-                      >
-                        {t("更新", "Update")}
-                      </button>
-                      <button
-                        className="btn small outline"
-                        disabled={busy || !enabled}
-                        onClick={() => prepare({ type: "uninstall", names: [row.package], scope: row.scope })}
-                      >
-                        {t("卸载", "Uninstall")}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      className="btn small outline"
+                      disabled={busy || !enabled}
+                      onClick={() => prepare({ type: "update", names: [row.package], scope: row.scope, source: rowSource })}
+                    >
+                      {t("更新", "Update")}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn small outline"
+                      disabled={busy || !enabled}
+                      onClick={() => prepare({ type: "uninstall", names: [row.package], scope: row.scope })}
+                    >
+                      {t("卸载", "Uninstall")}
+                    </button>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
           {!installed?.skills.length ? (
-            <p className="muted">
-              {t(
-                "此处仅列出原生 Skillshare manifest / lock 中的安装。",
-                "Only native Skillshare manifest / lock installations appear here.",
-              )}
-            </p>
+            <div className="skillshare-empty">
+              <strong>{t("尚未安装技能", "No skills installed")}</strong>
+              <p>{t("切换到「发现与安装」选择技能，或展开手动安装。", "Switch to Discover / install to choose a skill, or use manual install.")}</p>
+            </div>
           ) : null}
           {installed?.nextOffset !== undefined ? (
             <button
-              className="btn small"
+              type="button"
+              className="btn small outline"
               disabled={busy}
               onClick={() =>
                 void run(async (generation) => {
-                  const value = await invoke("skillshare.installed", {
-                    sessionId: sessionId!,
-                    offset: installed.nextOffset!,
-                  });
-                  if (generation === epoch.current)
-                    setInstalled((previous) => ({
-                      ...value,
-                      skills: [...(previous?.skills ?? []), ...value.skills],
-                    }));
+                  const value = await invoke("skillshare.installed", { sessionId: sessionId!, offset: installed.nextOffset! });
+                  if (generation === epoch.current) {
+                    setInstalled((previous) => ({ ...value, skills: [...(previous?.skills ?? []), ...value.skills] }));
+                  }
                 })
               }
             >
               {t("加载更多安装", "Load more installations")}
             </button>
           ) : null}
-        </>
-      ) : null}
-      {tab === "manage" ? (
-        <div className="skillshare-form">
-          <label>
-            {t("维护动作", "Maintenance action")}
-            <Select
-              className="select"
-              value={actionType}
-              onChange={(event) =>
-                setActionType(event.target.value as typeof actionType)
-              }
-            >
-              {[
-                "publish",
-                "version",
-                "import",
-                "tag.set",
-                "tag.remove",
-                "yank",
-                "deprecate",
-                "owner.add",
-                "owner.remove",
-                "reload",
-              ].map((value) => (
-                <option key={value} value={value}>
-                  {
-                    {
-                      publish: t("发布本地目录", "Publish directory"),
-                      version: t("修改本地版本号", "Bump local version"),
-                      import: t(
-                        "导入并发布 .skill",
-                        "Import and publish .skill",
-                      ),
-                      "tag.set": t("设置版本标签", "Set tag"),
-                      "tag.remove": t("移除版本标签", "Remove tag"),
-                      yank: t("撤回 / 恢复版本", "Yank / restore version"),
-                      deprecate: t("弃用 / 取消弃用", "Deprecate / clear"),
-                      "owner.add": t("添加维护者", "Add owner"),
-                      "owner.remove": t("移除维护者", "Remove owner"),
-                      reload: t("重新加载技能", "Refresh skills"),
-                    }[value]
-                  }
-                </option>
-              ))}
-            </Select>
-          </label>
-          {["publish", "version", "import"].includes(actionType) ? (
-            <label>
-              {actionType === "import"
-                ? t("工作区内 .skill 文件", ".skill path in workspace")
-                : t("工作区内技能目录", "Skill directory in workspace")}
-              <input
-                className="input"
-                value={directory}
-                onChange={(event) => setDirectory(event.target.value)}
-              />
-            </label>
-          ) : actionType !== "reload" ? (
-            <label>
-              {t("注册表包", "Registry package")}
-              <input
-                className="input"
-                placeholder="@scope/name"
-                value={packageName}
-                onChange={(event) => setPackageName(event.target.value)}
-              />
-            </label>
-          ) : null}
-          {actionType === "publish" ? (
-            <label>
-              {t("发布命名空间", "Publishing scope")}
-              <input
-                className="input"
-                placeholder="username"
-                value={publishScope}
-                onChange={(event) => setPublishScope(event.target.value)}
-              />
-            </label>
-          ) : null}
-          {["publish", "tag.set", "tag.remove"].includes(actionType) ? (
-            <label>
-              {t("版本标签", "Dist-tag")}
-              <input
-                className="input"
-                value={tag}
-                onChange={(event) => setTag(event.target.value)}
-              />
-            </label>
-          ) : null}
-          {["tag.set", "yank", "deprecate"].includes(actionType) ? (
-            <label>
-              {t("精确版本", "Exact version")}
-              <input
-                className="input"
-                value={version}
-                onChange={(event) => setVersion(event.target.value)}
-              />
-            </label>
-          ) : null}
-          {actionType === "version" ? (
-            <label>
-              {t("版本递增方式或精确版本", "Bump kind or exact version")}
-              <input
-                className="input"
-                placeholder="patch / minor / major / 1.2.3"
-                value={bump}
-                onChange={(event) => setBump(event.target.value)}
-              />
-            </label>
-          ) : null}
-          {actionType === "deprecate" ? (
-            <label>
-              {t(
-                "弃用说明（留空取消弃用）",
-                "Deprecation message (blank clears)",
-              )}
-              <input
-                className="input"
-                maxLength={500}
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
-              />
-            </label>
-          ) : null}
-          {actionType === "yank" ? (
-            <label>
-              <input
-                type="checkbox"
-                checked={yanked}
-                onChange={(event) => setYanked(event.target.checked)}
-              />
-              {t(
-                "撤回该版本（取消勾选则恢复）",
-                "Yank this version (uncheck to restore)",
-              )}
-            </label>
-          ) : null}
-          {actionType.startsWith("owner.") ? (
-            <label>
-              {t("维护者用户名", "Owner username")}
-              <input
-                className="input"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-              />
-            </label>
-          ) : null}
-          <button
-            className="btn small primary"
-            disabled={busy || !enabled}
-            onClick={manage}
-          >
-            {t("生成维护确认单", "Prepare maintenance review")}
-          </button>
         </div>
       ) : null}
-      {tab === "tokens" ? (
-        <>
-          <div className="skillshare-toolbar">
-            <button
-              className="btn small outline"
-              disabled={busy || !enabled}
-              onClick={() =>
-                void run(async (generation) => {
-                  if (preview) {
-                    setTokens(PREVIEW_SKILLSHARE_TOKENS);
-                    return;
-                  }
-                  const value = await invoke("skillshare.tokens", {
-                    sessionId: sessionId!,
-                  });
-                  if (generation === epoch.current) setTokens(value);
-                })
-              }
-            >
-              {t("读取发布令牌", "List publish tokens")}
-            </button>
-          </div>
-          <p className="small muted">
-            {t(
-              "令牌列表只显示元数据。新令牌通过桌面私有通道仅展示一次，需手动复制；不会自动保存。",
-              "Lists contain metadata only. New tokens are revealed once through the private desktop channel; copy manually. No automatic saving.",
-            )}
-          </p>
-          {tokens?.tokens.map((token) => (
-            <div className="skillshare-token" key={token.id}>
-              <strong>{token.name}</strong>
-              <code>{token.id}</code>
-              <span>
-                {token.packages.join(", ") ||
-                  t("管理的所有包", "All managed packages")}
-              </span>
-              <small>
-                {t("过期", "Expires")}:{" "}
-                {token.expiresAt
-                  ? new Date(token.expiresAt).toLocaleDateString()
-                  : t("无期限", "No expiry")}
-              </small>
-              <button
-                className="btn small outline"
-                disabled={busy || !enabled}
-                onClick={() => prepare({ type: "token.revoke", id: token.id })}
-              >
-                {t("检查撤销请求", "Review revocation")}
-              </button>
-            </div>
-          ))}
-          <div className="skillshare-form">
-            <label>
-              {t("令牌名称", "Token name")}
-              <input
-                className="input"
-                value={tokenName}
-                onChange={(event) => setTokenName(event.target.value)}
-              />
-            </label>
-            <label>
-              {t(
-                "允许发布的包（留空为全部）",
-                "Allowed packages (blank means all)",
-              )}
-              <input
-                className="input"
-                placeholder="@scope/name"
-                value={tokenPackages}
-                onChange={(event) => setTokenPackages(event.target.value)}
-              />
-            </label>
-            <label>
-              {t(
-                "有效天数（留空沿用上游默认）",
-                "Expiry days (blank uses native default)",
-              )}
-              <input
-                className="input"
-                type="number"
-                min={1}
-                max={3650}
-                value={expiry}
-                onChange={(event) => setExpiry(event.target.value)}
-              />
-            </label>
-            <button
-              className="btn small primary"
-              disabled={
-                busy ||
-                !enabled ||
-                (!preview &&
-                  (!status?.privateTokenChannel ||
-                    !globalThis.ompStudioChrome?.revealSkillshareToken))
-              }
-              onClick={() =>
-                prepare({
-                  type: "token.create",
-                  name: tokenName,
-                  packages: words(tokenPackages),
-                  ...(expiry ? { expiresInDays: Number(expiry) } : {}),
-                })
-              }
-            >
-              {t("检查新建令牌请求", "Review token creation")}
-            </button>
-          </div>
-        </>
-      ) : null}
-      {detail && visible ? (
-        <WorkspaceDialog
-          title={detail.package}
-          onClose={() => setDetail(undefined)}
-        >
+
+      {detail ? (
+        <WorkspaceDialog title={detail.package} onClose={() => setDetail(undefined)}>
           <section className="skillshare-detail">
-            <div className="skillshare-toolbar">
-              <button
-                type="button"
-                className="btn small primary"
-                disabled={busy || !enabled}
-                onClick={() => {
-                  setDetail(undefined);
-                  prepare({
-                    type: "install",
-                    specs: [detail.package + (detail.selected ? "@" + detail.selected.version.version : "")],
-                    scope: "user",
-                  });
-                }}
-              >
-                {t("安装到当前用户", "Install for current user")}
-              </button>
-              <button
-                className="btn small outline"
-                onClick={() => {
-                  setSpecs(
-                    detail.package +
-                      (detail.selected
-                        ? "@" + detail.selected.version.version
-                        : ""),
-                  );
-                  setTab("browse");
-                  setDetail(undefined);
-                }}
-              >
-                {t("放入安装表单", "Use in install form")}
-              </button>
-            </div>
-            <p>{detail.description}</p>
-            <p className="small muted">
-              {t("维护者", "Owners")}: {detail.owners.join(", ")} ·{" "}
-              {Object.entries(detail.tags)
-                .map(([tag, version]) => tag + " → " + version)
-                .join(" · ")}
-            </p>
-            <div className="skillshare-versions">
-              {detail.versions.map((row) => (
+            <div className="skillshare-detail-head">
+              <div className="skillshare-detail-title-wrap">
+                <h4>{skillDisplayTitle(detail.package)}</h4>
+                <div className="skillshare-detail-meta">
+                  <span className={`skillshare-source-tag ${detailSource}`}>{sourceLabel(detailSource, zh)}</span>
+                  {detailCategory ? <span className="skillshare-tag">{categoryLabel(detailCategory, zh)}</span> : null}
+                  {detail.selected ? <span className="skillshare-tag">v{detail.selected.version.version}</span> : null}
+                  {detail.owners.length ? <span className="skillshare-detail-owner">{detail.owners.join(", ")}</span> : null}
+                </div>
+              </div>
+              <div className="skillshare-detail-actions">
                 <button
-                  className="btn small outline"
-                  key={row.version}
-                  disabled={busy}
+                  type="button"
+                  className="btn small primary"
+                  disabled={busy || !enabled || detail.versions.length === 0}
                   onClick={() => {
-                    setVersion(row.version);
-                    readPackage(detail.package, row.version);
+                    setDetail(undefined);
+                    prepare({
+                      type: "install",
+                      specs: [detail.package + (detail.selected ? "@" + detail.selected.version.version : "")],
+                      scope: "user",
+                      source: detailSource,
+                    });
                   }}
                 >
-                  {row.version}
-                  {row.yanked ? " · yanked" : ""}
-                  {row.deprecated ? " · deprecated" : ""}
-                  {row.hasScripts ? " · scripts" : ""}
+                  {t("安装到当前用户", "Install for current user")}
                 </button>
-              ))}
-              {detail.nextOffset !== undefined ? (
                 <button
-                  className="btn small"
-                  disabled={busy}
-                  onClick={() =>
-                    readPackage(detail.package, undefined, detail.nextOffset)
-                  }
+                  type="button"
+                  className="btn small outline"
+                  onClick={() => {
+                    setSpecs(detail.package + (detail.selected ? "@" + detail.selected.version.version : ""));
+                    setTab("browse");
+                    setDetail(undefined);
+                  }}
                 >
-                  {t("更多版本", "More versions")}
+                  {t("放入安装表单", "Use in install form")}
                 </button>
-              ) : null}
+              </div>
             </div>
-            {detail.selected ? (
+
+            {detail.versions.length === 0 ? (
+              <div className="skillshare-notice">{t("未找到该技能的可用版本。", "No available versions were found for this skill.")}</div>
+            ) : (
               <>
-                <p className="small muted">
-                  {detail.selected.publisher} · {detail.selected.provenance}
-                </p>
-                <code className="skillshare-integrity">
-                  {detail.selected.version.integrity}
-                </code>
-                <div className="skillshare-file-list">
-                  {detail.selected.files.map((file) => (
-                    <div key={file.path}>
-                      <code>{file.path}</code>
-                      <span>
-                        {file.size} B{file.executable ? " · executable" : ""}
-                      </span>
-                    </div>
-                  ))}
+                <p className="skillshare-detail-desc">{detail.description || t("暂无简介", "No description")}</p>
+                {detail.keywords.length ? (
+                  <div className="skillshare-card-tags">
+                    {detail.keywords.slice(0, 8).map((keyword) => (
+                      <span className="skillshare-tag" key={keyword}>{keyword}</span>
+                    ))}
+                  </div>
+                ) : null}
+                <div className="skillshare-detail-section">
+                  <div className="skillshare-detail-label">{t("版本", "Versions")}</div>
+                  <div className="skillshare-versions">
+                    {detail.versions.map((row) => (
+                      <button
+                        type="button"
+                        className="btn small outline"
+                        key={row.version}
+                        disabled={busy}
+                        onClick={() => readPackage(detail.package, row.version, undefined, detailSource)}
+                      >
+                        {row.version}
+                        {row.yanked ? " · yanked" : ""}
+                        {row.deprecated ? " · deprecated" : ""}
+                        {row.hasScripts ? " · scripts" : ""}
+                      </button>
+                    ))}
+                    {detail.nextOffset !== undefined ? (
+                      <button
+                        type="button"
+                        className="btn small outline"
+                        disabled={busy}
+                        onClick={() => readPackage(detail.package, undefined, detail.nextOffset, detailSource)}
+                      >
+                        {t("更多版本", "More versions")}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
+                {detail.selected ? (
+                  <div className="skillshare-detail-section">
+                    <div className="skillshare-detail-label">{t("来源与文件", "Source and files")}</div>
+                    <p className="skillshare-detail-small">
+                      {detail.selected.publisher} · {detail.selected.provenance}
+                    </p>
+                    <div className="skillshare-detail-meta">
+                      <span className="skillshare-tag">v{detail.selected.version.version}</span>
+                      <span className="skillshare-tag">{detail.selected.version.fileCount} {t("个文件", "files")}</span>
+                      {detail.selected.version.hasScripts ? <span className="skillshare-tag warn">{t("包含脚本", "has scripts")}</span> : null}
+                    </div>
+                    <code className="skillshare-integrity">{detail.selected.version.integrity}</code>
+                    {detail.selected.files.length ? (
+                      <div className="skillshare-file-list">
+                        {detail.selected.files.map((file) => (
+                          <div key={file.path}>
+                            <code>{file.path}</code>
+                            <span>{file.size} B{file.executable ? " · executable" : ""}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                {detail.readme ? (
+                  <div className="skillshare-readme-box">
+                    <div className="skillshare-readme-head">
+                      <strong>SKILL.md</strong>
+                      <span>{t("技能说明预览", "Skill guide preview")}</span>
+                    </div>
+                    <pre className="skillshare-readme">{detail.readme}</pre>
+                  </div>
+                ) : null}
               </>
-            ) : null}
+            )}
           </section>
         </WorkspaceDialog>
       ) : null}
-      {status?.actions.length ? (
-        <div className="skillshare-toolbar">
-          <span className="small muted">
-            {t("当前会话的操作记录", "Actions in this session")}
-          </span>
-          {status.actions.map((item) => (
-            <span key={item.id}>
-              <button
-                className="btn small"
-                disabled={busy}
-                onClick={() => setAction(item)}
-              >
-                {actionLabel(item.type)} · {stateLabel(item.state)}
-              </button>
-              <button
-                className="btn small"
-                aria-label={t("丢弃操作记录", "Discard action record")}
-                disabled={busy || item.state === "running"}
-                onClick={() =>
-                  void run(async () => {
-                    if (!preview)
-                      await invoke("skillshare.discard", {
-                        sessionId: sessionId!,
-                        id: item.id,
-                      });
-                    await load();
-                  })
-                }
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      ) : null}
-      {action ? (
-        <section className="skillshare-action" role="status">
-          <strong>
-            {actionLabel(action.type)} · {stateLabel(action.state)}
-          </strong>
-          <p>{action.message}</p>
-          {action.link ? (
-            <button
-              className="btn small outline"
-              disabled={!globalThis.ompStudioChrome?.openUrl}
-              onClick={() => {
-                if (!preview)
-                  void globalThis.ompStudioChrome?.openUrl({
-                    url: action.link!,
-                  });
-              }}
-            >
-              {t("在浏览器查看", "View in browser")}
-            </button>
-          ) : null}
-          {action.secretId ? (
-            <button
-              className="btn small primary"
-              disabled={
-                busy || !globalThis.ompStudioChrome?.revealSkillshareToken
-              }
-              onClick={() =>
-                void run(async (generation) => {
-                  const view = secretView.current;
-                  const value = await globalThis.ompStudioChrome!
-                    .revealSkillshareToken!({
-                    sessionId: sessionId!,
-                    secretId: action.secretId!,
-                  });
-                  if (!value.ok || !value.token)
-                    throw new Error(value.message ?? "Secret unavailable");
-                  if (generation === epoch.current) {
-                    if (view && view === secretView.current && !document.hidden)
-                      setSecret({ token: value.token, name: value.name ?? "" });
-                    else
-                      setError(
-                        t(
-                          "令牌已读取，但页面已隐藏；请撤销未保存的令牌。",
-                          "The token was read while this view was hidden; revoke it if it was not saved.",
-                        ),
-                      );
-                    setAction((previous) => {
-                      if (!previous) return previous;
-                      const { secretId: _, ...rest } = previous;
-                      return rest;
-                    });
-                  }
-                })
-              }
-            >
-              {t("一次性显示新令牌", "Reveal new token once")}
-            </button>
-          ) : null}
-        </section>
-      ) : null}
-      {secret ? (
-        <section className="skillshare-secret">
-          <strong>{secret.name}</strong>
-          <p>
-            {t(
-              "离开页面或隐藏窗口会清除此处的明文。请现在手动复制；无法再次获取时应撤销该令牌。",
-              "Leaving or hiding clears this plaintext. Copy it now; revoke the token if it was not received.",
-            )}
-          </p>
-          <input
-            className="input mono"
-            readOnly
-            aria-label={t("新建令牌明文", "New token secret")}
-            value={secret.token}
-          />
-          <button
-            className="btn small"
-            onClick={() =>
-              void navigator.clipboard
-                .writeText(secret.token)
-                .catch((cause) =>
-                  setError(hostErrorMessage(cause, "Copy failed")),
-                )
-            }
-          >
-            {t("复制令牌", "Copy token")}
-          </button>
-          <button className="btn small" onClick={() => setSecret(undefined)}>
-            {t("清除明文", "Clear plaintext")}
-          </button>
-        </section>
-      ) : null}
+
       {review ? (
-        <section
-          className="skillshare-review"
-          aria-label={t("Skillshare 确认单", "Skillshare review")}
-        >
-          <h4>
-            {actionLabel(review.action.type)} ·{" "}
-            {review.remoteWrite
-              ? t("远程写入", "Remote write")
-              : t("本地变更", "Local change")}
-          </h4>
-          <p>
-            {review.registry} · {t("到期", "Expires")}:{" "}
+        <section className="skillshare-review" aria-label={t("Skillshare 确认单", "Skillshare review")}>
+          <div className="skillshare-review-head">
+            <h4>
+              {actionLabel(review.action.type)} · {review.remoteWrite ? t("远程写入", "Remote write") : t("本地变更", "Local change")}
+            </h4>
+            {review.source ? <span className={`skillshare-source-tag ${review.source}`}>{sourceLabel(review.source, zh)}</span> : null}
+          </div>
+          <p className="skillshare-review-meta">
+            {review.remoteWrite ? review.registry : sourceLabel(review.source ?? source, zh)} · {t("到期", "Expires")}:{" "}
             {new Date(review.expiresAt).toLocaleTimeString()}
           </p>
           <SkillshareRequestSummary action={review.action} zh={zh} />
-          <details>
+          <details className="skillshare-review-raw">
             <summary>{t("请求详情", "Request details")}</summary>
             <pre>{JSON.stringify(review.action, null, 2)}</pre>
           </details>
-          {review.changes.map((change, index) => (
-            <p key={index}>
-              {change.package} · {change.from ?? "—"} →{" "}
-              {change.to ?? t("移除 / 维护", "Remove / maintain")}{" "}
-              {change.range ?? ""}
-              <code className="skillshare-integrity">{change.integrity}</code>
-            </p>
-          ))}
-          {review.sourceDigest ? (
-            <code className="skillshare-integrity">
-              SHA256 {review.sourceDigest}
-            </code>
+          {review.changes.length ? (
+            <div className="skillshare-review-changes">
+              {review.changes.map((change, index) => (
+                <p key={index}>
+                  {change.package} · {change.from ?? "—"} → {change.to ?? t("移除 / 维护", "Remove / maintain")} {change.range ?? ""}
+                  {change.integrity ? <code className="skillshare-integrity">{change.integrity}</code> : null}
+                </p>
+              ))}
+            </div>
           ) : null}
-          <div className="skillshare-file-list">
-            {review.files.map((file) => (
-              <div key={file.path}>
-                <code>{file.path}</code>
-                <span>{file.size} B</span>
-              </div>
-            ))}
-          </div>
+          {review.sourceDigest ? <code className="skillshare-integrity">SHA256 {review.sourceDigest}</code> : null}
+          {review.files.length ? (
+            <div className="skillshare-file-list">
+              {review.files.map((file) => (
+                <div key={file.path}>
+                  <code>{file.path}</code>
+                  <span>{file.size} B</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
           {review.warnings.map((warning, index) => (
-            <p className="small" key={index}>
-              {warning}
-            </p>
+            <p className="skillshare-review-warning" key={index}>{warning}</p>
           ))}
           {review.scripts.length ? (
             <>
-              <pre>{review.scripts.join("\n")}</pre>
-              <label>
+              <pre className="skillshare-review-code">{review.scripts.join("\n")}</pre>
+              <label className="skillshare-check">
                 <input
                   type="checkbox"
                   checked={allowScripts}
                   onChange={(event) => setAllowScripts(event.target.checked)}
                 />
-                {t(
-                  "已检查并接受这些包含脚本的文件",
-                  "I reviewed and accept these script-bearing files",
-                )}
+                {t("已检查并接受这些包含脚本的文件", "I reviewed and accept these script-bearing files")}
               </label>
             </>
           ) : null}
           {review.secrets.length ? (
             <>
-              <pre>
-                {review.secrets
-                  .map((row) => `${row.path}:${row.line} · ${row.kind}`)
-                  .join("\n")}
+              <pre className="skillshare-review-code">
+                {review.secrets.map((row) => `${row.path}:${row.line} · ${row.kind}`).join("\n")}
               </pre>
-              <label>
+              <label className="skillshare-check">
                 <input
                   type="checkbox"
                   checked={allowSecrets}
                   onChange={(event) => setAllowSecrets(event.target.checked)}
                 />
-                {t(
-                  "我已检查疑似敏感信息，并明确允许发布这些内容",
-                  "I inspected the suspected secrets and explicitly allow publishing them",
-                )}
+                {t("我已检查疑似敏感信息，并明确允许发布这些内容", "I inspected the suspected secrets and explicitly allow publishing them")}
               </label>
             </>
           ) : null}
-          <div className="skillshare-toolbar">
+          <div className="skillshare-review-actions">
             <button
               ref={confirm}
+              type="button"
               className="btn small primary"
               disabled={
                 busy ||
@@ -1441,15 +1135,17 @@ export function SkillsharePane({
               {t("确认执行此请求", "Confirm this request")}
             </button>
             <button
+              type="button"
               className="btn small outline"
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  if (!preview)
+                  if (!preview) {
                     await invoke("skillshare.discard", {
                       sessionId: sessionId!,
                       id: review.id,
                     });
+                  }
                   setReview(undefined);
                 })
               }
@@ -1459,14 +1155,20 @@ export function SkillsharePane({
           </div>
         </section>
       ) : null}
-      {busy ? (
-        <p role="status" className="small muted">
-          {t("正在读取 / 准备…", "Reading / preparing…")}
-        </p>
+
+      {action ? (
+        <section className={`skillshare-action skillshare-action-${action.state}`} role="status">
+          <div className="skillshare-action-head">
+            <strong>{actionLabel(action.type)}</strong>
+            <span className={`skillshare-state-pill ${action.state}`}>{stateLabel(action.state)}</span>
+          </div>
+          {action.message ? <p>{action.message}</p> : null}
+        </section>
       ) : null}
-      {error ? (
-        <p role="alert" className="skillshare-error">
-          {error}
+
+      {busy ? (
+        <p role="status" className="skillshare-busy">
+          {t("正在读取 / 准备…", "Reading / preparing…")}
         </p>
       ) : null}
     </section>

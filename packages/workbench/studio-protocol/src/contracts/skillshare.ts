@@ -1,6 +1,7 @@
+export type SkillshareSource = "dsh" | "clawhub";
 export type SkillshareAction =
-  | { type: "install"; specs: string[]; scope: "project" | "user" }
-  | { type: "update"; names: string[]; scope: "project" | "user" }
+  | { type: "install"; specs: string[]; scope: "project" | "user"; source?: SkillshareSource }
+  | { type: "update"; names: string[]; scope: "project" | "user"; source?: SkillshareSource }
   | { type: "uninstall"; names: string[]; scope: "project" | "user" }
   | { type: "publish"; directory: string; scope: string; tag?: string }
   | { type: "import"; file: string }
@@ -14,13 +15,16 @@ export type SkillshareAction =
   | { type: "token.create"; name: string; packages: string[]; expiresInDays?: number }
   | { type: "token.revoke"; id: string }
   | { type: "reload" };
-export interface SkillshareHit { package: string; description: string; version: string; downloads: number; updatedAt: number; deprecated?: string }
+export interface SkillshareHit {
+  package: string; description: string; version: string; downloads: number; updatedAt: number; deprecated?: string;
+  source?: SkillshareSource; category?: string; tags?: string[]; author?: string;
+}
 export interface SkillshareVersion { version: string; integrity: string; bytes: number; fileCount: number; hasScripts: boolean; yanked: boolean; deprecated?: string; publishedAt: number }
 export interface SkillshareFile { path: string; size: number; executable: boolean }
 export interface SkillshareToken { id: string; name: string; packages: string[]; createdAt: number; expiresAt?: number; lastUsedAt?: number }
 export interface SkillshareInstalled { package: string; scope: "project" | "user"; range?: string; version?: string; stored: boolean }
 export interface SkillshareReview {
-  id: string; digest: string; expiresAt: number; action: SkillshareAction; registry: string; remoteWrite: boolean;
+  id: string; digest: string; expiresAt: number; action: SkillshareAction; registry: string; remoteWrite: boolean; source?: SkillshareSource;
   changes: Array<{ package: string; from?: string; to?: string; range?: string; integrity?: string }>;
   files: SkillshareFile[]; filesTotal: number;
   scripts: string[]; secrets: Array<{ path: string; line: number; kind: string }>;
@@ -29,12 +33,12 @@ export interface SkillshareReview {
 export interface SkillshareActionState { id: string; type: SkillshareAction["type"]; state: "ready" | "running" | "completed" | "failed" | "uncertain"; message?: string; secretId?: string; link?: string }
 export type SkillshareOperation =
   | { kind: "skillshare.status"; sessionId: string }
-  | { kind: "skillshare.home"; sessionId: string }
-  | { kind: "skillshare.search"; sessionId: string; query: string; sort?: "relevance" | "downloads" | "recent"; page?: number }
-  | { kind: "skillshare.package"; sessionId: string; package: string; version?: string; offset?: number }
+  | { kind: "skillshare.home"; sessionId: string; source?: SkillshareSource }
+  | { kind: "skillshare.search"; sessionId: string; query: string; sort?: "relevance" | "downloads" | "recent"; page?: number; source?: SkillshareSource }
+  | { kind: "skillshare.package"; sessionId: string; package: string; version?: string; offset?: number; source?: SkillshareSource }
   | { kind: "skillshare.installed"; sessionId: string; offset?: number }
   | { kind: "skillshare.tokens"; sessionId: string }
-  | { kind: "skillshare.prepare"; sessionId: string; action: SkillshareAction }
+  | { kind: "skillshare.prepare"; sessionId: string; action: SkillshareAction; source?: SkillshareSource }
   | { kind: "skillshare.execute"; sessionId: string; id: string; digest: string; allowScripts: boolean; allowSecrets: boolean }
   | { kind: "skillshare.action"; sessionId: string; id: string }
   | { kind: "skillshare.discard"; sessionId: string; id: string };
@@ -42,7 +46,7 @@ export interface SkillshareResultMap {
   "skillshare.status": { registry: string; accountAuthenticated: boolean; publishAuthenticated: boolean; privateTokenChannel: boolean; actions: SkillshareActionState[] };
   "skillshare.home": { stats: { packages: number; versions: number; publishers: number; weeklyDownloads: number }; recent: SkillshareHit[]; popular: SkillshareHit[]; trending: SkillshareHit[] };
   "skillshare.search": { hits: SkillshareHit[]; total: number; page: number; perPage: number };
-  "skillshare.package": { package: string; description: string; keywords: string[]; owners: string[]; tags: Record<string, string>; versions: SkillshareVersion[]; totalVersions: number; nextOffset?: number; selected?: { version: SkillshareVersion; files: SkillshareFile[]; publisher: string; provenance: string } };
+  "skillshare.package": { package: string; description: string; keywords: string[]; owners: string[]; tags: Record<string, string>; versions: SkillshareVersion[]; totalVersions: number; nextOffset?: number; source?: SkillshareSource; category?: string; readme?: string; selected?: { version: SkillshareVersion; files: SkillshareFile[]; publisher: string; provenance: string } };
   "skillshare.installed": { skills: SkillshareInstalled[]; total: number; nextOffset?: number };
   "skillshare.tokens": { tokens: SkillshareToken[] };
   "skillshare.prepare": { review: SkillshareReview };

@@ -6,7 +6,7 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import type {
@@ -17,6 +17,7 @@ import type {
   SkillshareInstalled,
   SkillshareResultMap,
   SkillshareReview,
+  SkillshareSource,
   SkillshareVersion,
 } from "@tarness/studio-protocol";
 import {
@@ -29,6 +30,11 @@ interface BuiltinSkillEntry {
   readonly description: string;
   readonly directory: string;
   readonly bytes: number;
+  readonly category: string;
+  readonly tags: string[];
+  readonly version: string;
+  readonly raw: string;
+  readonly updatedAt: number;
 }
 
 interface PendingAction {
@@ -77,12 +83,39 @@ function resolveBuiltinSkillsDirectory(): string | undefined {
   return candidates.find(candidate => existsSync(candidate));
 }
 
-function parseDescription(raw: string): string {
-  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw);
-  const line = /^description:\s*(.*)$/mu.exec(frontmatter?.[1] ?? "")?.[1]?.trim() ?? "";
-  return line.length >= 2 && ((line.startsWith('"') && line.endsWith('"')) || (line.startsWith("'") && line.endsWith("'")))
-    ? line.slice(1, -1)
-    : line;
+interface BuiltinFrontmatter {
+  readonly description: string;
+  readonly category: string;
+  readonly tags: string[];
+  readonly version: string;
+}
+
+function stripYamlQuotes(value: string): string {
+  const trimmed = value.trim();
+  return trimmed.length >= 2 && ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'")))
+    ? trimmed.slice(1, -1)
+    : trimmed;
+}
+
+function parseTags(value: string): string[] {
+  const trimmed = value.trim();
+  const body = trimmed.startsWith("[") && trimmed.endsWith("]") ? trimmed.slice(1, -1) : trimmed;
+  return body.split(",").map(tag => stripYamlQuotes(tag).trim()).filter(Boolean).slice(0, 12);
+}
+
+function parseBuiltinFrontmatter(raw: string): BuiltinFrontmatter {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw)?.[1] ?? "";
+  const values = new Map<string, string>();
+  for (const line of frontmatter.split(/\r?\n/u)) {
+    const match = /^([A-Za-z0-9_-]+):\s*(.*)$/u.exec(line);
+    if (match !== null && !values.has(match[1]!)) values.set(match[1]!, match[2]!);
+  }
+  return {
+    description: stripYamlQuotes(values.get("description") ?? ""),
+    category: stripYamlQuotes(values.get("category") ?? ""),
+    tags: parseTags(values.get("tags") ?? ""),
+    version: stripYamlQuotes(values.get("version") ?? "") || "1.0.0",
+  };
 }
 
 function readBuiltinSkills(): BuiltinSkillEntry[] {
@@ -95,15 +128,40 @@ function readBuiltinSkills(): BuiltinSkillEntry[] {
     if (!existsSync(file)) continue;
     let raw = "";
     let bytes = 0;
+    let updatedAt = 0;
     try {
       raw = readFileSync(file, "utf8");
-      bytes = statSync(file).size;
+      const stats = statSync(file);
+      bytes = stats.size;
+      updatedAt = stats.mtimeMs;
     } catch {
       continue;
     }
-    entries.push({ name: entry.name, description: parseDescription(raw) || "内置工程技能", directory: join(root, entry.name), bytes });
+    const meta = parseBuiltinFrontmatter(raw);
+    entries.push({
+      name: entry.name,
+      description: meta.description || "DSH 内置精选技能",
+      directory: join(root, entry.name),
+      bytes,
+      category: meta.category || "其他",
+      tags: meta.tags,
+      version: meta.version,
+      raw,
+      updatedAt,
+    });
   }
   return entries.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function copyDirectoryTree(source: string, destination: string): void {
+  mkdirSync(destination, { recursive: true });
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
+    const from = join(source, entry.name);
+    const to = join(destination, entry.name);
+    if (entry.isDirectory()) copyDirectoryTree(from, to);
+    else if (entry.isFile()) copyFileSync(from, to);
+  }
 }
 
 function safeSkillName(value: string): string | undefined {
@@ -185,7 +243,22 @@ function clawHit(raw: unknown): SkillshareHit | undefined {
     version: textValue(latest?.version) ?? textValue(record.version) ?? textValue(tags?.latest) ?? "latest",
     downloads: numberValue(stats?.downloads) ?? numberValue(record.downloads) ?? 0,
     updatedAt,
+    source: "clawhub",
   };
+}
+
+function parseSkillshareSource(value: unknown): SkillshareSource | undefined {
+  return value === "dsh" || value === "clawhub" ? value : undefined;
+}
+
+function builtinMatches(entry: BuiltinSkillEntry, keyword: string): boolean {
+  if (keyword.length === 0) return true;
+  return [entry.name, entry.description, entry.category, ...entry.tags]
+    .some(value => value.toLocaleLowerCase().includes(keyword));
+}
+
+function emptySkillsharePackage(packageName: string, source: SkillshareSource): SkillshareResultMap["skillshare.package"] {
+  return { package: packageName, description: "", keywords: [], owners: [], tags: {}, versions: [], totalVersions: 0, source };
 }
 
 function dedupeHits(items: ReadonlyArray<SkillshareHit>): SkillshareHit[] {
@@ -356,12 +429,16 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
     return join(dshHomeDirectory(profileDirectory), "skills");
   };
 
-  const builtinHit = (entry: BuiltinSkillEntry, version: string): SkillshareHit => ({
+  const builtinHit = (entry: BuiltinSkillEntry): SkillshareHit => ({
     package: entry.name,
     description: entry.description,
-    version,
+    version: entry.version,
     downloads: 0,
-    updatedAt: Date.now(),
+    updatedAt: entry.updatedAt,
+    source: "dsh",
+    category: entry.category,
+    tags: entry.tags,
+    author: "DSH",
   });
 
   const readBuiltinCatalog = (): BuiltinSkillEntry[] => readBuiltinSkills();
@@ -369,7 +446,7 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
   const listInstalled = (): SkillshareInstalled[] => {
     const installed: SkillshareInstalled[] = [];
     const seen = new Set<string>();
-    const builtinNames = new Set(readBuiltinCatalog().map(entry => entry.name));
+    const builtinNames = new Map(readBuiltinCatalog().map(entry => [entry.name, entry.version]));
     for (const scope of ["project", "user"] as const) {
       const root = skillTargetRoot(scope);
       if (root === undefined || !existsSync(root)) continue;
@@ -379,7 +456,7 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
         if (seen.has(key)) continue;
         seen.add(key);
         const meta = readSourceMeta(join(root, entry.name));
-        const version = meta?.version ?? (builtinNames.has(entry.name) ? "0.2.3-alpha.4" : undefined);
+        const version = meta?.version ?? builtinNames.get(entry.name);
         installed.push({
           package: entry.name,
           scope,
@@ -403,12 +480,14 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
       `/api/v1/search?q=${encodeURIComponent(query)}&limit=${CLAWHUB_SEARCH_LIMIT}`,
     );
     const rows = Array.isArray(data?.results) ? data.results : Array.isArray(data?.items) ? data.items : [];
-    const remote = rows.map(clawHit).filter((hit): hit is SkillshareHit => hit !== undefined);
-    const keyword = query.toLocaleLowerCase();
-    const builtin = readBuiltinCatalog()
-      .filter(entry => entry.name.toLocaleLowerCase().includes(keyword) || entry.description.toLocaleLowerCase().includes(keyword))
-      .map(entry => builtinHit(entry, "0.2.3-alpha.4"));
-    return dedupeHits([...remote, ...builtin]);
+    return dedupeHits(rows.map(clawHit).filter((hit): hit is SkillshareHit => hit !== undefined));
+  };
+
+  const builtinSearch = (query: string, sort: "relevance" | "downloads" | "recent"): SkillshareHit[] => {
+    const keyword = query.trim().toLocaleLowerCase();
+    const hits = readBuiltinCatalog().filter(entry => builtinMatches(entry, keyword)).map(builtinHit);
+    if (sort === "recent") return [...hits].sort((a, b) => b.updatedAt - a.updatedAt);
+    return hits;
   };
 
   const clawDetail = async (ref: ClawRef): Promise<{
@@ -439,41 +518,52 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
     };
   };
 
-  const resolveActionRef = (raw: string, action: SkillshareAction, root: string | undefined): { ref?: ClawRef; builtin?: BuiltinSkillEntry } => {
+  const resolveActionRef = (raw: string, action: SkillshareAction, root: string | undefined, source?: SkillshareSource): { ref?: ClawRef; builtin?: BuiltinSkillEntry } => {
     const parsed = parseClawRef(raw);
     if (parsed === undefined) return {};
+    const meta = parsed.owner === undefined && root !== undefined ? readSourceMeta(join(root, parsed.slug)) : undefined;
+    const metaOwner = meta?.owner === undefined ? undefined : safeOwnerName(meta.owner);
+    if (source === "dsh") {
+      if (parsed.owner !== undefined) return {};
+      const builtin = readBuiltinCatalog().find(entry => entry.name === parsed.slug);
+      return builtin === undefined ? {} : { builtin };
+    }
+    if (source === "clawhub") {
+      if (parsed.owner !== undefined) return { ref: parsed };
+      if (metaOwner !== undefined) {
+        const version = parsed.version ?? meta?.version;
+        return { ref: { owner: metaOwner, slug: safeSkillName(meta?.slug ?? parsed.slug) ?? parsed.slug, ...(version === undefined ? {} : { version }) } };
+      }
+      return { ref: parsed };
+    }
     if (parsed.owner !== undefined) return { ref: parsed };
     const builtin = readBuiltinCatalog().find(entry => entry.name === parsed.slug);
     if (builtin !== undefined) return { builtin };
-    const dir = root === undefined ? undefined : join(root, parsed.slug);
-    const meta = dir === undefined ? undefined : readSourceMeta(dir);
-    if (meta?.owner !== undefined) {
-      const owner = safeOwnerName(meta.owner);
-      if (owner !== undefined) {
-        const version = parsed.version ?? meta.version;
-        return { ref: { owner, slug: safeSkillName(meta.slug ?? parsed.slug) ?? parsed.slug, ...(version === undefined ? {} : { version }) } };
-      }
+    if (metaOwner !== undefined) {
+      const version = parsed.version ?? meta?.version;
+      return { ref: { owner: metaOwner, slug: safeSkillName(meta?.slug ?? parsed.slug) ?? parsed.slug, ...(version === undefined ? {} : { version }) } };
     }
     const installed = action.type === "update" ? parsed : undefined;
     return installed === undefined ? {} : { ref: parsed };
   };
 
-  const makeReview = async (action: SkillshareAction): Promise<SkillshareReview> => {
+  const makeReview = async (action: SkillshareAction, explicitSource?: SkillshareSource): Promise<SkillshareReview> => {
     const id = `skillshare-${randomUUID()}`;
     const files: SkillshareFile[] = [];
     const changes: SkillshareReview["changes"] = [];
     const warnings: string[] = [];
+    const actionSource = action.type === "install" || action.type === "update" ? action.source : undefined;
+    const requestedSource = explicitSource ?? actionSource;
     if (action.type === "install" || action.type === "update") {
-      const catalog = readBuiltinCatalog();
       const root = skillTargetRoot(action.scope);
       const rawNames = action.type === "install" ? action.specs : action.names;
       for (const spec of rawNames) {
-        const resolved = resolveActionRef(spec, action, root);
+        const resolved = resolveActionRef(spec, action, root, requestedSource);
         if (resolved.builtin !== undefined) {
           const entry = resolved.builtin;
           if (root === undefined) continue;
           files.push({ path: `${entry.name}/SKILL.md`, size: entry.bytes, executable: false });
-          changes.push({ package: entry.name, range: "latest", ...(action.type === "update" ? { from: "0.2.3-alpha.4", to: "0.2.3-alpha.4" } : { to: "0.2.3-alpha.4" }) });
+          changes.push({ package: entry.name, range: "latest", ...(action.type === "update" ? { from: entry.version, to: entry.version } : { to: entry.version }) });
           continue;
         }
         if (resolved.ref === undefined || resolved.ref.owner === undefined) continue;
@@ -505,6 +595,7 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
       action,
       registry: registryUrl(),
       remoteWrite: action.type === "publish" || action.type === "version" || action.type === "token.create" || action.type === "token.revoke" || action.type === "owner.add" || action.type === "owner.remove" || action.type === "tag.set" || action.type === "tag.remove" || action.type === "yank" || action.type === "deprecate",
+      ...(requestedSource === undefined ? {} : { source: requestedSource }),
       changes,
       files,
       filesTotal: files.length,
@@ -524,24 +615,26 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
       const root = skillTargetRoot(action.scope);
       if (root === undefined) return finish({ ...state, state: "failed", message: "请先打开一个项目或设置默认对话工作区后再安装到当前项目" });
       mkdirSync(root, { recursive: true });
-      const installedNames: string[] = [];
+      const installedDsh: string[] = [];
+      const installedClaw: string[] = [];
       const failures: string[] = [];
+      const actionSource = action.source;
       const rawNames = action.type === "install" ? action.specs : action.names;
       for (const spec of rawNames) {
-        const resolved = resolveActionRef(spec, action, root);
+        const resolved = resolveActionRef(spec, action, root, actionSource);
         if (resolved.builtin !== undefined) {
           const entry = resolved.builtin;
-          cpSync(entry.directory, join(root, entry.name), { recursive: true, force: true });
-          installedNames.push(entry.name);
+          copyDirectoryTree(entry.directory, join(root, entry.name));
+          installedDsh.push(entry.name);
           continue;
         }
         const ref = resolved.ref;
         if (ref === undefined) {
-          failures.push(`${spec}（无效的技能标识）`);
+          failures.push(`${spec}（${actionSource === "dsh" ? "DSH 市场中未找到该技能" : "无效的技能标识"}）`);
           continue;
         }
         if (ref.owner === undefined) {
-          failures.push(`${spec}（内置市场未找到该技能）`);
+          failures.push(`${spec}（${actionSource === "dsh" ? "DSH 市场中未找到该技能" : "ClawHub 需要 owner/slug 格式的技能标识"}）`);
           continue;
         }
         const destination = join(root, ref.slug);
@@ -572,19 +665,23 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
             throw error;
           }
           if (hadExisting) rmSync(backup, { recursive: true, force: true });
-          installedNames.push(`${ref.owner}/${ref.slug}`);
+          installedClaw.push(`${ref.owner}/${ref.slug}`);
         } catch (error) {
           rmSync(temporary, { recursive: true, force: true });
           failures.push(`${spec}（${error instanceof Error ? error.message : String(error)}）`);
         }
       }
+      const installedNames = [...installedDsh, ...installedClaw];
       if (failures.length > 0 && installedNames.length === 0) {
         return finish({ ...state, state: "failed", message: `技能${action.type === "install" ? "安装" : "更新"}失败：${failures.join("；")}` });
       }
+      const installedParts: string[] = [];
+      if (installedDsh.length > 0) installedParts.push(`DSH 市场：${installedDsh.join(", ")}`);
+      if (installedClaw.length > 0) installedParts.push(`ClawHub：${installedClaw.join(", ")}`);
       return finish({
         ...state,
         state: "completed",
-        message: `已从 ClawHub ${action.type === "install" ? "安装" : "更新"} ${installedNames.join(", ")}${failures.length > 0 ? `；失败 ${failures.join("；")}` : ""}，新会话即可使用`,
+        message: `已${action.type === "install" ? "安装" : "更新"} ${installedParts.join("；")}${failures.length > 0 ? `；失败 ${failures.join("；")}` : ""}，新会话即可使用`,
       });
     }
     if (action.type === "uninstall") {
@@ -617,19 +714,27 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
           return { registry: registryUrl(), accountAuthenticated: false, publishAuthenticated: false, privateTokenChannel: false, actions } satisfies SkillshareResultMap["skillshare.status"];
         }
         case "skillshare.home": {
-          const catalog = readBuiltinCatalog();
-          const builtins = catalog.map(entry => builtinHit(entry, "0.2.3-alpha.4"));
+          const source = parseSkillshareSource(input.source) ?? "dsh";
+          if (source === "dsh") {
+            const builtins = readBuiltinCatalog().map(builtinHit);
+            const recent = [...builtins].sort((a, b) => b.updatedAt - a.updatedAt);
+            return {
+              stats: { packages: builtins.length, versions: builtins.length, publishers: 1, weeklyDownloads: 0 },
+              recent,
+              popular: builtins,
+              trending: builtins,
+            } satisfies SkillshareResultMap["skillshare.home"];
+          }
           const [popularRemote, recentRemote, trendingRemote] = await Promise.all([
             clawList("downloads", CLAWHUB_LIST_LIMIT),
             clawList("updated", CLAWHUB_LIST_LIMIT),
             clawList("stars", CLAWHUB_LIST_LIMIT),
           ]);
-          const merge = (remote: SkillshareHit[]): SkillshareHit[] => dedupeHits([...remote, ...builtins]);
-          const recent = merge(recentRemote);
-          const popular = merge(popularRemote);
-          const trending = merge(trendingRemote);
-          const all = dedupeHits([...trendingRemote, ...popularRemote, ...recentRemote, ...builtins]);
-          const owners = new Set(all.map(hit => hit.package.includes("/") ? hit.package.split("/")[0] : "Tarness"));
+          const recent = dedupeHits(recentRemote);
+          const popular = dedupeHits(popularRemote);
+          const trending = dedupeHits(trendingRemote);
+          const all = dedupeHits([...trendingRemote, ...popularRemote, ...recentRemote]);
+          const owners = new Set(all.map(hit => hit.package.includes("/") ? hit.package.split("/")[0] : "ClawHub"));
           const weeklyDownloads = popular.reduce((sum, hit) => sum + hit.downloads, 0);
           return {
             stats: { packages: all.length, versions: all.length, publishers: owners.size, weeklyDownloads },
@@ -641,6 +746,11 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
         case "skillshare.search": {
           const query = typeof input.query === "string" ? input.query.trim() : "";
           const sort = input.sort === "downloads" || input.sort === "recent" ? input.sort : "relevance";
+          const source = parseSkillshareSource(input.source) ?? "dsh";
+          if (source === "dsh") {
+            const hits = builtinSearch(query, sort);
+            return { hits, total: hits.length, page: 1, perPage: itemsPerPage(hits.length) } satisfies SkillshareResultMap["skillshare.search"];
+          }
           let hits = query.length > 0
             ? await clawSearch(query)
             : dedupeHits([...await clawList(sort === "recent" ? "updated" : "downloads", CLAWHUB_SEARCH_LIMIT)]);
@@ -651,61 +761,67 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
         case "skillshare.package": {
           const packageName = typeof input.package === "string" ? input.package : "";
           const ref = parseClawRef(packageName);
-          if (ref?.owner !== undefined) {
-            const detail = await clawDetail(ref);
-            if (detail !== undefined) {
-              const version: SkillshareVersion = {
-                version: detail.version,
-                integrity: `clawhub:${ref.owner}/${ref.slug}@${detail.version}`,
-                bytes: 0,
-                fileCount: 0,
-                hasScripts: false,
-                yanked: false,
-                publishedAt: detail.publishedAt,
-              };
-              return {
-                package: `${ref.owner}/${ref.slug}`,
-                description: detail.description,
-                keywords: detail.keywords,
-                owners: [ref.owner],
-                tags: { latest: detail.version },
-                versions: [version],
-                totalVersions: 1,
-                selected: {
-                  version,
-                  files: [],
-                  publisher: ref.owner,
-                  provenance: detail.license === undefined ? "ClawHub 开源技能市场" : `ClawHub · ${detail.license}`,
-                },
-              } satisfies SkillshareResultMap["skillshare.package"];
+          const source = parseSkillshareSource(input.source) ?? (ref?.owner === undefined ? "dsh" : "clawhub");
+          if (source === "clawhub") {
+            if (ref?.owner !== undefined) {
+              const detail = await clawDetail(ref);
+              if (detail !== undefined) {
+                const version: SkillshareVersion = {
+                  version: detail.version,
+                  integrity: `clawhub:${ref.owner}/${ref.slug}@${detail.version}`,
+                  bytes: 0,
+                  fileCount: 0,
+                  hasScripts: false,
+                  yanked: false,
+                  publishedAt: detail.publishedAt,
+                };
+                return {
+                  package: `${ref.owner}/${ref.slug}`,
+                  description: detail.description,
+                  keywords: detail.keywords,
+                  owners: [ref.owner],
+                  tags: { latest: detail.version },
+                  versions: [version],
+                  totalVersions: 1,
+                  source: "clawhub",
+                  selected: {
+                    version,
+                    files: [],
+                    publisher: ref.owner,
+                    provenance: detail.license === undefined ? "ClawHub 开源技能市场" : `ClawHub · ${detail.license}`,
+                  },
+                } satisfies SkillshareResultMap["skillshare.package"];
+              }
             }
+            return emptySkillsharePackage(packageName, "clawhub");
           }
           const entry = readBuiltinCatalog().find(candidate => candidate.name === (ref?.slug ?? packageName));
-          if (entry === undefined) {
-            return { package: packageName, description: "", keywords: [], owners: [], tags: {}, versions: [], totalVersions: 0 } satisfies SkillshareResultMap["skillshare.package"];
-          }
+          if (entry === undefined) return emptySkillsharePackage(packageName, "dsh");
           const version: SkillshareVersion = {
-            version: "0.2.3-alpha.4",
-            integrity: "bundled",
+            version: entry.version,
+            integrity: "bundled:dsh",
             bytes: entry.bytes,
             fileCount: 1,
             hasScripts: false,
             yanked: false,
-            publishedAt: 0,
+            publishedAt: entry.updatedAt,
           };
           return {
             package: entry.name,
             description: entry.description,
-            keywords: ["builtin", "tarness"],
-            owners: ["Tarness"],
+            keywords: [entry.category, ...entry.tags],
+            owners: ["DSH"],
             tags: { latest: version.version },
             versions: [version],
             totalVersions: 1,
+            source: "dsh",
+            category: entry.category,
+            readme: entry.raw,
             selected: {
               version,
               files: [{ path: "SKILL.md", size: entry.bytes, executable: false }],
-              publisher: "Tarness",
-              provenance: "bundled",
+              publisher: "DSH",
+              provenance: "DSH 内置精选技能",
             },
           } satisfies SkillshareResultMap["skillshare.package"];
         }
@@ -722,7 +838,7 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
           if (action === undefined || typeof action !== "object" || typeof action.type !== "string") {
             throw new Error("skillshare.prepare requires an action");
           }
-          const review = await makeReview(action);
+          const review = await makeReview(action, parseSkillshareSource(input.source));
           pending.set(review.id, { id: review.id, digest: review.digest, action, state: { id: review.id, type: action.type, state: "ready" } });
           return { review } satisfies SkillshareResultMap["skillshare.prepare"];
         }
