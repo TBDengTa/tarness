@@ -1,0 +1,324 @@
+/* 设置 → 本地存储：容量总览、缓存清理与内存优化 */
+
+.storage-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-10);
+}
+
+.storage-overview-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-12) var(--sp-14);
+  border: 1px solid var(--border);
+  border-radius: var(--r-8);
+  background: var(--surface);
+}
+
+.storage-overview-card > span {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+}
+
+.storage-overview-card > strong {
+  color: var(--text);
+  font-size: var(--fs-18);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.storage-overview-card > small {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+  overflow-wrap: anywhere;
+}
+
+.storage-overview-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-top: var(--sp-8);
+  flex-wrap: wrap;
+}
+
+.storage-policy-size {
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.storage-policy-meta {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+  font-variant-numeric: tabular-nums;
+}
+
+.storage-cache-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-8);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.storage-cache-row,
+.storage-cache-all {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-10);
+  padding: var(--sp-10) var(--sp-14);
+  color: var(--text);
+  font-size: var(--fs-12);
+  cursor: pointer;
+}
+
+.storage-cache-row + .storage-cache-row {
+  border-top: 1px solid var(--border);
+}
+
+.storage-cache-row:hover {
+  background: var(--surface-2);
+}
+
+.storage-cache-row input[type="checkbox"] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.storage-cache-row.is-disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.storage-cache-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.storage-cache-info strong {
+  color: var(--text);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+}
+
+.storage-cache-info span {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+  line-height: 1.5;
+}
+
+.storage-cache-size {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.storage-cache-all {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+}
+
+.storage-cache-all input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.storage-cache-all-size {
+  margin-left: auto;
+  color: var(--text-3);
+  font-weight: var(--fw-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.storage-cleanup-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-10);
+  margin-top: var(--sp-10);
+  color: var(--text-3);
+  font-size: var(--fs-12);
+  flex-wrap: wrap;
+}
+
+.storage-memory-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  padding: var(--sp-14);
+  border: 1px solid var(--border);
+  border-radius: var(--r-8);
+  background: var(--surface);
+}
+
+.storage-memory-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-14);
+}
+
+.storage-memory-current {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.storage-memory-current > span {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+}
+
+.storage-memory-current > strong {
+  color: var(--text);
+  font-size: var(--fs-22);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.storage-memory-current > small {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+}
+
+.storage-memory-breakdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-8);
+}
+
+.storage-memory-part {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-8) var(--sp-10);
+  border-radius: var(--r-6);
+  background: var(--surface-2);
+}
+
+.storage-memory-part span {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+}
+
+.storage-memory-part strong {
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.storage-memory-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-10) var(--sp-12);
+  border-radius: var(--r-6);
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: var(--fs-12);
+}
+
+.storage-memory-result strong {
+  font-weight: var(--fw-semibold);
+}
+
+.storage-memory-result span {
+  color: var(--text-2);
+  font-size: var(--fs-11);
+  font-variant-numeric: tabular-nums;
+}
+
+.storage-memory-auto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-14);
+  padding-top: var(--sp-12);
+  border-top: 1px solid var(--border);
+}
+
+.storage-memory-auto > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.storage-memory-auto strong {
+  color: var(--text);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+}
+
+.storage-memory-auto span {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+  line-height: 1.5;
+}
+
+.storage-memory-threshold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-10);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+}
+
+.storage-memory-select {
+  min-width: 120px;
+  height: 28px;
+  padding: 0 var(--sp-8);
+  border: 1px solid var(--border);
+  border-radius: var(--r-6);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-12);
+}
+
+.storage-memory-select:disabled {
+  opacity: 0.55;
+}
+
+@media (max-width: 760px) {
+  .storage-overview,
+  .storage-memory-breakdown {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .storage-policy-row {
+    flex-direction: column;
+  }
+
+  .storage-policy-actions {
+    justify-content: flex-start;
+  }
+
+  .storage-policy-size {
+    margin-left: 0;
+  }
+}

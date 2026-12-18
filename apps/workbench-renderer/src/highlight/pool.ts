@@ -176,6 +176,10 @@ export class HighlightPool {
     if (this.#disposed || this.#idle !== undefined || this.#workers.length === 0 || this.#queue.length > 0 || this.#workers.some((slot) => slot.job !== undefined)) return;
     this.#idle = setTimeout(() => { this.#idle = undefined; for (const slot of [...this.#workers]) this.#removeWorker(slot); }, 30_000);
   }
+  /** 内存优化时清空 token 缓存，保留正在执行的 worker 与任务。 */
+  clearCache(): void {
+    this.#cache.clear();
+  }
   getDiagnostics(): Readonly<Record<string, number>> {
     return { workers: this.#workers.length, started: this.#started, running: this.#workers.filter((slot) => slot.job !== undefined).length,
       queued: this.#queue.length, queueBytes: this.#queueBytes, cacheEntries: this.#cache.size, cacheBytes: this.#cache.bytes,

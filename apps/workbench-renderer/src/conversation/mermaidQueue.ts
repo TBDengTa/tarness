@@ -92,6 +92,10 @@ export class MermaidQueue {
       break;
     }
   }
+  /** 内存优化时清空已渲染 SVG 缓存，不中断正在排队/执行的图表任务。 */
+  clearCache(): void {
+    this.#cache.clear();
+  }
   getDiagnostics(): Readonly<Record<string, number>> {
     return { cacheEntries: this.#cache.size, cacheBytes: this.#cache.bytes, queued: this.#waiting.size,
       running: this.#running === undefined ? 0 : 1, slotListeners: this.#slots.size };

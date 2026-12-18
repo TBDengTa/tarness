@@ -23,6 +23,7 @@ import { graphicFormat } from "../graphics/graphic-types";
 import { createContext, useContext, cloneElement, isValidElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ConversationAtomReferences, RichTextAtom, RichTextPart } from "@tarness/studio-protocol";
 import { richTextToPlainCopy } from "../composer/richTextAdapter";
+import { registerMemoryRelease } from "../memory/releaseCaches";
 import "../composer/secrets.css";
 
 const AtomContext = createContext<{ sessionId?: string; references?: ConversationAtomReferences }>({});
@@ -91,6 +92,8 @@ function nodeText(node: ReactNode): string {
 }
 
 const mermaidCache = new Map<string, string>();
+const unregisterMermaidCacheRelease = registerMemoryRelease(() => { mermaidCache.clear(); });
+if (import.meta.hot) import.meta.hot.dispose(() => { unregisterMermaidCacheRelease(); });
 function cacheMermaid(key: string, svg: string): void {
   if (mermaidCache.size >= 32) mermaidCache.delete(mermaidCache.keys().next().value as string);
   mermaidCache.set(key, svg);

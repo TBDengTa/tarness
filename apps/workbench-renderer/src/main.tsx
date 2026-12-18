@@ -28,6 +28,11 @@ import { initPerformanceTimelineCleanup } from "./performanceTimelineCleanup";
 import { createRendererPerformanceReporter } from "./rendererPerformance";
 import { PLATFORM } from "./platform";
 import { startTierControl } from "./perf/tierControl";
+import { startMemoryReleaseBridge } from "./memory/releaseCaches";
+
+const stopMemoryReleaseBridge = startMemoryReleaseBridge();
+window.addEventListener("pagehide", stopMemoryReleaseBridge, { once: true });
+import.meta.hot?.dispose(stopMemoryReleaseBridge);
 
 const stopPerformanceReporter = createRendererPerformanceReporter(globalThis.ompStudioChrome);
 window.addEventListener("pagehide", stopPerformanceReporter, { once: true });

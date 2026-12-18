@@ -36,6 +36,20 @@ describe("Mermaid budgets and lifecycle", () => {
     expect(queue.getDiagnostics().queued).toBe(0);
     queue.dispose();
   });
+  it("clearCache clears rendered SVG cache but keeps queue usable", async () => {
+    const render = vi.fn(async () => "<svg/>");
+    const queue = new MermaidQueue({ hidden: () => false, render });
+    queue.request("graph TD; A-->B", { active: () => true, result: vi.fn() });
+    await settle();
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(queue.getDiagnostics().cacheEntries).toBe(1);
+    queue.clearCache();
+    expect(queue.getDiagnostics()).toMatchObject({ cacheEntries: 0, cacheBytes: 0, queued: 0, running: 0 });
+    queue.request("graph TD; A-->B", { active: () => true, result: vi.fn() });
+    await settle();
+    expect(render).toHaveBeenCalledTimes(2);
+    queue.dispose();
+  });
   it("rechecks visibility and liveness immediately before execution", async () => {
     let hidden = false, live = true;
     const render = vi.fn(async () => "<svg/>");

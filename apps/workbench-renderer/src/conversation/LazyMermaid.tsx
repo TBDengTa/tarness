@@ -3,6 +3,7 @@ import { useI18n } from "../i18n";
 import { mermaidBudget, MermaidQueue } from "./mermaidQueue";
 import { afterPreviewScroll, usePreviewVisibility } from "../graphics/previewActivity";
 import { MermaidFigure } from "../diagrams/MermaidFigure";
+import { registerMemoryRelease } from "../memory/releaseCaches";
 
 let renderId = 0;
 export const mermaidQueue = new MermaidQueue({
@@ -19,9 +20,10 @@ export const mermaidQueue = new MermaidQueue({
     finally { container.remove(); }
   },
 });
+const unregisterMemoryRelease = registerMemoryRelease(() => mermaidQueue.clearCache());
 const resume = () => mermaidQueue.pump();
 if (typeof document !== "undefined") document.addEventListener("visibilitychange", resume);
-const dispose = () => { document.removeEventListener("visibilitychange", resume); mermaidQueue.dispose(); };
+const dispose = () => { document.removeEventListener("visibilitychange", resume); unregisterMemoryRelease(); mermaidQueue.dispose(); };
 if (typeof window !== "undefined") window.addEventListener("pagehide", dispose, { once: true });
 import.meta.hot?.dispose(() => { window.removeEventListener("pagehide", dispose); dispose(); });
 

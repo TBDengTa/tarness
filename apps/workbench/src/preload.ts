@@ -222,6 +222,15 @@ contextBridge.exposeInMainWorld('ompStudioStorage', Object.freeze({
   chooseDirectory: (id: Parameters<StorageBridgeApi['chooseDirectory']>[0]) => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.choose, id),
   setDirectory: (id: Parameters<StorageBridgeApi['setDirectory']>[0], path: string) => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.setDirectory, { id, path }),
   restoreDefault: (id: Parameters<StorageBridgeApi['restoreDefault']>[0]) => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.restoreDefault, id),
+  usage: () => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.usage, {}),
+  clearCache: (ids: Parameters<StorageBridgeApi['clearCache']>[0]) => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.clearCache, { ids }),
+  optimizeMemory: () => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.optimizeMemory, {}),
+  getMemoryPolicy: () => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.getMemoryPolicy, {}),
+  setMemoryPolicy: (patch: Parameters<StorageBridgeApi['setMemoryPolicy']>[0]) => ipcRenderer.invoke(STORAGE_IPC_CHANNELS.setMemoryPolicy, patch),
+  onMemoryOptimized: (listener: Parameters<StorageBridgeApi['onMemoryOptimized']>[0]) =>
+    subscribeChannel(ipcRenderer, STORAGE_IPC_CHANNELS.memoryOptimized, listener),
+  onMemoryRelease: (listener: Parameters<StorageBridgeApi['onMemoryRelease']>[0]) =>
+    subscribeChannel(ipcRenderer, STORAGE_IPC_CHANNELS.releaseMemory, () => listener()),
 } satisfies StorageBridgeApi))
 
 contextBridge.exposeInMainWorld('ompStudioWebAccess', Object.freeze({

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import childProcess, { type ChildProcess, type ExecFileException, type ExecFileOptions } from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
 import { test, type TestContext } from "node:test";
-import { windowsPrivateWorkingSets } from "../src/platform/windows-process-memory.js";
+import { windowsPrivateWorkingSets, windowsTrimWorkingSets } from "../src/platform/windows-process-memory.js";
 
 interface ProbeCall {
   file: string;
@@ -107,4 +107,53 @@ test("different concurrent PID batches keep their results independent", async t 
   assert.deepEqual([...await second], [[202, 2048]]);
   calls[0]?.complete("101|1048576\n");
   assert.deepEqual([...await first], [[101, 1024]]);
+});
+
+test("working-set trim uses hidden bounded PowerShell with validated sorted PIDs only", async t => {
+  const calls = mockProbe(t);
+  const result = windowsTrimWorkingSets([202, 101, 202, -5, 0, Number.NaN]);
+  assert.equal(calls.length, 1);
+  const call = lastCall(calls);
+  assert.equal(call.file, "powershell.exe");
+  assert.deepEqual(call.args.slice(0, 3), ["-NoProfile", "-NonInteractive", "-Command"]);
+  assert.equal(call.options.windowsHide, true);
+  assert.equal(call.options.timeout, 5000);
+  assert.equal(call.options.maxBuffer, 16 * 1024);
+  assert.equal(call.options.encoding, "utf8");
+  const script = call.args.at(-1) ?? "";
+  assert.match(script, /EmptyWorkingSet/u);
+  assert.match(script, /OpenProcess\(0x0500/u);
+  assert.match(script, /\$id in @\(101,202\)/u);
+  assert.doesNotMatch(script, /-5|NaN|PrivateBytes|ExecutablePath/u);
+  call.complete("2|1\r\n");
+  assert.deepEqual(await result, { attempted: 2, trimmed: 1 });
+});
+
+test("working-set trim skips PowerShell for empty batches and degrades on failure", async t => {
+  const calls = mockProbe(t);
+  assert.deepEqual(await windowsTrimWorkingSets([]), { attempted: 0, trimmed: 0 });
+  assert.deepEqual(await windowsTrimWorkingSets([0, -1, 1.5]), { attempted: 0, trimmed: 0 });
+  assert.equal(calls.length, 0);
+
+  const failed = windowsTrimWorkingSets([101, 202]);
+  lastCall(calls).complete("", Object.assign(new Error("PowerShell unavailable"), { code: "ENOENT" }));
+  assert.deepEqual(await failed, { attempted: 2, trimmed: 0 });
+
+  const malformed = windowsTrimWorkingSets([101]);
+  lastCall(calls).complete("unexpected output\n");
+  assert.deepEqual(await malformed, { attempted: 1, trimmed: 0 });
+});
+
+test("working-set trim coalesces identical concurrent batches without caching", async t => {
+  const calls = mockProbe(t);
+  const first = windowsTrimWorkingSets([202, 101]);
+  const concurrent = windowsTrimWorkingSets([101, 202]);
+  assert.equal(concurrent, first);
+  assert.equal(calls.length, 1);
+  lastCall(calls).complete("2|2\n");
+  assert.deepEqual(await first, { attempted: 2, trimmed: 2 });
+  const again = windowsTrimWorkingSets([101, 202]);
+  assert.equal(calls.length, 2);
+  lastCall(calls).complete("2|1\n");
+  assert.deepEqual(await again, { attempted: 2, trimmed: 1 });
 });

@@ -22,6 +22,9 @@ import { ManagedBrowserRelay } from './managed-browser-relay.js'
 import { registerManagedBrowserIpc } from './managed-browser-ipc.js'
 import { CanvasDesktopService, canvasDataDir, registerCanvasIpc } from './canvas-service.js'
 import { StoragePolicyService } from './storage-policy.js'
+import { StorageMaintenanceService } from './storage-maintenance.js'
+import { MemoryOptimizer, forceMainGc } from './memory-optimizer.js'
+import { STORAGE_IPC_CHANNELS } from './storage-ipc-shared.js'
 import { registerStorageIpc } from './storage-ipc.js'
 import { DesktopDesignMode, registerDesignModeIpc } from './design-mode.js'
 import { registerComputerCaptureIpc } from './computer-observation.js'
@@ -92,7 +95,7 @@ import { registerChromeOpenUrlIpc } from './chrome-open-url.js'
 import { registerProviderIconIpc } from './provider-icon.js'
 import { registerChromeLogsIpc } from './chrome-logs.js'
 import { registerChromeMetricsIpc } from './chrome-metrics.js'
-import { windowsPrivateWorkingSets } from './platform/windows-process-memory.js'
+import { windowsPrivateWorkingSets, windowsTrimWorkingSets } from './platform/windows-process-memory.js'
 import { registerChromePerformanceIpc } from './chrome-performance.js'
 import { logRendererPerformance } from './desktop-performance.js'
 import { CONVERSATION_VIEW_CHANNEL } from './conversation-views.js'
@@ -1159,6 +1162,59 @@ export async function main(): Promise<void> {
       isTrustedSender,
       service: canvasService,
     })
+    const broadcastStorageEvent = (channel: string, payload: unknown): void => {
+      for (const target of BrowserWindow.getAllWindows()) {
+        if (target.isDestroyed() || target.webContents.isDestroyed()) continue
+        target.webContents.send(channel, payload)
+      }
+    }
+    const collectRendererGarbage = async (): Promise<void> => {
+      await Promise.all(BrowserWindow.getAllWindows().map(async (target) => {
+        if (target.isDestroyed() || target.webContents.isDestroyed()) return
+        const debuggerApi = target.webContents.debugger
+        if (!debuggerApi || debuggerApi.isAttached()) return
+        try {
+          debuggerApi.attach('1.3')
+          await debuggerApi.sendCommand('HeapProfiler.collectGarbage')
+        } catch {
+          /* DevTools 已占用或页面正在切换时跳过，不影响主进程 GC */
+        } finally {
+          try { if (debuggerApi.isAttached()) debuggerApi.detach() } catch { /* 忽略 detach 失败 */ }
+        }
+      }))
+    }
+    const storageMaintenance = new StorageMaintenanceService({
+      userDataDir: app.getPath('userData'),
+      stateRoot: desktopPaths().stateRoot,
+      logsRoot: defaultHostLogsDirectory(),
+      categories: async () => (await storagePolicy.snapshot()).categories,
+      defaultSession: session.defaultSession,
+      partitionSessions: async () => {
+        try {
+          const entries = await readdir(join(app.getPath('userData'), 'Partitions'), { withFileTypes: true })
+          return entries
+            .filter(entry => entry.isDirectory() && entry.name.startsWith('omp-managed-browser-'))
+            .map(entry => session.fromPartition(`persist:${entry.name}`))
+        } catch {
+          return []
+        }
+      },
+    })
+    const memoryOptimizer = new MemoryOptimizer({
+      filePath: join(app.getPath('userData'), 'storage-maintenance.json'),
+      platform: process.platform,
+      appMetrics: () => app.getAppMetrics(),
+      ...(process.platform === 'win32'
+        ? { privateWorkingSets: windowsPrivateWorkingSets, trimWorkingSets: windowsTrimWorkingSets }
+        : {}),
+      gcMain: forceMainGc,
+      releaseRenderers: async () => {
+        broadcastStorageEvent(STORAGE_IPC_CHANNELS.releaseMemory, undefined)
+        await new Promise<void>(resolve => setTimeout(resolve, 80))
+      },
+      gcRenderers: collectRendererGarbage,
+    })
+    memoryOptimizer.start()
     const disposeStorage = registerStorageIpc({
       ipcMain: {
         handle(channel, listener) {
@@ -1169,7 +1225,20 @@ export async function main(): Promise<void> {
         },
       },
       isTrustedSender,
-      service: storagePolicy,
+      service: {
+        snapshot: () => storagePolicy.snapshot(),
+        setDirectory: (id, path) => storagePolicy.setDirectory(id, path),
+        restoreDefault: id => storagePolicy.restoreDefault(id),
+        usage: () => storageMaintenance.usage(),
+        clearCache: ids => storageMaintenance.clearCache(ids),
+      },
+      memory: {
+        optimize: () => memoryOptimizer.optimize(),
+        getPolicy: () => memoryOptimizer.getPolicy(),
+        setPolicy: patch => memoryOptimizer.setPolicy(patch),
+        onResult: listener => memoryOptimizer.onResult(listener),
+      },
+      broadcast: broadcastStorageEvent,
       chooseDirectory: async (rawSender, id) => {
         const owner = BrowserWindow.fromWebContents(rawSender as WebContents)
         const titles: Record<typeof id, string> = {
@@ -1432,6 +1501,7 @@ export async function main(): Promise<void> {
         disposeDesignMode.dispose()
         disposeCanvas.dispose()
         disposeStorage.dispose()
+        memoryOptimizer.dispose()
         disposeComputerCapture.dispose()
         disposeComputerFrames.dispose()
         disposeServiceDefinitions.dispose()

@@ -100,6 +100,18 @@ describe("bounded highlight workers", () => {
     pool.request("js", "x", { priority: () => "visible", result }); workers[0]!.reply(undefined, [{ type: "text", value: "wrong" }]);
     expect(result).toHaveBeenCalledWith({ ok: false, reason: "worker-result-rejected" });
   });
+  it("clearCache drops cached tokens without disposing running workers", async () => {
+    const { pool, workers } = setup(1); const result = vi.fn();
+    pool.request("js", "const a = 1", { priority: () => "visible", result });
+    const worker = workers[0];
+    if (!worker) throw new Error("missing worker");
+    worker.reply();
+    expect(pool.getDiagnostics().cacheEntries).toBe(1);
+    pool.clearCache();
+    expect(pool.getDiagnostics()).toMatchObject({ cacheEntries: 0, cacheBytes: 0, workers: 1 });
+    pool.request("js", "const a = 1", { priority: () => "visible", result }); await Promise.resolve();
+    expect(worker.requests).toHaveLength(2);
+  });
   it("enforces LRU entry/byte budgets and releases workers, subscriptions and queued source on dispose", () => {
     vi.useFakeTimers(); const { pool, workers } = setup(1);
     for (let i = 0; i < 160; i++) { pool.request("js", `${i}${"x".repeat(90000)}`, { priority: () => "visible", result: vi.fn() }); workers[0]!.reply(); }
