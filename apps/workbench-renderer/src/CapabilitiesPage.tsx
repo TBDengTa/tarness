@@ -9,6 +9,8 @@ import { CapabilityCreateDialog, type CapabilityCreateKind } from "./capabilitie
 import { DesignModePane } from "./design/DesignModePane";
 import "./capabilities/capabilityCards.css";
 import { McpRuntimePane, PromptTemplatesPane } from "./capabilities/RuntimeCatalogPanes";
+import { getPreviewPluginMarket } from "./preview/pluginMarketPreview";
+import "./capabilities/capabilitySurface.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -20,6 +22,7 @@ import type {
   McpTestResult,
   PluginMarketEntry,
   PluginMarketReadModel,
+  PluginMarketSource,
   StudioClient,
 } from "@tarness/client-contract";
 import type { OperatorCommandManifest } from "@tarness/studio-protocol";
@@ -31,6 +34,7 @@ import { useI18n, type TranslationParams } from "./i18n";
 import { fileManagerName } from "./platformCopy";
 import {
   createPreviewMcp,
+  createPreviewMcpCatalog,
   createPreviewSlashCommands,
   type PreviewMcp,
   type PreviewSlash,
@@ -162,21 +166,6 @@ function Stepper({ loaded, session, configuredOnly }: { loaded: boolean; session
   );
 }
 
-function Provide({ icon, label, count, items }: { icon: IconName; label: string; count: number; items: string[] }) {
-  const { t } = useI18n();
-  return (
-    <div className="cap-provide">
-      <div className="cap-provide-head">
-        <Icon name={icon} extra="xs" />
-        <span>{label}</span>
-        <span className="cap-provide-count">{count}</span>
-      </div>
-      {items.length
-        ? <div className="cap-provide-items">{items.map((item) => <span key={item} className="cap-provide-item">{item}</span>)}</div>
-        : <div className="cap-provide-empty">{t("common.none")}</div>}
-    </div>
-  );
-}
 
 function Summary({
   total,
@@ -270,7 +259,19 @@ export function CapabilitiesPage({
   const [market, setMarket] = useState<PluginMarketReadModel | null>(null);
   const [marketPlugins, setMarketPlugins] = useState<PluginMarketEntry[]>([]);
   const [marketQuery, setMarketQuery] = useState("");
+  const [marketCategory, setMarketCategory] = useState("all");
+  const [marketCategories, setMarketCategories] = useState<string[]>([]);
+  const [pluginSource, setPluginSource] = useState<PluginMarketSource>(() => {
+    try {
+      return localStorage.getItem("tarness.plugin-market.source") === "clawhub" ? "clawhub" : "dsh";
+    } catch {
+      return "dsh";
+    }
+  });
+  const [mcpConfigQuery, setMcpConfigQuery] = useState("");
+  const [mcpCatalogQuery, setMcpCatalogQuery] = useState("");
   const [marketPage, setMarketPage] = useState(1);
+  const pluginMarketCursors = useRef<Record<number, string | undefined>>({ 1: undefined });
   const [skillPage, setSkillPage] = useState(1);
   const [marketLoading, setMarketLoading] = useState(false);
   const [pluginInstallBusy, setPluginInstallBusy] = useState<string | null>(null);
@@ -459,20 +460,44 @@ export function CapabilitiesPage({
     }
   };
 
-  const loadPluginMarket = useCallback(async (page: number, reset: boolean, query: string) => {
-    if (preview) return;
+  const loadPluginMarket = useCallback(async (
+    page: number,
+    reset: boolean,
+    query: string,
+    source: PluginMarketSource = "dsh",
+    cursor?: string,
+    category = "all",
+  ) => {
     const epoch = ++marketQueryEpoch.current;
     setMarketLoading(true);
     try {
+      if (preview) {
+        const result = getPreviewPluginMarket(source, query, category);
+        if (epoch !== marketQueryEpoch.current) return;
+        setMarket(result);
+        setMarketPage(page);
+        setMarketPlugins([...result.plugins]);
+        if (category === "all") {
+          setMarketCategories([...new Set(result.plugins.map(plugin => plugin.category).filter((value): value is string => typeof value === "string" && value.length > 0))]);
+        }
+        return;
+      }
       const result = await client.query("plugins.market.list", {
         ...(query.trim().length > 0 ? { query: query.trim() } : {}),
+        ...(category !== "all" ? { category } : {}),
         page,
         pageSize: 12,
+        source,
+        ...(cursor === undefined ? {} : { cursor }),
       });
       if (epoch !== marketQueryEpoch.current) return;
       setMarket(result);
       setMarketPage(page);
       setMarketPlugins([...result.plugins]);
+      if (category === "all") {
+        setMarketCategories([...new Set(result.plugins.map(plugin => plugin.category).filter((value): value is string => typeof value === "string" && value.length > 0))]);
+      }
+      if (result.nextCursor !== undefined) pluginMarketCursors.current[page + 1] = result.nextCursor;
     } catch (error) {
       if (epoch !== marketQueryEpoch.current) return;
       setMarket(null);
@@ -484,12 +509,12 @@ export function CapabilitiesPage({
   }, [client, preview, t]);
 
   useEffect(() => {
-    if (preview || pluginsView !== "market") return;
+    if (pluginsView !== "market") return;
     const timer = window.setTimeout(() => {
-      void loadPluginMarket(1, true, marketQuery);
-    }, marketQuery.length === 0 ? 0 : 300);
+      void loadPluginMarket(1, true, marketQuery, pluginSource, undefined, marketCategory);
+    }, preview || marketQuery.length === 0 ? 0 : 300);
     return () => window.clearTimeout(timer);
-  }, [loadPluginMarket, marketQuery, pluginsView, preview]);
+  }, [loadPluginMarket, marketQuery, marketCategory, pluginsView, preview, pluginSource]);
 
   const installCatalogMcp = async (entry: McpCatalogEntry) => {
     if (preview || catalogBusy !== null) return;
@@ -513,19 +538,26 @@ export function CapabilitiesPage({
   };
 
   const installMarketPlugin = async (plugin: PluginMarketEntry) => {
-    if (preview || pluginInstallBusy !== null) return;
+    if (pluginInstallBusy !== null) return;
+    const source = plugin.source ?? pluginSource;
+    if (preview) {
+      if (marks) toast(`演示：已安装插件 ${plugin.title ?? plugin.name}`);
+      setMarketPlugins(current => current.map(item => item.name === plugin.name ? { ...item, installed: true } : item));
+      return;
+    }
     setPluginInstallBusy(plugin.name);
     try {
       const handle = await client.command("plugins.install", {
         name: plugin.name,
         ...(plugin.version === undefined ? {} : { version: plugin.version }),
+        source,
       });
       const receipt = await waitReceipt<ConfigWriteResult>(client, handle.requestId);
       if (receipt.applied === false) {
         toast(receipt.message ?? t("capabilities.pluginMarketInstallFailed"));
       } else {
         toast(receipt.message ?? t("capabilities.pluginMarketInstalledToast", { name: plugin.title ?? plugin.name }));
-        await loadPluginMarket(1, true, marketQuery);
+        await loadPluginMarket(marketPage, false, marketQuery, pluginSource, pluginMarketCursors.current[marketPage], marketCategory);
         await refresh();
       }
     } catch (error) {
@@ -822,77 +854,102 @@ export function CapabilitiesPage({
     const off = plugins.filter((plugin) => plugin.enabled === false).length;
     const ok = plugins.length - fail - off;
     return (
-      <>
-        <Summary
-          total={plugins.length}
-          stats={[
-            { cls: "green", n: ok, label: t("capabilities.statusEnabled") },
-            { cls: "gray", n: off, label: t("capabilities.statusDisabled") },
-            { cls: "red", n: fail, label: t("capabilities.statusFailed") },
-          ]}
-        />
-        <div className="cap-card-grid">
-        {withUniqueDrawerKeys(plugins).map(({ item: plugin, key }) => {
-          const err = Boolean(plugin.err);
-          const enabled = plugin.enabled ?? plugin.status === "loaded";
-          const chip = err
-            ? { text: t("capabilities.statusLoadFailed"), cls: "red" }
-            : enabled
-              ? { text: t("capabilities.statusLoaded"), cls: "green" }
-              : { text: t("capabilities.statusDisabled"), cls: "gray" };
-          return (
-            <div
-              key={key}
-              className={`cap-item${err ? " has-error" : ""}`}
-              data-name={plugin.name}
-              tabIndex={highlight === plugin.name ? 0 : -1}
-              ref={bindItem(plugin.name)}
-            >
-              <div className="cap-item-summary">
-                <span className={`a-ic ${err ? "amber" : "blue"}`}><Icon name="package" extra="sm" /></span>
-                <div className="cap-item-main">
-                  <div className="cap-item-name-row">
-                    <span className="cap-item-name">{plugin.name}</span>
-                    <span className={`chip ${chip.cls} xs`}>{chip.text}</span>
-                    <span className="chip outline xs">{plugin.src}</span>
+      <section className="cap-surface" aria-label={t("capabilities.pluginsInstalledView")}>
+        <header className="cap-surface-hero cap-surface-hero-simple">
+          <div className="cap-surface-hero-copy">
+            <div className="cap-surface-title-row">
+              <h3>{t("capabilities.pluginsInstalledView")}</h3>
+              <span className="cap-surface-badge dsh">{zh ? "本机" : "Local"}</span>
+            </div>
+            <p className="cap-surface-desc">
+              {zh ? "查看当前配置目录中已安装的内置与外部插件，管理启用状态并检查加载结果。" : "Review built-in and external plugins in the active profile, toggle them, and inspect load results."}
+            </p>
+          </div>
+        </header>
+        <div className="cap-surface-summary">
+          <span className="cap-surface-summary-item"><strong>{plugins.length}</strong>{zh ? "个插件" : "plugins"}</span>
+          <span className="cap-surface-summary-item green"><span className="cap-surface-summary-dot" /><strong>{ok}</strong>{t("capabilities.statusEnabled")}</span>
+          <span className="cap-surface-summary-item"><span className="cap-surface-summary-dot" /><strong>{off}</strong>{t("capabilities.statusDisabled")}</span>
+          <span className="cap-surface-summary-item red"><span className="cap-surface-summary-dot" /><strong>{fail}</strong>{t("capabilities.statusFailed")}</span>
+        </div>
+        {plugins.length === 0 ? (
+          <div className="cap-surface-empty">
+            <strong>{zh ? "尚未安装插件" : "No plugins installed"}</strong>
+            <p>{zh ? "切换到「插件市场」从 DSH 市场或 ClawHub 浏览并安装。" : "Switch to Plugin market to browse and install from DSH Market or ClawHub."}</p>
+          </div>
+        ) : null}
+        <div className="cap-surface-grid">
+          {withUniqueDrawerKeys(plugins).map(({ item: plugin, key }) => {
+            const err = Boolean(plugin.err);
+            const enabled = plugin.enabled ?? plugin.status === "loaded";
+            const chip = err
+              ? { text: t("capabilities.statusLoadFailed"), cls: "warn" }
+              : enabled
+                ? { text: t("capabilities.statusLoaded"), cls: "good" }
+                : { text: t("capabilities.statusDisabled"), cls: "" };
+            const provides = [
+              { label: t("capabilities.toolsProvided"), count: plugin.tools, items: plugin.toolItems ?? [] },
+              { label: t("capabilities.commandsProvided"), count: plugin.commands, items: plugin.commandItems ?? [] },
+              { label: t("capabilities.hooksProvided"), count: plugin.hooks, items: plugin.hookItems ?? [] },
+              {
+                label: t("capabilities.uiProvided"),
+                count: plugin.uiItems?.length ?? (plugin.ui ? 1 : 0),
+                items: plugin.uiItems ?? (plugin.ui ? [t("capabilities.provideUi")] : []),
+              },
+            ];
+            return (
+              <article
+                key={key}
+                className="cap-surface-card"
+                data-name={plugin.name}
+                tabIndex={highlight === plugin.name ? 0 : -1}
+                ref={bindItem(plugin.name)}
+              >
+                <div className="cap-surface-card-head">
+                  <div className="cap-surface-card-title">
+                    <strong title={plugin.name}>{plugin.name}</strong>
+                    <span>{plugin.src}</span>
+                  </div>
+                  <span className={`cap-surface-tag ${chip.cls}`}>{chip.text}</span>
+                </div>
+                <p className="cap-surface-card-desc">
+                  {plugin.description ?? (plugin.src === "内置"
+                    ? (zh ? "Tarness 内置能力插件，随桌面运行时自动加载。" : "Built-in Tarness capability plugin loaded with the desktop runtime.")
+                    : (zh ? "已安装的能力插件。" : "Installed capability plugin."))}
+                </p>
+                <div className="cap-surface-provides">
+                  {provides.map((row) => (
+                    <div className="cap-surface-provide" key={row.label}>
+                      <div className="cap-surface-provide-head">
+                        <span>{row.label}</span>
+                        <span className="cap-surface-provide-count">{row.count}</span>
+                      </div>
+                      <div className="cap-surface-provide-items">
+                        {row.items.length > 0
+                          ? row.items.slice(0, 4).map((item) => <span className="cap-surface-provide-item" key={item}>{item}</span>)
+                          : <span className="cap-surface-provide-item">{t("common.none")}</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {plugin.err ? <p className="cap-surface-card-error">{plugin.err}</p> : null}
+                <div className="cap-surface-card-foot">
+                  <span className="cap-surface-card-stat">{plugin.src}</span>
+                  <div className="cap-surface-card-actions">
+                    <Switch
+                      on={enabled}
+                      label={t("capabilities.togglePluginAria", { name: plugin.name })}
+                      disabled={pluginBusy.has(plugin.name)}
+                      onToggle={() => void togglePlugin(plugin)}
+                    />
+                    <Disabled className="btn small outline" tip={CONTRACT.plugin}>{err ? t("capabilities.viewError") : t("capabilities.details")}</Disabled>
                   </div>
                 </div>
-                <div className="cap-item-actions">
-                  <Switch
-                    on={enabled}
-                    label={t("capabilities.togglePluginAria", { name: plugin.name })}
-                    disabled={pluginBusy.has(plugin.name)}
-                    onToggle={() => void togglePlugin(plugin)}
-                  />
-                  <Disabled className="btn small outline" tip={CONTRACT.plugin}>{err ? t("capabilities.viewError") : t("capabilities.details")}</Disabled>
-                  <Disabled className="icon-btn small" tip={CONTRACT.plugin}><Icon name="more" extra="sm" /></Disabled>
-                </div>
-              </div>
-              <div className="cap-item-body">
-                <p className="cap-item-desc">{plugin.description ?? (plugin.src === "内置" ? (zh ? "Tarness 内置能力插件，随桌面运行时自动加载。" : "Built-in Tarness capability plugin loaded with the desktop runtime.") : (zh ? "已安装的能力插件。" : "Installed capability plugin."))}</p>
-                <div className="cap-item-provides">
-                  <Provide icon="terminal" label={t("capabilities.toolsProvided")} count={plugin.tools} items={plugin.toolItems ?? []} />
-                <Provide icon="slash" label={t("capabilities.commandsProvided")} count={plugin.commands} items={plugin.commandItems ?? []} />
-                <Provide icon="zap" label={t("capabilities.hooksProvided")} count={plugin.hooks} items={plugin.hookItems ?? []} />
-                <Provide
-                  icon="monitor"
-                  label={t("capabilities.uiProvided")}
-                  count={plugin.uiItems?.length ?? (plugin.ui ? 1 : 0)}
-                  items={plugin.uiItems ?? (plugin.ui ? [t("capabilities.provideUi")] : [])}
-                />
-              </div>
-              </div>
-              {plugin.err ? (
-                <div className="cap-error">
-                  <Icon name="alert-c" extra="xs" />
-                  <span>{plugin.err}</span>
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
+              </article>
+            );
+          })}
         </div>
-      </>
+      </section>
     );
   };
 
@@ -901,356 +958,654 @@ export function CapabilitiesPage({
     const pageSize = market?.pageSize ?? 12;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const pageNumbers = paginationNumbers(marketPage, totalPages);
+    const numberedPagination = pluginSource === "dsh" || marketQuery.trim().length > 0;
+    const hasNext = numberedPagination ? marketPage < totalPages : market?.nextCursor !== undefined;
+    const cursorBrowse = !numberedPagination;
+    const showPagination = numberedPagination ? totalPages > 1 : marketPage > 1 || hasNext;
+    const sourceName = (source: PluginMarketSource) => (source === "dsh" ? (zh ? "DSH 市场" : "DSH Market") : "ClawHub");
+    const switchPluginSource = (next: PluginMarketSource) => {
+      if (next === pluginSource) return;
+      try {
+        localStorage.setItem("tarness.plugin-market.source", next);
+      } catch {
+        // Storage is optional.
+      }
+      pluginMarketCursors.current = { 1: undefined };
+      setPluginSource(next);
+      setMarketQuery("");
+      setMarketCategory("all");
+      setMarketCategories([]);
+      setMarketPage(1);
+      setMarket(null);
+      setMarketPlugins([]);
+    };
+    const goToMarketPage = (page: number, cursor?: string) => {
+      void loadPluginMarket(page, true, marketQuery, pluginSource, cursor, marketCategory);
+    };
+    const heroDescription = pluginSource === "dsh"
+      ? (zh ? "浏览 DSH 插件市场，安装经过索引收录并声明 dsh 运行兼容性的能力插件。" : "Browse the DSH plugin market for indexed capability plugins with declared dsh runtime compatibility.")
+      : (zh ? "浏览 ClawHub 的 OpenClaw 插件目录；安装时仍会校验 DSH 挂载清单，不兼容的插件会给出明确提示。" : "Browse OpenClaw plugins from ClawHub. Installation still verifies the DSH bundle manifest and explains incompatible packages clearly.");
+    const sourceLabel = (source: PluginMarketSource) => sourceName(source);
+    const sourceHelp = (source: PluginMarketSource) => source === "dsh" ? (zh ? "内置索引" : "Built in") : (zh ? "OpenClaw 插件" : "OpenClaw plugins");
     return (
-      <div className="cap-plugin-market">
-        <div className="cap-market-grid-head">
-          <input
-            className="input"
-            type="search"
-            value={marketQuery}
-            onChange={(event) => setMarketQuery(event.target.value)}
-            placeholder={t("capabilities.pluginMarketSearch")}
-            aria-label={t("capabilities.pluginMarketSearch")}
-          />
-          {market ? <span className="cap-market-count">{t("capabilities.pluginMarketTotal", { count: total })}</span> : null}
-        </div>
-        {market?.source ? <p className="tiny muted">{t("capabilities.pluginMarketSource", { source: market.source })}</p> : null}
-        {market?.unavailableReason ? (
-          <p className="cap-error" role="alert"><Icon name="alert-c" extra="xs" /><span>{market.unavailableReason}</span></p>
-        ) : null}
-        {marketLoading && marketPlugins.length === 0 ? <p className="muted small" role="status">{t("capabilities.pluginMarketLoading")}</p> : null}
-        {!marketLoading && marketPlugins.length === 0 && market?.unavailableReason === undefined ? (
-          <p className="empty" role="status">{t("capabilities.pluginMarketEmpty")}</p>
-        ) : null}
-        <div className="cap-card-grid">
-        {marketPlugins.map((plugin) => (
-          <div key={plugin.name} className="cap-item" data-name={plugin.name}>
-            <div className="cap-item-summary">
-              <span className="a-ic blue"><Icon name="package" extra="sm" /></span>
-              <div className="cap-item-main">
-                <div className="cap-item-name-row">
-                  <span className="cap-item-name">{plugin.title ?? plugin.name}</span>
-                  {plugin.version ? <span className="chip outline xs">{plugin.version}</span> : null}
-                  {plugin.category ? <span className="chip outline xs">{plugin.category}</span> : null}
-                  {plugin.labels.includes("install-verified") ? <span className="chip green xs">{zh ? "已验证安装" : "install-verified"}</span> : null}
-                </div>
-                {plugin.title && plugin.title !== plugin.name ? <span className="cap-source">{plugin.name}</span> : null}
-              </div>
-              <div className="cap-item-actions">
-                {plugin.installed ? (
-                  <span className="chip green xs">{t("capabilities.pluginMarketInstalled")}</span>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn small primary"
-                    disabled={pluginInstallBusy !== null}
-                    onClick={() => void installMarketPlugin(plugin)}
-                  >
-                    {pluginInstallBusy === plugin.name ? t("capabilities.pluginMarketInstalling") : t("capabilities.pluginMarketInstall")}
-                  </button>
-                )}
-              </div>
+      <section className="cap-surface" aria-label={t("capabilities.pluginMarketTitle")}>
+        <header className="cap-surface-hero">
+          <div className="cap-surface-hero-copy">
+            <div className="cap-surface-title-row">
+              <h3>{t("capabilities.pluginMarketTitle")}</h3>
+              <span className={`cap-surface-badge ${pluginSource}`}>{sourceName(pluginSource)}</span>
+              {preview ? <span className="cap-surface-tag">{zh ? "演示" : "Demo"}</span> : null}
             </div>
-            <div className="cap-item-body">
-              <p className="cap-item-desc">{plugin.description ?? plugin.name}</p>
-              {plugin.author ? <span className="cap-source">{plugin.author}</span> : null}
-            </div>
+            <p className="cap-surface-desc">{heroDescription}</p>
           </div>
-        ))}
-        </div>
-        {totalPages > 1 ? (
-          <div className="cap-pagination" role="navigation" aria-label={zh ? "插件市场分页" : "Plugin market pages"}>
-            <button type="button" disabled={marketLoading || marketPage <= 1} onClick={() => void loadPluginMarket(marketPage - 1, true, marketQuery)}>
-              {zh ? "上一页" : "Prev"}
+          <div className="cap-surface-source-switch" role="tablist" aria-label={zh ? "插件市场来源" : "Plugin market source"}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={pluginSource === "dsh"}
+              className={`cap-surface-source-option${pluginSource === "dsh" ? " active" : ""}`}
+              onClick={() => switchPluginSource("dsh")}
+            >
+              <span className="cap-surface-source-title">DSH 市场</span>
+              <span className="cap-surface-source-hint">{zh ? "内置索引" : "Built in"}</span>
             </button>
-            {pageNumbers.map(pageNumber => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={pluginSource === "clawhub"}
+              className={`cap-surface-source-option${pluginSource === "clawhub" ? " active" : ""}`}
+              onClick={() => switchPluginSource("clawhub")}
+            >
+              <span className="cap-surface-source-title">ClawHub</span>
+              <span className="cap-surface-source-hint">{zh ? "OpenClaw 插件" : "OpenClaw plugins"}</span>
+            </button>
+          </div>
+          <div className="cap-surface-hero-status">
+            <span className={`cap-surface-status-dot ${market?.unavailableReason === undefined ? "online" : "offline"}`} aria-hidden="true" />
+            <span className="cap-surface-status-text">{pluginSource === "dsh" ? (zh ? "DSH 索引" : "DSH index") : market?.source ?? "clawhub.ai"}</span>
+            <button
+              type="button"
+              className="btn small outline"
+              disabled={marketLoading}
+              onClick={() => goToMarketPage(marketPage, pluginMarketCursors.current[marketPage])}
+            >
+              {zh ? "刷新" : "Refresh"}
+            </button>
+          </div>
+        </header>
+
+        <div className="cap-surface-browse">
+          <div className="cap-surface-searchbar">
+            <input
+              className="input cap-surface-search-input"
+              type="search"
+              value={marketQuery}
+              onChange={(event) => {
+                setMarketQuery(event.target.value);
+                setMarketPage(1);
+                pluginMarketCursors.current = { 1: undefined };
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") goToMarketPage(1);
+              }}
+              placeholder={t("capabilities.pluginMarketSearch")}
+              aria-label={t("capabilities.pluginMarketSearch")}
+            />
+            <button type="button" className="btn small primary" disabled={marketLoading} onClick={() => goToMarketPage(1)}>
+              {zh ? "搜索" : "Search"}
+            </button>
+            <button
+              type="button"
+              className="btn small outline"
+              disabled={marketLoading}
+              onClick={() => {
+                setMarketQuery("");
+                setMarketCategory("all");
+                setMarketPage(1);
+                pluginMarketCursors.current = { 1: undefined };
+                void loadPluginMarket(1, true, "", pluginSource, undefined, "all");
+              }}
+            >
+              {zh ? "浏览全部" : "Browse all"}
+            </button>
+          </div>
+
+          {marketCategories.length > 0 ? (
+            <div className="cap-surface-category-row" role="group" aria-label={zh ? "插件分类" : "Plugin categories"}>
               <button
-                key={pageNumber}
                 type="button"
-                className={pageNumber === marketPage ? "active" : ""}
-                disabled={marketLoading}
-                onClick={() => void loadPluginMarket(pageNumber, true, marketQuery)}
+                className={`cap-surface-category-chip${marketCategory === "all" ? " active" : ""}`}
+                onClick={() => {
+                  setMarketCategory("all");
+                  setMarketPage(1);
+                  pluginMarketCursors.current = { 1: undefined };
+                }}
               >
-                {pageNumber}
+                {zh ? "全部" : "All"}
               </button>
-            ))}
-            <button type="button" disabled={marketLoading || marketPage >= totalPages} onClick={() => void loadPluginMarket(marketPage + 1, true, marketQuery)}>
-              {zh ? "下一页" : "Next"}
-            </button>
-            <span className="cap-pagination-info">{zh ? `第 ${marketPage} / ${totalPages} 页` : `Page ${marketPage} / ${totalPages}`}</span>
-          </div>
-        ) : null}
-      </div>
+              {marketCategories.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  className={`cap-surface-category-chip${marketCategory === category ? " active" : ""}`}
+                  onClick={() => {
+                    setMarketCategory(category);
+                    setMarketPage(1);
+                    pluginMarketCursors.current = { 1: undefined };
+                  }}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {market?.source || market ? (
+            <div className="cap-surface-result-head">
+              <span className="cap-surface-result-count">
+                {cursorBrowse && market?.nextCursor !== undefined
+                  ? (zh ? `本页 ${total} 个插件，还有更多` : `Showing ${total} plugins, more available`)
+                  : t("capabilities.pluginMarketTotal", { count: total })}
+                {numberedPagination && totalPages > 1 ? (zh ? ` · 第 ${marketPage}/${totalPages} 页` : ` · Page ${marketPage}/${totalPages}`) : ""}
+                {market?.source ? ` · ${t("capabilities.pluginMarketSource", { source: market.source })}` : ""}
+              </span>
+            </div>
+          ) : null}
+
+          {market?.unavailableReason ? (
+            <div className="cap-surface-error-banner" role="alert">
+              <span>{market.unavailableReason}</span>
+              <button type="button" className="btn small outline" disabled={marketLoading} onClick={() => goToMarketPage(1)}>
+                {zh ? "重新加载" : "Retry"}
+              </button>
+            </div>
+          ) : null}
+
+          {marketLoading && marketPlugins.length === 0 ? (
+            <div className="cap-surface-loading" role="status">
+              <span className="cap-surface-spinner" aria-hidden="true" />
+              <span>{t("capabilities.pluginMarketLoading")}</span>
+            </div>
+          ) : null}
+
+          {!marketLoading && marketPlugins.length === 0 && market?.unavailableReason === undefined ? (
+            <div className="cap-surface-empty" role="status">
+              <strong>{t("capabilities.pluginMarketEmpty")}</strong>
+              <p>{zh ? "换个关键词或分类试试，或切换到另一个插件市场来源。" : "Try another keyword or category, or switch to the other plugin market source."}</p>
+              {marketQuery || marketCategory !== "all" ? (
+                <button
+                  type="button"
+                  className="btn small outline"
+                  onClick={() => {
+                    setMarketQuery("");
+                    setMarketCategory("all");
+                    setMarketPage(1);
+                    pluginMarketCursors.current = { 1: undefined };
+                  }}
+                >
+                  {zh ? "清空筛选" : "Clear filters"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {marketPlugins.length > 0 ? (
+            <div className="cap-surface-grid">
+              {marketPlugins.map((plugin) => {
+                const pluginSourceForEntry = plugin.source ?? pluginSource;
+                const metaParts = [
+                  plugin.author ? (plugin.author.startsWith("@") ? plugin.author : `@${plugin.author}`) : undefined,
+                  plugin.category,
+                  plugin.version ? `v${plugin.version}` : undefined,
+                ].filter((value): value is string => typeof value === "string" && value.length > 0);
+                return (
+                  <article className="cap-surface-card" key={`${pluginSourceForEntry}:${plugin.name}`} data-name={plugin.name}>
+                    <div className="cap-surface-card-head">
+                      <div className="cap-surface-card-title">
+                        <strong title={plugin.name}>{plugin.title ?? plugin.name}</strong>
+                        <span>{metaParts.join(" · ") || plugin.name}</span>
+                      </div>
+                      <span className={`cap-surface-source-tag ${pluginSourceForEntry}`}>{sourceLabel(pluginSourceForEntry)}</span>
+                    </div>
+                    <p className="cap-surface-card-desc">{plugin.description ?? (zh ? "暂无简介" : "No description")}</p>
+                    <div className="cap-surface-card-tags">
+                      {plugin.title && plugin.title !== plugin.name ? <span className="cap-surface-tag">{plugin.name}</span> : null}
+                      {plugin.family ? (
+                        <span className="cap-surface-tag">
+                          {plugin.family === "code-plugin" ? (zh ? "代码插件" : "Code plugin") : (zh ? "组合插件" : "Bundle plugin")}
+                        </span>
+                      ) : null}
+                      {plugin.official ? <span className="cap-surface-tag good">{zh ? "官方" : "Official"}</span> : null}
+                      {plugin.labels.includes("install-verified") ? <span className="cap-surface-tag good">{zh ? "已验证安装" : "install-verified"}</span> : null}
+                      {plugin.installed ? <span className="cap-surface-tag good">{t("capabilities.pluginMarketInstalled")}</span> : null}
+                    </div>
+                    <div className="cap-surface-card-foot">
+                      <span className="cap-surface-card-stat">
+                        {typeof plugin.downloads === "number"
+                          ? `${plugin.downloads.toLocaleString()} ${zh ? "次下载" : "downloads"}`
+                          : sourceHelp(pluginSourceForEntry)}
+                      </span>
+                      {plugin.installed ? null : (
+                        <button
+                          type="button"
+                          className="btn small primary"
+                          disabled={pluginInstallBusy !== null}
+                          onClick={() => void installMarketPlugin(plugin)}
+                        >
+                          {pluginInstallBusy === plugin.name ? t("capabilities.pluginMarketInstalling") : t("capabilities.pluginMarketInstall")}
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {showPagination ? (
+            <div className="cap-surface-pagination" role="navigation" aria-label={zh ? "插件市场分页" : "Plugin market pages"}>
+              <button
+                type="button"
+                className="cap-surface-page-btn"
+                disabled={marketLoading || marketPage <= 1}
+                onClick={() => goToMarketPage(marketPage - 1, pluginMarketCursors.current[marketPage - 1])}
+              >
+                {zh ? "上一页" : "Previous"}
+              </button>
+              {numberedPagination ? pageNumbers.map((pageNumber) => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  className={`cap-surface-page-btn${pageNumber === marketPage ? " active" : ""}`}
+                  disabled={marketLoading}
+                  onClick={() => goToMarketPage(pageNumber, pluginMarketCursors.current[pageNumber])}
+                >
+                  {pageNumber}
+                </button>
+              )) : null}
+              <button
+                type="button"
+                className="cap-surface-page-btn"
+                disabled={marketLoading || !hasNext}
+                onClick={() => goToMarketPage(marketPage + 1, market?.nextCursor ?? pluginMarketCursors.current[marketPage + 1])}
+              >
+                {zh ? "下一页" : "Next"}
+              </button>
+              <span className="cap-surface-pagination-info">{zh ? `第 ${marketPage} 页` : `Page ${marketPage}`}</span>
+            </div>
+          ) : null}
+        </div>
+      </section>
     );
   };
 
   const renderMcpCatalog = () => {
-    const installedCount = mcpCatalog.filter((entry) => entry.installed).length;
+    const visibleCatalog = preview ? createPreviewMcpCatalog(zh) : mcpCatalog;
+    const installedCount = visibleCatalog.filter((entry) => entry.installed).length;
+    const keyword = mcpCatalogQuery.trim().toLocaleLowerCase();
+    const filteredCatalog = visibleCatalog.filter((entry) => {
+      if (keyword.length === 0) return true;
+      return [entry.label, entry.description, entry.category, entry.packageName, entry.requirement]
+        .filter((value): value is string => typeof value === "string")
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(keyword);
+    });
     return (
-      <>
-        <Summary
-          total={mcpCatalog.length}
-          stats={[{ cls: "green", n: installedCount, label: t("capabilities.mcpCatalogInstalled") }]}
-        />
-        {mcpCatalog.length === 0 ? <p className="muted small">{t("capabilities.mcpCatalogEmpty")}</p> : null}
-        <div className="cap-card-grid">
-        {mcpCatalog.map((entry) => {
-          const open = catalogOpen === entry.id;
-          const busy = catalogBusy === entry.id;
-          const values = catalogForms[entry.id] ?? {};
-          const canConfirm = entry.fields.every((field) => !field.required || (values[field.key] ?? field.defaultValue ?? "").trim().length > 0);
-          return (
-            <div key={entry.id} className="cap-item" data-name={entry.id}>
-              <div className="cap-item-summary">
-                <span className="a-ic green"><Icon name="plug" extra="sm" /></span>
-                <div className="cap-item-main">
-                  <div className="cap-item-name-row">
-                    <span className="cap-item-name">{entry.label}</span>
-                    <span className="chip outline xs">{entry.category}</span>
-                    {entry.installed ? <span className="chip green xs">{t("capabilities.mcpCatalogInstalled")}</span> : null}
-                  </div>
-                  <span className="cap-source">{entry.packageName}</span>
-                </div>
-                <div className="cap-item-actions">
-                  {entry.installed ? null : open ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn small primary"
-                        disabled={busy || !canConfirm}
-                        onClick={() => void installCatalogMcp(entry)}
-                      >
-                        {busy ? t("capabilities.mcpInstalling") : t("capabilities.mcpCatalogConfirm")}
-                      </button>
-                      <button type="button" className="btn small outline" disabled={busy} onClick={() => setCatalogOpen(null)}>
-                        {zh ? "取消" : "Cancel"}
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn small outline"
-                      onClick={() => {
-                        setCatalogOpen(entry.id);
-                        setCatalogForms((current) => ({ ...current, [entry.id]: current[entry.id] ?? {} }));
-                      }}
-                    >
-                      {t("capabilities.mcpCatalogAdd")}
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="cap-item-body">
-                <p className="cap-item-desc">{entry.description}</p>
-                {open && entry.fields.length > 0 ? (
-                  <div className="cap-market-fields">
-                    {entry.fields.map((field) => (
-                      <label key={field.key} className="cap-market-field">
-                        <span>{field.label}{field.required ? " *" : ""}</span>
-                        <input
-                          className="input"
-                          type={field.secret ? "password" : "text"}
-                          value={values[field.key] ?? ""}
-                          placeholder={field.placeholder ?? field.defaultValue ?? ""}
-                          autoComplete="off"
-                          onChange={(event) => setCatalogForms((current) => ({
-                            ...current,
-                            [entry.id]: { ...(current[entry.id] ?? {}), [field.key]: event.target.value },
-                          }))}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                ) : null}
-                {entry.requirement ? <span className="cap-source">{entry.requirement}</span> : null}
-              </div>
+      <section className="cap-surface" aria-label={t("capabilities.mcpCatalogView")}>
+        <header className="cap-surface-hero cap-surface-hero-simple">
+          <div className="cap-surface-hero-copy">
+            <div className="cap-surface-title-row">
+              <h3>{t("capabilities.mcpCatalogView")}</h3>
+              <span className="cap-surface-badge dsh">{zh ? "官方目录" : "Official catalog"}</span>
             </div>
-          );
-        })}
+            <p className="cap-surface-desc">
+              {zh ? "从精选目录选择 MCP 服务器并一键安装到当前配置目录，安装后按需填写连接参数。" : "Pick a curated MCP server and install it into the active profile; fill in connection fields when needed."}
+            </p>
+          </div>
+        </header>
+        <div className="cap-surface-summary">
+          <span className="cap-surface-summary-item"><strong>{visibleCatalog.length}</strong>{zh ? "个目录条目" : "catalog entries"}</span>
+          <span className="cap-surface-summary-item green"><span className="cap-surface-summary-dot" /><strong>{installedCount}</strong>{t("capabilities.mcpCatalogInstalled")}</span>
         </div>
-      </>
+        <div className="cap-surface-searchbar">
+          <input
+            className="input cap-surface-search-input"
+            type="search"
+            value={mcpCatalogQuery}
+            onChange={(event) => setMcpCatalogQuery(event.target.value)}
+            placeholder={zh ? "搜索 MCP 服务、分类或包名…" : "Search MCP servers, categories or packages…"}
+            aria-label={zh ? "搜索 MCP 目录" : "Search MCP catalog"}
+          />
+          {mcpCatalogQuery ? (
+            <button type="button" className="btn small outline" onClick={() => setMcpCatalogQuery("")}>
+              {zh ? "清空" : "Clear"}
+            </button>
+          ) : null}
+        </div>
+        {visibleCatalog.length === 0 ? (
+          <div className="cap-surface-empty">
+            <strong>{t("capabilities.mcpCatalogEmpty")}</strong>
+          </div>
+        ) : filteredCatalog.length === 0 ? (
+          <div className="cap-surface-empty">
+            <strong>{zh ? "没有匹配的 MCP 服务" : "No matching MCP servers"}</strong>
+            <p>{zh ? "换个关键词试试，或清空搜索查看全部目录。" : "Try another keyword or clear the search to see the whole catalog."}</p>
+            <button type="button" className="btn small outline" onClick={() => setMcpCatalogQuery("")}>{zh ? "清空搜索" : "Clear search"}</button>
+          </div>
+        ) : (
+          <div className="cap-surface-grid">
+            {filteredCatalog.map((entry) => {
+              const open = catalogOpen === entry.id;
+              const busy = catalogBusy === entry.id;
+              const values = catalogForms[entry.id] ?? {};
+              const canConfirm = entry.fields.every((field) => !field.required || (values[field.key] ?? field.defaultValue ?? "").trim().length > 0);
+              return (
+                <article key={entry.id} className="cap-surface-card" data-name={entry.id}>
+                  <div className="cap-surface-card-head">
+                    <div className="cap-surface-card-title">
+                      <strong title={entry.label}>{entry.label}</strong>
+                      <span>{entry.packageName}</span>
+                    </div>
+                    {entry.installed
+                      ? <span className="cap-surface-tag good">{t("capabilities.mcpCatalogInstalled")}</span>
+                      : <span className="cap-surface-tag">{entry.category}</span>}
+                  </div>
+                  <p className="cap-surface-card-desc">{entry.description}</p>
+                  <div className="cap-surface-card-tags">
+                    <span className="cap-surface-tag">{entry.category}</span>
+                    {entry.requirement ? <span className="cap-surface-tag">{entry.requirement}</span> : null}
+                  </div>
+                  {open && entry.fields.length > 0 ? (
+                    <div className="cap-market-fields">
+                      {entry.fields.map((field) => (
+                        <label key={field.key} className="cap-market-field">
+                          <span>{field.label}{field.required ? " *" : ""}</span>
+                          <input
+                            className="input"
+                            type={field.secret ? "password" : "text"}
+                            value={values[field.key] ?? ""}
+                            placeholder={field.placeholder ?? field.defaultValue ?? ""}
+                            autoComplete="off"
+                            onChange={(event) => setCatalogForms((current) => ({
+                              ...current,
+                              [entry.id]: { ...(current[entry.id] ?? {}), [field.key]: event.target.value },
+                            }))}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="cap-surface-card-foot">
+                    <span className="cap-surface-card-stat">
+                      {entry.fields.length > 0 ? (zh ? `${entry.fields.length} 项配置` : `${entry.fields.length} fields`) : (zh ? "无需额外配置" : "No extra config")}
+                    </span>
+                    <div className="cap-surface-card-actions">
+                      {entry.installed ? null : open ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn small primary"
+                            disabled={busy || !canConfirm}
+                            onClick={() => void installCatalogMcp(entry)}
+                          >
+                            {busy ? t("capabilities.mcpInstalling") : t("capabilities.mcpCatalogConfirm")}
+                          </button>
+                          <button type="button" className="btn small outline" disabled={busy} onClick={() => setCatalogOpen(null)}>
+                            {zh ? "取消" : "Cancel"}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn small primary"
+                          onClick={() => {
+                            setCatalogOpen(entry.id);
+                            setCatalogForms((current) => ({ ...current, [entry.id]: current[entry.id] ?? {} }));
+                          }}
+                        >
+                          {t("capabilities.mcpCatalogAdd")}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     );
   };
 
   const renderMcp = () => {
+    const keyword = mcpConfigQuery.trim().toLocaleLowerCase();
+    const mcpHero = (
+      <header className="cap-surface-hero cap-surface-hero-simple">
+        <div className="cap-surface-hero-copy">
+          <div className="cap-surface-title-row">
+            <h3>{zh ? "MCP 服务器" : "MCP servers"}</h3>
+            <span className="cap-surface-badge dsh">MCP</span>
+          </div>
+          <p className="cap-surface-desc">
+            {zh ? "管理本地与项目 MCP 服务器配置，测试连接、查看日志并切换启用状态。" : "Manage local and project MCP server configurations, test connections, inspect logs, and toggle servers."}
+          </p>
+        </div>
+      </header>
+    );
+    const mcpSearch = (
+      <div className="cap-surface-searchbar">
+        <input
+          className="input cap-surface-search-input"
+          type="search"
+          value={mcpConfigQuery}
+          onChange={(event) => setMcpConfigQuery(event.target.value)}
+          placeholder={zh ? "搜索服务器名称、传输方式或来源…" : "Search server names, transports or sources…"}
+          aria-label={zh ? "搜索 MCP 服务器" : "Search MCP servers"}
+        />
+        {mcpConfigQuery ? (
+          <button type="button" className="btn small outline" onClick={() => setMcpConfigQuery("")}>
+            {zh ? "清空" : "Clear"}
+          </button>
+        ) : null}
+      </div>
+    );
+
     if (preview) {
       const ok = mcp.filter((item) => item.status === "connected").length;
       const fail = mcp.filter((item) => item.status === "error").length;
       const off = mcp.length - ok - fail;
+      const filtered = mcp.filter((item) => `${item.name} ${item.transport} ${item.last}`.toLocaleLowerCase().includes(keyword));
       return (
-        <>
-          <Summary
-            total={mcp.length}
-            stats={[
-              { cls: "green", n: ok, label: t("capabilities.statusConnected") },
-              { cls: "red", n: fail, label: t("capabilities.statusFailed") },
-              { cls: "gray", n: off, label: t("capabilities.statusDisconnected") },
-            ]}
-          />
-          <div className="cap-card-grid">
-          {mcp.map((item) => {
-            const tone = item.status === "connected" ? "green" : item.status === "reconnecting" ? "amber" : "gray";
-            const isOn = item.status !== "disabled";
-            return (
-              <div
-                key={item.name}
-                className={`cap-item${item.status === "error" ? " has-error" : ""}`}
-                data-tone={tone}
-                data-name={item.name}
-                tabIndex={highlight === item.name ? 0 : -1}
-                ref={bindItem(item.name)}
-              >
-                <div className="cap-item-summary">
-                  <span className={`a-ic ${tone}`}><Icon name="plug" extra="sm" /></span>
-                  <div className="cap-item-main">
-                    <div className="cap-item-name-row">
-                      <span className="cap-item-name">{item.name}</span>
-                      <span className={`chip ${tone} xs`}>{t(MCP_STATUS_KEYS[item.status])}</span>
-                      <span className="chip outline xs">{item.transport}</span>
-                    </div>
-                  </div>
-                  <div className="cap-item-actions">
-                    <button type="button" className="btn small outline" aria-label={t("capabilities.testMcpAria", { name: item.name })} onClick={() => void testMcp(item)}>
-                      {t("capabilities.testConnectionBtn")}
-                    </button>
-                    <button type="button" className="btn small outline" aria-label={t("capabilities.mcpLogsAria", { name: item.name })} onClick={() => void openMcpLogs(item)}>
-                      {t("capabilities.logsBtn")}
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn small"
-                      data-tip={t("common.refresh")}
-                      aria-label={t("capabilities.refreshMcpAria", { name: item.name })}
-                      onClick={() => void refreshMcp(item)}
-                    >
-                      <Icon name="refresh" extra="sm" />
-                    </button>
-                    <Switch
-                      on={isOn}
-                      label={t("capabilities.toggleMcpAria", { name: item.name })}
-                      onToggle={() => setPreviewMcpOverrides(current => ({ ...current, [item.name]: { ...current[item.name], status: togglePreviewMcp(item).status } }))}
-                    />
-                  </div>
-                </div>
-                <div className="cap-item-body">
-                  <div className="cap-item-meta">
-                    <span>{t("capabilities.toolsProvided")} {item.tools}</span>
-                    <span>{t("capabilities.resourcesProvided")} {item.resources}</span>
-                    <span>{t("capabilities.promptsProvided")} {item.prompts}</span>
-                    <label>{t("capabilities.instructions")} <Switch on={item.instructions !== false} label={t("capabilities.toggleInstructionsAria", { name: item.name })} onToggle={() => setPreviewMcpOverrides(current => ({ ...current, [item.name]: { ...current[item.name], instructions: item.instructions === false } }))} /></label>
-                    <span className="mono">{t("capabilities.recentCall", { time: item.last })}</span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <section className="cap-surface" aria-label={zh ? "MCP 服务器" : "MCP servers"}>
+          {mcpHero}
+          <div className="cap-surface-summary">
+            <span className="cap-surface-summary-item"><strong>{mcp.length}</strong>{zh ? "个服务器" : "servers"}</span>
+            <span className="cap-surface-summary-item green"><span className="cap-surface-summary-dot" /><strong>{ok}</strong>{t("capabilities.statusConnected")}</span>
+            <span className="cap-surface-summary-item red"><span className="cap-surface-summary-dot" /><strong>{fail}</strong>{t("capabilities.statusFailed")}</span>
+            <span className="cap-surface-summary-item"><span className="cap-surface-summary-dot" /><strong>{off}</strong>{t("capabilities.statusDisconnected")}</span>
           </div>
-        </>
+          {mcpSearch}
+          {filtered.length === 0 ? (
+            <div className="cap-surface-empty">
+              <strong>{zh ? "没有匹配的 MCP 服务器" : "No matching MCP servers"}</strong>
+              <p>{zh ? "换个关键词试试，或清空搜索查看全部服务器。" : "Try another keyword or clear the search to see every server."}</p>
+              {mcpConfigQuery ? <button type="button" className="btn small outline" onClick={() => setMcpConfigQuery("")}>{zh ? "清空搜索" : "Clear search"}</button> : null}
+            </div>
+          ) : (
+            <div className="cap-surface-grid">
+              {filtered.map((item) => {
+                const tone = item.status === "connected" ? "good" : item.status === "reconnecting" ? "amber" : item.status === "error" ? "warn" : "";
+                const isOn = item.status !== "disabled";
+                return (
+                  <article
+                    key={item.name}
+                    className="cap-surface-card"
+                    data-name={item.name}
+                    tabIndex={highlight === item.name ? 0 : -1}
+                    ref={bindItem(item.name)}
+                  >
+                    <div className="cap-surface-card-head">
+                      <div className="cap-surface-card-title">
+                        <strong title={item.name}>{item.name}</strong>
+                        <span>{item.transport}</span>
+                      </div>
+                      <span className={`cap-surface-tag ${tone}`}>{t(MCP_STATUS_KEYS[item.status])}</span>
+                    </div>
+                    <p className="cap-surface-card-desc">{zh ? "当前会话中的 MCP 服务连接。" : "MCP connection in the current session."}</p>
+                    <div className="cap-surface-meta">
+                      <span>{t("capabilities.toolsProvided")} {item.tools}</span>
+                      <span>{t("capabilities.resourcesProvided")} {item.resources}</span>
+                      <span>{t("capabilities.promptsProvided")} {item.prompts}</span>
+                      <span className="mono">{t("capabilities.recentCall", { time: item.last })}</span>
+                      <label>{t("capabilities.instructions")} <Switch on={item.instructions !== false} label={t("capabilities.toggleInstructionsAria", { name: item.name })} onToggle={() => setPreviewMcpOverrides(current => ({ ...current, [item.name]: { ...current[item.name], instructions: item.instructions === false } }))} /></label>
+                    </div>
+                    <div className="cap-surface-card-foot">
+                      <span className="cap-surface-card-stat">{zh ? "会话内连接" : "Session connection"}</span>
+                      <div className="cap-surface-card-actions">
+                        <button type="button" className="btn small outline" aria-label={t("capabilities.testMcpAria", { name: item.name })} onClick={() => void testMcp(item)}>
+                          {t("capabilities.testConnectionBtn")}
+                        </button>
+                        <button type="button" className="btn small outline" aria-label={t("capabilities.mcpLogsAria", { name: item.name })} onClick={() => void openMcpLogs(item)}>
+                          {t("capabilities.logsBtn")}
+                        </button>
+                        <button type="button" className="btn small outline" aria-label={t("capabilities.refreshMcpAria", { name: item.name })} onClick={() => void refreshMcp(item)}>
+                          {t("common.refresh")}
+                        </button>
+                        <Switch
+                          on={isOn}
+                          label={t("capabilities.toggleMcpAria", { name: item.name })}
+                          onToggle={() => setPreviewMcpOverrides(current => ({ ...current, [item.name]: { ...current[item.name], status: togglePreviewMcp(item).status } }))}
+                        />
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       );
     }
 
     const on = mcpServers.filter((item) => item.status === "enabled").length;
     const off = mcpServers.filter((item) => item.status === "disabled").length;
     const shadowed = mcpServers.filter((item) => item.status === "shadowed").length;
+    const filteredServers = mcpServers.filter((item) => {
+      if (keyword.length === 0) return true;
+      return [item.name, item.description, item.transport, item.sourceLabel]
+        .filter((value): value is string => typeof value === "string")
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(keyword);
+    });
     return (
-      <>
-        <Summary
-          total={mcpServers.length}
-          stats={[
-            { cls: "green", n: on, label: t("capabilities.statusEnabled") },
-            { cls: "gray", n: off, label: t("capabilities.statusDisabled") },
-            { cls: "amber", n: shadowed, label: t("capabilities.statusShadowed") },
-          ]}
-        />
-        {mcpServers.length === 0 ? (
-          <p className="muted small">{t("capabilities.noMcpConfigFound")}</p>
-        ) : null}
-        <div className="cap-card-grid">
-        {mcpServers.map((item) => {
-          const tone = item.status === "enabled" ? "green" : item.status === "shadowed" ? "amber" : "gray";
-          const chipLabel = t(item.status === "enabled" ? "capabilities.statusEnabled" : item.status === "shadowed" ? "capabilities.statusShadowed" : "capabilities.statusDisabled");
-          return (
-            <div
-              key={`${item.scope}:${item.name}`}
-              className="cap-item"
-              data-tone={tone}
-              data-name={item.name}
-              tabIndex={highlight === item.name ? 0 : -1}
-              ref={bindItem(item.name)}
-            >
-              <div className="cap-item-summary">
-                <span className={`a-ic ${tone}`}><Icon name="plug" extra="sm" /></span>
-                <div className="cap-item-main">
-                  <div className="cap-item-name-row">
-                    <span className="cap-item-name">{item.name}</span>
-                    <span className={`chip ${tone} xs`}>{chipLabel}</span>
-                    <span className="chip outline xs">{item.transport}</span>
-                    <span className="chip outline xs">{formatMcpSourceLabel(item.sourceLabel, t)}</span>
-                  </div>
-                </div>
-                <div className="cap-item-actions">
-                  {item.status === "shadowed" ? (
-                    <>
-                      <button type="button" className="btn small outline" disabled data-tip={CONTRACT.shadowed} aria-label={t("capabilities.testMcpAria", { name: item.name })}>{t("capabilities.testConnectionBtn")}</button>
-                      <button type="button" className="btn small outline" aria-label={t("capabilities.mcpLogsAria", { name: item.name })} onClick={() => void openMcpLogs(item)}>
-                        {t("capabilities.logsBtn")}
-                      </button>
-                      <Disabled className="icon-btn small" tip={CONTRACT.shadowed}><Icon name="refresh" extra="sm" /></Disabled>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn small outline"
-                        aria-label={t("capabilities.testMcpAria", { name: item.name })}
-                        disabled={mcpBusy.has(item.name)}
-                        onClick={() => void testMcp(item)}
-                      >
-                        {t("capabilities.testConnectionBtn")}
-                      </button>
-                      <button type="button" className="btn small outline" aria-label={t("capabilities.mcpLogsAria", { name: item.name })} onClick={() => void openMcpLogs(item)}>
-                        {t("capabilities.logsBtn")}
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn small"
-                        data-tip={t("common.refresh")}
-                        aria-label={t("capabilities.refreshMcpAria", { name: item.name })}
-                        disabled={mcpBusy.has(item.name)}
-                        onClick={() => void refreshMcp(item)}
-                      >
-                        <Icon name="refresh" extra="sm" />
-                      </button>
-                    </>
-                  )}
-                  <Switch
-                    on={item.enabled}
-                    label={t("capabilities.toggleMcpAria", { name: item.name })}
-                    disabled={mcpBusy.has(item.name) || item.status === "shadowed"}
-                    onToggle={() => void toggleMcpServer(item)}
-                  />
-                </div>
-              </div>
-              <div className="cap-item-body">
-                <p className="cap-item-desc">{item.description ?? (item.name === "tarness" ? "Tarness 内置协作工具集，提供技能与工作区能力。" : item.name === "tarness-database" ? "数据库结构检查、查询与性能调优工具。" : item.name === "tarness-api" ? "接口定义解析与 HTTP 请求调试工具。" : item.name === "tarness-design" ? "设计系统、配色方案与界面审查工具。" : "本地 MCP 服务。")}</p>
-                <div className="cap-item-meta">
-                  <span>{t("capabilities.toolsProvided")} {item.lastProbe?.toolCount ?? "—"}</span>
-                  <span>{t("capabilities.resourcesProvided")} —</span>
-                  <span>{t("capabilities.promptsProvided")} —</span>
-                  <label>{t("capabilities.instructions")} <Switch on={item.instructions === true} label={t("capabilities.toggleInstructionsAria", { name: item.name })} disabled={!item.instructionsWritable || mcpBusy.has(item.name)} onToggle={() => void toggleMcpInstructions(item)} /></label>
-                  <span className="muted">{t("capabilities.instructionsPolicyNote")}</span>
-                  <span className="mono">
-                    {item.lastProbe
-                      ? (item.lastProbe.ok ? item.lastProbe.detail : t("capabilities.probeFailedDetail", { detail: item.lastProbe.detail }))
-                      : t("capabilities.configInventoryNonConnected")}
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+      <section className="cap-surface" aria-label={zh ? "MCP 服务器" : "MCP servers"}>
+        {mcpHero}
+        <div className="cap-surface-summary">
+          <span className="cap-surface-summary-item"><strong>{mcpServers.length}</strong>{zh ? "个服务器" : "servers"}</span>
+          <span className="cap-surface-summary-item green"><span className="cap-surface-summary-dot" /><strong>{on}</strong>{t("capabilities.statusEnabled")}</span>
+          <span className="cap-surface-summary-item"><span className="cap-surface-summary-dot" /><strong>{off}</strong>{t("capabilities.statusDisabled")}</span>
+          <span className="cap-surface-summary-item amber"><span className="cap-surface-summary-dot" /><strong>{shadowed}</strong>{t("capabilities.statusShadowed")}</span>
         </div>
-      </>
+        {mcpSearch}
+        {mcpServers.length === 0 ? (
+          <div className="cap-surface-empty">
+            <strong>{t("capabilities.noMcpConfigFound")}</strong>
+          </div>
+        ) : filteredServers.length === 0 ? (
+          <div className="cap-surface-empty">
+            <strong>{zh ? "没有匹配的 MCP 服务器" : "No matching MCP servers"}</strong>
+            <p>{zh ? "换个关键词试试，或清空搜索查看全部配置。" : "Try another keyword or clear the search to see every configuration."}</p>
+            <button type="button" className="btn small outline" onClick={() => setMcpConfigQuery("")}>{zh ? "清空搜索" : "Clear search"}</button>
+          </div>
+        ) : (
+          <div className="cap-surface-grid">
+            {filteredServers.map((item) => {
+              const tone = item.status === "enabled" ? "good" : item.status === "shadowed" ? "amber" : "";
+              const chipLabel = t(item.status === "enabled" ? "capabilities.statusEnabled" : item.status === "shadowed" ? "capabilities.statusShadowed" : "capabilities.statusDisabled");
+              const description = item.description ?? (item.name === "tarness" ? "Tarness 内置协作工具集，提供技能与工作区能力。" : item.name === "tarness-database" ? "数据库结构检查、查询与性能调优工具。" : item.name === "tarness-api" ? "接口定义解析与 HTTP 请求调试工具。" : item.name === "tarness-design" ? "设计系统、配色方案与界面审查工具。" : "本地 MCP 服务。");
+              return (
+                <article
+                  key={`${item.scope}:${item.name}`}
+                  className="cap-surface-card"
+                  data-name={item.name}
+                  tabIndex={highlight === item.name ? 0 : -1}
+                  ref={bindItem(item.name)}
+                >
+                  <div className="cap-surface-card-head">
+                    <div className="cap-surface-card-title">
+                      <strong title={item.name}>{item.name}</strong>
+                      <span>{[item.transport, formatMcpSourceLabel(item.sourceLabel, t)].filter(Boolean).join(" · ")}</span>
+                    </div>
+                    <span className={`cap-surface-tag ${tone}`}>{chipLabel}</span>
+                  </div>
+                  <p className="cap-surface-card-desc">{description}</p>
+                  <div className="cap-surface-card-tags">
+                    <span className="cap-surface-tag">{item.transport}</span>
+                    {formatMcpSourceLabel(item.sourceLabel, t) ? <span className="cap-surface-tag">{formatMcpSourceLabel(item.sourceLabel, t)}</span> : null}
+                  </div>
+                  <div className="cap-surface-meta">
+                    <span>{t("capabilities.toolsProvided")} {item.lastProbe?.toolCount ?? "—"}</span>
+                    <span>{t("capabilities.resourcesProvided")} —</span>
+                    <span>{t("capabilities.promptsProvided")} —</span>
+                    <span className="mono">
+                      {item.lastProbe
+                        ? (item.lastProbe.ok ? item.lastProbe.detail : t("capabilities.probeFailedDetail", { detail: item.lastProbe.detail }))
+                        : t("capabilities.configInventoryNonConnected")}
+                    </span>
+                    <label>{t("capabilities.instructions")} <Switch on={item.instructions === true} label={t("capabilities.toggleInstructionsAria", { name: item.name })} disabled={!item.instructionsWritable || mcpBusy.has(item.name)} onToggle={() => void toggleMcpInstructions(item)} /></label>
+                  </div>
+                  <div className="cap-surface-card-foot">
+                    <span className="cap-surface-card-stat">{t("capabilities.instructionsPolicyNote")}</span>
+                    <div className="cap-surface-card-actions">
+                      {item.status === "shadowed" ? (
+                        <>
+                          <button type="button" className="btn small outline" disabled data-tip={CONTRACT.shadowed} aria-label={t("capabilities.testMcpAria", { name: item.name })}>{t("capabilities.testConnectionBtn")}</button>
+                          <button type="button" className="btn small outline" aria-label={t("capabilities.mcpLogsAria", { name: item.name })} onClick={() => void openMcpLogs(item)}>
+                            {t("capabilities.logsBtn")}
+                          </button>
+                          <button type="button" className="btn small outline" disabled data-tip={CONTRACT.shadowed} aria-label={t("capabilities.refreshMcpAria", { name: item.name })}>{t("common.refresh")}</button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="btn small outline"
+                            aria-label={t("capabilities.testMcpAria", { name: item.name })}
+                            disabled={mcpBusy.has(item.name)}
+                            onClick={() => void testMcp(item)}
+                          >
+                            {t("capabilities.testConnectionBtn")}
+                          </button>
+                          <button type="button" className="btn small outline" aria-label={t("capabilities.mcpLogsAria", { name: item.name })} onClick={() => void openMcpLogs(item)}>
+                            {t("capabilities.logsBtn")}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn small outline"
+                            aria-label={t("capabilities.refreshMcpAria", { name: item.name })}
+                            disabled={mcpBusy.has(item.name)}
+                            onClick={() => void refreshMcp(item)}
+                          >
+                            {t("common.refresh")}
+                          </button>
+                        </>
+                      )}
+                      <Switch
+                        on={item.enabled}
+                        label={t("capabilities.toggleMcpAria", { name: item.name })}
+                        disabled={mcpBusy.has(item.name) || item.status === "shadowed"}
+                        onToggle={() => void toggleMcpServer(item)}
+                      />
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     );
   };
 

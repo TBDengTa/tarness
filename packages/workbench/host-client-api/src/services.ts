@@ -549,12 +549,14 @@ export interface HostModelsService {
  */
 export interface HostExtensibilityService {
   get(): ExtensibilityReadModel | Promise<ExtensibilityReadModel>;
-  /** Browse the built-in public plugin market index. */
+  /** Browse one public plugin market source. */
   market?(input: {
     readonly query?: string;
     readonly page?: number;
     readonly pageSize?: number;
     readonly category?: string;
+    readonly source?: "dsh" | "clawhub";
+    readonly cursor?: string;
   }): PluginMarketReadModel | Promise<PluginMarketReadModel>;
   /** Create a local SKILL.md using the Host-owned capability directory. */
   createSkill?(input: {
@@ -574,6 +576,7 @@ export interface HostExtensibilityService {
   install?(input: {
     readonly name: string;
     readonly version?: string;
+    readonly source?: "dsh" | "clawhub";
   }): ConfigWriteResult | Promise<ConfigWriteResult>;
   /**
    * Whole-package plugin enable/disable (OMP-native files, no uninstall).

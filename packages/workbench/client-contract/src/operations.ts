@@ -201,7 +201,7 @@ export interface QueryInputMap extends SecretsQueryMap, RuntimeViewQueryMap, Con
   "models.provider.iconPreview": { readonly value: string };
   "models.adaptation.resolve": ModelAdaptationInput;
   "skills.get": EmptyInput;
-  "plugins.market.list": { readonly query?: string; readonly page?: number; readonly pageSize?: number; readonly category?: string };
+  "plugins.market.list": { readonly query?: string; readonly page?: number; readonly pageSize?: number; readonly category?: string; readonly source?: "dsh" | "clawhub"; readonly cursor?: string };
   "mcp.get": EmptyInput;
   /** Recent Host-owned probe log for one configured MCP server. */
   "mcp.logs.get": { readonly name: string };
@@ -884,10 +884,11 @@ interface CoreCommandInputMap {
     readonly description?: string;
     readonly template?: "tool" | "command" | "bootstrap";
   };
-  /** Install one plugin package from the built-in public market into the dsh profile. */
+  /** Install one plugin package from the selected market source into the dsh profile. */
   "plugins.install": {
     readonly name: string;
     readonly version?: string;
+    readonly source?: "dsh" | "clawhub";
   };
   /** Install a catalog MCP server into the profile directory and launch it with Node. */
   "mcp.install": {

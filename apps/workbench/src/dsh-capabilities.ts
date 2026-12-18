@@ -26,6 +26,7 @@ import type {
   McpTestResult,
   PluginMarketEntry,
   PluginMarketReadModel,
+  PluginMarketSource,
   PluginRecord,
   SkillRecord,
 } from "@tarness/client-contract";
@@ -83,6 +84,8 @@ const BASE_PROFILE_BUNDLES: ReadonlySet<string> = new Set([
 /** Public, community-maintained dsh plugin market index used as the built-in source. */
 export const BUILTIN_PLUGIN_MARKET_URL = "https://cdn.dsh.so/market/index.json";
 export const BUILTIN_PLUGIN_MARKET_TITLE = "DSH.SO 安装验证与安全审计插件市场";
+export const CLAWHUB_DEFAULT_REGISTRY = "https://clawhub.ai";
+export const CLAWHUB_PLUGIN_MARKET_TITLE = "ClawHub 插件市场";
 const MARKET_CACHE_TTL_MS = 10 * 60 * 1000;
 const MARKET_PAGE_SIZE = 30;
 
@@ -556,6 +559,7 @@ function parseMarketIndex(raw: unknown): { readonly title: string; readonly plug
       ...(category === undefined ? {} : { category }),
       labels,
       sourceKind: "npm",
+      source: "dsh",
       installed: false,
       stars,
       verified: labels.includes("install-verified"),
@@ -578,6 +582,105 @@ async function defaultFetchMarketIndexText(): Promise<string> {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function textValue(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function numberValue(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+}
+
+function parseClawhubPluginItems(raw: unknown): { readonly items: PluginMarketEntry[]; readonly nextCursor?: string } {
+  const record = asRecord(raw);
+  const rows = Array.isArray(record?.items) ? record.items : Array.isArray(record?.results) ? record.results : [];
+  const items: PluginMarketEntry[] = [];
+  for (const row of rows) {
+    const rawItem = asRecord(row);
+    if (rawItem === undefined) continue;
+    const wrappedPackage = asRecord(rawItem.package);
+    const item = wrappedPackage !== undefined && textValue(wrappedPackage.name) !== undefined ? wrappedPackage : rawItem;
+    const name = textValue(item.name) ?? textValue(item.packageName);
+    if (name === undefined) continue;
+    const owner = asRecord(item.owner);
+    const latest = asRecord(item.latestVersion);
+    const stats = asRecord(item.stats);
+    const tags = asRecord(item.tags);
+    const rawVersion = textValue(item.latestVersion) ?? textValue(latest?.version) ?? textValue(item.version) ?? textValue(tags?.latest);
+    const author = textValue(item.author)
+      ?? textValue(item.ownerHandle)
+      ?? textValue(owner?.handle)
+      ?? textValue(item.publisher)
+      ?? textValue(owner?.displayName);
+    const title = textValue(item.displayName) ?? textValue(item.title);
+    const description = textValue(item.summary) ?? textValue(item.description);
+    const category = textValue(item.category)
+      ?? (Array.isArray(item.categories) ? item.categories.map(textValue).find((value): value is string => value !== undefined) : undefined);
+    const family = item.family === "code-plugin" || item.family === "bundle-plugin" ? item.family : undefined;
+    const downloads = numberValue(stats?.downloads) ?? numberValue(item.downloads) ?? numberValue(stats?.installs);
+    const official = item.isOfficial === true || item.official === true || item.ownerOfficial === true;
+    const rawLabels = Array.isArray(item.labels) ? item.labels.filter((label): label is string => typeof label === "string") : [];
+    const labels = official && !rawLabels.includes("official") ? [...rawLabels, "official"] : rawLabels;
+    items.push({
+      name,
+      ...(title === undefined ? {} : { title }),
+      ...(description === undefined ? {} : { description }),
+      ...(author === undefined ? {} : { author }),
+      ...(rawVersion === undefined ? {} : { version: rawVersion }),
+      ...(category === undefined ? {} : { category }),
+      ...(family === undefined ? {} : { family }),
+      ...(downloads === undefined ? {} : { downloads }),
+      ...(official ? { official: true } : {}),
+      labels,
+      sourceKind: "npm",
+      source: "clawhub",
+      installed: false,
+    });
+  }
+  return {
+    items,
+    ...(textValue(record?.nextCursor) === undefined ? {} : { nextCursor: textValue(record?.nextCursor) }),
+  };
+}
+
+function readClawhubRegistryUrl(profileDirectory: string): string {
+  try {
+    const raw = JSON.parse(readFileSync(join(profileDirectory, "settings.json"), "utf8")) as { "skills.registryUrl"?: unknown; skills?: { registryUrl?: unknown } };
+    const direct = raw["skills.registryUrl"] ?? raw.skills?.registryUrl;
+    if (typeof direct === "string" && direct.trim().length > 0) {
+      const value = direct.trim().replace(/\/+$/u, "");
+      if (/^https?:\/\/(?:www\.)?skills\.omp\.sh\/?$/iu.test(value)) return CLAWHUB_DEFAULT_REGISTRY;
+      return value;
+    }
+  } catch {
+    // Settings file is optional.
+  }
+  return CLAWHUB_DEFAULT_REGISTRY;
+}
+
+async function defaultFetchClawhubText(url: string): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(url, {
+      headers: { accept: "application/json", "user-agent": "Tarness-Desktop" },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.text();
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw new Error("请求超时");
+    throw error;
   } finally {
     clearTimeout(timer);
   }
@@ -735,6 +838,8 @@ export interface DshCapabilityAdapterOptions {
   readonly installMcpPackage?: (input: McpInstallPackageInput) => Promise<McpInstallPackageResult>;
   readonly installPluginPackage?: (input: PluginInstallPackageInput) => Promise<PluginInstallPackageResult>;
   readonly fetchMarketIndex?: () => Promise<string>;
+  readonly fetchClawhubText?: (url: string) => Promise<string>;
+  readonly clawhubRegistryUrl?: () => string | undefined;
 }
 
 export interface DshCapabilityAdapters {
@@ -745,8 +850,10 @@ export interface DshCapabilityAdapters {
       readonly page?: number;
       readonly pageSize?: number;
       readonly category?: string;
+      readonly source?: PluginMarketSource;
+      readonly cursor?: string;
     }): Promise<PluginMarketReadModel>;
-    install(input: { readonly name: string; readonly version?: string }): Promise<ConfigWriteResult>;
+    install(input: { readonly name: string; readonly version?: string; readonly source?: PluginMarketSource }): Promise<ConfigWriteResult>;
     createSkill(input: {
       readonly name: string;
       readonly description: string;
@@ -786,6 +893,8 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
   const installMcpPackage = options.installMcpPackage ?? defaultInstallMcpPackage;
   const installPluginPackage = options.installPluginPackage ?? defaultInstallPluginPackage;
   const fetchMarketIndex = options.fetchMarketIndex ?? defaultFetchMarketIndexText;
+  const fetchClawhubText = options.fetchClawhubText ?? defaultFetchClawhubText;
+  const clawhubRegistryUrl = options.clawhubRegistryUrl ?? (() => readClawhubRegistryUrl(profileDirectory));
   let marketCache: MarketCacheState | undefined;
 
   const disabledSkills = async (): Promise<Set<string>> => new Set((await readDshCapabilityPrefs(profileDirectory)).disabledSkills ?? []);
@@ -1012,11 +1121,82 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
       };
     },
     async market(input) {
+      const source: PluginMarketSource = input.source === "clawhub" ? "clawhub" : "dsh";
       const page = Number.isFinite(input.page) && (input.page ?? 0) >= 1 ? Math.floor(input.page as number) : 1;
       const pageSize = Number.isFinite(input.pageSize) && (input.pageSize ?? 0) >= 1
         ? Math.min(100, Math.floor(input.pageSize as number))
         : MARKET_PAGE_SIZE;
       const generatedAt = new Date().toISOString();
+
+      if (source === "clawhub") {
+        const registry = (clawhubRegistryUrl() ?? CLAWHUB_DEFAULT_REGISTRY).replace(/\/+$/u, "");
+        const sourceUrl = `${registry}/api/v1/plugins`;
+        try {
+          const deps = readProfileManifest(profileDirectory)?.dependencies ?? {};
+          const installedNames = new Set(Object.keys(deps));
+          const query = input.query?.trim() ?? "";
+          const category = input.category?.trim() ?? "";
+          if (query.length > 0) {
+            const text = await fetchClawhubText(`${registry}/api/v1/plugins/search?q=${encodeURIComponent(query)}&limit=100`);
+            const parsed = parseClawhubPluginItems(JSON.parse(text) as unknown);
+            const filtered = category.length === 0
+              ? parsed.items
+              : parsed.items.filter(plugin => plugin.category === category);
+            const start = (page - 1) * pageSize;
+            const pagePlugins = filtered.slice(start, start + pageSize).map(plugin => ({
+              ...plugin,
+              installed: installedNames.has(plugin.name),
+            }));
+            return {
+              source: CLAWHUB_PLUGIN_MARKET_TITLE,
+              sourceId: "clawhub",
+              sourceUrl,
+              plugins: pagePlugins,
+              total: filtered.length,
+              page,
+              pageSize,
+              warnings: [],
+              generatedAt,
+            };
+          }
+          const params = new URLSearchParams({ limit: String(pageSize) });
+          if (input.cursor?.trim()) params.set("cursor", input.cursor.trim());
+          if (category.length > 0) params.set("category", category);
+          const text = await fetchClawhubText(`${sourceUrl}?${params.toString()}`);
+          const parsed = parseClawhubPluginItems(JSON.parse(text) as unknown);
+          const pagePlugins = parsed.items.map(plugin => ({
+            ...plugin,
+            installed: installedNames.has(plugin.name),
+          }));
+          return {
+            source: CLAWHUB_PLUGIN_MARKET_TITLE,
+            sourceId: "clawhub",
+            sourceUrl,
+            plugins: pagePlugins,
+            total: pagePlugins.length,
+            page,
+            pageSize,
+            ...(parsed.nextCursor === undefined ? {} : { nextCursor: parsed.nextCursor }),
+            warnings: [],
+            generatedAt,
+          };
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          return {
+            source: CLAWHUB_PLUGIN_MARKET_TITLE,
+            sourceId: "clawhub",
+            sourceUrl,
+            plugins: [],
+            total: 0,
+            page,
+            pageSize,
+            warnings: [message],
+            generatedAt,
+            unavailableReason: `无法获取 ClawHub 插件目录：${message}`,
+          };
+        }
+      }
+
       try {
         const market = await loadMarket();
         const deps = readProfileManifest(profileDirectory)?.dependencies ?? {};
@@ -1039,6 +1219,7 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
         }));
         return {
           source: market.title,
+          sourceId: "dsh",
           sourceUrl: BUILTIN_PLUGIN_MARKET_URL,
           plugins: pagePlugins,
           total: filtered.length,
@@ -1051,6 +1232,7 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
         const message = error instanceof Error ? error.message : String(error);
         return {
           source: BUILTIN_PLUGIN_MARKET_TITLE,
+          sourceId: "dsh",
           sourceUrl: BUILTIN_PLUGIN_MARKET_URL,
           plugins: [],
           total: 0,
@@ -1063,15 +1245,40 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
       }
     },
     async install(input) {
+      const source: PluginMarketSource = input.source === "clawhub" ? "clawhub" : "dsh";
       const name = input.name.trim();
       if (!/^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/iu.test(name)) {
         return { applied: false, runtimeEffect: "restart-process", message: `插件名称无效：${input.name}` };
       }
       try {
-        const market = await loadMarket();
-        const entry = market.plugins.find(plugin => plugin.name === name);
-        if (entry === undefined) {
-          return { applied: false, runtimeEffect: "restart-process", message: `插件不在内置市场索引中：${name}` };
+        if (source === "dsh") {
+          const market = await loadMarket();
+          const entry = market.plugins.find(plugin => plugin.name === name);
+          if (entry === undefined) {
+            return { applied: false, runtimeEffect: "restart-process", message: `插件不在内置市场索引中：${name}` };
+          }
+          const manifest = readProfileManifest(profileDirectory);
+          if (manifest === undefined) {
+            return { applied: false, runtimeEffect: "restart-process", message: "请先启动一次内置 Runtime 以初始化配置目录" };
+          }
+          if ((manifest.dependencies ?? {})[name] !== undefined) {
+            return { applied: false, runtimeEffect: "restart-process", message: `插件已安装：${name}` };
+          }
+          const version = input.version?.trim() || entry.version || "latest";
+          const installed = await installPluginPackage({
+            profileDirectory,
+            name,
+            spec: `${name}@${version}`,
+          });
+          if (!installed.bundle) {
+            return { applied: false, runtimeEffect: "restart-process", message: `${name} 不是可挂载的 dsh 插件包（缺少 dsh.bundle.patch），已取消安装` };
+          }
+          await setProfileBundleEnabled(profileDirectory, name, true);
+          return {
+            applied: true,
+            runtimeEffect: "restart-process",
+            message: `已安装插件 ${entry.title ?? name}${installed.version ? ` ${installed.version}` : ""}，重新启动内置 Runtime 后生效`,
+          };
         }
         const manifest = readProfileManifest(profileDirectory);
         if (manifest === undefined) {
@@ -1080,24 +1287,32 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
         if ((manifest.dependencies ?? {})[name] !== undefined) {
           return { applied: false, runtimeEffect: "restart-process", message: `插件已安装：${name}` };
         }
-        const version = input.version?.trim() || entry.version || "latest";
+        const version = input.version?.trim() || "latest";
         const installed = await installPluginPackage({
           profileDirectory,
           name,
           spec: `${name}@${version}`,
         });
         if (!installed.bundle) {
-          return { applied: false, runtimeEffect: "restart-process", message: `${name} 不是可挂载的 dsh 插件包（缺少 dsh.bundle.patch），已取消安装` };
+          return {
+            applied: false,
+            runtimeEffect: "restart-process",
+            message: `ClawHub 插件 ${name} 属于 OpenClaw 生态，不包含 DSH 挂载清单（dsh.bundle.patch），无法在 Tarness 运行时启用，已取消安装`,
+          };
         }
         await setProfileBundleEnabled(profileDirectory, name, true);
         return {
           applied: true,
           runtimeEffect: "restart-process",
-          message: `已安装插件 ${entry.title ?? name}${installed.version ? ` ${installed.version}` : ""}，重新启动内置 Runtime 后生效`,
+          message: `已安装插件 ${name}${installed.version ? ` ${installed.version}` : ""}，重新启动内置 Runtime 后生效`,
         };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        return { applied: false, runtimeEffect: "restart-process", message: `插件安装失败：${message}` };
+        return {
+          applied: false,
+          runtimeEffect: "restart-process",
+          message: source === "clawhub" ? `ClawHub 插件安装失败：${message}` : `插件安装失败：${message}`,
+        };
       }
     },
     async createSkill(input) {

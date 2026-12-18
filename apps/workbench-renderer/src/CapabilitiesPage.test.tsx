@@ -31,6 +31,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   window.localStorage.removeItem(PREVIEW_MODE_STORAGE_KEY);
+  window.localStorage.removeItem("tarness.plugin-market.source");
   vi.restoreAllMocks();
 });
 
@@ -91,6 +92,47 @@ function fakeClient(options?: {
         lines,
         generatedAt: T0,
         ...(lines.length === 0 ? { emptyReason: "尚无日志，请先测试连接" } : {}),
+      };
+    }
+    if (name === "plugins.market.list") {
+      const source = (input as { readonly source?: string }).source === "clawhub" ? "clawhub" : "dsh";
+      return {
+        source: source === "clawhub" ? "ClawHub 插件市场" : "测试插件市场",
+        sourceId: source,
+        sourceUrl: "https://example.test/plugins",
+        plugins: source === "clawhub"
+          ? [{
+            name: "@openclaw/discord",
+            title: "Discord",
+            description: "Discord integration",
+            author: "openclaw",
+            version: "2026.9.2",
+            category: "communication",
+            family: "code-plugin",
+            labels: ["official"],
+            sourceKind: "npm",
+            source: "clawhub",
+            installed: false,
+            official: true,
+            downloads: 1200,
+          }]
+          : [{
+            name: "dsh-pet",
+            title: "桌面宠物",
+            description: "可爱的桌面宠物插件",
+            author: "someone",
+            version: "0.4.14",
+            category: "appearance",
+            labels: ["install-verified"],
+            sourceKind: "npm",
+            source: "dsh",
+            installed: false,
+          }],
+        total: 1,
+        page: 1,
+        pageSize: 12,
+        warnings: [],
+        generatedAt: T0,
       };
     }
     throw new Error(`unexpected query ${name}`);
@@ -270,6 +312,42 @@ describe("CapabilitiesPage", () => {
     release();
     expect(await screen.findByText("已连接（2 个工具）")).toBeTruthy();
     expect(screen.queryByText("正在测试 filesystem…")).toBeNull();
+  });
+
+  it("shows translated skill and plugin market labels instead of raw i18n keys", async () => {
+    const client = fakeClient({ skills: [skill("shared")] });
+    renderPage({ preview: false, client });
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("skills.get", {}));
+    fireEvent.click(document.getElementById("capTab-skills") as HTMLElement);
+    expect(screen.queryByText("skills.market")).toBeNull();
+    expect(screen.getByRole("tab", { name: "技能市场" })).toBeTruthy();
+    fireEvent.click(document.getElementById("capTab-plugins") as HTMLElement);
+    expect(screen.queryByText("skills.market")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "插件市场" }));
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "dsh", page: 1 })));
+    expect(await screen.findByText("桌面宠物")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^DSH 市场/ })).toBeTruthy();
+  });
+
+  it("switches the plugin market to ClawHub and installs with the selected source", async () => {
+    const client = fakeClient({ skills: [skill("shared")] });
+    renderPage({ preview: false, client });
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("skills.get", {}));
+    fireEvent.click(document.getElementById("capTab-plugins") as HTMLElement);
+    fireEvent.click(screen.getByRole("tab", { name: "插件市场" }));
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "dsh", page: 1 })));
+
+    fireEvent.click(screen.getByRole("tab", { name: /^ClawHub/ }));
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "clawhub", page: 1 })));
+    expect(await screen.findByText("Discord")).toBeTruthy();
+    expect(window.localStorage.getItem("tarness.plugin-market.source")).toBe("clawhub");
+
+    fireEvent.click(screen.getByRole("button", { name: "安装" }));
+    await waitFor(() => expect(client.command).toHaveBeenCalledWith("plugins.install", {
+      name: "@openclaw/discord",
+      version: "2026.9.2",
+      source: "clawhub",
+    }));
   });
 
   it("does not send MCP or slash Host commands from preview actions", async () => {

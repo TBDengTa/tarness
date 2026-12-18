@@ -247,3 +247,151 @@ test('plugin market reports unavailableReason when the public index cannot be fe
     rmSync(profile, { recursive: true, force: true })
   }
 })
+
+test('plugin market switches to ClawHub with cursor paging, search and defensive mapping', async () => {
+  const profile = tempProfile()
+  try {
+    const urls: string[] = []
+    const adapters = createDshCapabilityAdapters({
+      profileDirectory: profile,
+      getCwd: () => profile,
+      nodeExecutable: process.execPath,
+      fetchMarketIndex: async () => JSON.stringify({ format: 1, title: { en: 'Test DSH market' }, plugins: [] }),
+      clawhubRegistryUrl: () => 'https://clawhub.test',
+      fetchClawhubText: async (url) => {
+        urls.push(url)
+        if (url.includes('/search?')) {
+          return JSON.stringify({
+            results: [
+              {
+                score: 100,
+                package: {
+                  name: '@openclaw/calendar',
+                  displayName: 'Calendar',
+                  summary: 'Calendar planner plugin',
+                  family: 'code-plugin',
+                  categories: ['productivity'],
+                  ownerHandle: 'openclaw',
+                  latestVersion: '2026.9.2',
+                  stats: { downloads: 3210 },
+                  isOfficial: true,
+                },
+              },
+              {
+                name: 'other-plugin',
+                summary: 'Other category',
+                category: 'developer-tools',
+                latestVersion: { version: '1.0.0' },
+              },
+            ],
+          })
+        }
+        return JSON.stringify({
+          items: [
+            {
+              name: '@openclaw/discord',
+              displayName: 'Discord',
+              summary: 'Discord integration',
+              family: 'code-plugin',
+              category: 'communication',
+              owner: { handle: 'openclaw' },
+              tags: { latest: '2026.9.2' },
+              stats: { downloads: 12000 },
+              isOfficial: true,
+            },
+            {
+              name: 'bundle-plugin',
+              description: 'Bundle description',
+              family: 'bundle-plugin',
+              version: '0.4.0',
+            },
+            { displayName: 'missing name gets skipped' },
+          ],
+          nextCursor: 'cursor-2',
+        })
+      },
+    })
+
+    const first = await adapters.extensibility.market({ source: 'clawhub', page: 1, pageSize: 12, cursor: 'cursor-1' })
+    assert.equal(first.sourceId, 'clawhub')
+    assert.equal(first.source, 'ClawHub 插件市场')
+    assert.equal(first.sourceUrl, 'https://clawhub.test/api/v1/plugins')
+    assert.equal(first.nextCursor, 'cursor-2')
+    assert.equal(first.plugins.length, 2)
+    assert.equal(first.plugins[0]?.title, 'Discord')
+    assert.equal(first.plugins[0]?.author, 'openclaw')
+    assert.equal(first.plugins[0]?.version, '2026.9.2')
+    assert.equal(first.plugins[0]?.downloads, 12000)
+    assert.equal(first.plugins[0]?.official, true)
+    assert.equal(first.plugins[0]?.source, 'clawhub')
+    assert.equal(first.plugins[1]?.family, 'bundle-plugin')
+    assert.ok(urls[0]?.includes('/api/v1/plugins?limit=12&cursor=cursor-1'))
+
+    const search = await adapters.extensibility.market({ source: 'clawhub', query: 'calendar', category: 'productivity', page: 1, pageSize: 12 })
+    assert.equal(search.sourceId, 'clawhub')
+    assert.equal(search.total, 1)
+    assert.equal(search.plugins[0]?.name, '@openclaw/calendar')
+    assert.equal(search.plugins[0]?.author, 'openclaw')
+    assert.equal(search.plugins[0]?.category, 'productivity')
+    assert.equal(search.plugins[0]?.official, true)
+    assert.ok(urls[1]?.includes('/api/v1/plugins/search?q=calendar&limit=100'))
+
+    const dsh = await adapters.extensibility.market({ source: 'dsh', page: 1, pageSize: 12 })
+    assert.equal(dsh.sourceId, 'dsh')
+
+    const offline = createDshCapabilityAdapters({
+      profileDirectory: profile,
+      getCwd: () => profile,
+      nodeExecutable: process.execPath,
+      fetchClawhubText: async () => { throw new Error('clawhub offline') },
+    })
+    const failed = await offline.extensibility.market({ source: 'clawhub', page: 1 })
+    assert.equal(failed.sourceId, 'clawhub')
+    assert.equal(failed.plugins.length, 0)
+    assert.match(failed.unavailableReason ?? '', /clawhub offline/u)
+  } finally {
+    rmSync(profile, { recursive: true, force: true })
+  }
+})
+
+test('ClawHub plugin install keeps the DSH bundle check and reports OpenClaw incompatibility', async () => {
+  const profile = tempProfile()
+  try {
+    const calls: string[] = []
+    const adapters = createDshCapabilityAdapters({
+      profileDirectory: profile,
+      getCwd: () => profile,
+      nodeExecutable: process.execPath,
+      installPluginPackage: async ({ name, spec }) => {
+        calls.push(`${name}|${spec}`)
+        return { bundle: false, version: '2026.9.2' }
+      },
+    })
+    const rejected = await adapters.extensibility.install({ source: 'clawhub', name: '@openclaw/discord', version: '2026.9.2' })
+    assert.equal(rejected.applied, false)
+    assert.match(rejected.message ?? '', /OpenClaw/u)
+    assert.match(rejected.message ?? '', /dsh\.bundle\.patch/u)
+    assert.deepEqual(calls, ['@openclaw/discord|@openclaw/discord@2026.9.2'])
+
+    const compatible = createDshCapabilityAdapters({
+      profileDirectory: profile,
+      getCwd: () => profile,
+      nodeExecutable: process.execPath,
+      installPluginPackage: async ({ name, spec }) => {
+        const manifestPath = join(dshProfileDirectory(profile), 'package.json')
+        const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> }
+        manifest.dependencies[name] = spec.split('@').slice(-1)[0] ?? '0.0.0'
+        writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
+        return { bundle: true, version: '1.0.0' }
+      },
+    })
+    const installed = await compatible.extensibility.install({ source: 'clawhub', name: 'dsh-compatible-from-clawhub', version: '1.0.0' })
+    assert.equal(installed.applied, true)
+    const manifest = JSON.parse(readFileSync(join(dshProfileDirectory(profile), 'package.json'), 'utf8')) as {
+      dsh: { profile: { bundles: string[] } }
+    }
+    assert.ok(manifest.dsh.profile.bundles.includes('dsh-compatible-from-clawhub'))
+  } finally {
+    rmSync(profile, { recursive: true, force: true })
+  }
+})

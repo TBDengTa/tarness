@@ -1029,6 +1029,9 @@ export interface McpCatalogEntry {
   readonly installed: boolean;
 }
 
+/** Supported plugin market sources. */
+export type PluginMarketSource = "dsh" | "clawhub";
+
 /** One plugin offered by a public plugin market index. */
 export interface PluginMarketEntry {
   readonly name: string;
@@ -1040,16 +1043,22 @@ export interface PluginMarketEntry {
   readonly labels: ReadonlyArray<string>;
   readonly sourceKind: "npm" | "git";
   readonly installed: boolean;
+  readonly source?: PluginMarketSource;
+  readonly family?: "code-plugin" | "bundle-plugin";
+  readonly downloads?: number;
+  readonly official?: boolean;
 }
 
 /** Public plugin market inventory, aggregated from built-in indexes. */
 export interface PluginMarketReadModel {
   readonly source: string;
+  readonly sourceId?: PluginMarketSource;
   readonly sourceUrl: string;
   readonly plugins: ReadonlyArray<PluginMarketEntry>;
   readonly total: number;
   readonly page: number;
   readonly pageSize: number;
+  readonly nextCursor?: string;
   readonly warnings: ReadonlyArray<string>;
   readonly generatedAt: string;
   readonly unavailableReason?: string;
