@@ -26,7 +26,8 @@ import { usePreviewMode } from "../preview/PreviewContext";
 import { SidebarFooter } from "../SidebarFooter";
 import { MOTION_MS, transitionDelayMs, transitionMs } from "../motion";
 import { useAppUpdate } from "../settings/appUpdate";
-import { avatarInitial, useOperatorProfile } from "../settings/operatorProfile";
+import { useOperatorProfile } from "../settings/operatorProfile";
+import { OperatorAvatar } from "../settings/OperatorAvatar";
 import { getPreviewAppUpdate, getPreviewProjects, findPreviewProject } from "../preview/fixtures";
 import { PreviewFileTree } from "../preview/surfaces";
 import { usableCapabilityManifest } from "../deck/interactionGate";
@@ -647,6 +648,7 @@ export function AppSidebar({ state, chrome, client, onRoute, onOpenAppUpdateDial
             );
           }) : sidebarProjects.length ? (
             sidebarProjects.map((workspace) => {
+              const chat = workspace.workspaceId === chrome.defaultChatId;
               const open = chrome.expandedProjects?.has(workspace.workspaceId)
                 ?? (chrome.selectedProject?.id === workspace.workspaceId && chrome.projectListExpanded);
               const workspaceResidents = residentRows?.filter((resident) => resident.workspaceId === workspace.workspaceId) ?? [];
@@ -654,7 +656,7 @@ export function AppSidebar({ state, chrome, client, onRoute, onOpenAppUpdateDial
               const waitingCount = workspaceResidents.filter((resident) => resident.phase === "waiting").length;
               return (
                 <div className="project" key={workspace.workspaceId}>
-                  <div className="project-head-row" onContextMenu={(event) => openRowMenuAtCursor(event, `project:${workspace.workspaceId}`)}>
+                  <div className="project-head-row" onContextMenu={chat ? undefined : (event) => openRowMenuAtCursor(event, `project:${workspace.workspaceId}`)}>
                     <button
                       className="project-head"
                       type="button"
@@ -668,10 +670,10 @@ export function AppSidebar({ state, chrome, client, onRoute, onOpenAppUpdateDial
                       {/* 左侧图标位：默认文件夹（展开 folder-open / 收起 folder），
                           悬停整行时换为折叠箭头（chevron-d / chevron-r） */}
                       <span className="tw">
-                        <span className="tw-folder"><Icon name={open ? "folder-open" : "folder"} extra="sm" /></span>
+                        <span className="tw-folder"><Icon name={chat ? "message" : open ? "folder-open" : "folder"} extra="sm" /></span>
                         <span className="tw-chev"><Icon name={open ? "chevron-d" : "chevron-r"} extra="sm" /></span>
                       </span>
-                      <span className="p-name ellipsis">{workspace.name}</span>
+                      <span className="p-name ellipsis">{chat ? (zh ? '对话' : 'Chats') : workspace.name}</span>
                       <span className="project-flags">
                         {runningCount > 0 ? <span className="chip green xs" aria-label={zh ? `运行 ${runningCount}` : `${runningCount} running`}>{runningCount}</span> : null}
                         {waitingCount > 0 ? <span className="chip amber xs" aria-label={zh ? `等待 ${waitingCount}` : `${waitingCount} waiting`}>{waitingCount}</span> : null}
@@ -679,7 +681,7 @@ export function AppSidebar({ state, chrome, client, onRoute, onOpenAppUpdateDial
                     </button>
                     {/* 悬停浮现的操作区：项目菜单与新建会话。 */}
                     <span className="p-actions">
-                      {projectMenu({ id: workspace.workspaceId, name: workspace.name }, open, false)}
+                      {!chat && projectMenu({ id: workspace.workspaceId, name: workspace.name }, open, false)}
                       <button type="button" className="icon-btn" data-tip={t("shell.newChatInProject")} aria-label={t("shell.newChatInProject")} onClick={() => chrome.onStartChatInProject({ id: workspace.workspaceId, name: workspace.name })}><Icon name="plus" extra="sm" /></button>
                     </span>
                   </div>
@@ -1005,9 +1007,7 @@ export function AppSidebar({ state, chrome, client, onRoute, onOpenAppUpdateDial
                 onClick={() => { chrome.onToggleOmpMenu(); onRoute("home"); }}
               >
                 <div style={{ position: "relative", display: "inline-flex", flexShrink: 0 }}>
-                  {profile.avatarSrc
-                    ? <img className="avatar" src={profile.avatarSrc} alt="" draggable={false} />
-                    : <span className="avatar" aria-hidden="true">{avatarInitial(profile.displayName)}</span>}
+                  <OperatorAvatar src={profile.avatarSrc} className="avatar" />
                   {hasUpdate && (
                     <span
                       style={{

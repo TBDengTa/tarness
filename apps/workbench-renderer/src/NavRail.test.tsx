@@ -129,10 +129,11 @@ describe("AppNavRail", () => {
     expect(onOpenUpdate).toHaveBeenCalledOnce();
   });
 
-  it("uses the profile initial or avatar and opens Home", () => {
+  it("uses the brand avatar by default and opens Home", () => {
     const { nav, onNavigate } = renderRail();
     const avatar = within(nav).getByRole("button", { name: "Ada · Account" });
-    expect(avatar.textContent).toBe("A");
+    expect(avatar.querySelector(".ai-avatar")).toBeTruthy();
+    expect(avatar.textContent).toBe("");
     fireEvent.click(avatar);
     expect(onNavigate).toHaveBeenCalledWith("home");
   });

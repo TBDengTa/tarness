@@ -5,6 +5,7 @@ import { Select } from "../../ui/Select"
 import { Icon, isIconName } from "../../icons";
 import { useI18n } from "../../i18n";
 import { ProviderIcon, ProviderIconView, type ProviderIconVariant } from "../providerIcon/ProviderIcon";
+import { PROVIDER_ENGINE_GROUPS, providerEngineGroupTypes, providerEngineNote, providerEngineOptionLabel, providerEngineOwner } from "./enginePresentation";
 
 const IMAGE_ICON = /\.(?:png|jpe?g|gif|webp)$/i;
 const BRAND_ICON = /^provider:([a-z0-9][\w.-]*)$/i;
@@ -50,8 +51,22 @@ export function ProviderEngineStatus({ engine }: { engine?: ProviderEngineDetect
     name: zh ? "根据供应商名称推断" : "Inferred from provider name",
     "probe-cache": zh ? "GET 自动探测缓存" : "Cached GET auto-probe",
   };
-  // The engine name and its source stay in one element: the source reads as a qualifier of the name.
-  return <span className="pv-engine-chip" data-source={engine.source}><Icon name="server" extra="xs" /><code>{engine.type}</code>{sources[engine.source]}</span>;
+  const owner = providerEngineOwner(engine.type, zh);
+  // The engine name, its owner and its source stay in one element: each qualifier reads after the name.
+  return (
+    <span className="pv-engine-chip" data-source={engine.source}>
+      <Icon name="server" extra="xs" />
+      <code>{engine.type}</code>
+      {owner ? (
+        <>
+          <span className="pv-engine-sep" aria-hidden="true">·</span>
+          <span className="pv-engine-owner">{owner}</span>
+          <span className="pv-engine-sep" aria-hidden="true">·</span>
+        </>
+      ) : null}
+      {sources[engine.source]}
+    </span>
+  );
 }
 
 type IconKind = "default" | "image" | "brand" | "glyph" | "unknown";
@@ -77,6 +92,8 @@ export function ProviderEngineFields({ client, preview, id, type, icon, engine, 
   const { resolvedLanguage } = useI18n();
   const zh = resolvedLanguage === "zh";
   const types: readonly string[] = PROVIDER_ENGINE_TYPES;
+  const effectiveEngine = type ? { type, source: "explicit" as const } : engine;
+  const ownerNote = effectiveEngine ? providerEngineNote(effectiveEngine.type, zh) : undefined;
   const kind = iconKind(icon);
   const kindLabels: Record<IconKind, string> = {
     default: zh ? "未设置 · 使用供应商默认图标" : "Not set · provider default",
@@ -92,9 +109,16 @@ export function ProviderEngineFields({ client, preview, id, type, icon, engine, 
         <Select id="f-engine" className="select" value={type} onChange={event => onType(event.target.value)}>
           <option value="">{zh ? "自动识别" : "Detect automatically"}</option>
           {type && !types.includes(type) ? <option value={type}>{type}</option> : null}
-          {types.map(value => <option key={value} value={value}>{value}</option>)}
+          {PROVIDER_ENGINE_GROUPS.map(group => (
+            <optgroup key={group.id} label={zh ? group.labelZh : group.labelEn}>
+              {providerEngineGroupTypes(group.id).map(value => (
+                <option key={value} value={value}>{providerEngineOptionLabel(value, zh)}</option>
+              ))}
+            </optgroup>
+          ))}
         </Select>
-        <div className="pv-engine-meta"><ProviderEngineStatus engine={type ? { type, source: "explicit" } : engine} /></div>
+        <div className="pv-engine-meta"><ProviderEngineStatus engine={effectiveEngine} /></div>
+        {ownerNote ? <p className="pv-field-note pv-engine-owner-note"><Icon name="info" extra="xs" /><span>{ownerNote}</span></p> : null}
         <p className="pv-field-note"><Icon name="info" extra="xs" /><span>{zh
           ? "引擎探测通过免费的只读 GET 请求获取端点元数据。Thinking 协议探测会发起小型推理请求，时限为 45 秒。"
           : "Engine auto-probing reads endpoint metadata with free GET requests. A thinking dialect probe makes a small inference request with a 45-second budget."}</span></p>

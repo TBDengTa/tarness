@@ -10,13 +10,13 @@ import { ActionProgressBar } from "./ActionProgressBar";
 import { formatRuntimeDisconnectCopy, formatRuntimeUnavailableCopy } from "./diagnosticsModel";
 import {
   DISPLAY_NAME_MAX,
-  avatarInitial,
   avatarSrcFromBytes,
   loadAvatarImageFile,
   useOperatorProfile,
   type LoadedAvatarImage,
   type ProcessedAvatar,
 } from "./settings/operatorProfile";
+import { OperatorAvatar } from "./settings/OperatorAvatar";
 import { AvatarCropDialog } from "./settings/AvatarCropDialog";
 import {
   DAY_MS,
@@ -45,9 +45,8 @@ function greeting(now: Date, t: (key: string) => string): string {
   return t("home.greetingEvening");
 }
 
-function ProfileAvatar({ name, src, className }: { name: string; src: string; className: string }) {
-  if (src) return <img className={className} src={src} alt="" draggable={false} />;
-  return <span className={className} aria-hidden="true">{avatarInitial(name)}</span>;
+function ProfileAvatar({ src, className }: { name: string; src: string; className: string }) {
+  return <OperatorAvatar src={src} className={className} />;
 }
 
 function ompStatusText(

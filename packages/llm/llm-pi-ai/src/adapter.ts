@@ -505,10 +505,23 @@ export class PiAiAdapter extends LlmAdapter {
       // The last response decides: pi-ai reports each one, and a call it
       // resends ends on the response to the request it sent last.
       let lastResponse: ProviderResponse | undefined
+      const samplingParams = {
+        ...options.topP === undefined ? {} : { top_p: options.topP },
+        ...options.topK === undefined ? {} : { top_k: options.topK },
+      }
       const events = snapshot.models.streamSimple(model, context, {
         ...profileOptions(profile, reasoning, apiKey),
         onResponse: (response) => { lastResponse = response },
+        // pi-ai's streamSimple() drops `serviceTier` when it builds the base
+        // stream options for the streaming implementation, so the tier must be
+        // stamped onto the wire payload itself. This is OpenAI-only: the
+        // `service_tier` field is not understood by other compatible endpoints.
+        ...options.serviceTier !== undefined && model.api === 'openai-responses'
+          && new URL(model.baseUrl).origin === 'https://api.openai.com'
+          ? { onPayload: (payload: unknown) => ({ ...(payload as object), service_tier: options.serviceTier }) }
+          : {},
         ...options.temperature === undefined ? {} : { temperature: options.temperature },
+        ...Object.keys(samplingParams).length === 0 ? {} : { samplingParams },
         ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
         ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
         signal: watchdog.signal,

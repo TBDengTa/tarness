@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-harness-runtime",
   "description": "Bundled engine runtime resolver: locates desktop-bundled CLI engines, launches them without a shell or window, and isolates their homes and environment",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

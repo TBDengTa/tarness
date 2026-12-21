@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-util-bwrap",
   "description": "Bubblewrap argument builders and diagnostic constants for confining a command under a file-effect sandbox policy",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

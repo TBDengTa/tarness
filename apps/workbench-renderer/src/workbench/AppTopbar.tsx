@@ -63,8 +63,9 @@ function formatTelemetryExact(value: number): string {
 }
 
 function RealContextTrigger({ telemetry }: { telemetry: SessionTelemetrySnapshot | null }) {
-  const percent = telemetry?.context?.percent;
-  return <><span className="ctx-ring" style={{ ["--p" as string]: percent ?? 0 }} aria-hidden="true" data-tip={percent === undefined ? "Context" : `Context ${Math.round(percent)}%`} /><span className="t-item"><b>{percent === undefined ? "—" : `${Math.round(percent)}%`}</b></span></>;
+  const context = telemetry?.context
+  const percent = context?.contextWindow ? context.percent : undefined
+  return <><span className="ctx-ring" style={{ ["--p" as string]: percent ?? 0 }} aria-hidden="true" data-tip={percent === undefined ? "Context" : `Context ${Math.round(percent)}%`} /><span className="t-item"><b>{context ? `${context.anchored ? '' : '≈'}${formatTelemetryExact(context.usedTokens)} tokens${percent === undefined ? '' : ' · ' + percent.toFixed(1) + '%'}` : "—"}</b></span></>;
 }
 
 function RealContextPanel({ telemetry, view }: { telemetry: SessionTelemetrySnapshot | null; view: ViewedSessionTelemetryState | undefined }) {
@@ -90,7 +91,7 @@ function RealContextPanel({ telemetry, view }: { telemetry: SessionTelemetrySnap
   const tone = pct > 80 ? "red" : pct > 60 ? "amber" : "green";
   const restTokens = Math.max(0, context.contextWindow - context.usedTokens);
   const hasRest = restTokens > 0;
-  return <><div className="tp-head"><Icon name="layers" extra="sm" />{tr("shell.contextComposition")}<span className="spacer" /><span className={`chip ${tone} xs`}>{pct}%</span></div><div className="tp-ctx" style={{ paddingTop: 12 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><span>{tr("shell.used")}</span><b className="mono" style={{ fontSize: 13 }}>{formatTelemetryExact(context.usedTokens)} / {formatTelemetryExact(context.contextWindow)} ({context.percent.toFixed(1)}%)</b></div><div className="ctxbar">{contextParts.map((part) => <i key={part.key} style={{ width: `${Math.min(100, ((context[part.key] as number) / ctxWindow) * 100)}%`, background: part.color }} data-tip={part.label} />)}{hasRest ? <i className="cb-rest" data-tip={tr("shell.unused")} /> : null}</div><div className="ctx-legend">{contextParts.map((part) => <div key={part.key} className="cl-row"><span className="cl-dot" style={{ background: part.color }} /><span>{part.label}</span><span className="cl-v">{formatTelemetryTokens(context[part.key] as number)}</span></div>)}{hasRest ? <div className="cl-row"><span className="cl-dot" style={{ background: "var(--surface-3)" }} /><span>{tr("shell.unused")}</span><span className="cl-v">{formatTelemetryTokens(restTokens)}</span></div> : null}</div><div className="tiny muted" style={{ borderTop: "1px solid var(--border)", paddingTop: 8 }}>{context.anchored ? tr("shell.providerAnchor") : tr("shell.estimated")}</div></div></>;
+  return <><div className="tp-head"><Icon name="layers" extra="sm" />{tr("shell.contextComposition")}<span className="spacer" /><span className={`chip ${tone} xs`}>{pct}%</span></div><div className="tp-ctx" style={{ paddingTop: 12 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><span>{tr("shell.used")}</span><b className="mono" style={{ fontSize: 13 }}>{formatTelemetryExact(context.usedTokens)} / {context.contextWindow ? `${formatTelemetryExact(context.contextWindow)} (${context.percent.toFixed(1)}%)` : '—'}</b></div><div className="ctxbar">{contextParts.map((part) => <i key={part.key} style={{ width: `${Math.min(100, ((context[part.key] as number) / ctxWindow) * 100)}%`, background: part.color }} data-tip={part.label} />)}{hasRest ? <i className="cb-rest" data-tip={tr("shell.unused")} /> : null}</div><div className="ctx-legend">{contextParts.map((part) => <div key={part.key} className="cl-row"><span className="cl-dot" style={{ background: part.color }} /><span>{part.label}</span><span className="cl-v">{formatTelemetryTokens(context[part.key] as number)}</span></div>)}{hasRest ? <div className="cl-row"><span className="cl-dot" style={{ background: "var(--surface-3)" }} /><span>{tr("shell.unused")}</span><span className="cl-v">{formatTelemetryTokens(restTokens)}</span></div> : null}</div><div className="tiny muted" style={{ borderTop: "1px solid var(--border)", paddingTop: 8 }}>{context.anchored ? tr("shell.providerAnchor") : tr("shell.estimated")}</div></div></>;
 }
 
 export function AppTopbar({ state, client, chrome, onRoute, threadTitle, sideOpen, onToggleSide, onOpenChanges, onOpenGit, onOpenTerminal, viewedSessionId, telemetryRefreshToken }: {
@@ -144,7 +145,8 @@ export function AppTopbar({ state, client, chrome, onRoute, threadTitle, sideOpe
   const realGit = useGitSummary(client, preview ? undefined : realActiveWorkspace?.workspaceId);
   const crumbProject = preview
     ? (previewProject?.name ?? "omp-web")
-    : (realActiveWorkspace?.name ?? t("conversation.noProjectSelected"));
+    : realActiveWorkspace && realActiveWorkspace.workspaceId === chrome.defaultChatId
+      ? (zh ? '对话' : 'Chats') : (realActiveWorkspace?.name ?? t("conversation.noProjectSelected"));
   const crumbBranch = preview ? (previewProject?.branch ?? "main") : (realGit.repository?.branch ?? (realGit.repository?.detached ? "detached HEAD" : "—"));
   const crumbThread = preview ? (previewHit?.thread.title ?? threadTitle) : threadTitle;
   const titleTarget = viewedSessionId ?? liveSnapshot?.sessionId;
@@ -220,7 +222,7 @@ export function AppTopbar({ state, client, chrome, onRoute, threadTitle, sideOpe
             {...(workspace.active ? { hint: t("shell.current") } : {})}
             onClick={() => finish(() => chrome.onSelectProject({ id: workspace.workspaceId, name: workspace.name }))}
           >
-            {workspace.name}
+            {workspace.workspaceId === chrome.defaultChatId ? (zh ? '对话' : 'Chats') : workspace.name}
           </MenuItem>
         ))}
         {!switchProjectOptions.length ? (

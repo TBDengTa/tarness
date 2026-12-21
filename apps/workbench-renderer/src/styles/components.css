@@ -1676,7 +1676,30 @@ textarea.input { height: auto; min-height: 72px; padding: var(--sp-8) var(--sp-1
 }
 .ai-avatar img { width: 100%; height: 100%; display: block; object-fit: contain; }
 .ai-avatar .ai-avatar-black { display: none; }
+.ai-avatar .ai-avatar-orange { display: block; }
 :root[data-theme="dark"] .ai-avatar .ai-avatar-orange { display: none; }
 :root[data-theme="dark"] .ai-avatar .ai-avatar-black { display: block; }
 .ce-avatar { margin-bottom: var(--sp-16); }
 .ce-heat-head h2 .ai-avatar { align-self: center; }
+/* 默认操作者头像用橙/黑品牌标：保留资源自带的圆角方形，不叠圆底与圆形裁切。 */
+.app-rail-avatar > .ai-avatar,
+.sb-user .avatar.ai-avatar,
+.omp-menu-profile .avatar.ai-avatar,
+.home-avatar.ai-avatar,
+.profile-edit-avatar-img.ai-avatar {
+  background: transparent;
+  border-radius: 0;
+}
+.app-rail-avatar .ai-avatar img,
+.sb-user .avatar.ai-avatar img,
+.omp-menu-profile .avatar.ai-avatar img,
+.home-avatar.ai-avatar img,
+.profile-edit-avatar-img.ai-avatar img,
+.identity-ghost .ai-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: contain;
+}
+.identity-ghost:has(.ai-avatar) { background: transparent; }
+.identity-ghost .ai-avatar { width: 100%; height: 100%; }

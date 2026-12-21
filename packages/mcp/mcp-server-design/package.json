@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-mcp-server-design",
   "description": "Built-in design MCP server: WCAG contrast checks, palette generation, type scales, and token validation",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

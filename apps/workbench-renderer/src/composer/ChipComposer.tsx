@@ -1875,8 +1875,9 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
         let channel = secretChannel;
         let safe: readonly RichTextPart[] | undefined;
         let images: readonly PromptImage[] = [];
-        if (!channel) {
-          const needsSecrets = await pasteNeedsSecrets(plain, rich, custom);
+        {
+          const needsSecrets = await pasteNeedsSecrets(plain, rich, custom)
+            || (!!htmlText && htmlText !== plain && await pasteNeedsSecrets(htmlText, null));
           if (!current() || editorRef.current !== editor) return false;
           if (!needsSecrets) {
             if (!custom) {
@@ -1891,7 +1892,7 @@ export const ChipComposer = forwardRef<ChipComposerHandle, Props>(function ChipC
             }
             safe = custom;
           } else {
-            channel = secretScopeRef.current.channel ?? await prepareSecrets?.();
+            channel = channel ?? secretScopeRef.current.channel ?? await prepareSecrets?.();
             if (!channel) { setSecretPasteFailed(true); return false; }
           }
         }

@@ -1,9 +1,9 @@
 /**
- * 无限画布路由：Tarness 主窗口内的全尺寸宿主。
+ * 无限画布舞台宿主：可挂在主窗口路由，也可挂在 NativeWindowHost 的独立窗口 surface。
  *
- * 画布本体是主进程挂在主窗口上的 WebContentsView；这个组件负责工具栏、
- * 把舞台矩形同步给原生视图、在弹窗/菜单遮挡时隐藏视图，并把 Tarness
- * 主题 token 实时推给画布。
+ * 画布本体是主进程持有的单一 WebContentsView；这个组件只负责按所在 surface
+ * 的舞台矩形上报 bounds/显隐，并在菜单/弹窗遮挡时隐藏原生视图。窗口迁移由主进程
+ * 重新绑定视图完成，组件卸载只 detach 自己的 surfaceId。
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -16,11 +16,13 @@ import type {
 } from '../../../workbench/src/canvas-service-shared'
 import { BrandMark, Icon } from '../icons'
 import { takeCanvasIntent } from '../pageIntents'
+import { useSurfaceDocument, surfaceWindow } from '../dock/SurfaceContext'
 import {
   CANVAS_THEME_OBSERVED_ATTRIBUTES,
   canvasThemeSignature,
   readCanvasThemePayload,
 } from './canvasTheme'
+import { registerCanvasCommandHandler } from './canvasCommands'
 import './canvas.css'
 
 type CanvasApi = NonNullable<typeof globalThis.ompStudioCanvas>
@@ -102,15 +104,20 @@ function describeError(cause: unknown): string {
 }
 
 export interface InfiniteCanvasPageProps {
+  chatSessionId?: string | undefined
   onOpenModelConfig?: () => void
-  /** 画布在对话旁以分栏/面板形态出现时，仅铺满所在容器，不占用整页。 */
+  /** 兼容旧样式：page 铺满宿主，panel 铺满所在容器。 */
   variant?: 'page' | 'panel'
 }
 
-export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasPageProps) {
+export default function InfiniteCanvasPage({ variant = 'page', chatSessionId }: InfiniteCanvasPageProps) {
   const api = globalThis.ompStudioCanvas as CanvasApi | undefined
+  const surfaceDocument = useSurfaceDocument()
+  const surfaceIdRef = useRef<string | undefined>(undefined)
+  if (surfaceIdRef.current === undefined) surfaceIdRef.current = crypto.randomUUID()
+  const surfaceId = surfaceIdRef.current
   const stageRef = useRef<HTMLDivElement | null>(null)
-  const themeRef = useRef<CanvasThemePayload>(readCanvasThemePayload())
+  const themeRef = useRef<CanvasThemePayload>(readCanvasThemePayload(surfaceDocument))
   const themeSignatureRef = useRef<string>(canvasThemeSignature(themeRef.current))
   const visibilityRef = useRef(true)
   const [status, setStatus] = useState<CanvasWindowStatus | undefined>(undefined)
@@ -129,6 +136,8 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
 
   useLayoutEffect(() => {
     if (!api) return
+    const doc = surfaceDocument
+    const view = surfaceWindow(doc)
     let disposed = false
     let attached = false
     let frame = 0
@@ -136,7 +145,6 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
     let lastVisible: boolean | undefined
     let overlayRescanTimer: number | undefined
     const stage = stageRef.current
-    const view = window
     if (!stage) return
 
     const sendTheme = (payload: CanvasThemePayload): void => {
@@ -157,18 +165,18 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
     const measure = (): void => {
       frame = 0
       if (disposed) return
-      const layout = computeLayout(stage, document, visibilityRef.current)
-      const key = `${layout.bounds.x}:${layout.bounds.y}:${layout.bounds.width}:${layout.bounds.height}`
+      const layout = computeLayout(stage, doc, visibilityRef.current)
+      const key = layout.bounds.x + ':' + layout.bounds.y + ':' + layout.bounds.width + ':' + layout.bounds.height
       if (!attached) return
       if (key !== lastBoundsKey) {
         lastBoundsKey = key
-        void api.setBounds(layout.bounds).catch((cause) => {
+        void api.setBounds(surfaceId, layout.bounds).catch((cause) => {
           if (!disposed) setError(describeError(cause))
         })
       }
       if (layout.visible !== lastVisible) {
         lastVisible = layout.visible
-        void api.setVisible(layout.visible).catch((cause) => {
+        void api.setVisible(surfaceId, layout.visible).catch((cause) => {
           if (!disposed) setError(describeError(cause))
         })
       }
@@ -188,7 +196,7 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
       const relevant = records.some((record) => {
         if (record.type === 'attributes') {
           const target = record.target as Element
-          return target.matches?.(`${OVERLAY_SELECTOR}, .dock-drag-preview`) ?? false
+          return target.matches?.(OVERLAY_SELECTOR + ', .dock-drag-preview') ?? false
         }
         return [...record.addedNodes, ...record.removedNodes].some((node) => {
           if (!(node instanceof view.Element)) return false
@@ -206,7 +214,7 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
         schedule()
       }, 240)
     })
-    overlayObserver.observe(document.documentElement, {
+    overlayObserver.observe(doc.documentElement, {
       subtree: true,
       childList: true,
       attributes: true,
@@ -214,7 +222,7 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
     })
 
     const resyncTheme = (): void => {
-      pushTheme(readCanvasThemePayload(document))
+      pushTheme(readCanvasThemePayload(doc))
     }
     const onVisibilityChange = (): void => {
       resyncTheme()
@@ -222,39 +230,39 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
     }
     const onFocus = (): void => resyncTheme()
     const onResize = (): void => schedule()
-    document.addEventListener('visibilitychange', onVisibilityChange)
+    doc.addEventListener('visibilitychange', onVisibilityChange)
     view.addEventListener('focus', onFocus)
     view.addEventListener('resize', onResize)
 
     const themeObserver = new view.MutationObserver(() => {
-      pushTheme(readCanvasThemePayload(document))
+      pushTheme(readCanvasThemePayload(doc))
       schedule()
     })
-    themeObserver.observe(document.documentElement, {
+    themeObserver.observe(doc.documentElement, {
       attributes: true,
       attributeFilter: [...CANVAS_THEME_OBSERVED_ATTRIBUTES],
     })
 
     const intent = takeCanvasIntent()
     const initialMode: CanvasWindowOpenMode | undefined = intent?.mode ?? (intent?.newProject ? 'new' : undefined)
-    const initialLayout = computeLayout(stage, document, visibilityRef.current)
-    const initialTheme = readCanvasThemePayload(document)
+    const initialLayout = computeLayout(stage, doc, visibilityRef.current)
+    const initialTheme = readCanvasThemePayload(doc)
     themeRef.current = initialTheme
     themeSignatureRef.current = canvasThemeSignature(initialTheme)
 
     void api.attach({
+      surfaceId,
       bounds: initialLayout.bounds,
+      ...(chatSessionId ? { chatSessionId } : {}),
       ...(initialMode === undefined ? {} : { mode: initialMode }),
       theme: initialTheme,
     }).then((next) => {
-      if (disposed) {
-        void api.setVisible(false).catch(() => undefined)
-        return
-      }
+      // Cleanup already detached this surface. A later surface may now own the view.
+      if (disposed) return
       attached = true
       if (next) setStatus(next)
       // attach 可能经历画布启动/重载；完成后再补发一次当前主题，避免挂载期间切换的主题被旧 payload 覆盖。
-      sendTheme(readCanvasThemePayload(document))
+      sendTheme(readCanvasThemePayload(doc))
       schedule()
     }).catch((cause) => {
       if (!disposed) setError(describeError(cause))
@@ -279,13 +287,16 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
       if (!mode) return
       void runMode(mode)
     }
-    const onCommand = (event: Event): void => {
-      const detail = (event as CustomEvent<{ action?: string }>).detail
-      const action = detail?.action
+    const handleAction = (action: string | undefined): void => {
       if (action === 'new' || action === 'choose' || action === 'recent') void runMode(action)
       else if (action === 'reload') void api.reload().then(next => { if (next && !disposed) setStatus(next) }).catch((cause) => { if (!disposed) setError(describeError(cause)) })
       else if (action === 'models') void api.refreshModels().then(next => { if (next && !disposed) setStatus(next) }).catch((cause) => { if (!disposed) setError(describeError(cause)) })
     }
+    const onCommand = (event: Event): void => {
+      const detail = (event as CustomEvent<{ action?: string }>).detail
+      handleAction(detail?.action)
+    }
+    const unregisterCommands = registerCanvasCommandHandler(surfaceId, handleAction)
     view.addEventListener('omp-canvas-intent', onIntent)
     view.addEventListener('omp-canvas-command', onCommand)
 
@@ -293,29 +304,31 @@ export default function InfiniteCanvasPage({ variant = 'page' }: InfiniteCanvasP
 
     return () => {
       disposed = true
+      unregisterCommands()
       resizeObserver.disconnect()
       overlayObserver.disconnect()
       themeObserver.disconnect()
       if (overlayRescanTimer !== undefined) view.clearTimeout(overlayRescanTimer)
       view.cancelAnimationFrame(frame)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
+      doc.removeEventListener('visibilitychange', onVisibilityChange)
       view.removeEventListener('focus', onFocus)
       view.removeEventListener('resize', onResize)
       view.removeEventListener('omp-canvas-intent', onIntent)
       view.removeEventListener('omp-canvas-command', onCommand)
-      void api.setVisible(false).catch(() => undefined)
+      void api.detach(surfaceId).catch(() => undefined)
     }
-  }, [api])
+  }, [api, chatSessionId, surfaceDocument, surfaceId])
 
   useEffect(() => {
     if (!api) return
+    const view = surfaceWindow(surfaceDocument)
     void refreshStatus()
-    const timer = window.setInterval(() => {
-      if (document.hidden) return
+    const timer = view.setInterval(() => {
+      if (surfaceDocument.hidden) return
       void refreshStatus()
     }, 2000)
-    return () => window.clearInterval(timer)
-  }, [api, refreshStatus])
+    return () => view.clearInterval(timer)
+  }, [api, refreshStatus, surfaceDocument])
 
   const state = status?.state ?? 'stopped'
   const displayedError = error ?? status?.error

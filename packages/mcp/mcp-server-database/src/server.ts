@@ -61,7 +61,7 @@ function guarded(work: () => unknown): CallToolResult {
  */
 export function createDatabaseMcpServer(): McpServer {
   const server = new McpServer(
-    { name: 'tarness-database', version: '0.2.3-alpha.4' },
+    { name: 'tarness-database', version: '0.2.5' },
     { capabilities: { tools: { listChanged: false } } },
   )
 

@@ -211,17 +211,23 @@ function formatMcpSourceLabel(label: string | undefined, t: (k: string) => strin
 export function CapabilitiesPage({
   client,
   sessionId,
+  browserSessionId,
   runtimeAvailable = false,
   capabilities,
   onInsertPrompt,
   onRunSlash,
+  onRevealBrowserPage,
+  onOpenBrowser,
 }: {
   client: StudioClient
   sessionId?: string | undefined
+  browserSessionId?: string | undefined
   runtimeAvailable?: boolean
   capabilities?: ClientBootstrap['capabilityManifest'] | undefined
   onInsertPrompt?: (text: string) => void
   onRunSlash?: (command: StudioSlashCommand, args: string) => Promise<boolean>
+  onRevealBrowserPage?: (sessionId: string, pageId: string) => void
+  onOpenBrowser?: () => void
 }) {
   const { t, resolvedLanguage } = useI18n()
   const { preview, marks } = usePreviewMode()
@@ -261,7 +267,7 @@ export function CapabilitiesPage({
   const [marketPlugins, setMarketPlugins] = useState<PluginMarketEntry[]>([])
   const [marketQuery, setMarketQuery] = useState('')
   const [marketCategory, setMarketCategory] = useState('all')
-  const [marketCategories, setMarketCategories] = useState<string[]>([])
+  const [marketCategories, setMarketCategories] = useState<Array<{ id: string; count?: number }>>([])
   const [pluginSource, setPluginSource] = useState<PluginMarketSource>(() => {
     try {
       return localStorage.getItem('tarness.plugin-market.source') === 'clawhub' ? 'clawhub' : 'dsh'
@@ -277,6 +283,8 @@ export function CapabilitiesPage({
   const [marketLoading, setMarketLoading] = useState(false)
   const [pluginInstallBusy, setPluginInstallBusy] = useState<string | null>(null)
   const marketQueryEpoch = useRef(0)
+  const tRef = useRef(t)
+  tRef.current = t
   const [commandManifest, setCommandManifest] = useState<OperatorCommandManifest | undefined>()
   const [loadError, setLoadError] = useState<LocalizedMessage | null>(null)
   const loadErrorText = loadError && (typeof loadError === 'string' ? loadError : t(loadError.key, loadError.params))
@@ -478,8 +486,10 @@ export function CapabilitiesPage({
         setMarket(result)
         setMarketPage(page)
         setMarketPlugins([...result.plugins])
-        if (category === 'all') {
-          setMarketCategories([...new Set(result.plugins.map(plugin => plugin.category).filter((value): value is string => typeof value === 'string' && value.length > 0))])
+        if (source === 'dsh') {
+          setMarketCategories(result.categories?.map(facet => ({ id: facet.id, count: facet.count })) ?? [])
+        } else if (category === 'all') {
+          setMarketCategories([...new Set(result.plugins.map(plugin => plugin.category).filter((value): value is string => typeof value === 'string' && value.length > 0))].map(id => ({ id })))
         }
         return
       }
@@ -495,19 +505,21 @@ export function CapabilitiesPage({
       setMarket(result)
       setMarketPage(page)
       setMarketPlugins([...result.plugins])
-      if (category === 'all') {
-        setMarketCategories([...new Set(result.plugins.map(plugin => plugin.category).filter((value): value is string => typeof value === 'string' && value.length > 0))])
+      if (source === 'dsh') {
+        setMarketCategories(result.categories?.map(facet => ({ id: facet.id, count: facet.count })) ?? [])
+      } else if (category === 'all') {
+        setMarketCategories([...new Set(result.plugins.map(plugin => plugin.category).filter((value): value is string => typeof value === 'string' && value.length > 0))].map(id => ({ id })))
       }
       if (result.nextCursor !== undefined) pluginMarketCursors.current[page + 1] = result.nextCursor
     } catch (error) {
       if (epoch !== marketQueryEpoch.current) return
       setMarket(null)
       if (reset) setMarketPlugins([])
-      toast(hostErrorMessage(error, t('capabilities.pluginMarketLoadFailed')))
+      toast(hostErrorMessage(error, tRef.current('capabilities.pluginMarketLoadFailed')))
     } finally {
       if (epoch === marketQueryEpoch.current) setMarketLoading(false)
     }
-  }, [client, preview, t])
+  }, [client, preview])
 
   useEffect(() => {
     if (pluginsView !== 'market') return
@@ -955,14 +967,32 @@ export function CapabilitiesPage({
   }
 
   const renderPluginMarket = () => {
-    const total = market?.total ?? 0
+    const total = market?.total
     const pageSize = market?.pageSize ?? 12
-    const totalPages = Math.max(1, Math.ceil(total / pageSize))
-    const pageNumbers = paginationNumbers(marketPage, totalPages)
-    const numberedPagination = pluginSource === 'dsh' || marketQuery.trim().length > 0
+    const totalKind = market?.totalKind ?? 'unknown'
+    const loadedCount = marketPlugins.length
+    const numberedPagination = pluginSource === 'dsh' && totalKind === 'exact'
+    const totalPages = numberedPagination && typeof total === 'number' ? Math.max(1, Math.ceil(total / pageSize)) : 1
+    const pageNumbers = numberedPagination ? paginationNumbers(marketPage, totalPages) : []
     const hasNext = numberedPagination ? marketPage < totalPages : market?.nextCursor !== undefined
-    const cursorBrowse = !numberedPagination
-    const showPagination = numberedPagination ? totalPages > 1 : marketPage > 1 || hasNext
+    const searchCapped = totalKind === 'capped'
+    const showPagination = !searchCapped && (numberedPagination ? totalPages > 1 : marketPage > 1 || hasNext)
+    const resultHeadParts: string[] = []
+    if (searchCapped) {
+      resultHeadParts.push(zh ? `显示前 ${loadedCount} 条匹配结果` : `Showing top ${loadedCount} matches`)
+      if (market?.searchCapped) resultHeadParts.push(zh ? '搜索最多 100 条' : 'Search limited to 100')
+    } else if (totalKind === 'exact' && typeof total === 'number') {
+      resultHeadParts.push(t('capabilities.pluginMarketTotal', { count: total }))
+    } else {
+      resultHeadParts.push(zh ? `已加载 ${loadedCount} 个插件` : `Loaded ${loadedCount} plugins`)
+      if (market?.nextCursor !== undefined) resultHeadParts.push(zh ? '还有更多' : 'more available')
+    }
+    if (numberedPagination) {
+      if (totalPages > 1) resultHeadParts.push(zh ? `第 ${marketPage}/${totalPages} 页` : `Page ${marketPage}/${totalPages}`)
+    } else if (!searchCapped) {
+      resultHeadParts.push(zh ? `第 ${marketPage} 页` : `Page ${marketPage}`)
+    }
+    if (market?.source) resultHeadParts.push(t('capabilities.pluginMarketSource', { source: market.source }))
     const sourceName = (source: PluginMarketSource) => (source === 'dsh' ? (zh ? 'DSH 市场' : 'DSH Market') : 'ClawHub')
     const switchPluginSource = (next: PluginMarketSource) => {
       if (next === pluginSource) return
@@ -984,7 +1014,7 @@ export function CapabilitiesPage({
       void loadPluginMarket(page, true, marketQuery, pluginSource, cursor, marketCategory)
     }
     const heroDescription = pluginSource === 'dsh'
-      ? (zh ? '浏览 DSH 插件市场，安装经过索引收录并声明 dsh 运行兼容性的能力插件。' : 'Browse the DSH plugin market for indexed capability plugins with declared dsh runtime compatibility.')
+      ? (zh ? '浏览完整 DSH 插件市场索引，支持 npm 与固定提交的 Git 插件；兼容性以条目声明和安装校验为准。' : 'Browse the full DSH plugin index, including npm packages and Git plugins pinned to a commit; compatibility follows declared engines and install validation.')
       : (zh ? '浏览 ClawHub 的 OpenClaw 插件目录；安装时仍会校验 DSH 挂载清单，不兼容的插件会给出明确提示。' : 'Browse OpenClaw plugins from ClawHub. Installation still verifies the DSH bundle manifest and explains incompatible packages clearly.')
     const sourceLabel = (source: PluginMarketSource) => sourceName(source)
     const sourceHelp = (source: PluginMarketSource) => source === 'dsh' ? (zh ? '内置索引' : 'Built in') : (zh ? 'OpenClaw 插件' : 'OpenClaw plugins')
@@ -1086,16 +1116,16 @@ export function CapabilitiesPage({
               </button>
               {marketCategories.map(category => (
                 <button
-                  key={category}
+                  key={category.id}
                   type="button"
-                  className={`cap-surface-category-chip${marketCategory === category ? ' active' : ''}`}
+                  className={`cap-surface-category-chip${marketCategory === category.id ? ' active' : ''}`}
                   onClick={() => {
-                    setMarketCategory(category)
+                    setMarketCategory(category.id)
                     setMarketPage(1)
                     pluginMarketCursors.current = { 1: undefined }
                   }}
                 >
-                  {category}
+                  {category.id}{typeof category.count === 'number' ? ` (${category.count})` : ''}
                 </button>
               ))}
             </div>
@@ -1104,11 +1134,7 @@ export function CapabilitiesPage({
           {market?.source || market ? (
             <div className="cap-surface-result-head">
               <span className="cap-surface-result-count">
-                {cursorBrowse && market?.nextCursor !== undefined
-                  ? (zh ? `本页 ${total} 个插件，还有更多` : `Showing ${total} plugins, more available`)
-                  : t('capabilities.pluginMarketTotal', { count: total })}
-                {numberedPagination && totalPages > 1 ? (zh ? ` · 第 ${marketPage}/${totalPages} 页` : ` · Page ${marketPage}/${totalPages}`) : ''}
-                {market?.source ? ` · ${t('capabilities.pluginMarketSource', { source: market.source })}` : ''}
+                {resultHeadParts.join(' · ')}
               </span>
             </div>
           ) : null}
@@ -1171,29 +1197,40 @@ export function CapabilitiesPage({
                     <p className="cap-surface-card-desc">{plugin.description ?? (zh ? '暂无简介' : 'No description')}</p>
                     <div className="cap-surface-card-tags">
                       {plugin.title && plugin.title !== plugin.name ? <span className="cap-surface-tag">{plugin.name}</span> : null}
+                      <span className="cap-surface-tag">
+                        {plugin.sourceKind === 'git' ? (zh ? 'Git · 固定提交' : 'Git · pinned commit') : 'npm'}
+                      </span>
                       {plugin.family ? (
                         <span className="cap-surface-tag">
                           {plugin.family === 'code-plugin' ? (zh ? '代码插件' : 'Code plugin') : (zh ? '组合插件' : 'Bundle plugin')}
                         </span>
                       ) : null}
+                      {plugin.dshCompatible === false ? <span className="cap-surface-tag">{zh ? '未声明 dsh 兼容' : 'No dsh engine declared'}</span> : null}
                       {plugin.official ? <span className="cap-surface-tag good">{zh ? '官方' : 'Official'}</span> : null}
                       {plugin.labels.includes('install-verified') ? <span className="cap-surface-tag good">{zh ? '已验证安装' : 'install-verified'}</span> : null}
                       {plugin.installed ? <span className="cap-surface-tag good">{t('capabilities.pluginMarketInstalled')}</span> : null}
                     </div>
                     <div className="cap-surface-card-foot">
                       <span className="cap-surface-card-stat">
-                        {typeof plugin.downloads === 'number'
-                          ? `${plugin.downloads.toLocaleString()} ${zh ? '次下载' : 'downloads'}`
-                          : sourceHelp(pluginSourceForEntry)}
+                        {plugin.installable === false
+                          ? (plugin.installUnavailableReason ?? (zh ? '当前不可安装' : 'Unavailable to install'))
+                          : typeof plugin.downloads === 'number'
+                            ? `${plugin.downloads.toLocaleString()} ${zh ? '次下载' : 'downloads'}`
+                            : sourceHelp(pluginSourceForEntry)}
                       </span>
                       {plugin.installed ? null : (
                         <button
                           type="button"
                           className="btn small primary"
-                          disabled={pluginInstallBusy !== null}
+                          disabled={pluginInstallBusy !== null || plugin.installable === false}
+                          title={plugin.installUnavailableReason}
                           onClick={() => void installMarketPlugin(plugin)}
                         >
-                          {pluginInstallBusy === plugin.name ? t('capabilities.pluginMarketInstalling') : t('capabilities.pluginMarketInstall')}
+                          {pluginInstallBusy === plugin.name
+                            ? t('capabilities.pluginMarketInstalling')
+                            : plugin.installable === false
+                              ? (zh ? '不可安装' : 'Unavailable')
+                              : t('capabilities.pluginMarketInstall')}
                         </button>
                       )}
                     </div>
@@ -1673,7 +1710,7 @@ export function CapabilitiesPage({
 
   const tabBody = (id: CapTab) => {
     if(id==='resources')return <ResourcesPane client={client} sessionId={sessionId} available={runtimeAvailable}/>
-    if (id === 'design') return <DesignModePane zh={zh} onInsert={onInsertPrompt} />
+    if (id === 'design') return <DesignModePane zh={zh} sessionId={browserSessionId ?? sessionId} onRevealBrowserPage={onRevealBrowserPage} onOpenBrowser={onOpenBrowser} />
     if (id === 'disassembler') return <DisassemblerPane initialPath={highlight || undefined} client={client} sessionId={sessionId} available={runtimeAvailable} capabilities={capabilities} visible={tab === 'disassembler'} />
     if (id === 'skills') return <>
       <WorkspaceTabs<'local' | 'learned' | 'registry'> id="cap-skills-view" label={t('skills.categoriesAria')} value={skillsView} onChange={setSkillsView} items={[

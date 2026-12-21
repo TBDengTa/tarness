@@ -84,7 +84,7 @@ export function apply(ctx: Context, config: Config): void {
     }
   }
   ctx.on('llm/stream', (options: GenerateOptions, next: () => AsyncIterable<StreamChunk>) => {
-    const routes = ctx.harnessRoutes
+    const routes = ctx.get('harnessRoutes')
     if (routes === undefined) return next()
     const stream = engineStream({
       options,

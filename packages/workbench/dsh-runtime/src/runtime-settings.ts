@@ -32,6 +32,11 @@ export type DshRuntimeSettingKey = StudioRuntimeSettingKey
 const RUNTIME_SETTING_KEY_SET: ReadonlySet<string> = new Set(DSH_RUNTIME_SETTING_KEYS)
 const APPROVAL_MODES: ReadonlyArray<ApprovalMode> = ['always-ask', 'always-ask-cached', 'write', 'yolo']
 
+/** Remember (always-ask-cached) has no kernel grant cache; normalize it to one-shot Review. */
+export function normalizeApprovalMode(mode: ApprovalMode): ApprovalMode {
+  return mode === 'always-ask-cached' ? 'always-ask' : mode
+}
+
 /** Keys whose value is applied to the dsh kernel profile patch on the next launch. */
 const PATCH_APPLIED_KEYS: ReadonlySet<DshRuntimeSettingKey> = new Set([
   'retry.enabled',
@@ -93,7 +98,7 @@ export class DshRuntimeSettingsStore {
         }
       }
       if (typeof raw?.approvalMode === 'string' && APPROVAL_MODES.includes(raw.approvalMode as ApprovalMode)) {
-        approvalMode = raw.approvalMode as ApprovalMode
+        approvalMode = normalizeApprovalMode(raw.approvalMode as ApprovalMode)
       }
     } catch {
       // Missing or malformed file: use defaults.
@@ -152,15 +157,15 @@ export class DshRuntimeSettingsStore {
     }
   }
 
-  /** Currently selected tool approval mode persisted for this profile. */
+  /** Currently selected tool approval mode; drives the kernel permission preset. */
   approvalModeValue(): ApprovalMode {
     return this.#approvalMode
   }
 
-  /** Update the selected approval mode; persisted unless `persist` is false. */
+  /** Update the selected approval mode (normalized for the kernel); persisted unless `persist` is false. */
   async setApprovalMode(mode: ApprovalMode, persist = true): Promise<ApprovalMode> {
     if (!APPROVAL_MODES.includes(mode)) throw new Error(`Unsupported approval mode: ${String(mode)}`)
-    this.#approvalMode = mode
+    this.#approvalMode = normalizeApprovalMode(mode)
     if (persist) await this.#persist()
     return this.#approvalMode
   }

@@ -79,9 +79,10 @@ const base = { cwd: '/tmp/project', systemPrompt: 'be brief' }
 
 describe('engineStream', () => {
   it('ignores requests without a session id', () => {
+    const { sessionId: _sessionId, ...withoutSession } = options()
     const selection = engineStream({
       ...base,
-      options: options({ sessionId: undefined }),
+      options: withoutSession,
       routes: routes({}),
       sessions: sessionsWith(sessionWith([], [])),
     })

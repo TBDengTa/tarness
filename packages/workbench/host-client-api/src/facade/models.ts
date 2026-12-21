@@ -29,6 +29,21 @@ type ModelsCommandName =
   | "models.login.start"
   | "models.login.logout"
   | "models.provider.test"
+  | "models.provider.balance"
+  | "models.apps.status"
+  | "models.apps.sync"
+  | "models.apps.balance"
+  | "models.apps.claimAll"
+  | "models.apps.account.add"
+  | "models.apps.account.remove"
+  | "models.apps.models.list"
+  | "models.apps.models.setDisabled"
+  | "models.apps.models.clearDead"
+  | "models.apps.models.setAllDisabled"
+  | "models.apps.models.maxContext"
+  | "models.apps.login.poll"
+  | "models.apps.login.sendSms"
+  | "models.apps.login.submitSms"
   | "models.provider.probe"
   | "models.catalog.refresh"
   | "models.discovery.refresh"
@@ -46,7 +61,12 @@ const COMMAND_NAMES: ReadonlySet<CommandName> = new Set([
   "models.roles.set", "models.roles.write", "models.roles.create",
   "models.roles.delete", "models.roleStorage.set", "models.fallback.set",
   "models.providerOrder.set", "models.yml.write", "models.login.start",
-  "models.login.logout", "models.provider.test", "models.provider.probe",
+  "models.login.logout", "models.provider.test", "models.provider.balance", "models.provider.probe",
+  "models.apps.status", "models.apps.sync", "models.apps.balance", "models.apps.claimAll",
+  "models.apps.account.add", "models.apps.account.remove",
+  "models.apps.models.list", "models.apps.models.setDisabled", "models.apps.models.clearDead",
+  "models.apps.models.setAllDisabled", "models.apps.models.maxContext",
+  "models.apps.login.poll", "models.apps.login.sendSms", "models.apps.login.submitSms",
   "models.catalog.refresh", "models.discovery.refresh", "models.cycleOrder.set",
   "models.webSearch.set", "models.webSearch.credential.set", "models.webSearch.credential.remove",
 ]);
@@ -109,6 +129,21 @@ export class ModelsFacade {
       case "models.login.start":
       case "models.login.logout":
       case "models.provider.test":
+      case "models.provider.balance":
+      case "models.apps.status":
+      case "models.apps.sync":
+      case "models.apps.balance":
+      case "models.apps.claimAll":
+      case "models.apps.account.add":
+      case "models.apps.account.remove":
+      case "models.apps.models.list":
+      case "models.apps.models.setDisabled":
+      case "models.apps.models.clearDead":
+      case "models.apps.models.setAllDisabled":
+      case "models.apps.models.maxContext":
+      case "models.apps.login.poll":
+      case "models.apps.login.sendSms":
+      case "models.apps.login.submitSms":
       case "models.provider.probe":
       case "models.catalog.refresh":
       case "models.discovery.refresh":
@@ -286,6 +321,51 @@ export class ModelsFacade {
           return service.logout(request.input as { readonly providerId: string });
         case "models.provider.test":
           return service.testProvider(request.input as { readonly providerId?: string; readonly api?: string; readonly endpointUrl?: string; readonly apiKey?: string });
+        case "models.provider.balance":
+          if (!service.getProviderBalance) throw clientError("CAPABILITY_UNAVAILABLE", "Provider balance checks are unavailable");
+          return service.getProviderBalance(request.input as never);
+        case "models.apps.status":
+          if (!service.getAppsStatus) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app integration is unavailable");
+          return service.getAppsStatus();
+        case "models.apps.sync":
+          if (!service.syncAppsModels) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app integration is unavailable");
+          return service.syncAppsModels();
+        case "models.apps.balance":
+          if (!service.getAppBalance) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app integration is unavailable");
+          return service.getAppBalance(request.input as never);
+        case "models.apps.claimAll":
+          if (!service.claimAppCredits) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app integration is unavailable");
+          return service.claimAppCredits(request.input as never);
+        case "models.apps.account.add":
+          if (!service.addAppAccount) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app integration is unavailable");
+          return service.addAppAccount(request.input as never);
+        case "models.apps.account.remove":
+          if (!service.removeAppAccount) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app integration is unavailable");
+          return service.removeAppAccount(request.input as never);
+        case "models.apps.models.list":
+          if (!service.listAppModels) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app model management is unavailable");
+          return service.listAppModels(request.input as never);
+        case "models.apps.models.setDisabled":
+          if (!service.setAppModelDisabled) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app model management is unavailable");
+          return service.setAppModelDisabled(request.input as never);
+        case "models.apps.models.clearDead":
+          if (!service.clearDeadAppModels) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app model management is unavailable");
+          return service.clearDeadAppModels(request.input as never);
+        case "models.apps.models.setAllDisabled":
+          if (!service.setAllAppModelsDisabled) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app model management is unavailable");
+          return service.setAllAppModelsDisabled(request.input as never);
+        case "models.apps.models.maxContext":
+          if (!service.setAppModelMaxContext) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app model management is unavailable");
+          return service.setAppModelMaxContext(request.input as never);
+        case "models.apps.login.poll":
+          if (!service.pollAppLogin) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app integration is unavailable");
+          return service.pollAppLogin(request.input as never);
+        case "models.apps.login.sendSms":
+          if (!service.sendAppSms) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app integration is unavailable");
+          return service.sendAppSms(request.input as never);
+        case "models.apps.login.submitSms":
+          if (!service.submitAppSms) throw clientError("CAPABILITY_UNAVAILABLE", "Domestic app integration is unavailable");
+          return service.submitAppSms(request.input as never);
         case "models.provider.probe":
           return service.probeProvider(request.input as never);
         case "models.catalog.refresh":

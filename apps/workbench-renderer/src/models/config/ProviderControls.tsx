@@ -2,7 +2,8 @@ import type { ModelExecutionMetadata } from "@tarness/client-contract";
 import { Select } from "../../ui/Select"
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { ModelAuthType, ModelCatalogEntry, ModelDiscoveryResult, ModelProviderRecord } from "@tarness/client-contract";
+import type { ModelAuthType, ModelCatalogEntry, ModelDiscoveryResult, ModelProviderBalanceItem, ModelProviderBalanceResult, ModelProviderRecord } from "@tarness/client-contract";
+import { formatBalanceAmount, groupBalanceItems } from "./balance";
 import { resolveModelPrice } from "@tarness/client-contract";
 import { ProviderIcon } from "../providerIcon/ProviderIcon";
 import { Icon } from "../../icons";
@@ -12,6 +13,54 @@ import { fmtK } from "../modelPresentation";
 import { type TestResultView } from "./types";
 import { thinkingMenuAnchor } from "./RoleControls";
 import { useOverlayPresence } from "../../pageTransition";
+
+const BALANCE_KIND_LABEL: Record<ModelProviderBalanceItem["kind"], string> = {
+  total: "balanceKindTotal",
+  granted: "balanceKindGranted",
+  toppedUp: "balanceKindToppedUp",
+  cash: "balanceKindCash",
+  voucher: "balanceKindVoucher",
+};
+
+/** Balance result shared by the provider card row and the editor footer. */
+export function BalanceResultBlock({
+  result,
+  variant,
+}: {
+  result: ModelProviderBalanceResult & { readonly checkedAt?: number };
+  variant: "card" | "inline";
+}) {
+  const { t } = useI18n();
+  const groups = result.ok ? groupBalanceItems(result.items) : [];
+  const updated = result.checkedAt
+    ? new Date(result.checkedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
+  return (
+    <div className={`${variant === "inline" ? "test-result inline" : "pv-test"} balance-result ${result.ok ? "ok" : "fail"}`} role="status">
+      <Icon name={result.ok ? "check" : "alert"} extra="sm" />
+      <div className="tr-lines">
+        <b>{result.ok ? t("modelConfig.balanceSuccess") : t("modelConfig.balanceFailed")}</b>
+        {result.ok ? groups.map((group) => (
+          <span className="balance-row" key={group.currency || "default"}>
+            {group.total ? (
+              <strong className="balance-total">{t("modelConfig.balanceKindTotal")} {formatBalanceAmount(group.total.amount, group.currency)}</strong>
+            ) : null}
+            {group.breakdown.length > 0 ? (
+              <span className="balance-breakdown mono">
+                {group.breakdown.map((item) => `${t(`modelConfig.${BALANCE_KIND_LABEL[item.kind]}`)} ${formatBalanceAmount(item.amount, item.currency ?? group.currency)}`).join(" · ")}
+              </span>
+            ) : null}
+          </span>
+        )) : null}
+        {result.ok && result.isAvailable === false ? <span className="balance-unavailable">{t("modelConfig.balanceUnavailable")}</span> : null}
+        <span className="mono">
+          {result.detail} · {result.latencyMs}ms
+          {result.ok && updated ? ` · ${t("modelConfig.balanceUpdated", { time: updated })}` : ""}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Inline connection-test result inside a provider card. Mounts collapsed

@@ -8,6 +8,34 @@ import type { ClientInteraction } from "./lifecycle.js";
 import type { ForgeAuthReadModel, ForgeTarget, ForgeRepositories, ForgeListInput, ForgeItemPage, ForgeItemInput, ForgeItemDetail, ForgeDiscussion, ForgeFilesPage, ForgeFileDiff, GitLabQueryInputMap, GitLabQueryResultMap } from "./forge.js";
 import type { ContextViewOperation, ContextViewResultMap, ComputerWorkspaceQuery, ComputerWorkspaceResultMap } from "@tarness/studio-protocol";
 import type { ModelAdaptationInput, ModelAdaptationResult, ModelCatalogRefreshResult } from "./model-adaptation.js";
+import type {
+  OfmAccountAddInput,
+  OfmAccountAddResult,
+  OfmAccountRemoveInput,
+  OfmAccountRemoveResult,
+  OfmAppModelClearDeadInput,
+  OfmAppModelClearDeadResult,
+  OfmAppModelMaxContextInput,
+  OfmAppModelMaxContextResult,
+  OfmAppModelsListInput,
+  OfmAppModelsListResult,
+  OfmAppModelSetAllDisabledInput,
+  OfmAppModelSetAllDisabledResult,
+  OfmAppModelSetDisabledInput,
+  OfmAppModelSetDisabledResult,
+  OfmAppsSnapshot,
+  OfmClaimAllInput,
+  OfmClaimAllResult,
+  OfmCreditsBalanceInput,
+  OfmCreditsBalanceResult,
+  OfmLoginPollInput,
+  OfmLoginPollResult,
+  OfmSmsSendInput,
+  OfmSmsSendResult,
+  OfmSmsSubmitInput,
+  OfmSmsSubmitResult,
+  OfmSyncModelsResult,
+} from "./provider-apps.js";
 import type { SecretsOperation, WorkbenchOperation, WorkbenchResultMap } from "@tarness/studio-protocol";
 import type { PredictionQuery, PredictionResult } from "@tarness/studio-protocol";
 import type { UpgradeOperation, UpgradeResultMap } from "@tarness/studio-protocol";
@@ -425,6 +453,7 @@ export interface ModelProviderUpsertInput {
 
 /** Non-persisting connectivity smoke test for a provider (draft or saved). */
 export interface ModelProviderTestInput {
+  readonly headers?: Readonly<Record<string, string>>;
   readonly providerId?: string;
   readonly api?: ModelApiKind | string;
   readonly endpointUrl?: string;
@@ -818,6 +847,34 @@ interface CoreCommandInputMap {
   "models.provider.test": ModelProviderTestInput;
   /** On-demand account-balance query. Does not write configuration or credentials. */
   "models.provider.balance": ModelProviderBalanceInput;
+  /** 国内应用（OFM）本地服务状态、账号与免费通道模型数。 */
+  "models.apps.status": EmptyInput;
+  /** 把 OFM 当前可用模型同步为 Tarness 受管 OpenAI 兼容供应商。 */
+  "models.apps.sync": EmptyInput;
+  /** 查询某个国内应用渠道下全部账号的余额。 */
+  "models.apps.balance": OfmCreditsBalanceInput;
+  /** 一键领取某个国内应用渠道下全部账号的每日额度。 */
+  "models.apps.claimAll": OfmClaimAllInput;
+  /** 为某个国内应用渠道新增账号，返回登录 URL 或短信登录模式。 */
+  "models.apps.account.add": OfmAccountAddInput;
+  /** 移除某个国内应用渠道下的账号。 */
+  "models.apps.account.remove": OfmAccountRemoveInput;
+  /** 读取某个国内应用渠道的模型目录及启用状态。 */
+  "models.apps.models.list": OfmAppModelsListInput;
+  /** 打开或关闭某个国内应用渠道的单个模型。 */
+  "models.apps.models.setDisabled": OfmAppModelSetDisabledInput;
+  /** 恢复某个国内应用渠道的失效模型（省略 modelId 时恢复全部）。 */
+  "models.apps.models.clearDead": OfmAppModelClearDeadInput;
+  /** 打开或关闭某个国内应用渠道的全部模型。 */
+  "models.apps.models.setAllDisabled": OfmAppModelSetAllDisabledInput;
+  /** 设置 Trae 的最大上下文开关。 */
+  "models.apps.models.maxContext": OfmAppModelMaxContextInput;
+  /** 轮询浏览器授权登录是否完成。 */
+  "models.apps.login.poll": OfmLoginPollInput;
+  /** 发送 Loomy 短信验证码。 */
+  "models.apps.login.sendSms": OfmSmsSendInput;
+  /** 提交 Loomy 短信验证码完成登录。 */
+  "models.apps.login.submitSms": OfmSmsSubmitInput;
   /** One-shot discovery HTTP probe. Does not write `models.db`. */
   "models.provider.probe": ModelProviderProbeInput;
   /** Refresh the current native registry; without a Runtime, refresh the CLI cache for a later session. */
@@ -1022,6 +1079,20 @@ interface CoreCommandResultMap {
   "models.login.logout": ConfigWriteResult;
   "models.provider.test": ModelProviderTestResult;
   "models.provider.balance": ModelProviderBalanceResult;
+  "models.apps.status": OfmAppsSnapshot;
+  "models.apps.sync": OfmSyncModelsResult;
+  "models.apps.balance": OfmCreditsBalanceResult;
+  "models.apps.claimAll": OfmClaimAllResult;
+  "models.apps.account.add": OfmAccountAddResult;
+  "models.apps.account.remove": OfmAccountRemoveResult;
+  "models.apps.models.list": OfmAppModelsListResult;
+  "models.apps.models.setDisabled": OfmAppModelSetDisabledResult;
+  "models.apps.models.clearDead": OfmAppModelClearDeadResult;
+  "models.apps.models.setAllDisabled": OfmAppModelSetAllDisabledResult;
+  "models.apps.models.maxContext": OfmAppModelMaxContextResult;
+  "models.apps.login.poll": OfmLoginPollResult;
+  "models.apps.login.sendSms": OfmSmsSendResult;
+  "models.apps.login.submitSms": OfmSmsSubmitResult;
   "models.provider.probe": ModelDiscoveryResult;
   "models.discovery.refresh": ConfigWriteResult;
   "models.catalog.refresh": ModelCatalogRefreshResult;

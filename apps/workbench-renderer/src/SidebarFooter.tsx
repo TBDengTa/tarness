@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { Icon } from "./icons";
 import { useI18n } from "./i18n";
 import { MOTION_MS, MOTION_SLACK_MS, transitionDelayMs, transitionMs } from "./motion";
-import { avatarInitial } from "./settings/operatorProfile";
+import { OperatorAvatar } from "./settings/OperatorAvatar";
 
 /**
  * 左下身份块（左栏 rail 收起后回落到这里）。
@@ -73,9 +73,7 @@ export function SidebarFooter({
             onClick={(event) => onToggleMenu(event.currentTarget)}
           >
             <span className="sb-avatar-slot">
-              {profile.avatarSrc
-                ? <img ref={(node) => { if (avatarRef) avatarRef.current = node; }} className="avatar" src={profile.avatarSrc} alt="" draggable={false} />
-                : <span ref={(node) => { if (avatarRef) avatarRef.current = node; }} className="avatar" aria-hidden="true">{avatarInitial(profile.displayName)}</span>}
+              <OperatorAvatar src={profile.avatarSrc} className="avatar" avatarRef={avatarRef} />
               {hasUpdate ? <span className="sb-avatar-dot" aria-hidden="true" /> : null}
             </span>
             <span className="sb-label">

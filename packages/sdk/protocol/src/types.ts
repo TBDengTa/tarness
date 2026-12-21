@@ -29,7 +29,7 @@ export interface InitializeParams {
   /** Optional positive output-token cap inherited by SDK-created agents and their in-process descendants. */
   maxTokens?: number
   /** Host-provided capabilities; omission retains native in-process answerers. */
-  capabilities?: { userQuestions?: boolean }
+  capabilities?: { userQuestions?: boolean; assistantDeltas?: boolean }
 }
 
 /** Runtime-to-host request for one SDK-owned Session's structured user input. */
@@ -157,6 +157,51 @@ export interface SessionModelSetParams {
   reasoningEffort?: string
 }
 
+/** Read the route one Session currently uses. */
+export interface SessionModelGetParams {
+  /** SDK-side Session identity; an unknown id creates the session. */
+  sessionId: string
+}
+
+/** Change one Session's reasoning effort on its current route. */
+export interface SessionThinkingSetParams {
+  /** SDK-side Session identity; an unknown id creates the session. */
+  sessionId: string
+  /** A concrete effort level or `auto` to clear the pinned effort. */
+  level: string
+}
+
+/** Read one Session's sampling parameters. */
+export interface SessionSamplingGetParams {
+  /** SDK-side Session identity. */
+  sessionId: string
+}
+
+/** Set or reset one Session sampling parameter. */
+export interface SessionSamplingSetParams {
+  /** SDK-side Session identity. */
+  sessionId: string
+  /** Parameter name: temperature, topP or topK. */
+  parameter: 'temperature' | 'topP' | 'topK'
+  /** New value, or null to reset to the provider default. */
+  value: number | null
+}
+
+/** One sampling parameter's authored, effective and inherited values. */
+export interface SessionSamplingParameterState {
+  authored: number | null
+  effective: number | null
+  inherited: number | null
+}
+
+/** Sampling state for one Session. */
+export interface SessionSamplingState {
+  sessionId: string
+  temperature: SessionSamplingParameterState
+  topP: SessionSamplingParameterState
+  topK: SessionSamplingParameterState
+}
+
 /** Route a Session will use for its next model request. */
 export interface SessionModelResult {
   /** Provider route now selected for the Session. */
@@ -221,6 +266,8 @@ export interface SubagentFinishedNotification {
 /** Server-to-client notifications by JSON-RPC method name. */
 export interface HarnessSdkNotificationMap {
   'user-question.cancelled': SdkUserQuestionCancelled
+  /** Transient text for an opted-in client. The committed message remains authoritative. */
+  'session.assistantDelta': { sessionId: string; attemptId: string; time: number; index: number; type: 'text-delta' | 'reasoning-delta'; text: string }
   'session.event': SessionEventNotification
   'session.status': SessionStatusNotification
   /** Completion of a command query, including model activity and automatic goal rounds it starts. */
@@ -243,7 +290,11 @@ export interface HarnessSdkRequestMap {
   'session/wait': { params: SessionWaitParams; result: Record<string, never> }
   'session/working-directory/get': { params: SessionWorkingDirectoryParams; result: SessionWorkingDirectoryResult }
   'session/working-directory/set': { params: SessionWorkingDirectorySetParams; result: SessionWorkingDirectoryResult }
+  'session/model/get': { params: SessionModelGetParams; result: SessionModelResult | null }
   'session/model/set': { params: SessionModelSetParams; result: SessionModelResult }
+  'session/thinking/set': { params: SessionThinkingSetParams; result: SessionModelResult }
+  'session/sampling/get': { params: SessionSamplingGetParams; result: SessionSamplingState }
+  'session/sampling/set': { params: SessionSamplingSetParams; result: SessionSamplingState }
   'shutdown': { params: undefined; result: Record<string, never> }
 }
 

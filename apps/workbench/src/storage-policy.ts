@@ -9,8 +9,8 @@
  *   为备份，切换失败自动切回。
  */
 
-import { cp, lstat, mkdir, readdir, readFile, readlink, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { cp, lstat, mkdir, mkdtemp, readdir, readFile, readlink, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
 
 import { canvasAgentDir } from '@tarness/canvas'
 
@@ -53,6 +53,7 @@ export interface StoragePolicyHooks {
 }
 
 export interface StoragePolicyOptions {
+  readonly agentDir?: string
   readonly userDataDir: string
   readonly home: string
   readonly env?: Readonly<Record<string, string | undefined>>
@@ -116,7 +117,7 @@ export class StoragePolicyService {
   constructor(options: StoragePolicyOptions) {
     this.#options = options
     this.#file = join(resolve(options.userDataDir), 'storage-policy.json')
-    const agentDir = canvasAgentDir({ home: options.home, ...(options.env === undefined ? {} : { env: options.env }) })
+    const agentDir = options.agentDir ?? canvasAgentDir({ home: options.home, ...(options.env === undefined ? {} : { env: options.env }) })
     this.#chatRoot = join(agentDir, 'sessions')
     this.#archiveRoot = join(agentDir, 'archive', 'sessions')
   }
@@ -135,11 +136,12 @@ export class StoragePolicyService {
   }
 
   async #save(next: StoredPolicy): Promise<void> {
-    this.#policy = { ...next, version: 1, updatedAt: new Date().toISOString() }
+    const policy = { ...next, version: 1 as const, updatedAt: new Date().toISOString() }
     await mkdir(dirname(this.#file), { recursive: true })
     const temporary = `${this.#file}.${process.pid}.tmp`
-    await writeFile(temporary, `${JSON.stringify(this.#policy, null, 2)}\n`, 'utf8')
+    await writeFile(temporary, `${JSON.stringify(policy, null, 2)}\n`, 'utf8')
     await rename(temporary, this.#file)
+    this.#policy = policy
   }
 
   /** 启动时读取已保存的策略（不迁移、不重建链接）。 */
@@ -228,9 +230,8 @@ export class StoragePolicyService {
     if (this.#policy.previousCanvasDir && resolve(this.#policy.previousCanvasDir) !== resolve(this.#options.hooks.defaultCanvasDir)) {
       backups.canvasProjects = this.#policy.previousCanvasDir
     }
-    if (this.#policy.chatBackups?.sessions || this.#policy.chatBackups?.archive) {
-      backups.chatHistory = this.#policy.chatHistory ?? this.#chatRoot
-    }
+    const backup = this.#policy.chatBackups?.sessions ?? this.#policy.chatBackups?.archive
+    if (backup && await pathExists(backup)) backups.chatHistory = backup
     return {
       categories,
       backups,
@@ -362,6 +363,13 @@ export class StoragePolicyService {
   async #applyChatHistory(target: string): Promise<void> {
     const sessionsTarget = join(target, 'sessions')
     const archiveTarget = join(target, 'archive', 'sessions')
+    for (const [source, destination] of [[this.#chatRoot, sessionsTarget], [this.#archiveRoot, archiveTarget]] as const) {
+      const from = resolve(await this.#readLinkTarget(source) ?? source)
+      const to = resolve(destination)
+      if (from === to || to.startsWith(from + sep) || from.startsWith(to + sep)) {
+        throw new Error('聊天记录目录不能与原目录相同或互相嵌套')
+      }
+    }
     await mkdir(sessionsTarget, { recursive: true })
     await mkdir(archiveTarget, { recursive: true })
     const previousStates = new Map<'sessions' | 'archive', { linkTarget?: string; backup?: string }>()
@@ -413,6 +421,7 @@ export class StoragePolicyService {
         const backup = previousStates.get(pair.key)?.backup
         if (backup) nextBackups[pair.key] = backup
       }
+      await this.#save({ ...this.#policy, chatHistory: target, chatBackups: nextBackups })
     } catch (error) {
       for (const pair of pairs) {
         const previous = previousStates.get(pair.key)
@@ -434,7 +443,6 @@ export class StoragePolicyService {
       }
       throw new Error(`聊天记录目录切换失败，已恢复原目录：${errorMessage(error)}`)
     }
-    await this.#save({ ...this.#policy, chatHistory: target, chatBackups: nextBackups })
   }
 
   async #restoreLink(linkPath: string, target: string): Promise<void> {
@@ -463,30 +471,41 @@ export class StoragePolicyService {
       { linkPath: this.#chatRoot, key: 'sessions' },
       { linkPath: this.#archiveRoot, key: 'archive' },
     ]
-    for (const { linkPath, key } of pairs) {
-      const currentTarget = await this.#readLinkTarget(linkPath)
-      if (currentTarget === undefined) continue
-      // 先拆链接，释放 OMP 固定目录；再恢复迁移前备份（如有），最后把自定义目录里的新数据合并回来。
-      await unlink(linkPath)
-      const backup = this.#policy.chatBackups?.[key]
-      if (backup && await pathExists(backup)) {
-        await rename(backup, linkPath).catch(() => undefined)
+    if (!this.#policy.chatHistory) return
+    const backups = this.#policy.chatBackups
+    const switched: Array<{ linkPath: string; target: string; staged: string }> = []
+    const staged: string[] = []
+    try {
+      for (const { linkPath } of pairs) {
+        const target = await this.#readLinkTarget(linkPath)
+        if (!target) continue
+        // Copy the current tree before detaching. Restoring the old backup first
+        // would lose appended frames and resurrect deleted sessions.
+        const folder = await mkdtemp(linkPath + '.restore-')
+        staged.push(folder)
+        await cp(target, folder, { recursive: true, verbatimSymlinks: true })
+        await unlink(linkPath)
+        switched.push({ linkPath, target, staged: folder })
+        await rename(folder, linkPath)
       }
-      if (await pathExists(currentTarget)) {
-        await mkdir(linkPath, { recursive: true })
-        await cp(currentTarget, linkPath, { recursive: true, force: false, errorOnExist: false }).catch(() => undefined)
+      const next = { ...this.#policy }
+      delete next.chatHistory
+      delete next.chatBackups
+      await this.#save(next)
+    } catch (error) {
+      for (const entry of switched.reverse()) {
+        if (await pathExists(entry.linkPath)) await rename(entry.linkPath, entry.staged)
+        await symlink(entry.target, entry.linkPath, process.platform === 'win32' ? 'junction' : 'dir')
       }
+      throw error
+    } finally {
+      for (const folder of staged) await rm(folder, { recursive: true, force: true }).catch(() => undefined)
     }
-    // 清理可能残留的备份目录
-    for (const [key, backup] of Object.entries(this.#policy.chatBackups ?? {})) {
-      const linkPath = key === 'sessions' ? this.#chatRoot : key === 'archive' ? this.#archiveRoot : undefined
-      if (backup && linkPath && await pathExists(backup)) {
+    for (const { key, linkPath } of pairs) {
+      const backup = backups?.[key]
+      if (backup?.startsWith(linkPath + '.tarness-backup-') && /^\d+$/.test(backup.slice((linkPath + '.tarness-backup-').length))) {
         await rm(backup, { recursive: true, force: true }).catch(() => undefined)
       }
     }
-    const next = { ...this.#policy }
-    delete next.chatHistory
-    delete next.chatBackups
-    await this.#save(next)
   }
 }

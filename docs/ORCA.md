@@ -18,7 +18,7 @@ Tarness 已经是桌面端 Agent 工作台，缺的正是这套「并行 + 评�
 | **Bots**（Slack / GitHub / Linear / 定时触发） | **已完成（P3-32）**：`bot-service.ts` 接 webhook / GitHub 事件流 / schedule，`bot.list` 查询 + `BotsPanel`（P3-34） | 真实外部 webhook / schedule 源尚未挂进默认宿主，示例见 `docs/bots/triage.md` |
 | GitHub 原生集成 | 已有：`github-service.ts` + `GitHubPanel.tsx`，另有 `GitLabPipelines` | 无 |
 | Linear 原生集成 | **已完成（P3-31）**：`apps/workbench/src/linear-service.ts` 复用 `@tarness/linear`，`LinearIssuePicker` 可从 issue 开远端 worktree | 无 |
-| 设计模式（点元素取 HTML/CSS/截图进 prompt） | **已完成（P3-33）**：`DesktopDesignMode` 内嵌 `WebContentsView` + 拾取遮罩 + `capturePage`，经 `@tarness/design-mode` 校验清洗后写入 composer；Electron 实测通过 | 完整桌面交互可人工复看 |
+| 设计模式（点元素取 HTML/CSS/截图进 prompt） | **已完成（P3-33，P3-39 改接线）**：拾取发生在对话浏览器**已有的**内置页面上（隔离世界遮罩 + 元素裁剪截图），经 `@tarness/design-mode` 校验清洗后写入所属对话的 composer；不再单独开 URL 内嵌页 | 仅 embedded 页面支持，原生/relay 页面显示不可用原因 |
 | 终端分屏（WebGL、滚动保留） | 有 `packages/terminal` | 无 |
 | 统一 UI 组件 | **主体完成（P3-34）**：CSS 选择器门禁已扫描整个 `apps/workbench-renderer`；`Select/Dialog/Toast/Table/Split` 原子补齐；历史/Bots 面板套入 `PanelFrame`，能力页按 P3-24 排除；颜色基线 320/48 → 273/47 | 剩余 273 处字面量按文件继续 token 化 |
 | 移动端伴随 App | 明确不做 | — |

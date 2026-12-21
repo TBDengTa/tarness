@@ -186,7 +186,25 @@ export class StudioBridgeServer implements StudioBridgeHandle {
       await this.close()
       return
     }
-    await this.#hub.start()
+    try {
+      await this.#hub.start()
+    } catch (error) {
+      // Never send kernel stderr or configuration values across the handshake.
+      const missing = error instanceof Error && error.message.includes('no adapter registered for provider')
+      this.#writeReceipt({
+        type: 'studio.receipt',
+        requestId: request.requestId,
+        runtimeEpoch: this.#epoch,
+        stateVersion: 0 as StateVersion,
+        status: 'failed',
+        error: {
+          code: missing ? 'CAPABILITY_UNAVAILABLE' : 'INTERNAL_ERROR',
+          message: missing ? 'Provider adapter unavailable' : 'Kernel session startup failed',
+          retryable: false,
+        },
+      })
+      return
+    }
     const identity = this.#options.identity
     const response: StudioHelloResponse = {
       type: 'studio.hello.result',
@@ -270,7 +288,7 @@ export class StudioBridgeServer implements StudioBridgeHandle {
 /** Whether the frame is a prompt that must be answered while the turn is live. */
 function isPromptRequest(body: unknown): boolean {
   const frame = body as { type?: unknown; operation?: { kind?: unknown } }
-  return frame.type === 'studio.request' && frame.operation?.kind === 'core.prompt'
+  return frame.type === 'studio.request' && (frame.operation?.kind === 'core.prompt' || frame.operation?.kind === 'core.abort')
 }
 
 /** Attach a bridge to an open duplex stream (a socket, a pipe, a pair in tests). */

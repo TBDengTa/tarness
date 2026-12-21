@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-harness-handoff",
   "description": "Cross-engine handoff summaries: turn one conversation into the briefing another agent loop can continue from",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

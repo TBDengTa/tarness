@@ -13,6 +13,8 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { BridgeRuntimeSettingsProvider } from '@tarness/bridge'
+import { parse as parseYaml } from 'yaml'
+import { disabledProviderIds } from './provider-registry.js'
 import {
   FEATURE_SETTING_DEFAULTS,
   FEATURE_SETTING_KEYS,
@@ -34,6 +36,8 @@ import {
   type PredictionMethod,
   type PredictionSettings,
   type RuntimeAvailableModel,
+  type RuntimeModelEffort,
+  type RuntimeModelThinking,
   type SessionBudgetState,
   type StudioCompactionSpeculation,
   type StudioOperation,
@@ -603,6 +607,7 @@ interface ParsedModel {
   reasoning?: boolean
   image?: boolean
   contextWindow?: number
+  thinking?: RuntimeModelThinking
 }
 
 interface ModelSnapshot {
@@ -649,135 +654,97 @@ export function parseModelsConfig(dshHome: string, fallbackProvider: string, fal
     if (index <= 0 || index >= selector.length - 1) continue
     const provider = selector.slice(0, index)
     const model = selector.slice(index + 1)
-    add(provider, model, model, 'openai-completions')
+    // A role is a reference, not a provider registration. Stale references
+    // must not resurrect a deleted provider in the picker.
+    if (provider === 'deepseek-official') add(provider, model, model, 'openai-completions')
   }
 
-  add(fallbackProvider, fallbackModel, fallbackModel, 'openai-completions')
-  return [...models.values()]
+  if (fallbackProvider === 'deepseek-official') add(fallbackProvider, fallbackModel, fallbackModel, 'openai-completions')
+  const disabled = disabledProviderIds(configText)
+  return [...models.values()].filter(model => !disabled.has(model.provider))
+}
+
+const RUNTIME_MODEL_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+const THINKING_MODES = ['effort', 'budget', 'google-level', 'anthropic-adaptive', 'anthropic-budget-effort'] as const
+
+function parseThinkingMetadata(raw: unknown): RuntimeModelThinking | undefined {
+  let record: Record<string, unknown> | undefined
+  let rawEfforts: unknown[]
+  if (Array.isArray(raw)) {
+    rawEfforts = raw
+  } else if (isRecord(raw)) {
+    record = raw
+    rawEfforts = Array.isArray(raw.efforts)
+      ? raw.efforts
+      : Array.isArray(raw.levels)
+        ? raw.levels
+        : []
+  } else {
+    return undefined
+  }
+  const wanted = new Set(rawEfforts.filter((item): item is string => typeof item === 'string'))
+  const efforts = RUNTIME_MODEL_EFFORTS.filter(level => wanted.has(level)) as RuntimeModelEffort[]
+  if (efforts.length === 0) return undefined
+  const modeRaw = typeof record?.mode === 'string' ? record.mode : 'effort'
+  const mode = (THINKING_MODES as readonly string[]).includes(modeRaw)
+    ? modeRaw as RuntimeModelThinking['mode']
+    : 'effort'
+  const defaultRaw = typeof record?.defaultLevel === 'string' ? record.defaultLevel : undefined
+  const effortMap: Partial<Record<RuntimeModelEffort, string>> = {}
+  if (isRecord(record?.effortMap)) {
+    for (const [key, value] of Object.entries(record.effortMap)) {
+      if (typeof value === 'string' && (efforts as readonly string[]).includes(key)) {
+        effortMap[key as RuntimeModelEffort] = value
+      }
+    }
+  }
+  return {
+    mode,
+    efforts,
+    ...(defaultRaw !== undefined && (efforts as readonly string[]).includes(defaultRaw) ? { defaultLevel: defaultRaw as RuntimeModelEffort } : {}),
+    ...(Object.keys(effortMap).length > 0 ? { effortMap } : {}),
+    ...(record?.requiresEffort === true ? { requiresEffort: true } : {}),
+    ...(typeof record?.supportsDisplay === 'boolean' ? { supportsDisplay: record.supportsDisplay } : {}),
+    ...(record?.unverified === true ? { unverified: true } : {}),
+  }
 }
 
 function parseModelsYaml(text: string, add: (provider: string, model: string, name: string, api: string, extras?: Partial<ParsedModel>) => void): void {
-  let inProviders = false
-  let providerId: string | undefined
-  let providerIndent = 0
-  let providerApi = 'openai-completions'
-  let modelsIndent = -1
-  let currentModel: { id: string; name?: string; api?: string; reasoning?: boolean; image?: boolean; contextWindow?: number } | undefined
-  let modelItemIndent = -1
-
-  const flushModel = (): void => {
-    if (providerId !== undefined && currentModel !== undefined && currentModel.id.length > 0) {
-      add(providerId, currentModel.id, currentModel.name ?? currentModel.id, currentModel.api ?? providerApi, {
-        ...(currentModel.reasoning === undefined ? {} : { reasoning: currentModel.reasoning }),
-        ...(currentModel.image === undefined ? {} : { image: currentModel.image }),
-        ...(currentModel.contextWindow === undefined ? {} : { contextWindow: currentModel.contextWindow }),
+  if (text.trim().length === 0) return
+  let root: unknown
+  try {
+    root = parseYaml(text)
+  } catch {
+    return
+  }
+  if (!isRecord(root) || !isRecord(root.providers)) return
+  for (const [providerId, providerRaw] of Object.entries(root.providers)) {
+    if (!isRecord(providerRaw)) continue
+    const providerApi = typeof providerRaw.api === 'string' && providerRaw.api.length > 0 ? providerRaw.api : 'openai-completions'
+    const models = Array.isArray(providerRaw.models) ? providerRaw.models : []
+    for (const rawModel of models) {
+      if (typeof rawModel === 'string') {
+        if (rawModel.length > 0) add(providerId, rawModel, rawModel, providerApi)
+        continue
+      }
+      if (!isRecord(rawModel)) continue
+      const id = typeof rawModel.id === 'string' ? rawModel.id : ''
+      if (id.length === 0) continue
+      const name = typeof rawModel.name === 'string' && rawModel.name.length > 0 ? rawModel.name : id
+      const api = typeof rawModel.api === 'string' && rawModel.api.length > 0 ? rawModel.api : providerApi
+      const thinking = parseThinkingMetadata(rawModel.thinking ?? rawModel.thinkingConfig)
+      const reasoning = typeof rawModel.reasoning === 'boolean' ? rawModel.reasoning : thinking !== undefined
+      const rawInput = Array.isArray(rawModel.input) ? rawModel.input : []
+      const image = rawModel.image === true || rawInput.includes('image')
+      const rawContext = rawModel.contextWindow ?? rawModel.context_window
+      const contextWindow = typeof rawContext === 'number' && Number.isFinite(rawContext) ? rawContext : undefined
+      add(providerId, id, name, api, {
+        reasoning,
+        ...(image ? { image: true } : {}),
+        ...(contextWindow === undefined ? {} : { contextWindow }),
+        ...(thinking === undefined ? {} : { thinking }),
       })
     }
-    currentModel = undefined
-    modelItemIndent = -1
-  }
-
-  const lines = text.split(/\r?\n/u)
-  for (const rawLine of lines) {
-    const trimmed = rawLine.trim()
-    if (trimmed.length === 0 || trimmed.startsWith('#')) continue
-    const indent = rawLine.length - rawLine.trimStart().length
-    if (!inProviders) {
-      if (indent === 0 && /^providers\s*:\s*(?:\{\s*\})?\s*$/u.test(trimmed)) inProviders = true
-      continue
-    }
-    if (indent === 0) {
-      flushModel()
-      providerId = undefined
-      modelsIndent = -1
-      inProviders = /^providers\s*:/u.test(trimmed)
-      continue
-    }
-    if (providerId === undefined || (indent <= providerIndent && !trimmed.startsWith('-'))) {
-      const match = /^([^:#][^:]*?)\s*:\s*(.*)$/u.exec(trimmed)
-      if (match !== null) {
-        const key = match[1] ?? ''
-        const value = match[2] ?? ''
-        if (key.trim() !== 'api' && key.trim() !== 'models' && key.trim() !== 'modelOverrides') {
-          flushModel()
-          providerId = parseScalar(key)
-          providerIndent = indent
-          providerApi = 'openai-completions'
-          modelsIndent = -1
-          currentModel = undefined
-          const rest = value.trim()
-          if (rest === '{}') {
-            // Empty provider block; models may still appear in role selectors.
-          }
-          continue
-        }
-      }
-    }
-    if (providerId === undefined) continue
-
-    if (modelsIndent >= 0 && (currentModel !== undefined && indent > modelItemIndent || trimmed.startsWith('-'))) {
-      if (trimmed.startsWith('-')) {
-        flushModel()
-        modelItemIndent = indent
-        const rest = trimmed.slice(1).trim()
-        currentModel = { id: '' }
-        if (rest.length > 0) {
-          const inline = /^([^:#][^:]*?)\s*:\s*(.*)$/u.exec(rest)
-          if (inline !== null) applyModelField(currentModel, (inline[1] ?? '').trim(), inline[2] ?? '')
-          else currentModel.id = parseScalar(rest)
-        }
-        continue
-      }
-      if (currentModel !== undefined && indent > modelItemIndent) {
-        const match = /^([^:#][^:]*?)\s*:\s*(.*)$/u.exec(trimmed)
-        if (match !== null) applyModelField(currentModel, (match[1] ?? '').trim(), match[2] ?? '')
-        continue
-      }
-    }
-
-    if (indent <= providerIndent + 2) {
-      const match = /^([^:#][^:]*?)\s*:\s*(.*)$/u.exec(trimmed)
-      if (!match) continue
-      const key = (match[1] ?? '').trim()
-      const value = (match[2] ?? '').trim()
-      if (key === 'api') {
-        providerApi = parseScalar(value)
-      } else if (key === 'models') {
-        flushModel()
-        modelsIndent = indent
-        if (value.startsWith('[') && value.endsWith(']')) {
-          for (const item of value.slice(1, -1).split(',')) {
-            const id = parseScalar(item)
-            if (id.length > 0) add(providerId, id, id, providerApi)
-          }
-          modelsIndent = -1
-        }
-        continue
-      } else if (key !== 'modelOverrides' && key !== 'discovery' && modelsIndent >= 0 && indent <= modelsIndent) {
-        flushModel()
-        modelsIndent = -1
-      }
-    }
-  }
-  flushModel()
-}
-
-function applyModelField(
-  model: { id: string; name?: string; api?: string; reasoning?: boolean; image?: boolean; contextWindow?: number },
-  key: string,
-  rawValue: string,
-): void {
-  const value = parseScalar(rawValue)
-  if (key === 'id') model.id = value
-  else if (key === 'name') model.name = value
-  else if (key === 'api') model.api = value
-  else if (key === 'reasoning') model.reasoning = value === 'true'
-  else if (key === 'image' || key === 'input') {
-    if (key === 'image') model.image = value === 'true'
-    else if (value.includes('image')) model.image = true
-  } else if (key === 'contextWindow') {
-    const parsed = Number(value)
-    if (Number.isFinite(parsed)) model.contextWindow = parsed
   }
 }
 
@@ -822,6 +789,7 @@ function toAvailableModel(model: ParsedModel): RuntimeAvailableModel {
     image: model.image === true,
     reasoning: model.reasoning === true,
     tools: true,
+    ...(model.thinking === undefined ? {} : { thinking: model.thinking.efforts, thinkingConfig: model.thinking }),
     ...(model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow }),
   } as RuntimeAvailableModel
 }
@@ -925,10 +893,14 @@ export interface DshRuntimeBridgeProviderOptions {
   readonly dshHome: string
   readonly route: { readonly provider: string; readonly model: string }
   readonly settings: DshRuntimeSettingsStore
+  /** Apply an approval mode to the live kernel session (sandbox + approval preset). */
+  readonly applyKernelPermission: (mode: ApprovalMode) => Promise<void>
 }
 
 export class DshRuntimeBridgeProvider implements BridgeRuntimeSettingsProvider {
+  readonly #dshHome: string
   readonly #settings: DshRuntimeSettingsStore
+  readonly #applyKernelPermission: (mode: ApprovalMode) => Promise<void>
   readonly #features: FeatureSettingsStore
   readonly #native: NativePreferencesStore
   readonly #prediction: PredictionStore
@@ -939,7 +911,9 @@ export class DshRuntimeBridgeProvider implements BridgeRuntimeSettingsProvider {
   #forgottenApprovals = 0
 
   constructor(options: DshRuntimeBridgeProviderOptions) {
+    this.#dshHome = options.dshHome
     this.#settings = options.settings
+    this.#applyKernelPermission = options.applyKernelPermission
     this.#features = new FeatureSettingsStore(options.dshHome)
     this.#native = new NativePreferencesStore(options.dshHome)
     this.#prediction = new PredictionStore(options.dshHome)
@@ -947,6 +921,33 @@ export class DshRuntimeBridgeProvider implements BridgeRuntimeSettingsProvider {
     this.#advisors = new AdvisorStore(options.dshHome)
     this.#secrets = new SecretsStore(options.dshHome)
     this.#models = new ModelAvailabilityProvider(options.dshHome, options.route.provider, options.route.model)
+  }
+
+  async resolveRole(role: string): Promise<string | undefined> {
+    const config = parseYaml(await readFile(join(this.#dshHome, 'config.yml'), 'utf8'))
+    const roles = isRecord(config) ? config.modelRoles : undefined
+    const exact = isRecord(roles) ? roles[role] : undefined
+    const selection = Array.isArray(exact) ? exact[0] : exact
+    return typeof selection === 'string' ? selection : undefined
+  }
+
+  serviceTiers(selector: string): readonly import('@tarness/studio-protocol').SessionTier[] {
+    const slash = selector.indexOf('/')
+    const provider = selector.slice(0, slash)
+    const model = selector.slice(slash + 1)
+    try {
+      const doc = parseYaml(readFileSync(join(this.#dshHome, 'models.yml'), 'utf8'))
+      const row = doc?.providers?.[provider]
+      const url = new URL(row?.baseUrl ?? row?.baseURL)
+      if (url.origin !== 'https://api.openai.com' || row.api !== 'openai-responses') return ['standard']
+      const base = model.replace(/-\d{4}-\d{2}-\d{2}$/, '')
+      const fast = ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-6.1-sol',
+        'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.3-astra']
+      if (base === 'gpt-6.1-sol') return ['standard', 'slow', 'priority', 'ultrafast']
+      if (['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6-astra'].includes(base)) return ['standard', 'priority', 'ultrafast']
+      if (fast.includes(base)) return ['standard', 'priority']
+      return ['standard']
+    } catch { return ['standard'] }
   }
 
   snapshot(): {
@@ -969,6 +970,11 @@ export class DshRuntimeBridgeProvider implements BridgeRuntimeSettingsProvider {
 
   set(input: { readonly key: string; readonly value: unknown; readonly persist?: boolean }): Promise<StudioRuntimeSettingsSetResult> {
     return this.#settings.set(input)
+  }
+
+  async applyApprovalMode(mode: ApprovalMode): Promise<void> {
+    if (!APPROVAL_MODES.includes(mode)) throw new Error(`Unsupported approval mode: ${mode}`)
+    await this.#applyKernelPermission(mode)
   }
 
   async invoke(operation: StudioOperation): Promise<unknown> {

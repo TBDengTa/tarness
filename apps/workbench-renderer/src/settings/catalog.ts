@@ -84,7 +84,6 @@ const localKeys: Array<[string, ActiveSettingsGroup, string, string?]> = [
   ["streaming", "interaction", "settings.general.streaming"], ["streaming.rate", "interaction", "settings.general.streamingCadence"],
   ["tool.activity", "interaction", "settings.general.toolActivity"], ["thinking", "interaction", "settings.interaction.showThinkingSummary"],
   ["tool.intent", "interaction", "settings.interaction.showToolIntent"], ["approval", "permissions", "settings.permissions.approvalMode"],
-  ["forget.approval", "permissions", "settings.permissions.forgetApprovals"],
   ["context.extended", "context", "settings.runtime.extendedContext", "extendedContext"], ["context.async", "context", "settings.runtime.asyncCompaction", "compaction.asyncEnabled"],
   ["context.order", "context", "settings.runtime.methodOrder", "compaction.methodOrder"], ["context.notes", "context", "settings.runtime.notesContext", "compaction.experimentalContextManagement"],
   ["edit.repair", "files", "settings.runtime.autoRepair", "edit.autoRepair.enabled"], ["plan.autosave", "tasks", "settings.runtime.planAutosave", "plan.autosave"],

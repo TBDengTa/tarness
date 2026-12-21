@@ -30,11 +30,11 @@ import './storage-settings.css'
 const CATEGORY_COPY: Record<StorageCategory, { label: string; desc: string }> = {
   defaultWorkspace: {
     label: '默认对话工作区',
-    desc: '“不在项目中工作”时使用的默认文件夹。设置后可以直接在对话里让 AI 读写文件、创建 SKILL 和插件；项目菜单里的“不在项目中工作”也会切换到这个工作区。',
+    desc: '未选择项目时，对话会使用这个文件夹。',
   },
   chatHistory: {
     label: '聊天记录',
-    desc: '保存会话记录与归档。OMP 仍从原目录读取，Tarness 用受管目录链接指向你选择的位置，旧目录会保留为备份。',
+    desc: '保存对话与归档。迁移后通过目录链接访问新位置，恢复默认时会同步最新记录。',
   },
   downloads: {
     label: '下载文件',
@@ -369,7 +369,7 @@ export function StoragePolicySettings({ onChanged }: StoragePolicySettingsProps)
 
   return (
     <>
-      <SettingSection title="本地存储与工作区" desc="统一管理默认对话工作区、聊天记录、下载文件与无限画布项目的保存位置。默认对话工作区用于不选择项目时直接与 AI 对话；其他目录更改会安全迁移并保留可回退的备份，不移动模型与 MCP 配置。">
+      <SettingSection title="本地存储与工作区" desc="查看磁盘占用，更改文件保存位置。迁移前请等待正在写入的任务结束。">
         {error ? <div className="storage-policy-alert is-error" role="alert"><Icon name="alert" extra="sm" />{error}</div> : null}
         {notice ? <div className="storage-policy-alert" role="status"><Icon name="check" extra="sm" />{notice}</div> : null}
         <div className="storage-overview" aria-label="存储容量总览">
@@ -395,6 +395,7 @@ export function StoragePolicySettings({ onChanged }: StoragePolicySettingsProps)
           </button>
           {usageError ? <span className="storage-policy-default" role="alert">容量统计失败：{usageError}</span> : null}
         </div>
+        <h3 className="storage-location-heading">保存位置</h3>
         <div className="storage-policy-list">
           {CATEGORY_ORDER.map((id) => {
             const copy = CATEGORY_COPY[id]
@@ -418,6 +419,9 @@ export function StoragePolicySettings({ onChanged }: StoragePolicySettingsProps)
                           : '—'}
                     </span>
                   </div>
+                  {usage && categoryUsage && usage.totalCategoryBytes > 0 ? (
+                    <div className="storage-category-meter" aria-hidden="true"><i style={{ width: Math.min(100, 100 * categoryUsage.bytes / usage.totalCategoryBytes) + '%' }} /></div>
+                  ) : null}
                   <p>{copy.desc}</p>
                   <code className="storage-policy-path" title={state?.path ?? ''}>{state?.path ?? '读取中…'}</code>
                   {categoryUsage && categoryUsage.exists ? <span className="storage-policy-meta">{formatFileCount(categoryUsage.files)}</span> : null}
@@ -483,7 +487,7 @@ export function StoragePolicySettings({ onChanged }: StoragePolicySettingsProps)
         {cleanupNotice ? <div className="storage-policy-alert" role="status"><Icon name="check" extra="sm" />{cleanupNotice}</div> : null}
       </SettingSection>
 
-      <SettingSection title="内存优化" desc="借鉴 PCL 的内存优化：释放可重建缓存、触发 V8 垃圾回收，并请求系统收缩本机 Electron 进程的工作集。范围为主进程、渲染进程、GPU 与辅助进程；不改动 Runtime Worker、PTY 等独立子进程，也不结束会话或重启应用。">
+      <SettingSection title="内存优化" desc="释放可重建缓存并请求系统回收空闲内存。运行中的对话和终端会保留。">
         <div className="storage-memory-card">
           <div className="storage-memory-head">
             <div className="storage-memory-current">

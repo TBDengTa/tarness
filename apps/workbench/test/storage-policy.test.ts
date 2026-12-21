@@ -21,7 +21,7 @@ async function workspace(): Promise<{ root: string; home: string; userData: stri
 
 test('聊天记录迁移为目录链接、可读取原数据并可恢复默认', async () => {
   const dirs = await workspace()
-  const agent = join(dirs.home, '.omp', 'agent')
+  const agent = join(dirs.userData, 'dsh-home')
   await mkdir(join(agent, 'sessions'), { recursive: true })
   await mkdir(join(agent, 'archive', 'sessions'), { recursive: true })
   await writeFile(join(agent, 'sessions', 'old.jsonl'), 'old\n', 'utf8')
@@ -29,6 +29,7 @@ test('聊天记录迁移为目录链接、可读取原数据并可恢复默认',
   let canvasDir = dirs.defaultCanvas
   let downloadsDir = dirs.defaultDownloads
   const service = new StoragePolicyService({
+    agentDir: agent,
     userDataDir: dirs.userData,
     home: dirs.home,
     env: {},
@@ -42,6 +43,7 @@ test('聊天记录迁移为目录链接、可读取原数据并可恢复默认',
   })
 
   const custom = join(dirs.root, 'chat-custom')
+  await assert.rejects(service.setDirectory('chatHistory', agent), /嵌套/)
   const snapshot = await service.setDirectory('chatHistory', custom)
   const state = snapshot.categories.find(item => item.id === 'chatHistory')
   assert.equal(state?.custom, true)
@@ -52,14 +54,16 @@ test('聊天记录迁移为目录链接、可读取原数据并可恢复默认',
   assert.equal(await readFile(join(custom, 'archive', 'sessions', 'archived.jsonl'), 'utf8'), 'archived\n')
   const backups = (await readdir(agent)).filter(name => name.startsWith('sessions.tarness-backup-'))
   assert.equal(backups.length, 1)
+  assert.equal(snapshot.backups.chatHistory, join(agent, backups[0]!))
   // 迁移后新写入的数据也走自定义目录。
   await writeFile(join(agent, 'sessions', 'new.jsonl'), 'new\n', 'utf8')
   assert.equal(await readFile(join(custom, 'sessions', 'new.jsonl'), 'utf8'), 'new\n')
 
+  await writeFile(join(agent, 'sessions', 'old.jsonl'), 'appended', 'utf8')
   const restored = await service.restoreDefault('chatHistory')
   assert.equal(restored.categories.find(item => item.id === 'chatHistory')?.custom, false)
   assert.equal((await lstat(join(agent, 'sessions'))).isSymbolicLink(), false)
-  assert.equal(await readFile(join(agent, 'sessions', 'old.jsonl'), 'utf8'), 'old\n')
+  assert.equal(await readFile(join(agent, 'sessions', 'old.jsonl'), 'utf8'), 'appended')
   assert.equal(await readFile(join(agent, 'sessions', 'new.jsonl'), 'utf8'), 'new\n')
   assert.equal((await readdir(agent)).filter(name => name.includes('tarness-backup')).length, 0)
   await rm(dirs.root, { recursive: true, force: true })

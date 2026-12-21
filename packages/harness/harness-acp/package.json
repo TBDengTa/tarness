@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-harness-acp",
   "description": "ACP harness backend: drives an external Agent Client Protocol engine as a persistent, multi-turn harness session",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

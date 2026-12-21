@@ -30,6 +30,8 @@ export type WireRequest = {
   thinking: { type: 'enabled' | 'disabled' }
   output_config?: { effort: 'low' | 'high' | 'max' }
   temperature?: number
+  top_p?: number
+  top_k?: number
   stop_sequences?: string[]
   tools?: {
     name: string

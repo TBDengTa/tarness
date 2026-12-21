@@ -190,12 +190,20 @@ export function getPreviewPluginMarket(
       .toLocaleLowerCase()
       .includes(keyword);
   });
+  const categories = new Map<string, number>();
+  for (const plugin of all) {
+    if (typeof plugin.category === "string" && plugin.category.length > 0) {
+      categories.set(plugin.category, (categories.get(plugin.category) ?? 0) + 1);
+    }
+  }
   return {
     source: source === "clawhub" ? "ClawHub 插件市场" : "DSH.SO 安装验证与安全审计插件市场",
     sourceId: source,
     sourceUrl: source === "clawhub" ? "https://clawhub.ai/api/v1/plugins" : "https://cdn.dsh.so/market/index.json",
     plugins: filtered,
     total: filtered.length,
+    totalKind: "exact",
+    categories: [...categories.entries()].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count || a.id.localeCompare(b.id)),
     page: 1,
     pageSize: 12,
     warnings: [],

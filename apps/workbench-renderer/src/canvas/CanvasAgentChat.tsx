@@ -11,6 +11,7 @@ import { Icon } from '../icons'
 import {
   canvasAgentDisplayMessages,
   getCanvasAgentChatState,
+  loadCanvasAgentModels,
   resetCanvasAgentConversation,
   selectCanvasAgentModel,
   sendCanvasAgentMessage,
@@ -61,7 +62,7 @@ export function CanvasAgentChat({ onOpenModelConfig }: CanvasAgentChatProps = {}
   const thinkingText = snapshot?.thinking || '正在思考…'
   const modelValue = currentModelValue(store.models, snapshot?.model)
   const showEmpty = available && messages.length === 0 && !running && !store.loading
-  const modelDisabled = !available || busy || running || store.selectingModel || store.modelsLoading
+  const modelDisabled = !available || busy || running || store.selectingModel
   const newConversationDisabled = !available || store.resetting
   const sendDisabled = !available || running || busy || draft.trim().length === 0
   const lastMessageText = lastMessage && 'text' in lastMessage ? lastMessage.text : ''
@@ -123,11 +124,16 @@ export function CanvasAgentChat({ onOpenModelConfig }: CanvasAgentChatProps = {}
     void selectCanvasAgentModel(value)
   }
 
+  const openModelMenu = (): void => {
+    setModelMenuOpen(true)
+    if (!store.modelsLoading) void loadCanvasAgentModels()
+  }
+
   const handleModelTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
     if (modelDisabled) return
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      setModelMenuOpen(true)
+      openModelMenu()
     }
   }
 
@@ -153,7 +159,7 @@ export function CanvasAgentChat({ onOpenModelConfig }: CanvasAgentChatProps = {}
             aria-controls={modelListId}
             disabled={modelDisabled}
             title={selectedSummary}
-            onClick={() => setModelMenuOpen(open => !open)}
+            onClick={() => modelMenuOpen ? setModelMenuOpen(false) : openModelMenu()}
             onKeyDown={handleModelTriggerKeyDown}
           >
             <span className="canvas-agent-model-trigger-icon" aria-hidden="true"><Icon name="cpu" extra="sm" /></span>

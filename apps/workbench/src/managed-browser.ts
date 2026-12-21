@@ -12,6 +12,7 @@ import { ManagedBrowserStore } from "./managed-browser-store.js";
 import { BrowserPageActivity } from "./managed-browser-activity.js";
 import { ManagedBrowserInspection } from "./managed-browser-inspection.js";
 import { isDesktopZh } from "./desktop-language-shared.js";
+import { captureRectPixels, DESIGN_PICKER_CANCEL_SCRIPT, DESIGN_PICKER_SCRIPT, DESIGN_PICKER_WORLD_ID, type DesignCapture, type DesignCaptureSource } from "./design-mode-core.js";
 
 interface LivePage {
   page: ManagedBrowserPage;
@@ -22,6 +23,7 @@ interface LivePage {
   presentation?: ManagedBrowserPresentation;
   picker?: NodeJS.Timeout;
   picking: boolean;
+  designPick?: object;
   closed: boolean;
   agentInputs: number;
   activity: BrowserPageActivity;
@@ -57,7 +59,7 @@ function downloadPath(directory: string, name: string, occupied: (path: string) 
   return target;
 }
 
-export class DesktopManagedBrowser {
+export class DesktopManagedBrowser implements DesignCaptureSource {
   readonly store: ManagedBrowserStore;
   readonly ready: Promise<void>;
   readonly #pages = new Map<string, LivePage>();
@@ -295,7 +297,7 @@ export class DesktopManagedBrowser {
     contents.on("media-paused", () => activity.update({ media: false }));
     contents.on("audio-state-changed", event => activity.update({ audible: event.audible }));
     contents.once("destroyed", () => activity.dispose());
-    const navigated = () => { if (!live.closed) { this.#stopPicking(live); this.store.update(page.id, { documentId: randomUUID() }); } update(); };
+    const navigated = () => { if (!live.closed) { this.#cancelDesignPick(live); this.#stopPicking(live); this.store.update(page.id, { documentId: randomUUID() }); } update(); };
     contents.on("did-navigate", navigated); contents.on("did-navigate-in-page", navigated); contents.on("page-title-updated", update);
     let origin = originOf(page.url);
     contents.on("did-navigate", (_event, url) => {
@@ -306,7 +308,7 @@ export class DesktopManagedBrowser {
     });
     contents.on("page-favicon-updated", (_event, favicons) => void this.#favicon(live, favicons));
     contents.on("did-fail-load", (_event, code, description, _url, mainFrame) => { if (!live.closed && mainFrame && code !== -3) this.store.update(page.id, { status: "error", error: description }); });
-    contents.on("render-process-gone", (_event, details) => { activity.update({ loading: false, media: false, audible: false }); if (!live.closed) { this.#stopPicking(live, false); this.store.update(page.id, { status: "crashed", error: details.reason }); } });
+    contents.on("render-process-gone", (_event, details) => { activity.update({ loading: false, media: false, audible: false }); if (!live.closed) { this.#cancelDesignPick(live); this.#stopPicking(live, false); this.store.update(page.id, { status: "crashed", error: details.reason }); } });
     contents.on("devtools-opened", update); contents.on("devtools-closed", update);
     contents.on("before-input-event", (event, input) => {
       if (live.agentInputs > 0) return;
@@ -415,6 +417,7 @@ export class DesktopManagedBrowser {
     const live = this.#pages.get(pageId);
     if (!live || (surfaceId && live.presentation?.surfaceId !== surfaceId)) return;
     delete live.presentation;
+    this.#cancelDesignPick(live);
     this.#destroyShield(live);
     this.#stopPicking(live);
     void live.inspection?.stop();
@@ -434,6 +437,7 @@ export class DesktopManagedBrowser {
     this.#downloadDirectories.delete(pageId);
     const live = this.#pages.get(pageId);
     if (!live) return;
+    this.#cancelDesignPick(live);
     live.closed = true; live.activity.dispose(); live.inspection?.dispose(); live.favicon?.abort(); this.#stopPicking(live); this.#pages.delete(pageId);
     this.#runtime?.closed(pageId);
     if (!live.parent.isDestroyed()) live.parent.contentView.removeChildView(live.clip);
@@ -460,7 +464,7 @@ export class DesktopManagedBrowser {
       try {
         if (control === "agent" && this.pages(sessionId).some(page => page.devtools)) throw new Error("Close DevTools before returning browser control.");
         this.store.control(sessionId, "waiting");
-        if (control === "agent") for (const page of this.pages(sessionId)) this.#stopPicking(this.#pages.get(page.id));
+        if (control === "agent") for (const page of this.pages(sessionId)) { this.#cancelDesignPick(this.#pages.get(page.id)); this.#stopPicking(this.#pages.get(page.id)); }
         await this.#runtime?.control(sessionId, control);
         for (const page of this.pages(sessionId)) {
           const contents = this.contents(page.id);
@@ -479,6 +483,8 @@ export class DesktopManagedBrowser {
     await this.ready;
     const { sessionId, action } = command;
     if ("pageId" in command) this.#owner(sessionId, command.pageId);
+    if (action === "release" || action === "close-others") for (const page of this.pages(sessionId)) this.#cancelDesignPick(this.#pages.get(page.id));
+    else if ("pageId" in command && ["navigate", "reload", "back", "forward", "close", "close-handoff", "devtools", "pick", "stop-picking"].includes(action)) this.#cancelDesignPick(this.#pages.get(command.pageId));
     if (["navigate", "close", "close-others", "reload", "stop", "back", "forward", "zoom", "find"].includes(action)) this.#human(sessionId);
     switch (action) {
       case "create": await this.create(sessionId, command.url, "human", command.spaceId, command.openerPageId ? { pageId: command.openerPageId } : {}); break;
@@ -592,6 +598,104 @@ export class DesktopManagedBrowser {
     if (live.picker) { clearInterval(live.picker); delete live.picker; }
     if (wasPicking && clearOverlay && !live.closed && !live.view.webContents.isDestroyed()) void live.view.webContents.executeJavaScriptInIsolatedWorld(BROWSER_PICKER_WORLD_ID, [{ code: BROWSER_PICKER_STOP }]).catch(() => undefined);
   }
+  #abortError(): Error {
+    const error = new Error(this.#text("已取消设计模式拾取。", "Design pick cancelled."));
+    error.name = "AbortError";
+    return error;
+  }
+  #changedPageError(): Error {
+    return new Error(this.#text("页面已变化，请重新拾取。", "The page changed; pick again."));
+  }
+  #cancelDesignPick(live: LivePage | undefined): void {
+    if (!live?.designPick) return;
+    const contents = live.view.webContents;
+    if (contents.isDestroyed()) return;
+    void contents.executeJavaScriptInIsolatedWorld(DESIGN_PICKER_WORLD_ID, [{ code: DESIGN_PICKER_CANCEL_SCRIPT }]).catch(() => undefined);
+  }
+  /**
+   * Design-mode pick on the existing embedded page: human control, isolated-world
+   * picker, clean capture crop, and validation that the same document is still shown.
+   * HTML/CSS stay on this side; the caller only gets prompt + preview.
+   */
+  async pickDesignCapture(sessionId: string, pageId: string, signal: AbortSignal): Promise<DesignCapture> {
+    await this.ready;
+    const page = this.#owner(sessionId, pageId);
+    if (page.descriptor && page.descriptor.transport !== "embedded") {
+      throw new Error(this.#text("设计模式仅支持 Tarness 内置浏览器页面。", "Design mode only supports Tarness embedded browser pages."));
+    }
+    if (this.#releasedPages.has(pageId)) {
+      throw new Error(this.#text("网页已释放，请重新加载后再进入设计模式。", "The page is released; reload it before using design mode."));
+    }
+    if (signal.aborted) throw this.#abortError();
+    await this.ensure(pageId);
+    const live = this.#pages.get(pageId);
+    if (!live || live.closed) throw this.#abortError();
+    const contents = live.view.webContents;
+    if (contents.isDevToolsOpened()) throw new Error(this.#text("请先关闭开发者工具，再进入设计模式。", "Close DevTools before starting design mode."));
+    this.#cancelDesignPick(live);
+    this.#stopPicking(live);
+    await this.#control(sessionId, "human");
+    if (signal.aborted) throw this.#abortError();
+    const currentPage = this.store.page(pageId);
+    if (!currentPage || live.closed || this.#pages.get(pageId) !== live || contents.isDestroyed()) throw this.#abortError();
+    if (this.#releasedPages.has(pageId)) {
+      throw new Error(this.#text("网页已释放，请重新加载后再进入设计模式。", "The page is released; reload it before using design mode."));
+    }
+    if (contents.isDevToolsOpened()) throw new Error(this.#text("请先关闭开发者工具，再进入设计模式。", "Close DevTools before starting design mode."));
+    const beforeDocumentId = currentPage.documentId;
+    const beforeUrl = contents.getURL() || currentPage.url;
+    const token = {};
+    live.designPick = token;
+    this.#emit({ kind: "design-picker", sessionId, pageId, active: true });
+    try {
+      const cancel = () => {
+        if (!contents.isDestroyed()) void contents.executeJavaScriptInIsolatedWorld(DESIGN_PICKER_WORLD_ID, [{ code: DESIGN_PICKER_CANCEL_SCRIPT }]).catch(() => undefined);
+      };
+      const onAbort = () => cancel();
+      signal.addEventListener("abort", onAbort, { once: true });
+      const abortedPromise = new Promise<never>((_resolve, reject) => {
+        if (signal.aborted) reject(this.#abortError());
+        else signal.addEventListener("abort", () => reject(this.#abortError()), { once: true });
+      });
+      let raw: unknown;
+      try {
+        const pickPromise = contents.executeJavaScriptInIsolatedWorld(DESIGN_PICKER_WORLD_ID, [{ code: DESIGN_PICKER_SCRIPT }]);
+        raw = await Promise.race([pickPromise, abortedPromise]);
+      } catch (error) {
+        if (signal.aborted || (error instanceof Error && error.name === "AbortError")) throw this.#abortError();
+        const now = this.store.page(pageId);
+        const urlNow = contents.isDestroyed() ? undefined : contents.getURL() || now?.url;
+        if (!now || live.closed || this.#pages.get(pageId) !== live || contents.isDestroyed() || now.documentId !== beforeDocumentId || urlNow !== beforeUrl) throw this.#changedPageError();
+        throw error;
+      } finally {
+        signal.removeEventListener("abort", onAbort);
+      }
+      if (signal.aborted) throw this.#abortError();
+      if (raw === null || raw === undefined) throw this.#abortError();
+      const now = this.store.page(pageId);
+      const urlNow = contents.isDestroyed() ? undefined : contents.getURL() || now?.url;
+      if (!now || live.closed || this.#pages.get(pageId) !== live || contents.isDestroyed() || now.documentId !== beforeDocumentId || urlNow !== beforeUrl) throw this.#changedPageError();
+      const record = typeof raw === "object" && raw !== null ? raw as Record<string, unknown> : {};
+      const capture = typeof record.capture === "object" && record.capture !== null ? record.capture as Record<string, unknown> : undefined;
+      const rectRaw = capture && typeof capture.rect === "object" && capture.rect !== null ? capture.rect as Record<string, unknown> : {};
+      const cssRect = captureRectPixels(rectRaw);
+      const zoom = contents.getZoomFactor();
+      const region = { x: Math.floor(cssRect.x * zoom), y: Math.floor(cssRect.y * zoom), width: Math.max(1, Math.ceil(cssRect.width * zoom)), height: Math.max(1, Math.ceil(cssRect.height * zoom)) };
+      const image = await this.capture(pageId, region);
+      if (signal.aborted) throw this.#abortError();
+      const after = this.store.page(pageId);
+      const urlAfter = contents.isDestroyed() ? undefined : contents.getURL() || after?.url;
+      if (!after || live.closed || this.#pages.get(pageId) !== live || contents.isDestroyed() || after.documentId !== beforeDocumentId || urlAfter !== beforeUrl) throw this.#changedPageError();
+      const size = image.getSize();
+      return { raw, page: { id: pageId, title: after.title, url: beforeUrl, sessionId }, image: { png: new Uint8Array(image.toPNG()), width: size.width, height: size.height } };
+    } finally {
+      if (live.designPick === token) {
+        live.designPick = undefined;
+        this.#emit({ kind: "design-picker", sessionId, pageId, active: false });
+      }
+    }
+  }
+
   async capture(pageId: string, rect?: Electron.Rectangle): Promise<Electron.NativeImage> {
     const contents = await this.ensure(pageId);
     const release = this.holdActivity(pageId);

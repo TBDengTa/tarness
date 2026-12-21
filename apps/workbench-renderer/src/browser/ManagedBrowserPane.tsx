@@ -12,11 +12,22 @@ import { BrowserControlToggle, BrowserToolbar, browserPageCapability, splitAddre
 import { BrowserPageState, BrowserStartPage } from "./BrowserStartPage";
 import { BrowserReferenceTray } from "./BrowserReferenceTray";
 import { BrowserViews, type BrowserView } from "./BrowserViews";
+import type { DesignModeScreenshot } from "../../../workbench/src/design-mode-shared";
 import { useBrowserPresentation } from "./useBrowserPresentation";
 import { useBrowserWatch, useNativeBrowserObservation } from "./useNativeBrowserObservation";
+import { browserDesignAvailability, clearPendingBrowserDesignPick, requestBrowserDesignPick, takePendingBrowserDesignPick, usePendingBrowserDesignPick } from "./browserDesignMode";
 import { NativeBrowserFrame } from "./NativeBrowserFrame";
 import { ChromeRelayHostPane } from "./ChromeRelayHostPane";
 import "./managedBrowser.css";
+
+export interface BrowserDesignInsert {
+  sessionId: string;
+  pageId: string;
+  prompt: string;
+  screenshot?: DesignModeScreenshot | undefined;
+}
+
+const consumedDesignNonces = new Set<number>();
 
 export function useBrowserCopy(): Copy {
   const { resolvedLanguage } = useI18n();
@@ -72,9 +83,11 @@ function Placeholder({ page, copy }: { page: ManagedBrowserPage; copy: Copy }) {
 }
 
 /** One web page of a chat, shown in its own dock tab. */
-export function ManagedBrowserPane({ client, nativeClient, sessionId, pageId, visible, width = 0, foreign = false, onReferences, onActivate }: {
+export function ManagedBrowserPane({ client, nativeClient, sessionId, pageId, visible, width = 0, foreign = false, onReferences, onDesignInsert, onActivate }: {
   client?: StudioClient | undefined; nativeClient?: StudioClient | undefined; sessionId: string; pageId: string; visible: boolean; width?: number; foreign?: boolean;
-  onReferences?: ((references: BrowserElementReference[]) => void) | undefined; onActivate?: (() => void) | undefined;
+  onReferences?: ((references: BrowserElementReference[]) => void) | undefined;
+  onDesignInsert?: ((result: BrowserDesignInsert) => void) | undefined;
+  onActivate?: (() => void) | undefined;
 }) {
   const { preview, marks } = usePreviewMode();
   const copy = useBrowserCopy();
@@ -95,6 +108,23 @@ export function ManagedBrowserPane({ client, nativeClient, sessionId, pageId, vi
     take: () => void native.execute({ action: "take" }), return: () => void native.execute({ action: "return" }), stop: () => void native.execute({ action: "release" }) } : undefined;
   const blank = !nativePage && page?.url === "about:blank" && !page.opener?.popup;
   const drawable = !!page && view === "page" && page.status !== "crashed" && page.status !== "error" && !blank;
+  const designPicking = !!page && snap.designPicking === page.id;
+  const hasDesignApi = typeof globalThis.ompStudioDesignMode?.pick === "function";
+  const designAvailability = browserDesignAvailability(page, copy, { preview, foreign, hasDesignApi, closing: !!page && snap.closing.includes(page.id) });
+  const pendingDesignRequest = usePendingBrowserDesignPick(sessionId, page?.id ?? pageId);
+  const designControl = page ? {
+    available: designAvailability.available,
+    reason: designAvailability.reason,
+    active: designPicking,
+    onToggle: () => {
+      if (!session) return;
+      if (designPicking) { void session.cancelDesignPick(page.id); return; }
+      if (!designAvailability.available) { session.reportError(designAvailability.reason ?? copy("设计模式不可用。", "Design mode is unavailable.")); return; }
+      session.clearDesignResult();
+      requestBrowserDesignPick(sessionId, page.id);
+    },
+  } : undefined;
+  const designResult = page && snap.designResult?.pageId === page.id ? snap.designResult : undefined;
   useBrowserPresentation({ api: preview || nativePage ? undefined : api, document, viewport, sessionId, surfaceId, pageId: page?.id ?? null, visible: visible && drawable, onError: message => session?.reportError(message) });
   const compact = width > 0 && width < 560;
   const shortcut = snap.shortcut;
@@ -111,6 +141,29 @@ export function ManagedBrowserPane({ client, nativeClient, sessionId, pageId, vi
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [snap.picking, pageId, session, document]);
+  useEffect(() => {
+    if (!session || snap.designPicking !== pageId) return;
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); void session.cancelDesignPick(pageId); } };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [snap.designPicking, pageId, session, document]);
+  useEffect(() => {
+    if (!pendingDesignRequest || !session || !page || !visible || foreign || !drawable || snap.designPicking) return;
+    const availability = browserDesignAvailability(page, copy, { preview, foreign, hasDesignApi, closing: snap.closing.includes(page.id) });
+    if (!availability.available) {
+      clearPendingBrowserDesignPick(sessionId, page.id);
+      session.reportError(availability.reason ?? copy("设计模式不可用。", "Design mode is unavailable."));
+      return;
+    }
+    if (takePendingBrowserDesignPick(sessionId, page.id)) void session.pickDesign(page.id);
+  }, [pendingDesignRequest, session, page, sessionId, visible, foreign, drawable, snap.designPicking, snap.closing, preview, hasDesignApi, copy]);
+  useEffect(() => {
+    const result = snap.designResult;
+    if (!result || result.pageId !== pageId || consumedDesignNonces.has(result.nonce)) return;
+    consumedDesignNonces.add(result.nonce);
+    if (foreign) return;
+    onDesignInsert?.({ sessionId, pageId: result.pageId, prompt: result.prompt, ...(result.screenshot ? { screenshot: result.screenshot } : {}) });
+  }, [snap.designResult, pageId, sessionId, foreign, onDesignInsert]);
   let content;
   if (!session) content = <BrowserPageState kind="read-failed" copy={copy} />;
   else if (!snap.state) content = <BrowserPageState kind={snap.readFailed ? "read-failed" : "loading"} copy={copy} {...(snap.readFailed ? { onRetry: () => void session.read() } : {})} />;
@@ -132,12 +185,26 @@ export function ManagedBrowserPane({ client, nativeClient, sessionId, pageId, vi
   return <section className={`managed-browser${human && drawable ? " is-human" : ""}`} hidden={!visible} aria-label={copy("对话浏览器", "Chat browser")}
     onPointerDownCapture={onActivate} onFocusCapture={onActivate}>
     {session && page && view === "page" ? <BrowserToolbar session={session} snap={snap} page={page} human={human} compact={compact} copy={copy} addressRef={address}
-      onFind={() => setFind(value => value ?? "")} onView={setView} demo={preview && marks} native={nativeControl} /> : null}
+      onFind={() => setFind(value => value ?? "")} onView={setView} demo={preview && marks} design={designControl} native={nativeControl} /> : null}
     {session ? <Bars session={session} snap={snap} pageId={view === "page" ? page?.id : undefined} copy={copy} find={find} findInput={findInput} onFind={setFind} /> : null}
+    {session && page && view === "page" && snap.designPicking === page.id ? <div className="mb-bar is-design" role="status">
+      <Icon name="wand" extra="sm" /><span>{copy("设计模式：点击网页中的元素即可选中，Esc 取消。", "Design mode: click an element on the page; Esc cancels.")}</span>
+      <button type="button" className="btn small" onClick={() => void session.cancelDesignPick(page.id)}>{copy("取消", "Cancel")}</button>
+    </div> : null}
     {nativePage && view === "page" && (native.error || native.state?.control === "waiting" || native.state?.control === "other-window") ? <div className={`mb-bar${native.error ? " is-error" : ""}`} role={native.error ? "alert" : "status"}><span>{native.error || (native.state?.control === "waiting" ? copy("等待当前原生动作结束，再接管同一页面。", "Waiting for the current native action before taking this same page.") : copy("其他窗口持有此原生页面的接管租约。", "Another window holds the control lease for this native page."))}</span></div> : null}
     {view === "page" && page?.descriptor?.notices?.length ? <div className="mb-bar" role="status"><span>{page.descriptor.notices.join(" · ")}</span></div> : null}
     <div className="mb-stage"><div className="mb-viewport" ref={viewport} role="region" aria-label={copy("浏览器页面", "Browser page")}>{content}</div></div>
     {session && page && view === "page" && browserPageCapability(page, "pick") ? <BrowserReferenceTray session={session} snap={snap} page={page} copy={copy} foreign={foreign} onReferences={onReferences} /> : null}
+    {session && page && view === "page" && designResult ? <section className="mb-design-tray" aria-label={copy("设计模式结果", "Design mode result")}>
+      <header className="mb-design-tray-head">
+        <span className="mb-design-tray-title"><Icon name="wand" extra="sm" /><strong>{copy("设计模式结果", "Design mode result")}</strong></span>
+        <button type="button" className="btn small outline" disabled={!designAvailability.available} title={designAvailability.available ? undefined : designAvailability.reason} onClick={() => { session.clearDesignResult(); requestBrowserDesignPick(sessionId, page.id) }}>{copy("再次拾取", "Pick again")}</button>
+        <button type="button" className="btn small ghost" onClick={() => session.clearDesignResult()}>{copy("关闭", "Close")}</button>
+      </header>
+      {designResult.screenshot ? <img className="mb-design-shot" src={designResult.screenshot.dataUrl} alt={copy("所选元素截图", "Selected element screenshot")} /> : null}
+      <pre className="mb-design-prompt" aria-label={copy("设计提示词", "Design prompt")}>{designResult.prompt}</pre>
+      <p className="mb-design-note">{copy("已插入当前对话输入框，未自动发送。", "Added to this chat's input; nothing was sent.")}</p>
+    </section> : null}
   </section>;
 }
 

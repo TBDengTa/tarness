@@ -28,7 +28,7 @@ function useText() {
   return (zh: string, en: string) => resolvedLanguage === "zh" ? zh : en;
 }
 
-export type WindowTab = { key: string; tint: WindowTint; minimized: boolean; title: string; label: string; mark: ReactNode; extra: ReactNode; closeLabel: string; closeTip: string; focus: () => void; close: () => void };
+export type WindowTab = { key: string; tint: WindowTint; minimized: boolean; native?: boolean; title: string; label: string; mark: ReactNode; extra: ReactNode; closeLabel: string; closeTip: string; focus: () => void; close: () => void };
 
 const noSubscribe = () => () => {};
 const EMPTY_LAYOUT = {} as ConversationWorkspaceLayout;
@@ -47,7 +47,7 @@ export function useWindowTabs(store: ConversationWorkspaceStore | undefined): Wi
       const title = info?.title || state.documents.find(doc => doc.id === record.content.documentId)?.title || text("新对话", "New conversation");
       const marked = info?.titleRow?.state === "available" && !!info.titleRow.card && info.titleRow.title === title;
       return [{
-        key: `conversation:${record.id}`, tint: conversationWindowTint(record.content.documentId, store), minimized: record.minimized, title, label: [title, info?.status?.label, where].filter(Boolean).join(" · "),
+        key: `conversation:${record.id}`, tint: conversationWindowTint(record.content.documentId, store), minimized: record.minimized, native, title, label: [title, info?.status?.label, where].filter(Boolean).join(" · "),
         mark: <>{native ? <Icon name="external" extra="sm" /> : marked ? null : <Icon name="message" extra="sm" />}{marked ? <SessionTitleMark row={info!.titleRow} title={title} /> : null}</>,
         extra: info?.status ? <span className={`cw-window-status ${info.status.tone}`} aria-hidden="true"><span className="dot" /></span> : null,
         closeLabel: text(`关闭 ${title}`, `Close ${title}`), closeTip: text("关闭对话视图", "Close conversation view"),
@@ -58,7 +58,7 @@ export function useWindowTabs(store: ConversationWorkspaceStore | undefined): Wi
     if (!info) return [];
     const tools = info.count > 1 ? text(`${info.count} 个工具`, `${info.count} tools`) : undefined;
     return [{
-      key: record.id, tint: panelWindowTint(info.mark.id, store), minimized: record.minimized, title: info.title, label: [info.title, tools, where].filter(Boolean).join(" · "),
+      key: record.id, tint: panelWindowTint(info.mark.id, store), minimized: record.minimized, native, title: info.title, label: [info.title, tools, where].filter(Boolean).join(" · "),
       mark: <PanelGlyph definition={info.mark} />, extra: info.count > 1 ? <span className="dock-count" aria-hidden="true">{info.count}</span> : null,
       closeLabel: text(`关闭 ${info.title}`, `Close ${info.title}`), closeTip: info.closeTip,
       // The dock's callbacks change without a visible change; always run the latest ones.

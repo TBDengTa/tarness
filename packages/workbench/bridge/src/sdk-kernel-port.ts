@@ -13,20 +13,26 @@
  */
 
 import type {
+  ApprovalMode,
   ConversationContentBlock,
   JsonValue,
   ConversationMessageItem,
   ConversationRuntimeEvent,
   ConversationRole,
+  SamplingParameter,
+  SamplingReadModel,
   SessionId,
 } from '@tarness/studio-protocol'
 import type {
+  KernelApprovalDecision,
+  KernelApprovalRequest,
   KernelEventSink,
   KernelIdentity,
   KernelModelRoute,
   KernelSubagentEvent,
   KernelPort,
   KernelPromptRequest,
+  KernelRequestContext,
   KernelPromptResult,
   KernelSessionHandle,
   KernelTurnOutcome,
@@ -50,6 +56,17 @@ export interface HarnessClientLike {
   prompt(sessionId: string, blocks: ReadonlyArray<{ readonly type: 'text'; readonly text: string }>): Promise<string>
   /** Present once the kernel serves `session/model/set`; older kernels omit it. */
   setModel?(sessionId: string, selection: KernelModelRoute): Promise<{ readonly provider: string; readonly model: string; readonly reasoningEffort?: string }>
+  getModel?(sessionId: string): Promise<{ readonly provider: string; readonly model: string; readonly reasoningEffort?: string } | null>
+  setThinking?(sessionId: string, level: string): Promise<{ readonly provider: string; readonly model: string; readonly reasoningEffort?: string }>
+  getSampling?(sessionId: string): Promise<SamplingReadModel>
+  setSampling?(sessionId: string, parameter: SamplingParameter, value: number | null): Promise<SamplingReadModel>
+  goal?(sessionId: string, action: string, objective?: string, budget?: number): Promise<import('@tarness/studio-protocol').GoalState>
+  setServiceTier?(sessionId: string, route: KernelModelRoute, tier: import('@tarness/studio-protocol').SessionTier): Promise<void>
+  requestContext?(sessionId: string): Promise<KernelRequestContext | null>
+  loopCondition?(sessionId: string, command: string): Promise<boolean>
+  abort?(sessionId: string): Promise<void>
+  fork?(sessionId: string, mode: string, index: number, role: string): Promise<string>
+  operatorCommand?(sessionId: string, line: string): Promise<{ readonly ok: boolean; readonly text?: string }>
   /** Runtime-wide notification stream; the substream for subagent lifecycle. */
   subscribe?(): HarnessSubscriptionLike
 }
@@ -82,12 +99,23 @@ const DEFAULT_IDENTITY: KernelIdentity = {
   upstreamCommit: 'unknown',
 }
 
+/** UI approval modes mapped to the kernel's permission preset names. */
+const APPROVAL_PRESETS: Readonly<Record<ApprovalMode, string>> = {
+  'always-ask': 'read-only',
+  'always-ask-cached': 'read-only',
+  write: 'workspace-write',
+  yolo: 'danger-full-access',
+}
+
 /** Kernel port backed by the harness SDK client over JSON-RPC. */
 export class SdkKernelPort implements KernelPort {
   readonly identity: KernelIdentity
   readonly #harness: HarnessLike
   readonly #now: () => Date
   #started: Promise<void> | undefined
+  #sessionId: SessionId | undefined
+  #approvalHandler: ((request: KernelApprovalRequest) => Promise<KernelApprovalDecision>) | undefined
+  #permissionWrites: Promise<void> = Promise.resolve()
 
   constructor(options: SdkKernelPortOptions) {
     this.#harness = options.harness
@@ -98,7 +126,8 @@ export class SdkKernelPort implements KernelPort {
   async ensureSession(sessionId?: SessionId): Promise<KernelSessionHandle> {
     await this.#ensureStarted()
     const session = this.#harness.session(sessionId)
-    return { sessionId: session.id as SessionId }
+    this.#sessionId = session.id as SessionId
+    return { sessionId: this.#sessionId }
   }
 
   async prompt(request: KernelPromptRequest, sink: KernelEventSink): Promise<KernelPromptResult> {
@@ -110,8 +139,14 @@ export class SdkKernelPort implements KernelPort {
       let outcome: MappedTurnEnd | undefined
       while (outcome === undefined) {
         const notification = await subscription.next()
-        if (notification.method !== 'session.event') continue
         const params = notification.params ?? {}
+        // A descendant turn must not finish or write into its parent.
+        if (params['sessionId'] !== undefined && params['sessionId'] !== request.sessionId) continue
+        if (notification.method === 'session.assistantDelta') {
+          mapper.liveDelta(params, sink)
+          continue
+        }
+        if (notification.method !== 'session.event') continue
         const event = params['event']
         if (event === undefined) continue
         outcome = mapper.handle(event, sink)
@@ -120,6 +155,66 @@ export class SdkKernelPort implements KernelPort {
     } finally {
       subscription.close()
     }
+  }
+
+  async goal(sessionId: string, action: string, objective?: string, budget?: number): Promise<import('@tarness/studio-protocol').GoalState> {
+    if (!this.#harness.client.goal) throw new Error('Kernel goals are unavailable')
+    await this.#ensureStarted()
+    return this.#harness.client.goal(sessionId, action, objective, budget)
+  }
+
+  async setServiceTier(sessionId: string, route: KernelModelRoute, tier: import('@tarness/studio-protocol').SessionTier): Promise<void> {
+    if (!this.#harness.client.setServiceTier) throw new Error('Service tier selection is unavailable')
+    await this.#harness.client.setServiceTier(sessionId, route, tier)
+  }
+
+  async requestContext(sessionId: string): Promise<KernelRequestContext | null> {
+    return await this.#harness.client.requestContext?.(sessionId) ?? null
+  }
+
+  async loopCondition(sessionId: string, command: string): Promise<boolean> {
+    if (!this.#harness.client.loopCondition) throw new Error('Shell conditions are unavailable')
+    return this.#harness.client.loopCondition(sessionId, command)
+  }
+
+  async abort(sessionId: SessionId): Promise<void> {
+    if (!this.#harness.client.abort) throw new Error('Abort unavailable')
+    await this.#harness.client.abort(sessionId)
+  }
+
+  async fork(sessionId: SessionId, mode: string, index: number, role: string): Promise<string> {
+    if (!this.#harness.client.fork) throw new Error('Fork unavailable')
+    return this.#harness.client.fork(sessionId, mode, index, role)
+  }
+
+  async operatorCommand(sessionId: SessionId, line: string): Promise<{ readonly ok: boolean; readonly text?: string }> {
+    const command = this.#harness.client.operatorCommand
+    if (!command) throw new Error('Kernel commands are unavailable')
+    await this.#ensureStarted()
+    return command(sessionId, line)
+  }
+
+  setApprovalMode(mode: ApprovalMode, sessionId = this.#sessionId): Promise<void> {
+    const preset = APPROVAL_PRESETS[mode]
+    if (preset === undefined) return Promise.reject(new Error(`Unsupported approval mode: ${mode}`))
+    if (sessionId === undefined) return Promise.reject(new Error('Kernel session is not ready for an approval mode change'))
+    const run = async (): Promise<void> => {
+      const result = await this.operatorCommand(sessionId, `/permission ${preset}`)
+      if (!result.ok) throw new Error(result.text ?? `Kernel rejected the approval mode change: ${mode}`)
+    }
+    const pending = this.#permissionWrites.then(run)
+    this.#permissionWrites = pending.catch(() => undefined)
+    return pending
+  }
+
+  setApprovalHandler(handler: (request: KernelApprovalRequest) => Promise<KernelApprovalDecision>): void {
+    this.#approvalHandler = handler
+  }
+
+  async handleApprovalRequest(raw: unknown): Promise<KernelApprovalDecision> {
+    const request = parseApprovalRequest(raw)
+    if (this.#approvalHandler === undefined) throw new Error('No approval handler is connected to the bridge')
+    return await this.#approvalHandler(request)
   }
 
   async setModel(sessionId: SessionId, route: KernelModelRoute): Promise<KernelModelRoute> {
@@ -134,6 +229,51 @@ export class SdkKernelPort implements KernelPort {
       model: selected.model,
       ...selected.reasoningEffort === undefined ? {} : { reasoningEffort: selected.reasoningEffort },
     }
+  }
+
+  async getModel(sessionId: SessionId): Promise<KernelModelRoute | undefined> {
+    const client = this.#harness.client
+    if (client.getModel === undefined) return undefined
+    await this.#ensureStarted()
+    const selected = await client.getModel(sessionId)
+    if (selected === null) return undefined
+    return {
+      provider: selected.provider,
+      model: selected.model,
+      ...selected.reasoningEffort === undefined ? {} : { reasoningEffort: selected.reasoningEffort },
+    }
+  }
+
+  async setThinking(sessionId: SessionId, level: string): Promise<KernelModelRoute> {
+    const client = this.#harness.client
+    if (client.setThinking === undefined) {
+      throw new Error('this kernel build does not serve session/thinking/set')
+    }
+    await this.#ensureStarted()
+    const selected = await client.setThinking(sessionId, level)
+    return {
+      provider: selected.provider,
+      model: selected.model,
+      ...selected.reasoningEffort === undefined ? {} : { reasoningEffort: selected.reasoningEffort },
+    }
+  }
+
+  async getSampling(sessionId: SessionId): Promise<SamplingReadModel> {
+    const client = this.#harness.client
+    if (client.getSampling === undefined) {
+      throw new Error('this kernel build does not serve session/sampling/get')
+    }
+    await this.#ensureStarted()
+    return client.getSampling(sessionId)
+  }
+
+  async setSampling(sessionId: SessionId, parameter: SamplingParameter, value: number | null): Promise<SamplingReadModel> {
+    const client = this.#harness.client
+    if (client.setSampling === undefined) {
+      throw new Error('this kernel build does not serve session/sampling/set')
+    }
+    await this.#ensureStarted()
+    return client.setSampling(sessionId, parameter, value)
   }
 
   observeSubagents(sink: (event: KernelSubagentEvent) => void): () => void {
@@ -203,6 +343,22 @@ export class SdkKernelPort implements KernelPort {
   }
 }
 
+function parseApprovalRequest(value: unknown): KernelApprovalRequest {
+  if (value === null || typeof value !== 'object') throw new TypeError('approval/request requires an object')
+  const raw = value as Record<string, unknown>
+  const { sessionId, toolName, callId, reason } = raw
+  if (typeof sessionId !== 'string' || sessionId.length === 0 || typeof toolName !== 'string' || toolName.length === 0
+    || (callId !== undefined && typeof callId !== 'string') || (reason !== undefined && typeof reason !== 'string')) {
+    throw new TypeError('approval/request requires sessionId, toolName, and optional string callId/reason')
+  }
+  return {
+    sessionId,
+    toolName,
+    ...(callId === undefined ? {} : { callId }),
+    ...(reason === undefined ? {} : { reason }),
+  }
+}
+
 /** Terminal state the mapper reported for a turn. */
 export interface MappedTurnEnd {
   readonly turnEnded: KernelTurnOutcome
@@ -225,14 +381,48 @@ export class SessionEventMapper {
   #assistantMessageId: string | undefined
   #lastMessageId: string | undefined
   #finalText = ''
+  #liveId: string | undefined
+  #attempt: string | undefined
+  readonly #liveBlocks = new Map<string, 'text' | 'thinking'>()
 
   constructor(sessionId: SessionId, now: () => Date = () => new Date()) {
     this.#sessionId = sessionId
     this.#now = now
   }
 
+  /** Publish one transient delta, retaining its row until the committed message arrives. */
+  liveDelta(params: Record<string, unknown>, sink: KernelEventSink): void {
+    const type = params['type']
+    const text = str(params['text'])
+    const attempt = str(params['attemptId'])
+    const index = num(params['index'])
+    if (!text || !attempt || index === undefined || (type !== 'text-delta' && type !== 'reasoning-delta')) return
+    if (this.#liveId === undefined) {
+      this.#liveId = 'live-' + attempt
+      this.#assistantMessageId = this.#liveId
+      this.#finalText = ''
+      sink({ kind: 'conversation.message.started', sessionId: this.#sessionId, turnId: this.#turnId,
+        messageId: this.#liveId, role: 'assistant', createdAt: isoTime(params['time'], this.#now) })
+    }
+    // A retry replaces the previous attempt within this still-open row.
+    if (this.#attempt !== undefined && this.#attempt !== attempt) {
+      for (const [blockId, blockType] of this.#liveBlocks) {
+        sink({ kind: 'conversation.message.delta', sessionId: this.#sessionId, turnId: this.#turnId,
+          messageId: this.#liveId, blockId, blockType, updateMode: 'replace', delta: '' })
+      }
+      this.#liveBlocks.clear()
+      this.#finalText = ''
+    }
+    this.#attempt = attempt
+    const blockType = type === 'text-delta' ? 'text' : 'thinking'
+    this.#liveBlocks.set(blockType + '-' + index, blockType)
+    if (blockType === 'text') this.#finalText += text
+    sink({ kind: 'conversation.message.delta', sessionId: this.#sessionId, turnId: this.#turnId,
+      messageId: this.#liveId, blockId: blockType + '-' + index, blockType, delta: text })
+  }
+
   /** Translate one kernel event. Returns a terminal outcome when the turn ended. */
-  handle(raw: unknown, sink: KernelEventSink): MappedTurnEnd | undefined {
+  handle(raw: unknown, sink: KernelEventSink, replayDeltas = true): MappedTurnEnd | undefined {
     const event = asRecord(raw)
     if (event === undefined) return undefined
     const type = str(event['type'])
@@ -248,7 +438,9 @@ export class SessionEventMapper {
         return undefined
       }
       case 'turn/end': {
-        const reason = str(data['reason']) ?? 'completed'
+        const detail = asRecord(data['reason'])
+        const reason = str(detail?.['kind']) ?? str(data['reason']) ?? 'completed'
+        const error = str(asRecord(detail?.['error'])?.['message'])
         const turnEnded = classifyTurnEnd(reason)
         const turnId = this.#turnId
         sink(
@@ -256,11 +448,12 @@ export class SessionEventMapper {
             ? { kind: 'conversation.turn.aborted', sessionId: this.#sessionId, turnId }
             : { kind: 'conversation.turn.completed', sessionId: this.#sessionId, turnId },
         )
-        return { turnEnded, finalText: this.#finalText }
+        return { turnEnded, finalText: this.#finalText, ...error === undefined ? {} : { error } }
       }
       case 'user/message': {
-        const message = asRecord(data['message'])
-        if (message === undefined) return undefined
+        const message = asRecord(data['message']) ?? data
+        const source = asRecord(message['source'])
+        if (!Array.isArray(message['content']) || (source && source['kind'] !== 'user')) return undefined
         const messageId = str(message['id']) ?? `user-${this.#turn}-${at}`
         const role: ConversationRole = 'user'
         sink({
@@ -284,9 +477,13 @@ export class SessionEventMapper {
       case 'assistant/message': {
         const message = asRecord(data['message'])
         if (message === undefined) return undefined
-        const messageId = str(message['id']) ?? `assistant-${this.#turn}`
+        const messageId = this.#liveId ?? str(message['id']) ?? `assistant-${this.#turn}`
+        const liveId = this.#liveId
+        this.#liveId = undefined
+        this.#attempt = undefined
+        this.#liveBlocks.clear()
         const at_m = at
-        if (this.#assistantMessageId !== messageId) {
+        if (liveId === undefined && this.#assistantMessageId !== messageId) {
           this.#assistantMessageId = messageId
           this.#finalText = ''
           sink({
@@ -298,7 +495,7 @@ export class SessionEventMapper {
             createdAt: at_m,
           })
         }
-        for (const update of streamUpdates(data['stream'], this.#sessionId, this.#turnId, messageId)) {
+        for (const update of streamUpdates(replayDeltas && liveId === undefined ? data['stream'] : undefined, this.#sessionId, this.#turnId, messageId)) {
           if (update.blockType === 'text') this.#finalText += update.delta
           sink(update)
         }
@@ -307,8 +504,13 @@ export class SessionEventMapper {
           sessionId: this.#sessionId,
           turnId: this.#turnId,
           messageId,
-          item: messageItem(messageId, at_m, 'assistant', mapContent(message['content']), this.#lastMessageId),
+          item: {
+            ...messageItem(messageId, at_m, 'assistant', mapContent(message['content']), this.#lastMessageId),
+            ...messageUsage(data['usage']),
+          },
         })
+        this.#assistantMessageId = messageId
+        this.#finalText = textOf(message['content']) ?? this.#finalText
         this.#lastMessageId = messageId
         return undefined
       }
@@ -377,6 +579,15 @@ function messageItem(
   }
 }
 
+function messageUsage(value: unknown): Pick<ConversationMessageItem, 'usage'> {
+  const usage = asRecord(value)
+  const input = num(usage?.['inputTokens'])
+  const output = num(usage?.['outputTokens'])
+  if (input === undefined || output === undefined) return {}
+  const prompt = input + (num(usage?.['cacheReadTokens']) ?? 0) + (num(usage?.['cacheWriteTokens']) ?? 0)
+  return { usage: { input: prompt, output, total: num(usage?.['totalTokens']) ?? prompt + output } }
+}
+
 /** Map kernel content blocks onto the studio conversation vocabulary. */
 function mapContent(raw: unknown): ConversationContentBlock[] {
   if (!Array.isArray(raw)) return []
@@ -423,7 +634,7 @@ interface TextDelta {
 /**
  * Replay the kernel's per-step stream record as deltas.
  *
- * The harness batches text into `text-chunks` records after the step settles
+ * Older kernels batch text into `text-chunks` records after the step settles
  * instead of forwarding provider chunks live; replaying them still lets the
  * renderer's streaming path stay the only path it has to implement, and the
  * envelope rule keeps these deltas off `stateVersion`.

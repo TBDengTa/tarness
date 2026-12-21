@@ -2,6 +2,34 @@ import type { CommandInput, CommandResult, GitLabQuery, QueryInput, QueryResult 
 import type { ModelServicesCommandResultMap } from "@tarness/studio-protocol";
 import type { ManagedSkillSourceRegistry } from "./managed-skill-provenance.js";
 import type { ModelAdaptationInput, ModelAdaptationResult, ModelCatalogRefreshResult } from "@tarness/client-contract";
+import type {
+  OfmAccountAddInput,
+  OfmAccountAddResult,
+  OfmAccountRemoveInput,
+  OfmAccountRemoveResult,
+  OfmAppModelClearDeadInput,
+  OfmAppModelClearDeadResult,
+  OfmAppModelMaxContextInput,
+  OfmAppModelMaxContextResult,
+  OfmAppModelsListInput,
+  OfmAppModelsListResult,
+  OfmAppModelSetAllDisabledInput,
+  OfmAppModelSetAllDisabledResult,
+  OfmAppModelSetDisabledInput,
+  OfmAppModelSetDisabledResult,
+  OfmAppsSnapshot,
+  OfmClaimAllInput,
+  OfmClaimAllResult,
+  OfmCreditsBalanceInput,
+  OfmCreditsBalanceResult,
+  OfmLoginPollInput,
+  OfmLoginPollResult,
+  OfmSmsSendInput,
+  OfmSmsSendResult,
+  OfmSmsSubmitInput,
+  OfmSmsSubmitResult,
+  OfmSyncModelsResult,
+} from "@tarness/client-contract";
 /**
  * Injected service ports consumed by {@link StudioHostClientFacade}.
  *
@@ -49,7 +77,7 @@ import type {
   ModelFallbackSetInput,
   ModelProviderBalanceInput,
   ModelProviderBalanceResult,
-  ModelProviderProbeInput,
+  ModelProviderTestInput, ModelProviderProbeInput,
   ModelProviderSetEnabledInput,
   ModelProviderTestResult,
   ModelProviderUpsertInput,
@@ -533,8 +561,22 @@ export interface HostModelsService {
   }): ConfigWriteResult | Promise<ConfigWriteResult>;
   startLogin(input: { readonly providerId: string; readonly loginId?: string }): ConfigWriteResult | Promise<ConfigWriteResult>;
   logout(input: { readonly providerId: string }): ConfigWriteResult | Promise<ConfigWriteResult>;
-  testProvider(input: { readonly providerId?: string; readonly api?: string; readonly endpointUrl?: string; readonly apiKey?: string }): ModelProviderTestResult | Promise<ModelProviderTestResult>;
+  testProvider(input: ModelProviderTestInput): ModelProviderTestResult | Promise<ModelProviderTestResult>;
   getProviderBalance?(input: ModelProviderBalanceInput): ModelProviderBalanceResult | Promise<ModelProviderBalanceResult>;
+  getAppsStatus?(): OfmAppsSnapshot | Promise<OfmAppsSnapshot>;
+  syncAppsModels?(): OfmSyncModelsResult | Promise<OfmSyncModelsResult>;
+  getAppBalance?(input: OfmCreditsBalanceInput): OfmCreditsBalanceResult | Promise<OfmCreditsBalanceResult>;
+  claimAppCredits?(input: OfmClaimAllInput): OfmClaimAllResult | Promise<OfmClaimAllResult>;
+  addAppAccount?(input: OfmAccountAddInput): OfmAccountAddResult | Promise<OfmAccountAddResult>;
+  removeAppAccount?(input: OfmAccountRemoveInput): OfmAccountRemoveResult | Promise<OfmAccountRemoveResult>;
+  listAppModels?(input: OfmAppModelsListInput): OfmAppModelsListResult | Promise<OfmAppModelsListResult>;
+  setAppModelDisabled?(input: OfmAppModelSetDisabledInput): OfmAppModelSetDisabledResult | Promise<OfmAppModelSetDisabledResult>;
+  clearDeadAppModels?(input: OfmAppModelClearDeadInput): OfmAppModelClearDeadResult | Promise<OfmAppModelClearDeadResult>;
+  setAllAppModelsDisabled?(input: OfmAppModelSetAllDisabledInput): OfmAppModelSetAllDisabledResult | Promise<OfmAppModelSetAllDisabledResult>;
+  setAppModelMaxContext?(input: OfmAppModelMaxContextInput): OfmAppModelMaxContextResult | Promise<OfmAppModelMaxContextResult>;
+  pollAppLogin?(input: OfmLoginPollInput): OfmLoginPollResult | Promise<OfmLoginPollResult>;
+  sendAppSms?(input: OfmSmsSendInput): OfmSmsSendResult | Promise<OfmSmsSendResult>;
+  submitAppSms?(input: OfmSmsSubmitInput): OfmSmsSubmitResult | Promise<OfmSmsSubmitResult>;
   probeProvider(input: ModelProviderProbeInput): ModelDiscoveryResult | Promise<ModelDiscoveryResult>;
   refreshDiscovery(): ConfigWriteResult | Promise<ConfigWriteResult>;
   setCycleOrder(input: { readonly order: ReadonlyArray<string> }): ConfigWriteResult | Promise<ConfigWriteResult>;

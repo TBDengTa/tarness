@@ -3,7 +3,7 @@ import type { KernelIdentity } from '@tarness/bridge'
 import type { RuntimeInstallationManifest } from '@tarness/studio-protocol'
 
 /** Runtime version reported by the bundled dsh runtime host. */
-export const DSH_RUNTIME_VERSION = '0.2.3-alpha.4'
+export const DSH_RUNTIME_VERSION = '0.2.5'
 /** Upstream dsh package version. */
 export const DSH_RUNTIME_UPSTREAM_VERSION = '0.2.3-alpha.4'
 /** Stable upstream marker shared by hello and the synthetic installation manifest. */

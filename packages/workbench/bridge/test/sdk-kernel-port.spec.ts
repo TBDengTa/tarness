@@ -26,6 +26,7 @@ function fakeHarness(events: unknown[]): { harness: HarnessLike; prompts: string
           async next(): Promise<HarnessNotificationLike> {
             const event = queue.shift()
             if (event === undefined) throw new Error('subscription exhausted')
+            if (event && typeof event === 'object' && 'method' in event) return event as HarnessNotificationLike
             return { method: 'session.event', params: { sessionId: SESSION, event } }
           },
           close() {},
@@ -90,6 +91,37 @@ const TURN_EVENTS = [
 ]
 
 describe('kernel session event mapping', () => {
+  it('settles the direct SDK user message and forwards live text once, before the durable reply', async () => {
+    const delta = { sessionId: SESSION, attemptId: 'attempt', time: 1700000000000, index: 0, type: 'text-delta', text: 'pong' }
+    const { harness } = fakeHarness([
+      { type: 'turn/start', data: { turn: 1 } },
+      { type: 'user/message', data: { id: 'prompt', source: { kind: 'user' }, content: [{ type: 'text', text: 'ping' }] } },
+      { method: 'session.event', params: { sessionId: 'child', event: { type: 'turn/end' } } },
+      { method: 'session.assistantDelta', params: { ...delta, type: 'reasoning-delta', text: 'thinking' } },
+      { method: 'session.assistantDelta', params: delta },
+      TURN_EVENTS.find(event => event.type === 'assistant/message'),
+      { type: 'turn/end', data: { reason: { kind: 'completed' } } },
+    ])
+    const events: ConversationRuntimeEvent[] = []
+    const port = new SdkKernelPort({ harness })
+    const result = await port.prompt({ sessionId: SESSION, text: 'ping' }, event => events.push(event))
+    assert.equal(result.finalText, 'pong')
+    const completed = events.filter(event => event.kind === 'conversation.message.completed')
+    assert.deepEqual(completed.map(event => event.item.role), ['user', 'assistant'])
+    assert.equal(completed[1]?.item.parentId, 'prompt')
+    assert.equal(completed[1]?.messageId, completed[1]?.item.itemId)
+    const deltas = events.filter(event => event.kind === 'conversation.message.delta')
+    assert.deepEqual(deltas.map(event => event.delta), ['thinking', 'pong'])
+    assert.equal(deltas[0]?.messageId, completed[1]?.messageId)
+  })
+
+  it('does not report a structured kernel error as success', async () => {
+    const { harness } = fakeHarness([{ type: 'turn/end', data: { reason: { kind: 'error', error: { message: 'offline' } } } }])
+    const result = await new SdkKernelPort({ harness }).prompt({ sessionId: SESSION, text: 'ping' }, () => {})
+    assert.equal(result.turnEnded, 'failed')
+    assert.equal(result.error, 'offline')
+  })
+
   it('turns one kernel turn into a full studio conversation with tool cards', async () => {
     const { harness, prompts } = fakeHarness(TURN_EVENTS)
     const port = new SdkKernelPort({ harness, now: () => new Date(1_700_000_000_000) })

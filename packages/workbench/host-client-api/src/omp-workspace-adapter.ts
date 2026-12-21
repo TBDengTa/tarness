@@ -34,6 +34,7 @@ export class WorkspacePickCancelledError extends Error {
 }
 
 export interface OmpWorkspaceAdapterOptions {
+  readonly protectedWorkspace?: (path: string) => Promise<boolean>;
   readonly registry: WorkspaceRegistry;
   /** Open the system directory picker; `undefined` = user cancelled. */
   readonly pickDirectory: () => Promise<string | undefined>;
@@ -106,6 +107,7 @@ export function createOmpWorkspaceService(options: OmpWorkspaceAdapterOptions): 
       const pending = removal.then(async () => {
         const stored = options.registry.get(input.workspaceId);
         if (!stored || stored.managed) throw new Error(hostText("项目记录已不存在", "Project record no longer exists"));
+        if (await options.protectedWorkspace?.(stored.canonicalPath)) throw new Error(hostText("默认对话目录不能移除", "The default chat workspace cannot be removed"));
         if (input.deleteSessions === true) {
           if (!options.deleteWorkspaceSessions) {
             throw new Error(hostText("此 Host 无法删除项目会话", "Session cleanup is not available on this Host"));

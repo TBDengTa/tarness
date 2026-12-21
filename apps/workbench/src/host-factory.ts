@@ -35,7 +35,8 @@
 import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { chmod, lstat, mkdir, open, readFile, rm, unlink, writeFile, type FileHandle } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve as resolveFolder } from "node:path";
+import { homedir as chatHome } from "node:os";
 import { promisify } from "node:util";
 
 import type { ArchId, WorkspaceId } from "@tarness/client-contract";
@@ -642,8 +643,18 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
     },
   });
   const workspaceCwd: { current: string | undefined } = { current: undefined };
+  const dshNativeRoot = options.dshRuntime === false
+    ? undefined
+    : join(desktopPaths().stateRoot, "dsh-home", "sessions");
   // Accepted Runtime workspace bindings also move Main's local chrome cwd.
   const innerWorkspaces = createOmpWorkspaceService({
+    protectedWorkspace: async path => {
+      const data = await readFile(join(stateRoot, "storage-policy.json"), "utf8").catch(() => "{}");
+      const configured = JSON.parse(data).defaultWorkspace;
+      const folder = typeof configured === "string" && configured ? configured : join(chatHome(), "TarnessWorkspace");
+      const canonical = (value: string) => process.platform === "win32" ? resolveFolder(value).toLowerCase() : resolveFolder(value);
+      return canonical(path) === canonical(folder);
+    },
     registry,
     pickDirectory,
     onActivated: async (stored) => {
@@ -735,6 +746,7 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
         return registry.get(workspaceId)?.canonicalPath;
       },
       async () => { await ensureRegistry(); return registry.list().filter(entry => !entry.managed); },
+      dshNativeRoot,
     ),
     ...(options?.openUrl === undefined ? {} : { openUrl: options.openUrl }),
     ...(options?.revealDirectory === undefined ? {} : { revealDirectory: options.revealDirectory }),

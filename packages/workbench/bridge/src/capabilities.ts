@@ -20,7 +20,7 @@ import type {
 } from '@tarness/studio-protocol'
 
 /** Version of this slice of the bridge contract. */
-export const BRIDGE_VERSION = '0.2.3-alpha.4' as const
+export const BRIDGE_VERSION = '0.2.5' as const
 
 /** Profile the bridge honestly claims: the P2 subset, never full parity. */
 export const BRIDGE_PROFILE = 'limited' as const
@@ -98,8 +98,9 @@ export const BRIDGE_CAPABILITIES: readonly CapabilityManifestEntry[] = [
     evidence: 'bridge/core: bridge speaks the workbench locale-neutral frame vocabulary',
   },
   { id: 'core.steer', grade: 'unavailable', version: 1, evidence: 'P3: kernel SDK has no mid-turn steering channel yet' },
-  { id: 'core.abort', grade: 'unavailable', version: 1, evidence: 'P3: kernel SDK exposes no per-turn abort; closing the bridge stops the runtime' },
-  { id: 'session.fork', grade: 'unavailable', version: 1, evidence: 'P3: fork needs kernel-side branch seeding' },
+  { id: 'core.abort', grade: 'stable', version: 1, evidence: 'SDK command and turn cancellation' },
+  { id: 'session.fork', grade: 'stable', version: 1, evidence: 'Independent native session seed' },
+  { id: 'session.fork.nonDestructive', grade: 'stable', version: 1, evidence: 'Source session stays live' },
   { id: 'session.drop', grade: 'unavailable', version: 1, evidence: 'P3: kernel SDK has no session drop' },
   {
     id: 'session.model.set',
@@ -111,14 +112,31 @@ export const BRIDGE_CAPABILITIES: readonly CapabilityManifestEntry[] = [
       'switching does not rewrite installation configuration: the choice belongs to the session and survives resume, not a new session',
     ],
   },
-  { id: 'session.thinking.set', grade: 'unavailable', version: 1, evidence: 'P3: thinking level is fixed at kernel launch in P2' },
+  {
+    id: 'session.thinking.set',
+    grade: 'stable',
+    version: 1,
+    evidence: 'bridge/core: session.thinking.set -> KernelPort.setThinking -> kernel session/thinking/set records a durable model/selection event',
+  },
+  {
+    id: 'session.sampling.get',
+    grade: 'stable',
+    version: 1,
+    evidence: 'bridge/core: session.sampling.get -> KernelPort.getSampling -> kernel session/sampling/get',
+  },
+  {
+    id: 'session.sampling.set',
+    grade: 'stable',
+    version: 1,
+    evidence: 'bridge/core: session.sampling.set -> KernelPort.setSampling -> kernel session/sampling/set applies temperature/topP/topK on the next request',
+  },
   { id: 'runtime.pause', grade: 'unavailable', version: 1, evidence: 'P3: no pause seam in the kernel SDK' },
   { id: 'runtime.resume', grade: 'unavailable', version: 1, evidence: 'P3: no pause seam in the kernel SDK' },
   {
     id: 'permissions.mode.set',
     grade: 'stable',
     version: 1,
-    evidence: 'bridge/core: persists the selected approval mode and republishes it on runtime.snapshot',
+    evidence: 'bridge/core: applies the selected approval mode to the kernel permission preset, persists it and republishes it on runtime.snapshot',
   },
   {
     id: 'approvals.forget',
@@ -252,8 +270,23 @@ export const BRIDGE_CAPABILITIES: readonly CapabilityManifestEntry[] = [
     version: 1,
     evidence: 'bridge/dsh-runtime: reloads models.yml/config.yml and rotates the availability snapshot generation',
   },
-  { id: 'operator.manifest', grade: 'unavailable', version: 1, evidence: 'P3: native command catalogue port not started' },
-  { id: 'operator.invoke', grade: 'unavailable', version: 1, evidence: 'P3: native command catalogue port not started' },
+  { id: 'operator.manifest', grade: 'limited', version: 1, evidence: 'Desktop command manifest is available' },
+  { id: 'session.tier.set', grade: 'limited', version: 1, evidence: 'Service tier on supported OpenAI Responses models' },
+  { id: 'session.fast.set', grade: 'limited', version: 1, evidence: 'Priority service tier on supported models' },
+  { id: 'session.tier.get', grade: 'limited', version: 1, evidence: 'Reports provider default when the adapter has no service-tier override' },
+  { id: 'history.prompts.list', grade: 'limited', version: 1, evidence: 'Read user messages from the current session' },
+  { id: 'history.prompts.read', grade: 'limited', version: 1, evidence: 'Recall a user message from the current session' },
+  ...['context.view.open', 'context.view.list', 'context.view.entry', 'context.view.release'].map(id =>
+    ({ id, grade: 'limited' as const, version: 1, evidence: 'Inspect committed conversation context' })),
+  ...['goal.setBudget', 'mode.vibe.enter', 'mode.vibe.exit', 'loop.enable', 'loop.pause', 'loop.disable',
+    'session.prewalk.arm', 'session.prewalk.disarm', 'session.prewalk.restart'].map(id =>
+    ({ id, grade: 'limited' as const, version: 1, evidence: 'Desktop session operation' })),
+  ...['goal.create', 'goal.drop', 'goal.pause', 'goal.resume', 'goal.show'].map(id =>
+    ({ id, grade: 'limited' as const, version: 1, evidence: 'Uses the kernel Goal service' })),
+  { id: 'mode.plan.enter', grade: 'limited', version: 1, evidence: 'Executes native /plan' },
+  { id: 'mode.plan.exit', grade: 'limited', version: 1, evidence: 'Executes native /plan off' },
+  { id: 'mode.plan', grade: 'limited', version: 1, evidence: 'Desktop Plan enters and exits the native /plan mode' },
+  { id: 'operator.invoke', grade: 'limited', version: 1, evidence: 'Desktop Compact invokes the native /compact command' },
   {
     id: 'agent.list',
     grade: 'limited',

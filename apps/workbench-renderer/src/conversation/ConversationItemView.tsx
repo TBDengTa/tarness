@@ -155,6 +155,14 @@ function AdvisorMessage({ row, open: controlledOpen, onToggle }: {
   </aside>;
 }
 
+function ReplyUsage({ row }: { row: Extract<TimelineRow, { type: "assistant" }> }) {
+  const { resolvedLanguage } = useI18n();
+  if (row.usage === undefined) return null;
+  const { input, output, total } = row.usage;
+  const format = new Intl.NumberFormat(resolvedLanguage);
+  return <span className="ev-token-usage">{format.format(total)} tokens · {resolvedLanguage === "zh" ? "输入" : "in"} {format.format(input)} · {resolvedLanguage === "zh" ? "输出" : "out"} {format.format(output)}</span>;
+}
+
 function AssistantStatus({ status }: { status: Extract<TimelineRow, { type: "assistant" }>["status"] }) {
   const { resolvedLanguage } = useI18n();
   const zh = resolvedLanguage === "zh";
@@ -531,7 +539,7 @@ function AssistantRunViewInner({
   const replyActions = new Map<AssistantSegment, ReactNode>();
   for (const { row } of entries) {
     const reply = [...row.segments].reverse().find(segment => segment.type === "text");
-    if (reply) replyActions.set(reply, <AssistantTreeActions row={row} {...treeActions} />);
+    if (reply) replyActions.set(reply, <><AssistantTreeActions row={row} {...treeActions} /><ReplyUsage row={row} /></>);
   }
   let inlinePlans: Record<string, PlanCreatedLink> | undefined;
   for (const entry of entries) {
@@ -849,7 +857,7 @@ export const ConversationItemView = memo(function ConversationItemView({
     const gallery = expandAll && !hasAssistantText(row.segments);
     const lastText = [...row.segments].reverse().find(segment => segment.type === "text");
     const displayOptions = {
-      replyActions: lastText ? new Map([[lastText, <AssistantTreeActions row={row} {...treeActions} />]]) : undefined,
+      replyActions: lastText ? new Map([[lastText, <><AssistantTreeActions row={row} {...treeActions} /><ReplyUsage row={row} /></>]]) : undefined,
       showThinking: appSettings.showThinkingSummary,
       toolActivity: appSettings.toolActivity,
       showToolIntent: appSettings.showToolIntent,

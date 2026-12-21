@@ -98,6 +98,16 @@ export function nestedProviderYamlNode(value: unknown): Record<string, unknown> 
   return isPlainRecord(value) ? value : undefined;
 }
 
+export function providerApiBase(endpoint: string, api: string): string {
+  const base = endpoint.trim().replace(/\/+$/, "");
+  if (api === "anthropic-messages") return base.replace(/\/v1(?:\/messages)?$/i, "");
+  if (api === "google-generative-ai") return base.replace(/\/models(?:\/[^/]+:(?:streamGenerateContent|generateContent))?$/i, "");
+  if (api.startsWith("openai-") || api === "openrouter") {
+    return base.replace(/\/(?:chat\/completions|responses|models)$/i, "");
+  }
+  return base;
+}
+
 export function envNameForProviderId(id: string): string {
   return `${id.replace(/-/g, "_").toUpperCase()}_API_KEY`;
 }

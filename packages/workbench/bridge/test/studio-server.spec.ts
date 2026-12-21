@@ -157,9 +157,9 @@ interface Harness {
   waitForFrames(count: number): Promise<void>
 }
 
-async function boot(): Promise<Harness> {
+async function boot(kernel = fakeKernel()): Promise<Harness> {
   const [serverSide, clientSide] = duplexPair()
-  const hub = new BridgeSessionHub({ kernel: fakeKernel(), instanceId: INSTANCE, now: () => new Date(FIXED_TIME) })
+  const hub = new BridgeSessionHub({ kernel, instanceId: INSTANCE, now: () => new Date(FIXED_TIME) })
   const server = attachStudioBridge(serverSide, {
     hub,
     identity: fakeKernel().identity,
@@ -199,6 +199,29 @@ function asEvent(value: unknown): StudioEventEnvelope {
 }
 
 describe('studio bridge loop', () => {
+  it('reports an unregistered provider without disclosing kernel diagnostics', async () => {
+    const harness = await boot({
+      ...fakeKernel(),
+      async ensureSession() { throw new Error('no adapter registered for provider "private-name"') },
+    })
+    try {
+      harness.send({
+        type: 'studio.hello',
+        requestId: 'req-hello',
+        supportedProtocolVersions: [STUDIO_PROTOCOL_VERSION],
+        requiredProfile: 'full-parity-v1',
+        challenge: 'challenge-abc',
+      }, 'hello:req-hello')
+      await harness.waitForFrames(1)
+      const receipt = asReceipt(harness.frames[0])
+      assert.equal(receipt.requestId, 'req-hello')
+      assert.equal(receipt.error?.code, 'CAPABILITY_UNAVAILABLE')
+      assert.doesNotMatch(JSON.stringify(receipt), /private-name/)
+    } finally {
+      await harness.server.close()
+    }
+  })
+
   it('answers the handshake with a verifiable proof and an honest manifest', async () => {
     const harness = await boot()
     const challenge = 'challenge-abc'
@@ -227,7 +250,7 @@ describe('studio bridge loop', () => {
     assert.equal(byId.get('core.prompt'), 'stable')
     assert.equal(byId.get('core.followUp'), 'stable')
     assert.equal(byId.get('runtime.snapshot'), 'stable')
-    assert.equal(byId.get('core.abort'), 'unavailable')
+    assert.equal(byId.get('core.abort'), 'stable')
     assert.equal(byId.get('core.steer'), 'unavailable')
     await harness.server.close()
   })

@@ -10,6 +10,7 @@ import type {
   CommandRequestId,
   ModelConfigReadModel,
   ModelDiscoveryResult,
+  ModelProviderBalanceResult,
   ModelProviderRecord,
   StudioClient,
 } from "@tarness/client-contract";
@@ -124,18 +125,31 @@ it("keeps the engine and icon drafts on a mounted provider editor across zh → 
     <ModelConfigPage client={client} />
   </I18nProvider>;
   const { rerender } = render(page("zh"));
-  expect(await screen.findByText(/GET 自动探测缓存/)).toBeTruthy();
+  const cardChip = await screen.findByText(/GET 自动探测缓存/);
+  expect(cardChip.textContent).toContain("vllm");
+  expect(cardChip.textContent).toContain("vLLM 开源项目（PyTorch 基金会托管）");
   fireEvent.click(await screen.findByRole("button", { name: "编辑供应商" }));
   const icon = await screen.findByLabelText<HTMLInputElement>("Runtime 供应商图标");
   fireEvent.change(icon, { target: { value: "cpu" } });
-  await selectOption(screen.getByLabelText("服务引擎／网关"), "sglang");
+  await selectOption(screen.getByLabelText("服务引擎／网关"), /SGLang · LMSYS Org 开源项目/);
+  const explicitZh = screen.getByText(/显式配置/);
+  expect(explicitZh.textContent).toContain("sglang");
+  expect(explicitZh.textContent).toContain("LMSYS Org 开源项目");
+  expect(screen.getByText("SGLang 是 LMSYS Org 的开源项目，由加州大学伯克利分校团队发起。")).toBeTruthy();
   rerender(page("en"));
   expect(screen.getByLabelText<HTMLInputElement>("Runtime provider icon").value).toBe("cpu");
   expect(screen.getByText(/45-second budget/)).toBeTruthy();
-  expect(screen.getByText(/Explicit configuration/).textContent).toContain("sglang");
+  const explicitEn = screen.getByText(/Explicit configuration/);
+  expect(explicitEn.textContent).toContain("sglang");
+  expect(explicitEn.textContent).toContain("LMSYS Org OSS project");
+  expect(screen.getByText("SGLang is an open-source project of LMSYS Org, started by researchers at UC Berkeley.")).toBeTruthy();
   rerender(page("zh"));
   expect(screen.getByLabelText<HTMLInputElement>("Runtime 供应商图标").value).toBe("cpu");
-  expect(screen.getAllByText(/显式配置/).some(item => item.textContent?.includes("sglang"))).toBe(true);
+  expect(screen.getAllByText(/显式配置/).some(item => item.textContent?.includes("sglang") && item.textContent?.includes("LMSYS Org 开源项目"))).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: /保存修改/ }));
+  await waitFor(() => expect(client.command.mock.calls.some(([name]) => name === "models.yml.write")).toBe(true));
+  const [, writeInput] = client.command.mock.calls.find(([name]) => name === "models.yml.write") as [string, { overlay?: { type?: string } }];
+  expect(writeInput.overlay?.type).toBe("sglang");
 });
 
 it.each([
@@ -193,10 +207,23 @@ it("reorders filtered provider cards while preserving hidden providers and keepi
     dragList(rows, 0, 1, 8, ".pv-drag");
     await waitFor(() => expect(JSON.parse(window.localStorage.getItem("omp.providerDisplayOrder")!)).toEqual(["last", "hidden", "first"]));
     expect([...container.querySelectorAll<HTMLElement>(".pv-card")].map(row => row.dataset.id)).toEqual(["last", "first"]);
-    expect(client.command).not.toHaveBeenCalled();
+    expect(client.command.mock.calls.filter(([name]) => name !== "models.apps.status")).toEqual([]);
   } finally {
     window.localStorage.removeItem("omp.providerDisplayOrder");
   }
+});
+
+it("confirms provider deletion from the list and never writes on cancel", async () => {
+  window.localStorage.setItem(PREVIEW_MODE_STORAGE_KEY, "0");
+  const client = fakeClient(PROBE_OK, { ...readModel(), providers: [gateway()] });
+  render(<PreviewModeProvider switchEnabled><ModelConfigPage client={client} /></PreviewModeProvider>);
+  const remove = await screen.findByRole("button", { name: "删除 Company Gateway" });
+  fireEvent.click(remove);
+  fireEvent.click(screen.getByRole("button", { name: "取消" }));
+  expect(client.command.mock.calls.some(([name]) => name === "models.provider.delete")).toBe(false);
+  fireEvent.click(remove);
+  fireEvent.click(screen.getByRole("button", { name: "确认删除" }));
+  await waitFor(() => expect(client.command).toHaveBeenCalledWith("models.provider.delete", expect.objectContaining({ id: "gateway" })));
 });
 
 const PROBE_OK: ModelDiscoveryResult = {
@@ -212,7 +239,21 @@ const PROBE_OK: ModelDiscoveryResult = {
   detail: "探测成功 · 发现 3 个模型 · HTTP 200",
 };
 
-function fakeClient(probe: ModelDiscoveryResult | Error = PROBE_OK, modelConfig?: ModelConfigReadModel): StudioClient & {
+const BALANCE_OK: ModelProviderBalanceResult = {
+  ok: true,
+  supported: true,
+  items: [
+    { kind: "total", amount: "110.00", currency: "CNY" },
+    { kind: "granted", amount: "10.00", currency: "CNY" },
+    { kind: "toppedUp", amount: "100.00", currency: "CNY" },
+  ],
+  isAvailable: true,
+  latencyMs: 21,
+  detail: "余额查询成功（HTTP 200）",
+  httpStatus: 200,
+};
+
+function fakeClient(probe: ModelDiscoveryResult | Error = PROBE_OK, modelConfig?: ModelConfigReadModel, balance: ModelProviderBalanceResult | Error = BALANCE_OK): StudioClient & {
   readonly query: ReturnType<typeof vi.fn>;
   readonly command: ReturnType<typeof vi.fn>;
 } {
@@ -243,16 +284,18 @@ function fakeClient(probe: ModelDiscoveryResult | Error = PROBE_OK, modelConfig?
   }));
   const subscribe = vi.fn((filter: { readonly requestId?: string }, cb: (event: { kind: string; receipt: CommandReceipt }) => void) => {
     const requestId = (filter.requestId ?? "req") as CommandRequestId;
+    const isBalance = requestId.includes("models.provider.balance");
+    const outcome = isBalance ? balance : probe;
     queueMicrotask(() => {
       cb({
         kind: "command.receipt",
         receipt: {
           requestId,
-          commandName: "models.provider.probe",
-          status: probe instanceof Error ? "failed" : "completed",
-          ...(probe instanceof Error
-            ? { error: { code: "UNAVAILABLE", message: probe.message } }
-            : { result: probe }),
+          commandName: isBalance ? "models.provider.balance" : "models.provider.probe",
+          status: outcome instanceof Error ? "failed" : "completed",
+          ...(outcome instanceof Error
+            ? { error: { code: "UNAVAILABLE", message: outcome.message } }
+            : { result: outcome }),
           observedAt: T0,
         } as unknown as CommandReceipt,
       });
@@ -287,86 +330,25 @@ it("saves only the edited global provider limit from the main form while a sessi
   expect((await screen.findByLabelText<HTMLInputElement>("全局并发上限")).value).toBe("7");
 });
 
-it("configures OpenCode Go from the provider editor and keeps a saved key when the catalog needs a retry", async () => {
-  const providerId = "opencode-go";
-  const configuredProvider = { ...gateway(), id: providerId, name: "OpenCode Go", auth: { type: "oauth" as const, hasSecret: false }, models: [] };
-  const client = fakeClient(PROBE_OK, { ...readModel(), providers: [configuredProvider] });
-  const provider: ModelAuthProvider = { id: providerId, name: "OpenCode Go", kind: "api-key", available: true, authenticated: false, credentials: [] };
-  const read = client.query.getMockImplementation() as (name: string, input: unknown) => Promise<unknown>;
-  client.query.mockImplementation(async (name, input) => name === "models.auth.providers.read"
-    ? { sessionId: "owner", providers: [provider] }
-    : read(name, input));
-  const capabilities = { capabilities: ["models.auth.providers.read", "models.auth.login", "models.auth.key.set", "models.provider.roster.refresh"]
-    .map(id => ({ id, grade: "stable" })) } as ClientBootstrap["capabilityManifest"];
-  const commands: Record<string, CommandReceipt> = {};
-  let catalogAttempts = 0;
-  Object.assign(client, { getState: () => ({ commands }) });
-  client.command.mockImplementation(async (commandName: "models.auth.key.set" | "models.provider.roster.refresh" | "runtime.models.list") => {
-    if (commandName === "runtime.models.list") throw new Error("Runtime models are unavailable in this workspace");
-    const requestId = `open-code-${Object.keys(commands).length}` as CommandRequestId;
-    let result: ModelAuthProvidersResult | ModelProviderRoster;
-    if (commandName === "models.auth.key.set") {
-      result = { sessionId: "owner", providers: [{ ...provider, authenticated: true }] };
-    } else {
-      const failed = ++catalogAttempts === 1;
-      result = { providerId, models: [], authenticated: true, authoritative: true, status: failed ? "error" : "ready", ...(failed ? { error: "Gateway timed out" } : {}) };
-    }
-    commands[requestId] = { requestId, commandName, status: "completed", result, observedAt: T0 };
-    return { requestId };
-  });
-  const page = (language: "zh" | "en") => <I18nProvider forcedLanguage={language}>
-    <ModelConfigPage client={client} sessionId="owner" runtimeAvailable capabilities={capabilities} />
-  </I18nProvider>;
-  const { rerender } = render(page("zh"));
-  fireEvent.click(await screen.findByRole("button", { name: "编辑供应商" }));
-  fireEvent.click(await screen.findByRole("button", { name: "配置 API Key" }));
-  const input = await screen.findByLabelText<HTMLInputElement>("API Key");
-  expect(input.type).toBe("password");
-  expect(screen.getByRole("link", { name: "打开 OpenCode 控制台" }).getAttribute("href")).toBe("https://opencode.ai/auth");
-  fireEvent.change(input, { target: { value: "test-go-key" } });
-  fireEvent.click(screen.getByRole("button", { name: "保存 API Key" }));
-  expect(await screen.findByText("API Key 已保存。")).toBeTruthy();
-  expect(await screen.findByText("Gateway timed out")).toBeTruthy();
-  expect(input.value).toBe("");
-
-  rerender(page("en"));
-  expect(screen.getByText("API key saved.")).toBeTruthy();
-  expect(screen.getByText("Could not refresh the model catalog.")).toBeTruthy();
-  expect(screen.getByText("Gateway timed out")).toBeTruthy();
-  rerender(page("zh"));
-
-  fireEvent.click(screen.getByRole("button", { name: "检查模型目录" }));
-  expect(await screen.findByText("目录未返回可用模型。")).toBeTruthy();
-  expect(screen.getByText("API Key 已保存。")).toBeTruthy();
-  expect(client.command.mock.calls.filter(([name]) => name !== "runtime.models.list")).toEqual([
-    ["models.auth.key.set", { sessionId: "owner", providerId, apiKey: "test-go-key" }],
-    ["models.provider.roster.refresh", { sessionId: "owner", providerId }],
-    ["models.provider.roster.refresh", { sessionId: "owner", providerId }],
-  ]);
-});
-
-it("keeps the OpenCode Zen key draft through a live language switch in preview", async () => {
+it("shows domestic apps on the providers tab and removes the native and ambiguous-order sections", async () => {
   const client = fakeClient();
   window.localStorage.setItem(PREVIEW_MODE_STORAGE_KEY, "1");
-  const page = (language: "zh" | "en") => <I18nProvider forcedLanguage={language}>
-    <PreviewModeProvider switchEnabled><ModelConfigPage client={client} /></PreviewModeProvider>
-  </I18nProvider>;
-  const { rerender } = render(page("zh"));
-  // The providers tab folds the native roster by default.
-  fireEvent.click(await screen.findByRole("heading", { name: /原生供应商目录/ }));
-  selectOption(await screen.findByRole("combobox", { name: "原生供应商" }), /OpenCode Zen/);
-  const input = screen.getByLabelText<HTMLInputElement>("API Key");
-  fireEvent.change(input, { target: { value: "test-zen-key" } });
-  rerender(page("en"));
-  expect(screen.getByRole("heading", { name: "Configure API Key" })).toBeTruthy();
-  expect(input.value).toBe("test-zen-key");
-  rerender(page("zh"));
-  expect(screen.getByRole("heading", { name: "配置 API Key" })).toBeTruthy();
-  expect(input.value).toBe("test-zen-key");
-  fireEvent.click(screen.getByRole("button", { name: "保存 API Key" }));
-  expect(await screen.findByText("可用模型 1 个")).toBeTruthy();
-  expect(input.value).toBe("");
-  expect(client.command).not.toHaveBeenCalled();
+  render(<PreviewModeProvider switchEnabled><I18nProvider forcedLanguage="zh"><ModelConfigPage client={client} /></I18nProvider></PreviewModeProvider>);
+  expect(screen.queryByText("免密免费通道")).toBeNull();
+  expect(document.querySelector(".mc-ofm-panel .ofm-category")).toBeTruthy();
+  expect(document.querySelector(".ofm-app-grid")).toBeTruthy();
+  expect(screen.queryByText("原生供应商目录")).toBeNull();
+  expect(screen.queryByText("原生登录与凭据")).toBeNull();
+  expect(screen.queryByText("歧义模型供应商顺序")).toBeNull();
+  expect(screen.queryByText("modelProviderOrder")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "添加供应商" }));
+  expect(await screen.findByText("新建供应商")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /从预设模板创建/ }));
+  expect(await screen.findByText("34 个模板 · 5 个分类")).toBeTruthy();
+  const catalog = document.querySelector(".pc-root") as HTMLElement;
+  expect(catalog).toBeTruthy();
+  expect(catalog.querySelector(".ofm-category")).toBeNull();
+  expect(within(catalog).queryByText("国内应用")).toBeNull();
 });
 
 it("keeps an unavailable role model editable and saves its replacement through the native role command", async () => {
@@ -628,8 +610,8 @@ describe("ModelConfigPage 自动获取模型", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /自动获取模型/ }));
 
-    await waitFor(() => expect(client.command).toHaveBeenCalled());
-    const [name, input] = client.command.mock.calls[0] as [string, Record<string, unknown>];
+    await waitFor(() => expect(client.command.mock.calls.some(([name]) => name === "models.provider.probe")).toBe(true));
+    const [name, input] = client.command.mock.calls.find(([callName]) => callName === "models.provider.probe") as [string, Record<string, unknown>];
     expect(name).toBe("models.provider.probe");
     expect(input).toEqual({
       providerId: "gateway",
@@ -654,7 +636,7 @@ describe("ModelConfigPage 自动获取模型", () => {
 
     expect(await screen.findByText("已加入 2 个模型，保存后写入 models.yml")).toBeTruthy();
     // Import only touches the draft; models.yml is written by the form's submit.
-    expect(client.command).toHaveBeenCalledTimes(1);
+    expect(client.command.mock.calls.filter(([callName]) => callName === "models.provider.probe")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /导入/ })).toBeNull();
     // The card is derived from the draft, so an imported model shows up twice:
     // once in the model list and once inside the models.yml slice.
@@ -677,7 +659,7 @@ describe("ModelConfigPage 自动获取模型", () => {
     fireEvent.click(screen.getByRole("button", { name: /自动获取模型/ }));
     expect(await screen.findByText("获取失败")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /导入/ })).toBeNull();
-    expect(client.command).toHaveBeenCalledTimes(1);
+    expect(client.command.mock.calls.filter(([callName]) => callName === "models.provider.probe")).toHaveLength(1);
   });
 
   it("keeps the button disabled until the provider has an id and a base url", async () => {
@@ -698,7 +680,7 @@ describe("ModelConfigPage 自动获取模型", () => {
 
     fireEvent.change(screen.getByLabelText("Base URL"), { target: { value: "https://acme.test/v1" } });
     expect(screen.getByRole<HTMLButtonElement>("button", { name: /自动获取模型/ }).disabled).toBe(false);
-    expect(client.command).not.toHaveBeenCalled();
+    expect(client.command.mock.calls.filter(([name]) => name !== "models.apps.status")).toEqual([]);
   });
 
   it("uses fixtures and never calls the Host in preview mode", async () => {
@@ -770,8 +752,8 @@ describe("ModelConfigPage YAML 卡片随表单实时更新", () => {
     fireEvent.change(screen.getByLabelText("Base URL"), { target: { value: "https://edited.test/v1" } });
 
     fireEvent.click(screen.getByRole("button", { name: /保存修改/ }));
-    await waitFor(() => expect(client.command).toHaveBeenCalled());
-    const [name, input] = client.command.mock.calls[0] as [string, Record<string, unknown>];
+    await waitFor(() => expect(client.command.mock.calls.some(([name]) => name === "models.yml.write")).toBe(true));
+    const [name, input] = client.command.mock.calls.find(([callName]) => callName === "models.yml.write") as [string, Record<string, unknown>];
     expect(name).toBe("models.yml.write");
     expect(String(input.text)).toContain("https://edited.test/v1");
     expect(String(input.text)).toContain("providers:");
@@ -817,12 +799,73 @@ describe("ModelConfigPage YAML 卡片随表单实时更新", () => {
       expect(plainText(await yamlCardText(container, "gateway"))).not.toContain("baseUrl");
     });
     fireEvent.click(screen.getByRole("button", { name: /保存修改/ }));
-    await waitFor(() => expect(client.command).toHaveBeenCalled());
-    const [name, input] = client.command.mock.calls[0] as [string, Record<string, unknown>];
+    await waitFor(() => expect(client.command.mock.calls.some(([name]) => name === "models.yml.write")).toBe(true));
+    const [name, input] = client.command.mock.calls.find(([callName]) => callName === "models.yml.write") as [string, Record<string, unknown>];
     expect(name).toBe("models.yml.write");
     // The cleared field reaches the wire as an explicit empty string so the
     // Host deletes the key — the same shape the card already showed.
     expect(String(input.text)).not.toContain("baseUrl");
     expect(input.overlay).toMatchObject({ id: "gateway", endpointUrl: "" });
   });
+});
+
+it("queries balances for supported providers in the list and editor, and hides the action elsewhere", async () => {
+  const deepseek: ModelProviderRecord = {
+    ...gateway(),
+    id: "deepseek",
+    name: "DeepSeek",
+    endpointUrl: "https://api.deepseek.com/v1",
+    models: [{ ...gateway().models[0]!, id: "deepseek-chat", name: "DeepSeek Chat", selector: "deepseek/deepseek-chat" }],
+  };
+  const glm: ModelProviderRecord = {
+    ...gateway(),
+    id: "glm",
+    name: "GLM",
+    endpointUrl: "https://open.bigmodel.cn/api/paas/v4",
+    models: [{ ...gateway().models[0]!, id: "glm-5", name: "GLM-5", selector: "glm/glm-5" }],
+  };
+  const client = fakeClient(PROBE_OK, { ...readModel(), providers: [deepseek, glm] });
+  render(<ModelConfigPage client={client} />);
+  await screen.findAllByRole("button", { name: "编辑供应商" });
+
+  const deepseekCard = document.querySelector<HTMLElement>('.pv-card[data-id="deepseek"]')!;
+  const glmCard = document.querySelector<HTMLElement>('.pv-card[data-id="glm"]')!;
+  expect(within(glmCard).queryByRole("button", { name: "查询余额" })).toBeNull();
+
+  fireEvent.click(within(deepseekCard).getByRole("button", { name: "查询余额" }));
+  await waitFor(() => expect(deepseekCard.textContent).toContain("可用余额 ¥110.00"));
+  expect(deepseekCard.textContent).toContain("赠金余额 ¥10.00");
+  expect(deepseekCard.textContent).toContain("充值余额 ¥100.00");
+  expect(client.command).toHaveBeenCalledWith("models.provider.balance", { providerId: "deepseek" });
+
+  fireEvent.click(within(deepseekCard).getByRole("button", { name: "编辑供应商" }));
+  const foot = await waitFor(() => {
+    const element = document.querySelector<HTMLElement>(".mp-foot");
+    if (!element) throw new Error("editor footer not mounted");
+    return element;
+  });
+  client.command.mockClear();
+  fireEvent.click(within(foot).getByRole("button", { name: "查询余额" }));
+  await waitFor(() => expect(client.command).toHaveBeenCalledWith("models.provider.balance", {
+    providerId: "deepseek",
+    endpointUrl: "https://api.deepseek.com/v1",
+    apiKey: "sk-live",
+    headers: { "X-Org-Id": "org-1" },
+  }));
+  await waitFor(() => expect(foot.textContent).toContain("可用余额 ¥110.00"));
+});
+
+it("shows a failed balance query without rendering a zero amount", async () => {
+  const deepseek: ModelProviderRecord = {
+    ...gateway(),
+    id: "deepseek",
+    name: "DeepSeek",
+    endpointUrl: "https://api.deepseek.com/v1",
+  };
+  const client = fakeClient(PROBE_OK, { ...readModel(), providers: [deepseek] }, new Error("凭据无效"));
+  const { container } = render(<ModelConfigPage client={client} />);
+  fireEvent.click(await screen.findByRole("button", { name: "查询余额" }));
+  await waitFor(() => expect(container.textContent).toContain("余额查询失败"));
+  expect(container.querySelector(".balance-result.fail")?.textContent).toContain("凭据无效");
+  expect(container.querySelector(".balance-result.fail")?.textContent).not.toContain("¥0");
 });

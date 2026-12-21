@@ -12,10 +12,13 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { brandString } from '@tarness/dsh-brand'
 import { DeepSeekHarness } from '@tarness/dsh-sdk-client'
-import { SdkKernelPort, serveStudioBridge } from '@tarness/bridge'
+import { nativeSessionFiles, readNativeTranscript, SdkKernelPort, serveStudioBridge } from '@tarness/bridge'
+import type { KernelApprovalDecision, KernelApprovalRequest } from '@tarness/bridge'
 import type { RuntimeEpoch, SessionId } from '@tarness/studio-protocol'
 import { DSH_RUNTIME_IDENTITY } from './identity.js'
+import { writeRuntimeProvidersPatch } from './provider-registry.js'
 import { DshRuntimeBridgeProvider } from './runtime-provider.js'
 import { DshRuntimeSettingsStore, writeRuntimeSettingsPatch } from './runtime-settings.js'
 
@@ -254,13 +257,14 @@ async function writeLocalPluginPatch(dshHome: string): Promise<string> {
   return patchPath
 }
 
-async function resolveRuntimePatches(dshHome: string, settings: DshRuntimeSettingsStore): Promise<string[]> {
+async function resolveRuntimePatches(dshHome: string, settings: DshRuntimeSettingsStore, providersPatch?: string): Promise<string[]> {
   const patch = fileURLToPath(new URL('../runtime.patch.yml', import.meta.url))
   const patches = [patch]
   const mcpPatch = await writeBuiltinMcpPatch(dshHome)
   if (mcpPatch !== undefined) patches.push(mcpPatch)
   patches.push(await writeRuntimeSettingsPatch(dshHome, settings))
   patches.push(await writeLocalPluginPatch(dshHome))
+  if (providersPatch !== undefined) patches.push(providersPatch)
   return patches
 }
 
@@ -285,9 +289,18 @@ async function main(): Promise<void> {
 
   const dshHome = resolveDshHome(args.bridgeTokenFile)
   await mkdir(dshHome, { recursive: true, mode: 0o700 })
-  const route = modelRoute(args.model)
+  const adoptedSession = (args.resumeSessionId ?? args.sessionId) as SessionId | undefined
+  const historyFile = args.resumeSessionId === undefined ? undefined :
+    (await nativeSessionFiles(join(dshHome, 'sessions'), args.cwd, args.resumeSessionId))[0]
+  const history = historyFile ? await readNativeTranscript(historyFile) : undefined
+  const persisted = args.model === undefined ? history?.route : undefined
+  const route = persisted ?? modelRoute(args.model)
   const runtimeSettings = new DshRuntimeSettingsStore(dshHome)
-  const runtimeProvider = new DshRuntimeBridgeProvider({ dshHome, route, settings: runtimeSettings })
+  // Custom providers live in models.yml; expose them to the kernel's pi-ai
+  // adapter as provider rows and hand their keys over through the child env.
+  const providerRegistration = await writeRuntimeProvidersPatch(dshHome)
+  let deliverApproval: (request: KernelApprovalRequest) => Promise<KernelApprovalDecision> =
+    () => Promise.reject(new Error('Kernel is not ready for approval requests'))
   const harness = new DeepSeekHarness({
     cwd: args.cwd,
     processCwd: args.cwd,
@@ -295,17 +308,24 @@ async function main(): Promise<void> {
     dshHome,
     provider: route.provider,
     model: route.model,
-    patches: await resolveRuntimePatches(dshHome, runtimeSettings),
+    ...(persisted?.reasoningEffort === undefined ? {} : {
+      reasoningEffort: brandString<NonNullable<ConstructorParameters<typeof DeepSeekHarness>[0]>['reasoningEffort'] & string>(persisted.reasoningEffort),
+    }),
+    patches: await resolveRuntimePatches(dshHome, runtimeSettings, providerRegistration.patchPath),
+    env: { ...process.env, ...providerRegistration.env,
+      TARNESS_CANVAS_LINK: (await readCapabilityPrefs(dshHome)).disabledMcp?.includes('tarness-canvas') ? '' : join(dshHome, 'canvas-chat.json') },
+    assistantDeltas: true,
+    approvalRequests: true,
+    onApprovalRequest: async (request) => ({ outcome: await deliverApproval(request) }),
     initializeTimeoutMs: 20_000,
   })
 
-  if (args.resumeSessionId !== undefined) {
-    await harness.resumeSession(args.resumeSessionId)
-  }
-
   const kernel = new SdkKernelPort({
     harness: {
-      start: async () => { await harness.start() },
+      start: async () => {
+        await harness.start()
+        if (args.resumeSessionId !== undefined) await harness.resumeSession(args.resumeSessionId)
+      },
       session: (id?: string) => harness.session(id),
       close: async () => { await harness.close() },
       client: {
@@ -313,13 +333,48 @@ async function main(): Promise<void> {
         prompt: (sessionId: string, blocks: readonly { readonly type: 'text'; readonly text: string }[]) =>
           harness.client.prompt(sessionId, blocks.map(block => ({ type: 'text' as const, text: block.text }))),
         setModel: (sessionId: string, route: { provider: string; model: string }) => harness.client.setModel(sessionId, route),
+        setServiceTier: async (sessionId, route, tier) => {
+          await harness.client.request('session/desktop-tier', { sessionId, provider: route.provider, model: route.model, tier })
+        },
+        requestContext: async (sessionId: string) => await harness.client.request('session/desktop-context', { sessionId }) as
+          import('@tarness/bridge').KernelRequestContext | null,
+        loopCondition: async (sessionId: string, command: string) =>
+          await harness.client.request('session/desktop-loop-condition', { sessionId, command }, 35_000) === true,
+        goal: async (sessionId: string, action: string, objective?: string, budget?: number) => {
+          const result = await harness.client.request('session/desktop-goal', { sessionId, action, objective, budget })
+          return result as import('@tarness/studio-protocol').GoalState
+        },
+        abort: async (sessionId: string) => {
+          await harness.client.request('session/desktop-abort', { sessionId })
+        },
+        fork: async (sessionId: string, mode: string, index: number, role: string) => {
+          const id = await harness.client.request('session/desktop-fork', { sessionId, mode, index, role })
+          if (typeof id !== 'string' || !id) throw new Error('Missing fork identity')
+          return id
+        },
+        operatorCommand: async (sessionId: string, line: string) => {
+          const result = await harness.client.request('session/operator-command', { sessionId, line }, 180_000)
+          if (!result || typeof result !== 'object' || !('ok' in result) || typeof result.ok !== 'boolean') {
+            throw new Error('Unexpected kernel command response')
+          }
+          return { ok: result.ok, ...('text' in result && typeof result.text === 'string' ? { text: result.text } : {}) }
+        },
+        getModel: (sessionId: string) => harness.client.getModel(sessionId),
+        setThinking: (sessionId: string, level: string) => harness.client.setThinking(sessionId, level),
+        getSampling: (sessionId: string) => harness.client.getSampling(sessionId),
+        setSampling: (sessionId: string, parameter: 'temperature' | 'topP' | 'topK', value: number | null) => harness.client.setSampling(sessionId, parameter, value),
         subscribe: (filter?: Parameters<typeof harness.client.subscribe>[0]) => harness.client.subscribe(filter),
       },
     },
     identity: DSH_RUNTIME_IDENTITY,
   })
-  const adoptedSession = (args.resumeSessionId ?? args.sessionId) as SessionId | undefined
-
+  deliverApproval = request => kernel.handleApprovalRequest(request)
+  const runtimeProvider = new DshRuntimeBridgeProvider({
+    dshHome,
+    route,
+    settings: runtimeSettings,
+    applyKernelPermission: mode => kernel.setApprovalMode(mode),
+  })
   let closing = false
   const shutdown = async (host: Awaited<ReturnType<typeof serveStudioBridge>>, code = 0): Promise<void> => {
     if (closing) return
@@ -343,6 +398,7 @@ async function main(): Promise<void> {
     kernel,
     runtimeEpoch: args.runtimeEpoch as RuntimeEpoch,
     runtimeSettings: runtimeProvider,
+    ...(history === undefined ? {} : { history: history.items }),
     ...(adoptedSession === undefined ? {} : { sessionId: adoptedSession }),
     onShutdown: () => {
       void shutdown(host, 0)

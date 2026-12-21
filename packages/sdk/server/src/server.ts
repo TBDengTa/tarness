@@ -6,6 +6,9 @@
  */
 
 import type {} from '@tarness/dsh-fs'
+import type {} from '@tarness/dsh-token-meter'
+import type {} from '@tarness/dsh-shell'
+import { isAgentLoopRequest } from '@tarness/dsh-llm'
 import { FiberState, type Context, type Fiber } from '@tarness/cordis'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { resolve } from 'node:path'
@@ -13,6 +16,8 @@ import { QueryActivity } from './query-activity.ts'
 import { SdkUserQuestionBridge } from './user-questions.ts'
 import { queryCommand } from './query-input.ts'
 import { queryCommandImages, queryContent } from './query-content.ts'
+import { readFileSync, watchFile, unwatchFile } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { brandString } from '@tarness/dsh-brand'
 import type { Agent, AgentHandle } from '@tarness/dsh-agent'
 import { admitEncodedImages, type EncodedImageAttachment, type ImageAttachmentRef } from '@tarness/dsh-attachment'
@@ -43,6 +48,10 @@ import type {
   SessionWaitParams,
   SessionModelResult,
   SessionModelSetParams,
+  SessionSamplingParameterState,
+  SessionSamplingSetParams,
+  SessionSamplingState,
+  SessionThinkingSetParams,
   SessionWorkingDirectoryParams,
   SessionWorkingDirectorySetParams,
   SessionWorkingDirectoryResult,
@@ -131,6 +140,14 @@ export interface HarnessSdkJsonRpcServerOptions {
   startupWaitMs?: number
 }
 
+const DESKTOP_OPERATOR_PERMISSION_COMMAND = /^\/permission[ \t]+[^\s\u0000-\u001f]+$/
+
+/** Desktop operator commands that may run without a GUI; `/permission <preset>` is the one permission write path. */
+function isDesktopOperatorCommand(line: string): boolean {
+  return line === '/compact' || line === '/plan' || line === '/plan off'
+    || DESKTOP_OPERATOR_PERMISSION_COMMAND.test(line)
+}
+
 function successStatus(reason: string, options: HarnessSdkJsonRpcServerOptions): 'ok' | 'error' {
   if (reason === 'completed') return 'ok'
   return reason === 'max-tokens' && options.maxTokensAsSuccess === true ? 'ok' : 'error'
@@ -150,6 +167,44 @@ export class HarnessSdkJsonRpcServer {
   private llmFiber: { dispose(): Promise<void> } | undefined
   private authFiber: { dispose(): Promise<void> } | undefined
   private readonly sessions = new Map<string, SessionRecord>()
+  private readonly desktopRequests = new Map<string, {
+    provider: string; model: string; capturedAt: string; truncated: boolean;
+    rows: { id: string; label: string; category: string; text: string; tokens: number }[];
+  }>()
+  private canvasLink?: { id: string; url: string; close: () => void }
+
+  private async syncCanvas(id: string): Promise<void> {
+    const path = process.env.TARNESS_CANVAS_LINK
+    const manager = this.ctx.get('mcpManager')
+    if (!path || !manager) return
+    const read = () => {
+      try {
+        const data = JSON.parse(readFileSync(path, 'utf8'))
+        if (data.id !== id || !Number.isSafeInteger(data.pid) || data.pid <= 0 ||
+          typeof data.url !== 'string' || !/^http:\/\/127\.0\.0\.1:\d{1,5}\/mcp$/.test(data.url)) return
+        process.kill(data.pid, 0)
+        return data.url as string
+      } catch { return }
+    }
+    const url = read()
+    if (this.canvasLink && (this.canvasLink.url !== url || this.canvasLink.id !== id)) this.canvasLink.close()
+    if (!url || this.canvasLink) return
+    const dispose = manager.register('tarness-canvas', { transport: 'streamable-http', url, toolLoading: 'eager' })
+    const check = () => { if (read() !== url) close() }
+    const close = () => {
+      unwatchFile(path, check)
+      dispose()
+      delete this.canvasLink
+    }
+    this.canvasLink = { id, url, close }
+    watchFile(path, { persistent: false, interval: 250 }, check)
+    await manager.whenSettled(AbortSignal.timeout(5000))
+  }
+
+  private readonly desktopCommands = new Map<string, AbortController>()
+  private readonly desktopTiers = new Map<string, { provider: string; model: string; tier: "default" | "flex" | "priority" | "ultrafast" }>()
+  private readonly goalBudgets = new Map<string, { goalId: string; limit: number; used: number }>()
+  private readonly samplings = new Map<string, { temperature: number | null; topP: number | null; topK: number | null }>()
   private readonly sessionCreations = new Map<string, Promise<SessionRecord>>()
   private readonly commandTasks = new Set<Promise<CommandExecution | undefined>>()
   private readonly queryInvocation = new AsyncLocalStorage<QueryActivity>()
@@ -220,8 +275,87 @@ export class HarnessSdkJsonRpcServer {
         throw error
       }
     }))
+    this.disposers.push(ctx.on('agent/request', async (payload, next) => {
+      const base = await next()
+      const sessionId = String(payload.agent.session.id)
+      const tier = this.desktopTiers.get(sessionId)
+      const config = tier && tier.provider === base.provider && tier.model === base.model
+        ? { ...base, serviceTier: tier.tier } : base
+      const entry = this.samplings.get(sessionId)
+      if (entry === undefined) return config
+      // A cleared parameter drops an inherited header value so the adapter's
+      // own default applies again.
+      const { temperature: _temperature, topP: _topP, topK: _topK, ...rest } = config
+      return {
+        ...rest,
+        ...entry.temperature === null ? {} : { temperature: entry.temperature },
+        ...entry.topP === null ? {} : { topP: entry.topP },
+        ...entry.topK === null ? {} : { topK: entry.topK },
+      }
+    }))
+    this.disposers.push(ctx.on('llm/stream', (options, next) => {
+      const id = options.sessionId
+      if (!id || !isAgentLoopRequest(options) || !this.sessions.has(id)) return next()
+      const meter = ctx.get('tokenMeter')
+      const rows: NonNullable<ReturnType<typeof this.desktopRequests.get>>['rows'] = []
+      let remaining = 256 * 1024
+      let truncated = false
+      const add = (category: string, label: string, text: string, tokens: number): void => {
+        if (rows.length >= 500 || remaining <= 0) { truncated = true; return }
+        const clipped = text.slice(0, Math.min(remaining, 32000))
+        if (clipped.length < text.length) truncated = true
+        remaining -= clipped.length
+        rows.push({ id: String(rows.length), category, label, text: clipped, tokens })
+      }
+      for (const message of options.messages) {
+        const role = message.role
+        const category = role === 'system' || role === 'developer' ? 'system-prompt'
+          : role === 'assistant' ? 'assistant-messages' : role === 'tool' ? 'tool-output' : 'user-messages'
+        const main = message.content.filter(block => block.type !== 'reasoning' && block.type !== 'tool-call')
+        const estimate = (content: typeof message.content): number => 'id' in message
+          ? meter?.estimateMessage({ ...message, content } as import('@tarness/dsh-llm').Message) ?? Math.ceil(JSON.stringify(content).length / 4)
+          : Math.ceil(JSON.stringify(content).length / 4)
+        const mainText = main.map(block => block.type === 'text' ? block.text : '[' + block.type + ']').join('\n')
+        if (mainText) add(category, role, mainText, estimate(main))
+        for (const block of message.content) {
+          if (block.type === 'reasoning') add('assistant-thinking', 'reasoning', block.text, estimate([block]))
+          if (block.type === 'tool-call') add('tool-calls', block.name, block.arguments ?? '', estimate([block]))
+        }
+      }
+      for (const tool of options.tools ?? []) {
+        const text = JSON.stringify(tool)
+        add('built-in-tools', tool.name, text, Math.ceil(text.length / 4))
+      }
+      this.desktopRequests.set(id, { provider: options.provider, model: options.model, capturedAt: new Date().toISOString(), truncated, rows })
+      return next()
+    }))
     this.disposers.push(ctx.on('session/event', (session, event) => {
       const record = this.sessions.get(session.id)
+      const budget = this.goalBudgets.get(session.id)
+      if (budget && event.type === 'assistant/message' && event.data.usage) {
+        const usage = event.data.usage
+        budget.used += usage.totalTokens ?? usage.inputTokens + usage.outputTokens
+          + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)
+      }
+      if (budget && record?.handle.agent.session === session && budget.used >= budget.limit && event.type === 'assistant/message') {
+        const agent = record.handle.agent
+        const goals = ctx.get('goals')
+        const current = goals?.get(agent)
+        if (goals && current?.id === budget.goalId && current.phase === 'active') {
+          // Stop the round driver now. Persist the pause outside the session event dispatch
+          // so that the goal mutation does not append a nested session event.
+          goals.disarm(agent)
+          queueMicrotask(() => {
+            if (this.sessions.get(session.id) !== record || this.goalBudgets.get(session.id) !== budget) return
+            try {
+              const live = goals.get(agent)
+              if (live?.id === budget.goalId && live.phase === 'active') goals.pause(agent, live)
+            } catch (error) {
+              ctx.logger.warn(`Could not persist the goal budget pause: ${String(error)}`)
+            }
+          })
+        }
+      }
       if (event.type === 'turn/end' && record?.handle.agent.session === session
         && record.failure !== undefined && event.seq >= record.failure.atOffset) {
         record.failure = undefined
@@ -332,6 +466,18 @@ export class HarnessSdkJsonRpcServer {
     this.reasoningEffort = reasoningEffort
     this.maxTokens = params.maxTokens
     this.approvalRequests = params.approvalRequests === true
+    if (params.capabilities?.assistantDeltas === true) {
+      this.disposers.push(this.ctx.on('agent/assistant-stream', ({ agent, frame }) => {
+        if (frame.type !== 'chunk' || this.sessions.get(agent.session.id)?.handle.agent !== agent) return
+        const { chunk } = frame
+        if (chunk.type !== 'text-delta' && chunk.type !== 'reasoning-delta') return
+        if (chunk.text.length === 0) return
+        this.transport.notify('session.assistantDelta', {
+          sessionId: String(agent.session.id), attemptId: String(frame.attemptId), time: frame.time,
+          index: chunk.index, type: chunk.type, text: chunk.text,
+        })
+      }))
+    }
     this.userQuestions.enabled = params.capabilities?.userQuestions === true
     this.initialized = true
     this.initialization.resolve()
@@ -362,6 +508,7 @@ export class HarnessSdkJsonRpcServer {
    */
   async prompt(params: SessionPromptParams): Promise<SessionPromptResult> {
     if (!this.initialized) throw new Error('SDK server is not initialized')
+    await this.syncCanvas(params.sessionId)
     const clientTimeZone = promptTimeZone(params.timeZone)
     const rec = await this.getOrCreateSession(params.sessionId)
     this.lifetime.signal.throwIfAborted()
@@ -584,6 +731,97 @@ export class HarnessSdkJsonRpcServer {
     }
   }
 
+  async getModel(params: { sessionId: string }): Promise<SessionModelResult | null> {
+    const agent = await this.modelAgent(params.sessionId)
+    const current = agent.model.current()
+    if (current === undefined) return null
+    return {
+      provider: current.provider,
+      model: current.model,
+      ...current.reasoningEffort === undefined ? {} : { reasoningEffort: current.reasoningEffort },
+    }
+  }
+
+  /**
+   * Change the reasoning effort of a Session's current route without changing
+   * the route itself. `auto` clears the pinned effort so the adapter default
+   * applies again.
+   */
+  async setThinking(params: SessionThinkingSetParams): Promise<SessionModelResult> {
+    const agent = await this.modelAgent(params.sessionId)
+    const current = agent.model.current()
+    if (current === undefined) throw new Error(`session "${params.sessionId}" has no selected model route`)
+    const level = params.level
+    if (level !== 'auto') {
+      const allowed = new Set(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
+      if (!allowed.has(level)) throw new TypeError(`unsupported reasoning effort ${JSON.stringify(level)}`)
+      let info: Awaited<ReturnType<LlmRuntime['resolveModelInfo']>> | undefined
+      try {
+        info = await this.ctx.get('llm')?.resolveModelInfo(current.provider, current.model)
+      } catch {
+        info = undefined
+      }
+      if (info !== undefined) {
+        if (info.reasoning === undefined) {
+          if (level !== 'off') {
+            throw new Error(`provider "${current.provider}" model "${current.model}" does not support reasoning effort "${level}"`)
+          }
+        } else if (!info.reasoning.efforts.some(effort => effort.id === level)) {
+          throw new Error(`provider "${current.provider}" model "${current.model}" does not support reasoning effort "${level}"`)
+        }
+      }
+    }
+    return this.setModel({
+      sessionId: params.sessionId,
+      provider: current.provider,
+      model: current.model,
+      ...level === 'auto' || level === 'off' ? {} : { reasoningEffort: brandString<ReasoningEffortId>(level) },
+    })
+  }
+
+  private samplingParameter(
+    sessionId: string,
+    agent: Agent,
+    parameter: 'temperature' | 'topP' | 'topK',
+  ): SessionSamplingParameterState {
+    const entry = this.samplings.get(sessionId)
+    const authored = entry?.[parameter] ?? null
+    const header = (agent.session.requestHeader()?.config ?? {}) as Record<string, unknown>
+    const inheritedRaw = header[parameter]
+    const inherited = typeof inheritedRaw === 'number' ? inheritedRaw : null
+    return { authored, effective: authored ?? inherited, inherited }
+  }
+
+  async getSampling(params: { sessionId: string }): Promise<SessionSamplingState> {
+    const agent = await this.modelAgent(params.sessionId)
+    return {
+      sessionId: params.sessionId,
+      temperature: this.samplingParameter(params.sessionId, agent, 'temperature'),
+      topP: this.samplingParameter(params.sessionId, agent, 'topP'),
+      topK: this.samplingParameter(params.sessionId, agent, 'topK'),
+    }
+  }
+
+  async setSampling(params: SessionSamplingSetParams): Promise<SessionSamplingState> {
+    const parameter = params.parameter
+    if (parameter !== 'temperature' && parameter !== 'topP' && parameter !== 'topK') {
+      throw new TypeError(`unsupported sampling parameter ${JSON.stringify(parameter)}`)
+    }
+    const value = params.value
+    if (value !== null) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        throw new TypeError(`${parameter} must be a finite number or null`)
+      }
+      if (parameter === 'temperature' && (value < 0 || value > 2)) throw new RangeError('temperature must be between 0 and 2')
+      if (parameter === 'topP' && (value < 0 || value > 1)) throw new RangeError('topP must be between 0 and 1')
+      if (parameter === 'topK' && (value < 0 || !Number.isInteger(value))) throw new RangeError('topK must be a non-negative integer')
+    }
+    const current = this.samplings.get(params.sessionId) ?? { temperature: null, topP: null, topK: null }
+    current[parameter] = value
+    this.samplings.set(params.sessionId, current)
+    return this.getSampling({ sessionId: params.sessionId })
+  }
+
   private async modelAgent(sessionId: string): Promise<Agent> {
     if (!this.initialized) throw new Error('SDK server is not initialized')
     const rec = await this.getOrCreateSession(sessionId)
@@ -616,6 +854,7 @@ export class HarnessSdkJsonRpcServer {
 
   private async performShutdown(): Promise<Record<string, never>> {
     this.shuttingDown = true
+    this.canvasLink?.close()
     this.lifetime.abort(new Error('SDK server is shutting down'))
     this.userQuestions.close()
     this.initialization.resolve()
@@ -716,6 +955,192 @@ export class HarnessSdkJsonRpcServer {
         }
         if (typeof params.path !== 'string') throw new TypeError('working-directory set requires a path string')
         return this.setWorkingDirectory({ sessionId: params.sessionId, path: params.path })
+      }
+      case 'session/desktop-tier': {
+        if (typeof params?.sessionId !== 'string') throw new TypeError('Expected a session id')
+        const agent = await this.modelAgent(params.sessionId)
+        const current = agent.model.current()
+        if (!current || current.provider !== params.provider || current.model !== params.model) throw new Error('Model changed')
+        const tier = params.tier === 'standard' ? 'default' : params.tier === 'slow' ? 'flex' : params.tier === 'priority' ? 'priority' : params.tier === 'ultrafast' ? 'ultrafast' : undefined
+        if (!tier) throw new TypeError('Unsupported service tier')
+        this.desktopTiers.set(params.sessionId, { provider: current.provider, model: current.model, tier })
+        return true
+      }
+      case 'session/desktop-context': {
+        if (typeof params?.sessionId !== 'string') throw new TypeError('Expected a session id')
+        const agent = await this.modelAgent(params.sessionId)
+        const request = this.desktopRequests.get(params.sessionId)
+        const meter = this.ctx.get('tokenMeter')
+        const pressure = meter?.contextPressure(agent.session)
+        const measured = meter?.measure(agent.session)
+        const route = agent.model.current()
+        if (!request && !measured?.totalTokens) return null
+        return {
+          ...(request ?? {
+            provider: route?.provider ?? '', model: route?.model ?? '', capturedAt: new Date().toISOString(),
+            truncated: true, rows: [],
+          }),
+          contextWindow: pressure?.contextWindow, promptTokens: pressure?.pressureTokens,
+          currentTokens: measured?.totalTokens, surfaceTokens: measured?.surfaceTokens,
+          measuredFromUsage: measured?.baseline.kind === 'usage' && measured.surfaceDeltaTokens === 0,
+        }
+      }
+      case 'session/desktop-loop-condition': {
+        if (typeof params?.sessionId !== 'string' || typeof params.command !== 'string' || !params.command.trim() || params.command.length > 4096) throw new TypeError('Invalid loop condition')
+        const agent = await this.modelAgent(params.sessionId)
+        const shell = agent.ctx.get('shell')
+        if (!shell) throw new Error('Shell execution is unavailable in this workspace')
+        const workdir = await this.ctx.workingDirectory.ensure(agent)
+        const execution = await shell.execute(shell.resolve({ command: params.command, workdir,
+          timeoutMs: 30_000, signal: this.lifetime.signal, stdoutMaxBytes: 4096,
+          sandboxPolicy: agent.ctx.get('sandboxPolicy')?.resolve({ session: agent.session }) }))
+        const result = await execution.result()
+        if (result.timedOut || result.sandbox?.denied || result.sandbox?.runnerFailed || typeof result.exitCode !== 'number') {
+          throw new Error('The loop condition did not exit normally')
+        }
+        return result.exitCode === 0
+      }
+      case 'session/desktop-goal': {
+        if (typeof params?.sessionId !== 'string' || !params.sessionId) throw new TypeError('Expected a session id')
+        const agent = await this.modelAgent(params.sessionId)
+        const goals = this.ctx.get('goals')
+        if (!goals) throw new Error('The SDK profile does not provide goals')
+        const current = goals.get(agent)
+        const limit = params.budget
+        if (limit !== undefined && (typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit <= 0)) throw new TypeError('Token budget must be a positive integer')
+        if (params.action === 'create') {
+          if (typeof params.objective !== 'string' || !params.objective.trim()) throw new TypeError('Enter a goal objective')
+          const created = goals.create(agent, { objective: params.objective })
+          this.goalBudgets.delete(params.sessionId)
+          if (limit !== undefined) this.goalBudgets.set(params.sessionId, { goalId: created.id, limit, used: 0 })
+        } else if (params.action === 'clear' && current) {
+          goals.clear(agent, current)
+          this.goalBudgets.delete(params.sessionId)
+        } else if (params.action === 'budget' && current) {
+          const used = this.goalBudgets.get(params.sessionId)?.used ?? 0
+          if (limit === undefined) this.goalBudgets.delete(params.sessionId)
+          else {
+            this.goalBudgets.set(params.sessionId, { goalId: current.id, limit, used })
+            if (used >= limit && current.phase === 'active') goals.pause(agent, current)
+          }
+        } else if (params.action === 'pause' && current) {
+          goals.pause(agent, current)
+        } else if (params.action === 'resume' && current) {
+          const budget = this.goalBudgets.get(params.sessionId)
+          if (budget && budget.used >= budget.limit) throw new Error('The goal token budget has been reached')
+          goals.resume(agent, current)
+        } else if (params.action !== 'get' && params.action !== 'clear') {
+          throw new Error('A current goal is required')
+        }
+        const goal = goals.get(agent)
+        if (!goal) return { status: 'off' }
+        const status = goal.phase === 'blocked' || (goal.phase === 'active' && goal.activation === 'disarmed') ? 'paused' : goal.phase
+        const budget = this.goalBudgets.get(params.sessionId)
+        return { status, objective: goal.objective, ...(budget && budget.goalId === goal.id
+          ? { tokenBudget: budget.limit, tokensUsed: budget.used } : {}) }
+      }
+      case 'session/desktop-abort': {
+        if (typeof params?.sessionId !== 'string') throw new TypeError('Expected a session id')
+        const record = this.sessions.get(params?.sessionId)
+        if (!record) throw new Error('Session is not active')
+        const command = this.desktopCommands.get(params.sessionId)
+        if (command) command.abort()
+        else record.handle.agent.cancel({ kind: 'user' })
+        return true
+      }
+      case 'session/desktop-fork': {
+        if (typeof params?.sessionId !== 'string' || typeof params.index !== 'number'
+          || !Number.isSafeInteger(params.index) || !['head', 'before-user', 'after-entry'].includes(String(params.mode))) {
+          throw new TypeError('Invalid fork parameters')
+        }
+        const record = this.sessions.get(params?.sessionId)
+        if (!record) throw new Error('Session is not active')
+        const agent = record.handle.agent
+        const events = await agent.session.readEvents()
+        const boundaries = events.filter(event => {
+          if (event.type === 'assistant/message') return params.role === 'assistant'
+          if (event.type !== 'user/message' || params.role !== 'user') return false
+          const message = event.data
+          return !message.source || message.source.kind === 'user'
+        })
+        const target = boundaries[params.index]
+        let end = events.length
+        if (params.mode !== 'head') {
+          if (!target || target.type !== params.role + '/message') throw new Error('The selected message has changed')
+          if (params.mode === 'before-user' && target.type === 'user/message') {
+            end = events.slice(0, target.seq).findLast(e => e.type === 'turn/start')?.seq ?? target.seq
+          } else if (params.mode === 'after-entry') {
+            const stop = events.slice(target.seq + 1).find(e => e.type === 'turn/end' || e.type === 'user/message' || e.type === 'assistant/message')
+            end = stop?.type === 'turn/end' ? stop.seq + 1 : target.seq + 1
+          } else throw new Error('Invalid fork boundary')
+        }
+        const seed = events.slice(0, end)
+        const id = brandString<SessionId>('session-' + randomUUID().replaceAll('-', ''))
+        const child = await this.ctx.agents.create({
+          sessionId: id,
+          meta: { cwd: agent.session.header.cwd ?? this.cwd, parentSession: agent.session.id, isSeeded: true },
+          inheritedEventCount: seed.length as SessionLogOffset,
+          seed,
+          agentOptions: agent.model.current() ?? {},
+        })
+        await child.dispose()
+        return id
+      }
+      case 'session/operator-command': {
+        if (typeof params?.sessionId !== 'string' || !params.sessionId || typeof params.line !== 'string'
+          || !isDesktopOperatorCommand(params.line)) throw new TypeError('Unsupported desktop operator command')
+        const agent = await this.modelAgent(params.sessionId)
+        const commands = this.ctx.get('commands')
+        if (this.desktopCommands.has(params.sessionId)) throw new Error('An operator command is already active')
+        const controller = new AbortController()
+        this.desktopCommands.set(params.sessionId, controller)
+        try {
+          const execution = await commands?.execute(agent, params.line, [], AbortSignal.any([this.lifetime.signal, controller.signal]))
+          if (!execution) throw new Error('The command is unavailable in this SDK profile')
+          return { ok: execution.result.kind === 'success', text: execution.result.text }
+        } catch (error) {
+          if (!controller.signal.aborted) throw error
+          return { ok: false, text: 'Cancelled' }
+        } finally {
+          this.desktopCommands.delete(params.sessionId)
+        }
+      }
+      case 'session/model/get': {
+        if (typeof params?.sessionId !== 'string' || params.sessionId.length === 0) {
+          throw new TypeError('session/model/get requires a non-empty sessionId string')
+        }
+        return this.getModel({ sessionId: params.sessionId })
+      }
+      case 'session/thinking/set': {
+        if (typeof params?.sessionId !== 'string' || params.sessionId.length === 0) {
+          throw new TypeError('session/thinking/set requires a non-empty sessionId string')
+        }
+        if (typeof params.level !== 'string' || params.level.length === 0) {
+          throw new TypeError('session/thinking/set level must be a non-empty string')
+        }
+        return this.setThinking({ sessionId: params.sessionId, level: params.level })
+      }
+      case 'session/sampling/get': {
+        if (typeof params?.sessionId !== 'string' || params.sessionId.length === 0) {
+          throw new TypeError('session/sampling/get requires a non-empty sessionId string')
+        }
+        return this.getSampling({ sessionId: params.sessionId })
+      }
+      case 'session/sampling/set': {
+        if (typeof params?.sessionId !== 'string' || params.sessionId.length === 0) {
+          throw new TypeError('session/sampling/set requires a non-empty sessionId string')
+        }
+        if (typeof params.parameter !== 'string' || !['temperature', 'topP', 'topK'].includes(params.parameter)) {
+          throw new TypeError('session/sampling/set parameter must be temperature, topP or topK')
+        }
+        if (params.value !== null && typeof params.value !== 'number') {
+          throw new TypeError('session/sampling/set value must be a number or null')
+        }
+        return this.setSampling({
+          sessionId: params.sessionId,
+          parameter: params.parameter as SessionSamplingSetParams['parameter'],
+          value: params.value as number | null,
+        })
       }
       case 'session/model/set': {
         if (typeof params?.sessionId !== 'string' || params.sessionId.length === 0) {

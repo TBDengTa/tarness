@@ -89,6 +89,7 @@ export type ManagedBrowserCommand = { sessionId: string } & (
 );
 export type ManagedBrowserEvent =
   | { kind: "picker"; sessionId: string; pageId: string; active: boolean }
+  | { kind: "design-picker"; sessionId: string; pageId: string; active: boolean }
   | { kind: "shortcut"; sessionId: string; pageId: string; action: "address" | "find" }
   | { kind: "state"; state: ManagedBrowserState }
   | { kind: "selection"; sessionId: string; reference: BrowserElementReference }

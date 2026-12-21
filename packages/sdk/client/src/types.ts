@@ -6,7 +6,7 @@
  */
 
 import type { ContentBlock, ReasoningEffortId } from '@tarness/dsh-llm'
-import type { SdkPromptContentBlock, SdkUserQuestionResult, SdkUserQuestionRequest } from '@tarness/dsh-sdk-protocol'
+import type { ApprovalRequestParams, ApprovalRequestResult, SdkPromptContentBlock, SdkUserQuestionResult, SdkUserQuestionRequest } from '@tarness/dsh-sdk-protocol'
 import type { SessionEvent } from '@tarness/dsh-session'
 
 /** One server-to-client notification as received off the wire. */
@@ -24,6 +24,8 @@ export type NotificationFilter = (notification: HarnessNotification) => boolean
 export interface HarnessClientOptions {
   /** Answer or dismiss runtime questions; observe the signal to release host work on runtime cancellation. */
   onUserQuestion?: (request: SdkUserQuestionRequest, context: { signal: AbortSignal }) => Promise<SdkUserQuestionResult>
+  /** Answer runtime approval requests; used when the handshake enables `approvalRequests`. */
+  onApprovalRequest?: (request: ApprovalRequestParams) => Promise<ApprovalRequestResult>
   /** Absolute or caller-relative dsh CLI module; omitted resolves this package's same-version dependency. */
   dshBin?: string
   /** Named profile serving the SDK protocol (default `sdk`). */
@@ -66,8 +68,10 @@ export interface DeepSeekHarnessOptions extends HarnessClientOptions {
   reasoningEffort?: ReasoningEffortId
   /** Maximum output tokens for each conversation-model request. */
   maxTokens?: number
-  /** Enable server approval requests; install client.onRequest() after client.start() and before harness.start(). */
+  /** Enable server approval requests; supply `onApprovalRequest` (or install client.onRequest() before harness.start()). */
   approvalRequests?: boolean
+  /** Receive incremental assistant text before the message commits. */
+  assistantDeltas?: boolean
 }
 
 /** Result of one SDK input, including the model activity or native operation it owns. */
@@ -89,3 +93,4 @@ export type { ContentBlock }
 export type { SdkPromptContentBlock }
 export type { SdkEncodedImageBlock } from '@tarness/dsh-sdk-protocol'
 export type { SdkUserQuestionAnswer, SdkUserQuestionResult, SdkUserQuestionRequest } from '@tarness/dsh-sdk-protocol'
+export type { ApprovalRequestParams, ApprovalRequestResult } from '@tarness/dsh-sdk-protocol'

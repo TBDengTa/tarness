@@ -58,6 +58,7 @@ function buildFixture() {
   let newChatCount = 0
   const models = [
     { value: 'openai/gpt-4o\u0000默认渠道', label: 'GPT-4o', description: '默认渠道' },
+    { value: 'GPT-4o\u0000备用渠道', label: 'GPT-4o', description: '备用渠道' },
     { value: 'anthropic/claude-sonnet\u0000备用渠道', label: 'Claude Sonnet', description: '备用渠道' },
   ]
   let selectedModel = 0
@@ -313,9 +314,14 @@ describe('canvas Agent in-page bridge', () => {
 
     const listing = await bridge.sendCommand({ kind: 'list-models' })
     expect((listing as { ok: boolean }).ok).toBe(true)
-    expect((listing as { models?: Array<{ label: string }> }).models?.map(model => model.label)).toEqual(['GPT-4o', 'Claude Sonnet'])
+    expect((listing as { models?: Array<{ label: string }> }).models?.map(model => model.label)).toEqual(['GPT-4o', 'GPT-4o', 'Claude Sonnet'])
     expect(document.querySelector('[role="listbox"]')).toBeNull()
     expect(document.documentElement.classList.contains('tarness-agent-probing')).toBe(false)
+
+    const other = 'GPT-4o\u0000备用渠道'
+    await bridge.sendCommand({ kind: 'select-model', model: other })
+    const refreshed = await bridge.sendCommand({ kind: 'list-models' }) as { models: Array<{ value: string; selected?: boolean }> }
+    expect(refreshed.models.filter(model => model.selected).map(model => model.value)).toEqual([other])
 
     const selected = await bridge.sendCommand({ kind: 'select-model', model: 'Claude Sonnet\u0000备用渠道' })
     expect((selected as { ok: boolean }).ok).toBe(true)

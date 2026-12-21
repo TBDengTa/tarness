@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { normalizeApprovalMode } from "../ComposerApprovalPicker";
 import { NamedSecretsPane } from "./NamedSecretsPane";
 import { Select } from "../ui/Select"
 import { useI18n } from "../i18n";
@@ -30,16 +31,8 @@ export function InteractionTab({ ctl, demo, prediction }: { ctl: SettingsCtl; de
 
 export function PermissionsTab({ ctl, demo, runtime, registry = false }: { ctl: SettingsCtl; demo?: RuntimeDemoApi | undefined; runtime?: RuntimeSettingsCtl | undefined; registry?: boolean }) {
   const { t } = useI18n();
-  const { approvalMode, setApprovalMode, forgetApprovals } = ctl;
-  const [forgetState, setForgetState] = useState<"idle" | "busy" | "done" | "failed">("idle");
-  const runForget = () => {
-    if (!forgetApprovals || forgetState === "busy") return;
-    setForgetState("busy");
-    forgetApprovals().then(
-      () => setForgetState("done"),
-      () => setForgetState("failed"),
-    );
-  };
+  const { approvalMode, setApprovalMode } = ctl;
+  const shownApprovalMode = approvalMode === undefined ? undefined : normalizeApprovalMode(approvalMode);
 
   return (
     <>
@@ -52,41 +45,21 @@ export function PermissionsTab({ ctl, demo, runtime, registry = false }: { ctl: 
           reason={t("settings.permissions.approvalModeReason")}
         >
           <Select
-            className={`select${approvalMode === "yolo" ? " danger" : ""}`}
-            value={approvalMode === undefined ? "" : approvalMode}
+            className={`select${shownApprovalMode === "yolo" ? " danger" : ""}`}
+            value={shownApprovalMode === undefined ? "" : shownApprovalMode}
             disabled={approvalMode === undefined}
             onChange={(event) => {
               const mode = event.target.value as ApprovalModeId;
-              if (mode === approvalMode) return;
+              if (mode === shownApprovalMode) return;
               setApprovalMode(mode);
             }}
             aria-label={t("settings.permissions.approvalMode")}
           >
-            {approvalMode === undefined ? <option value="" disabled>{t("settings.permissions.noRuntime")}</option> : null}
+            {shownApprovalMode === undefined ? <option value="" disabled>{t("settings.permissions.noRuntime")}</option> : null}
             <option value="always-ask">Always ask</option>
-            <option value="always-ask-cached">Ask and remember</option>
             <option value="write">Write</option>
             <option value="yolo">Yolo</option>
           </Select>
-        </SettingRow>
-        <SettingRow
-          label={t("settings.permissions.forgetApprovals")}
-          desc={t("settings.permissions.forgetApprovalsDesc")}
-          source={forgetApprovals === undefined ? "unavailable" : "runtime"}
-          reason={t("settings.permissions.noRuntime")}
-        >
-          <button
-            type="button"
-            className="btn small outline"
-            disabled={forgetApprovals === undefined || forgetState === "busy"}
-            onClick={runForget}
-          >
-            {forgetState === "done"
-              ? t("settings.permissions.forgetApprovalsDone")
-              : forgetState === "failed"
-                ? t("settings.permissions.forgetApprovalsFailed")
-                : t("settings.permissions.forgetApprovalsAction")}
-          </button>
         </SettingRow>
       </SettingSection>
       <NamedSecretsPane />

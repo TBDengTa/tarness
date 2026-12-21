@@ -525,9 +525,15 @@ export function providerUpsertFromDraft(editor: Draft, contentHash?: string): Mo
 }
 
 export function editorTestSecret(editor: Draft): string | undefined {
-  if (editor.authType === "api-key") return editor.apiKey.trim() || undefined;
+  if (editor.authType === "api-key") {
+    const key = editor.apiKey.trim();
+    return key && !/^\*{4,}$/.test(key) ? key : undefined;
+  }
   if (editor.authType === "env") return editor.envName.trim() || undefined;
-  if (editor.authType === "command") return editor.command.trim() || undefined;
+  if (editor.authType === "command") {
+    const command = editor.command.trim();
+    return command ? (command.startsWith("!") ? command : "!" + command) : undefined;
+  }
   return undefined;
 }
 

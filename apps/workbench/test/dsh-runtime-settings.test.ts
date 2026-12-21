@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -44,6 +44,30 @@ test('dsh runtime exposes the model service settings with schema defaults', asyn
     await assert.rejects(() => store.set({ key: 'tier.openai', value: 'not-a-tier', persist: false }))
     await assert.rejects(() => store.set({ key: 'unknown.key', value: true, persist: false }))
     await assert.rejects(() => store.set({ key: 'retry.enabled', value: 'yes', persist: false }))
+  } finally {
+    rmSync(dshHome, { recursive: true, force: true })
+  }
+})
+
+test('dsh runtime normalizes the remember approval mode to review', async () => {
+  const dshHome = mkdtempSync(join(tmpdir(), 'tarness-settings-'))
+  try {
+    const store = new DshRuntimeSettingsStore(dshHome)
+    assert.equal(store.approvalModeValue(), 'always-ask')
+
+    // Remember has no kernel grant cache, so it collapses onto one-shot Review.
+    assert.equal(await store.setApprovalMode('always-ask-cached', true), 'always-ask')
+    assert.equal(store.approvalModeValue(), 'always-ask')
+    assert.equal(JSON.parse(readFileSync(join(dshHome, RUNTIME_SETTINGS_FILE), 'utf8')).approvalMode, 'always-ask')
+
+    // A legacy profile that persisted Remember reloads as Review too.
+    writeFileSync(join(dshHome, RUNTIME_SETTINGS_FILE), JSON.stringify({ approvalMode: 'always-ask-cached' }))
+    const reloaded = new DshRuntimeSettingsStore(dshHome)
+    assert.equal(reloaded.approvalModeValue(), 'always-ask')
+
+    assert.equal(await store.setApprovalMode('yolo', true), 'yolo')
+    assert.equal(store.approvalModeValue(), 'yolo')
+    await assert.rejects(() => store.setApprovalMode('nope' as never, false))
   } finally {
     rmSync(dshHome, { recursive: true, force: true })
   }

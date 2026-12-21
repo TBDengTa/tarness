@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-harness-native",
   "description": "Native harness driver: registers the host's built-in loop as a formal harness so routing can select, verify, and fall back to it",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

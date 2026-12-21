@@ -20,6 +20,8 @@ export {
 export type { NotificationSubscription, SessionModelSelection } from './client.ts'
 export { JsonRpcResponseError } from '@tarness/dsh-sdk-protocol'
 export type {
+  ApprovalRequestParams,
+  ApprovalRequestResult,
   ContentBlock,
   SdkEncodedImageBlock,
   SdkPromptContentBlock,

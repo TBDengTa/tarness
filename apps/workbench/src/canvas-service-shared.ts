@@ -12,6 +12,8 @@ export const CANVAS_IPC_CHANNELS = Object.freeze({
   attach: 'tarness:canvas:attach',
   setBounds: 'tarness:canvas:set-bounds',
   setVisible: 'tarness:canvas:set-visible',
+  detach: 'tarness:canvas:detach',
+  park: 'tarness:canvas:park',
   navigate: 'tarness:canvas:navigate',
   reload: 'tarness:canvas:reload',
   refreshModels: 'tarness:canvas:refresh-models',
@@ -109,9 +111,26 @@ export interface CanvasThemePayload {
 }
 
 export interface CanvasAttachPayload {
+  /** 发起挂载的渲染层 surface；用于在窗口迁移后忽略旧 surface 的迟到事件。 */
+  readonly surfaceId: string
+  readonly chatSessionId?: string
   readonly bounds: CanvasBounds
   readonly mode?: CanvasWindowOpenMode
   readonly theme?: CanvasThemePayload
+}
+
+export interface CanvasSetBoundsPayload {
+  readonly surfaceId: string
+  readonly bounds: CanvasBounds
+}
+
+export interface CanvasSetVisiblePayload {
+  readonly surfaceId: string
+  readonly visible: boolean
+}
+
+export interface CanvasDetachPayload {
+  readonly surfaceId: string
 }
 
 export interface CanvasPickDirectoryRequest {
@@ -144,6 +163,7 @@ export type CanvasPickFilesResult =
   | { readonly canceled: false; readonly files: readonly CanvasPickedFile[]; readonly directory?: string }
 
 export interface CanvasBootstrap {
+  readonly modelEfforts?: Record<string, readonly string[]>
   readonly theme?: CanvasThemePayload
   readonly workspaceDirectory?: string
 }
@@ -187,21 +207,52 @@ export function parseCanvasThemePayload(value: unknown): CanvasThemePayload | un
   return { theme, tokens }
 }
 
+export function parseCanvasSurfaceId(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[a-zA-Z0-9:_-]{1,128}$/.test(value) ? value : undefined
+}
+
 export function parseCanvasAttachPayload(value: unknown): CanvasAttachPayload | undefined {
   if (typeof value !== 'object' || value === null) return undefined
   const candidate = value as Record<string, unknown>
+  const surfaceId = parseCanvasSurfaceId(candidate.surfaceId)
   const bounds = parseCanvasBounds(candidate.bounds)
-  if (bounds === undefined) return undefined
+  if (surfaceId === undefined || bounds === undefined) return undefined
   const mode = parseCanvasWindowOpenMode(candidate.mode)
   const theme = parseCanvasThemePayload(candidate.theme)
   return {
+    surfaceId,
     bounds,
+    ...(typeof candidate.chatSessionId === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(candidate.chatSessionId)
+      ? { chatSessionId: candidate.chatSessionId } : {}),
     ...(mode === undefined ? {} : { mode }),
     ...(theme === undefined ? {} : { theme }),
   }
 }
 
+export function parseCanvasSetBoundsPayload(value: unknown): CanvasSetBoundsPayload | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const candidate = value as Record<string, unknown>
+  const surfaceId = parseCanvasSurfaceId(candidate.surfaceId)
+  const bounds = parseCanvasBounds(candidate.bounds)
+  return surfaceId === undefined || bounds === undefined ? undefined : { surfaceId, bounds }
+}
+
 /** `undefined` 表示忽略非法载荷。 */
+export function parseCanvasSetVisiblePayload(value: unknown): CanvasSetVisiblePayload | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const candidate = value as Record<string, unknown>
+  const surfaceId = parseCanvasSurfaceId(candidate.surfaceId)
+  if (surfaceId === undefined || typeof candidate.visible !== 'boolean') return undefined
+  return { surfaceId, visible: candidate.visible }
+}
+
+export function parseCanvasDetachPayload(value: unknown): CanvasDetachPayload | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const surfaceId = parseCanvasSurfaceId((value as Record<string, unknown>).surfaceId)
+  return surfaceId === undefined ? undefined : { surfaceId }
+}
+
+/** 兼容旧调用：直接传 boolean 或 `{ visible }`。 */
 export function parseCanvasVisibility(value: unknown): boolean | undefined {
   if (typeof value === 'boolean') return value
   if (typeof value === 'object' && value !== null && typeof (value as { visible?: unknown }).visible === 'boolean') {
@@ -306,8 +357,11 @@ export type CanvasAgentCommandResult = CanvasAgentCommandSuccess | CanvasAgentCo
 export interface CanvasBridgeApi {
   status(): Promise<CanvasWindowStatus | undefined>
   attach(input: CanvasAttachPayload): Promise<CanvasWindowStatus | undefined>
-  setBounds(bounds: CanvasBounds): Promise<void>
-  setVisible(visible: boolean): Promise<void>
+  setBounds(surfaceId: string, bounds: CanvasBounds): Promise<void>
+  setVisible(surfaceId: string, visible: boolean): Promise<void>
+  detach(surfaceId: string): Promise<void>
+  /** Hands the canvas view to the hidden parking window so a closing host cannot destroy it. */
+  park(): Promise<void>
   navigate(mode?: CanvasWindowOpenMode): Promise<CanvasWindowStatus | undefined>
   reload(): Promise<CanvasWindowStatus | undefined>
   refreshModels(): Promise<CanvasWindowStatus | undefined>

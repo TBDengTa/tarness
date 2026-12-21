@@ -96,6 +96,7 @@ export function classifyOperation(operation: StudioOperation): CommandConcurrenc
     operation.kind === "goal.drop" ||
     operation.kind === "loop.enable" ||
     operation.kind === "loop.disable" ||
+    operation.kind === "loop.pause" ||
     operation.kind === "session.fast.set" ||
     operation.kind === "session.prewalk.arm" ||
     operation.kind === "session.prewalk.disarm" ||

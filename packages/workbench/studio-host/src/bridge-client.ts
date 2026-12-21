@@ -61,6 +61,8 @@ export type StudioBridgeHandshakeErrorCode =
   | "PROTOCOL_UNSUPPORTED"
   | "UNAUTHENTICATED"
   | "IDENTITY_CHANGED"
+  | "PROVIDER_UNAVAILABLE"
+  | "SESSION_START_FAILED"
   | "MALFORMED_RESPONSE";
 
 export class StudioBridgeHandshakeError extends Error {
@@ -78,6 +80,11 @@ export class StudioBridgeHandshakeError extends Error {
                 ? "Tarness Bridge returned a malformed response"
                 : "Tarness Bridge connection failed",
     );
+    if (code === "PROVIDER_UNAVAILABLE") {
+      this.message = hostText("当前供应商未注册，请检查是否已启用、API 类型和模型配置，然后新建会话。", "Provider unavailable. Check its enabled state, API type and model configuration, then start a new session.");
+    } else if (code === "SESSION_START_FAILED") {
+      this.message = hostText("内核无法启动会话，请检查模型和运行时配置。", "The kernel could not start the session. Check model and runtime settings.");
+    }
     this.name = "StudioBridgeHandshakeError";
   }
 }
@@ -796,6 +803,17 @@ export class StudioBridgeClient {
         // remainder flows through the ready path, where events are dropped
         // harmlessly until the snapshot baseline exists.
         const helloFrame = frames[0]!;
+        if ((helloFrame.body as { type?: unknown } | null)?.type === "studio.receipt") {
+          try {
+            const receipt = parseStudioReceipt(helloFrame.body);
+            if (receipt.requestId === requestId && receipt.runtimeEpoch === helloFrame.header.runtimeEpoch && receipt.status === "failed") {
+              fail(receipt.error?.code === "CAPABILITY_UNAVAILABLE" ? "PROVIDER_UNAVAILABLE" : "SESSION_START_FAILED");
+              return;
+            }
+          } catch {
+            // Invalid receipts are rejected by the regular hello check below.
+          }
+        }
         if (
           helloFrame.body === null ||
           typeof helloFrame.body !== "object" ||

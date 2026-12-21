@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-session",
   "description": "Session definitions for the DeepSeek Harness: types, constants, type guards, and validators; @tarness/dsh-session-store provides ctx.sessions",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

@@ -38,6 +38,7 @@ export class SessionDeleteServiceError extends Error {
 
 export interface SessionDeleteServiceOptions {
   /** OMP's sessions root. Defaults to `<agentDir>/sessions` (`OMP_AGENT_DIR` honored). */
+  readonly findNative?: (sessionId: string) => Promise<readonly string[]>;
   readonly sessionsRoot?: string;
   /** OMP's cold-archive root. Defaults to `<agentDir>/archive/sessions`, mirroring `omp gc`. */
   readonly archiveRoot?: string;
@@ -76,6 +77,7 @@ interface LocatedSession {
  * cross-workspace session is never destroyed.
  */
 export class StudioSessionDeleteService {
+  readonly #findNative: SessionDeleteServiceOptions["findNative"];
   readonly #sessionsRoot: string;
   readonly #archiveRoot: string;
   readonly #allowedCwd: string;
@@ -87,6 +89,7 @@ export class StudioSessionDeleteService {
 
   constructor(options: SessionDeleteServiceOptions) {
     if (options.allowedCwd.length === 0) throw new TypeError("allowedCwd is required");
+    this.#findNative = options.findNative;
     this.#sessionsRoot = resolve(options.sessionsRoot ?? defaultOmpSessionsRoot());
     this.#archiveRoot = resolve(options.archiveRoot ?? defaultOmpArchiveRoot(this.#sessionsRoot));
     this.#allowedCwd = resolve(options.allowedCwd);
@@ -105,6 +108,20 @@ export class StudioSessionDeleteService {
       throw new SessionDeleteServiceError("SESSION_NOT_FOUND", "Session id is required");
     }
     await this.#assertNotResident(sessionId);
+    const native = await this.#findNative?.(sessionId) ?? [];
+    if (native.length > 1) throw new SessionDeleteServiceError("SESSION_DUPLICATE", "Multiple native transcripts found");
+    if (native[0]) {
+      if (options?.archivedOnly) throw new SessionDeleteServiceError("SESSION_NOT_ARCHIVED", "Session is not archived");
+      const path = native[0];
+      if (!/^[a-zA-Z0-9_-]+$/.test(sessionId) || join(dirname(dirname(path)), sessionId, "session.v4.jsonl.zstd") !== path
+        || !(await lstat(path)).isFile()) throw new SessionDeleteServiceError("SESSION_NOT_FOUND", "Invalid native transcript");
+      await this.#assertNotResident(sessionId);
+      await unlink(path);
+      await this.#timeTravel?.removeSession(sessionId).catch(() => undefined);
+      return { sessionId, deleted: true, nativeCleanup: { status: "complete", diagnostic: {
+        history: { status: "purged", deletedRows: 1 }, stats: { status: "absent" },
+      } } };
+    }
     const active = await this.#findInTree(this.#sessionsRoot, SESSION_SUFFIX, sessionId);
     const archived = await this.#findInTree(this.#archiveRoot, COMPRESSED_SESSION_SUFFIX, sessionId);
     if (active !== undefined && archived !== undefined) {

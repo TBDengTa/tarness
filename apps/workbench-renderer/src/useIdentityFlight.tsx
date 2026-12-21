@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, type ReactNode, type RefObject } 
 import { createPortal } from "react-dom";
 
 import { INSTANT_MS, MOTION_EASE, MOTION_MS, transitionMs } from "./motion";
-import { avatarInitial } from "./settings/operatorProfile";
+import { OperatorAvatar } from "./settings/OperatorAvatar";
 
 /**
  * 左下角身份块的头像是一个共享元素：展开时它在 rail 底部，收起后它在侧栏底栏。
@@ -158,9 +158,7 @@ export function useIdentityFlight({
 
   const ghost = enabled ? createPortal(
     <div ref={ghostRef} className="identity-ghost" aria-hidden="true">
-      {profile.avatarSrc
-        ? <img src={profile.avatarSrc} alt="" draggable={false} />
-        : <span>{avatarInitial(profile.displayName)}</span>}
+      <OperatorAvatar src={profile.avatarSrc} />
     </div>,
     document.body,
   ) : null;

@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-harness",
   "description": "Harness capability seam: a named-provider registry that binds sessions to agent loops and validates their declared capabilities",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

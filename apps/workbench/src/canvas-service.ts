@@ -9,8 +9,8 @@
 
 import { BrowserWindow, dialog, shell, WebContentsView, type WebContents } from 'electron'
 import { watch, type FSWatcher } from 'node:fs'
-import { readFile, readdir, stat } from 'node:fs/promises'
-import { basename, dirname, relative, resolve, sep } from 'node:path'
+import { mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 
 import type { ModelConfigReadModel } from '@tarness/client-contract'
 import {
@@ -24,7 +24,7 @@ import {
 import { CanvasAgentSyncService, type CanvasAgentMutation, type CanvasAgentMutationResult, type CanvasAgentSnapshot } from './canvas-agent-sync.js'
 import { CanvasAgentChatAdapter } from './canvas-agent-chat.js'
 
-import { CanvasEmbedController, type CanvasEmbedView, type CanvasEmbedWindow } from './canvas-service-core.js'
+import { CanvasWindowBinding, type CanvasEmbedView, type CanvasEmbedWindow } from './canvas-service-core.js'
 import {
   CANVAS_INTERNAL_IPC_CHANNELS,
   CANVAS_IPC_CHANNELS,
@@ -147,14 +147,21 @@ export class CanvasDesktopService {
   #mcpUrl: string | undefined
   #mcpRegistered = false
   #agentSync: CanvasAgentSyncService
-  #owner: BrowserWindow | undefined
   #viewRaw: WebContentsView | undefined
-  #controller: CanvasEmbedController | undefined
+  #viewApi: CanvasEmbedView | undefined
+  /** 隐藏的停放窗口：独立画布窗口关闭时把视图移到这里，避免随窗口销毁。 */
+  #parking: BrowserWindow | undefined
+  #parked = false
+  #presenter: { surfaceId: string; token: number; window: BrowserWindow; binding: CanvasWindowBinding } | undefined
+  #surfaceTokens = new Map<string, number>()
+  #surfaceSequence = 0
   #currentMode: CanvasOpenMode = 'choose'
   #loadedUrl: string | undefined
   #theme: CanvasThemePayload | undefined
   #viewError: string | undefined
-  #attached = false
+  #chatSessionId: string | undefined
+  #linkWrites = Promise.resolve()
+  #modelEfforts: Record<string, readonly string[]> = {}
   #closing = false
   #crashed = false
   #modelSync: CanvasModelSyncStatus = { state: 'idle', providerCount: 0, modelCount: 0, skipped: [] }
@@ -182,7 +189,7 @@ export class CanvasDesktopService {
       },
     })
     this.#agentChat.subscribe((state) => {
-      const owner = this.#owner
+      const owner = this.#presenter?.window
       if (!owner || owner.isDestroyed()) return
       owner.webContents.send(CANVAS_IPC_CHANNELS.agentChatEvent, state)
     })
@@ -313,14 +320,15 @@ export class CanvasDesktopService {
 
   status(): CanvasWindowStatus {
     const snapshot = this.#runtime.status()
-    const attached = this.#attached && this.#controller !== undefined && !this.#controller.destroyed
+    const presenter = this.#presenter
+    const attached = presenter !== undefined && !presenter.binding.detached && !presenter.window.isDestroyed()
     const error = this.#viewError ?? snapshot.error
     return {
       state: snapshot.state,
       ready: snapshot.state === 'running',
       ...(error === undefined ? {} : { error }),
       attached,
-      visible: attached ? this.#controller?.visible ?? false : false,
+      visible: attached ? presenter.binding.visible : false,
       modelSync: { ...this.#modelSync },
     }
   }
@@ -339,6 +347,10 @@ export class CanvasDesktopService {
     const url = await this.#runtime.start()
     if (!this.#mcpRegistered || this.#mcpUrl !== url) {
       try {
+        if (this.#options.agentDir) {
+          await mkdir(this.#options.agentDir, { recursive: true })
+          await writeFile(join(this.#options.agentDir, 'canvas-mcp.url'), new URL('/mcp', url).href, { mode: 0o600 })
+        }
         const file = await registerCanvasMcpServer({ home: this.#options.home, url })
         this.#mcpRegistered = true
         this.#mcpUrl = url
@@ -350,8 +362,7 @@ export class CanvasDesktopService {
     return url
   }
 
-  #windowForSender(sender: CanvasIpcSender): BrowserWindow | undefined {
-    if (this.#owner && !this.#owner.isDestroyed()) return this.#owner
+  #windowFor(sender: CanvasIpcSender): BrowserWindow | undefined {
     const owner = BrowserWindow.fromWebContents(sender as WebContents)
     return owner && !owner.isDestroyed() ? owner : undefined
   }
@@ -377,7 +388,62 @@ export class CanvasDesktopService {
     }
   }
 
-  #createView(owner: BrowserWindow, origin: string): void {
+  #windowApiFor(window: BrowserWindow, view: WebContentsView): CanvasEmbedWindow {
+    return {
+      getContentSize: () => {
+        if (window.isDestroyed()) return { width: 1, height: 1 }
+        const bounds = window.getContentBounds()
+        return { width: bounds.width, height: bounds.height }
+      },
+      attachView: () => {
+        if (!window.isDestroyed()) window.contentView.addChildView(view)
+      },
+      detachView: () => {
+        if (!window.isDestroyed()) window.contentView.removeChildView(view)
+      },
+      subscribeResize: listener => {
+        if (window.isDestroyed()) return () => undefined
+        window.on('resize', listener)
+        return () => window.removeListener('resize', listener)
+      },
+      subscribeClosed: listener => {
+        if (window.isDestroyed()) return () => undefined
+        window.once('closed', listener)
+        return () => window.removeListener('closed', listener)
+      },
+      focus: () => {
+        if (window.isDestroyed()) return
+        if (!window.isVisible()) window.show()
+        window.focus()
+      },
+      isDestroyed: () => window.isDestroyed(),
+    }
+  }
+
+  /** 将同一个画布视图重新绑定到新窗口；旧绑定只解绑，不关闭视图。 */
+  #bindPresenter(surfaceId: string, token: number, window: BrowserWindow): CanvasWindowBinding | undefined {
+    const raw = this.#viewRaw
+    const view = this.#viewApi
+    if (!raw || !view || raw.webContents.isDestroyed()) return undefined
+    const previous = this.#presenter
+    this.#presenter = undefined
+    previous?.binding.detach()
+    this.#unpark()
+    const binding = new CanvasWindowBinding(this.#windowApiFor(window, raw), view, {
+      onClosed: () => {
+        if (this.#presenter?.surfaceId === surfaceId && this.#presenter.token === token) {
+          this.#presenter = undefined
+          this.#chatSessionId = undefined
+          void this.#publishChatLink(false)
+        }
+      },
+    })
+    this.#presenter = { surfaceId, token, window, binding }
+    view.setBackgroundColor(this.#backgroundColor())
+    return binding
+  }
+
+  #createView(origin: string): void {
     const zh = isZh(this.#options.language?.())
     const view = new WebContentsView({
       webPreferences: {
@@ -421,22 +487,26 @@ export class CanvasDesktopService {
     })
     contents.on('will-prevent-unload', (event) => {
       if (this.#closing) return
-      const choice = dialog.showMessageBoxSync(owner, {
-        type: 'warning',
+      const owner = this.#presenter?.window
+      const options = {
+        type: 'warning' as const,
         message: zh ? '画布还有修改尚未保存。' : 'The canvas has unsaved changes.',
         detail: zh ? '可以返回画布等待保存，或放弃未保存的修改。' : 'Stay to let it save, or discard the unsaved changes.',
         buttons: zh ? ['返回画布', '放弃修改并离开'] : ['Stay', 'Discard and leave'],
         defaultId: 0,
         cancelId: 0,
-      })
+      }
+      const choice = owner && !owner.isDestroyed()
+        ? dialog.showMessageBoxSync(owner, options)
+        : dialog.showMessageBoxSync(options)
       if (choice === 1) event.preventDefault()
     })
     contents.on('render-process-gone', () => {
+      if (this.#viewRaw !== view) return
       this.#crashed = true
+      this.#presenter?.binding.hide()
+      this.#detachChat()
       this.#options.log?.('[canvas] 画布渲染进程退出，下次打开会重新载入')
-      if (this.#controller) {
-        this.#controller.hide()
-      }
     })
     contents.on('did-fail-load', (_event, errorCode, errorDescription) => {
       if (errorCode === -3) return
@@ -450,43 +520,10 @@ export class CanvasDesktopService {
       }
     })
 
-    const embedWindow: CanvasEmbedWindow = {
-      getContentSize: () => {
-        if (owner.isDestroyed()) return { width: 1, height: 1 }
-        const bounds = owner.getContentBounds()
-        return { width: bounds.width, height: bounds.height }
-      },
-      attachView: () => owner.contentView.addChildView(view),
-      detachView: () => owner.contentView.removeChildView(view),
-      subscribeResize: (listener) => {
-        owner.on('resize', listener)
-        return () => owner.removeListener('resize', listener)
-      },
-      subscribeClosed: (listener) => {
-        owner.once('closed', listener)
-        return () => owner.removeListener('closed', listener)
-      },
-      focus: () => {
-        if (owner.isDestroyed()) return
-        if (!owner.isVisible()) owner.show()
-        owner.focus()
-      },
-      isDestroyed: () => owner.isDestroyed(),
-    }
-    const embedView = this.#embedViewFor(view)
     view.setBackgroundColor(this.#backgroundColor())
-    this.#owner = owner
     this.#viewRaw = view
-    this.#controller = new CanvasEmbedController(embedWindow, embedView)
+    this.#viewApi = this.#embedViewFor(view)
     this.#crashed = false
-    owner.once('closed', () => {
-      if (this.#owner !== owner) return
-      this.#owner = undefined
-      this.#viewRaw = undefined
-      this.#controller = undefined
-      this.#attached = false
-      this.#loadedUrl = undefined
-    })
   }
 
   #backgroundColor(): string {
@@ -496,31 +533,35 @@ export class CanvasDesktopService {
 
   #applyTheme(payload: CanvasThemePayload): void {
     this.#theme = payload
-    if (this.#controller) {
-      this.#controller.setBackgroundColor(this.#backgroundColor())
-      this.#controller.send(CANVAS_INTERNAL_IPC_CHANNELS.theme, payload)
+    if (this.#viewApi) {
+      this.#viewApi.setBackgroundColor(this.#backgroundColor())
+      this.#viewApi.send(CANVAS_INTERNAL_IPC_CHANNELS.theme, payload)
     }
   }
 
   #destroyView(): void {
     this.#closing = true
     this.#agentChat.reset('画布已重新载入，请稍后重试。')
+    const presenter = this.#presenter
+    this.#presenter = undefined
+    this.#surfaceTokens.clear()
     try {
-      this.#controller?.destroy()
+      if (presenter) presenter.binding.closeView()
+      else if (this.#viewApi) this.#viewApi.close()
     } catch {
       /* ignore */
     }
-    this.#controller = undefined
     this.#viewRaw = undefined
-    this.#owner = undefined
-    this.#attached = false
+    this.#viewApi = undefined
     this.#loadedUrl = undefined
     this.#closing = false
   }
 
   async attach(sender: CanvasIpcSender, payload: CanvasAttachPayload): Promise<CanvasWindowStatus> {
-    const owner = this.#windowForSender(sender)
-    if (!owner) return this.status()
+    const window = this.#windowFor(sender)
+    if (!window) return this.status()
+    const token = ++this.#surfaceSequence
+    this.#surfaceTokens.set(payload.surfaceId, token)
     if (payload.theme) this.#theme = payload.theme
     if (payload.mode !== undefined) this.#currentMode = payload.mode
     let url: string
@@ -531,21 +572,29 @@ export class CanvasDesktopService {
       return this.status()
     }
     await this.#syncModelsIfNeeded()
-    if (this.#owner !== owner || !this.#controller || this.#crashed || !this.#viewRaw || this.#viewRaw.webContents.isDestroyed()) {
+    if (this.#surfaceTokens.get(payload.surfaceId) !== token || window.isDestroyed()) return this.status()
+    // A newer surface already took over while this attach was awaiting startup.
+    if (this.#presenter && token < this.#presenter.token) return this.status()
+    const needsView = !this.#viewRaw || !this.#viewApi || this.#crashed || this.#viewRaw.webContents.isDestroyed()
+    if (needsView) {
       this.#destroyView()
-      this.#createView(owner, new URL(url).origin)
+      this.#surfaceTokens.set(payload.surfaceId, token)
+      this.#createView(new URL(url).origin)
     }
-    const controller = this.#controller
-    if (!controller) return this.status()
+    this.#chatSessionId = payload.chatSessionId
+    const binding = this.#bindPresenter(payload.surfaceId, token, window)
+    if (!binding) return this.status()
+    void this.#publishChatLink(true)
     if (payload.theme) this.#applyTheme(this.#theme ?? payload.theme)
-    controller.setBounds(payload.bounds)
+    binding.setBounds(payload.bounds)
     const shouldLoad = payload.mode !== undefined || this.#loadedUrl === undefined
     if (shouldLoad) {
       const mode = this.#currentMode
+      const pageUrl = canvasPageUrl(url, mode)
       this.#agentChat.reset('画布已重新载入，请稍后重试。')
       try {
-        await controller.loadURL(canvasPageUrl(url, mode))
-        this.#loadedUrl = canvasPageUrl(url, mode)
+        await this.#viewApi?.loadURL(pageUrl)
+        this.#loadedUrl = pageUrl
         this.#viewError = undefined
       } catch (error) {
         const message = errorMessage(error)
@@ -555,24 +604,120 @@ export class CanvasDesktopService {
         }
       }
     }
-    this.#attached = true
-    controller.show(payload.bounds)
+    if (this.#surfaceTokens.get(payload.surfaceId) !== token) return this.status()
+    if (this.#presenter?.surfaceId !== payload.surfaceId || this.#presenter.token !== token) return this.status()
+    this.#presenter.binding.show(payload.bounds)
     return this.status()
   }
 
-  async setBounds(_sender: CanvasIpcSender, bounds: CanvasBounds): Promise<void> {
-    this.#controller?.setBounds(bounds)
+  async setBounds(sender: CanvasIpcSender, surfaceId: string, bounds: CanvasBounds): Promise<void> {
+    const presenter = this.#presenter
+    if (!presenter || presenter.surfaceId !== surfaceId) return
+    const window = this.#windowFor(sender)
+    if (!window || window !== presenter.window) return
+    presenter.binding.setBounds(bounds)
   }
 
-  async setVisible(_sender: CanvasIpcSender, visible: boolean): Promise<void> {
-    if (!this.#controller) return
-    if (visible) this.#controller.setVisible(true)
-    else this.#controller.hide()
+  #detachChat(): void {
+    this.#chatSessionId = undefined
+    void this.#publishChatLink(false)
+  }
+
+  #publishChatLink(visible: boolean): Promise<void> {
+    const session = visible ? this.#chatSessionId : undefined
+    this.#linkWrites = this.#linkWrites.then(() => this.#writeChatLink(session)).catch(error => {
+      this.#options.log?.('[canvas] 更新对话连接失败 ' + errorMessage(error))
+    })
+    return this.#linkWrites
+  }
+
+  async #writeChatLink(session: string | undefined): Promise<void> {
+    const dir = this.#options.agentDir
+    if (!dir) return
+    const file = join(dir, 'canvas-chat.json')
+    if (!session || !this.#mcpUrl) {
+      await unlink(file).catch(() => undefined)
+      return
+    }
+    await writeFile(file, JSON.stringify({ id: session, url: new URL('/mcp', this.#mcpUrl).href, pid: process.pid }))
+  }
+
+  async setVisible(sender: CanvasIpcSender, surfaceId: string, visible: boolean): Promise<void> {
+    const presenter = this.#presenter
+    if (!presenter || presenter.surfaceId !== surfaceId) return
+    const window = this.#windowFor(sender)
+    if (!window || window !== presenter.window) return
+    presenter.binding.setVisible(visible)
+    void this.#publishChatLink(visible)
+  }
+
+  /** 旧 surface 卸载后只解除自己的绑定，不能影响接管的新 presenter。 */
+  /** 独立画布窗口关闭前把视图停放到隐藏窗口，保持画布会话与页面状态。 */
+  async park(_sender: CanvasIpcSender): Promise<void> {
+    const presenter = this.#presenter
+    if (!presenter) return
+    presenter.binding.detach()
+    this.#presenter = undefined
+    this.#surfaceTokens.delete(presenter.surfaceId)
+    this.#chatSessionId = undefined
+    void this.#publishChatLink(false)
+    this.#moveToParking()
+  }
+
+  #moveToParking(): void {
+    const view = this.#viewRaw
+    if (!view || view.webContents.isDestroyed()) return
+    try {
+      const parking = this.#parkingWindow()
+      parking.contentView.addChildView(view)
+      this.#parked = true
+    } catch {
+      /* the view is gone with its window; the next attach recreates it */
+    }
+  }
+
+  #unpark(): void {
+    if (!this.#parked) return
+    this.#parked = false
+    const parking = this.#parking
+    const view = this.#viewRaw
+    if (!parking || parking.isDestroyed() || !view) return
+    try {
+      parking.contentView.removeChildView(view)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  #parkingWindow(): BrowserWindow {
+    if (!this.#parking || this.#parking.isDestroyed()) {
+      this.#parking = new BrowserWindow({
+        show: false,
+        width: 1280,
+        height: 900,
+        skipTaskbar: true,
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+      })
+      this.#parking.once('closed', () => { this.#parking = undefined })
+    }
+    return this.#parking
+  }
+
+  async detach(sender: CanvasIpcSender, surfaceId: string): Promise<void> {
+    this.#surfaceTokens.delete(surfaceId)
+    const presenter = this.#presenter
+    if (!presenter || presenter.surfaceId !== surfaceId) return
+    const window = this.#windowFor(sender)
+    if (window && window !== presenter.window) return
+    presenter.binding.detach()
+    this.#presenter = undefined
+    this.#chatSessionId = undefined
+    void this.#publishChatLink(false)
   }
 
   async navigate(sender: CanvasIpcSender, mode: CanvasWindowOpenMode): Promise<CanvasWindowStatus> {
-    const owner = this.#windowForSender(sender)
-    if (!owner) return this.status()
+    const window = this.#windowFor(sender)
+    if (!window) return this.status()
     this.#currentMode = mode
     let url: string
     try {
@@ -581,15 +726,21 @@ export class CanvasDesktopService {
       this.#viewError = errorMessage(error)
       return this.status()
     }
-    if (!this.#controller || this.#crashed) return await this.attach(sender, {
-      bounds: { x: 0, y: 0, width: Math.max(1, owner.getContentBounds().width), height: Math.max(1, owner.getContentBounds().height) },
-      mode,
-      ...(this.#theme === undefined ? {} : { theme: this.#theme }),
-    })
+    const presenter = this.#presenter
+    if (!presenter || this.#crashed || !this.#viewApi) {
+      const surfaceId = presenter?.surfaceId ?? `auto-${++this.#surfaceSequence}`
+      const content = window.isDestroyed() ? { width: 1, height: 1 } : window.getContentBounds()
+      return await this.attach(sender, {
+        surfaceId,
+        bounds: { x: 0, y: 0, width: Math.max(1, content.width), height: Math.max(1, content.height) },
+        mode,
+        ...(this.#theme === undefined ? {} : { theme: this.#theme }),
+      })
+    }
     try {
       const pageUrl = canvasPageUrl(url, mode)
       this.#agentChat.reset('画布已重新载入，请稍后重试。')
-      await this.#controller.loadURL(pageUrl)
+      await this.#viewApi.loadURL(pageUrl)
       this.#loadedUrl = pageUrl
       this.#viewError = undefined
     } catch (error) {
@@ -599,15 +750,17 @@ export class CanvasDesktopService {
         this.#options.log?.(`[canvas] 页面加载失败：${message}`)
       }
     }
-    this.#attached = true
-    this.#controller.setVisible(true)
-    this.#controller.focusWindow()
+    const current = this.#presenter
+    if (current && !current.binding.detached) {
+      current.binding.setVisible(true)
+      current.binding.focusWindow()
+    }
     return this.status()
   }
 
   async reload(_sender: CanvasIpcSender): Promise<CanvasWindowStatus> {
     this.#agentChat.reset('画布已重新载入，请稍后重试。')
-    this.#controller?.reload()
+    this.#viewApi?.reload()
     return this.status()
   }
 
@@ -646,6 +799,8 @@ export class CanvasDesktopService {
     const task = (async () => {
       try {
         const config = await models.get()
+        this.#modelEfforts = Object.fromEntries(config.providers.flatMap(provider => provider.models.map(model =>
+          [provider.name + '/' + model.id, model.thinking?.length ? model.thinking : model.reasoning ? ['low', 'medium', 'high'] : []])))
         const mapped = mapModelConfigToCanvasChannels(config, { env: process.env })
         if (this.#runtime.state !== 'running') {
           throw new Error('画布服务尚未就绪')
@@ -706,6 +861,7 @@ export class CanvasDesktopService {
   bootstrapFor(_sender: CanvasIpcSender): CanvasBootstrap {
     const workspaceDirectory = this.#options.getWorkspaceDirectory?.()
     return {
+      modelEfforts: this.#modelEfforts,
       ...(this.#theme === undefined ? {} : { theme: this.#theme }),
       ...(workspaceDirectory === undefined || workspaceDirectory.trim() === '' ? {} : { workspaceDirectory }),
     }
@@ -718,13 +874,13 @@ export class CanvasDesktopService {
 
   /** 画布页面里的“Agent配置 / 插件”入口转交给主渲染层，打开 Tarness 原生同步面板。 */
   async openAgentPanel(_sender: CanvasIpcSender, panel: 'agent' | 'plugins'): Promise<void> {
-    const owner = this.#owner
+    const owner = this.#presenter?.window
     if (!owner || owner.isDestroyed()) return
     owner.webContents.send('tarness:canvas:agent-panel', panel)
   }
 
   async pickDirectory(_sender: CanvasIpcSender, request: CanvasPickDirectoryRequest): Promise<CanvasPickDirectoryResult> {
-    const owner = this.#owner
+    const owner = this.#presenter?.window
     if (!owner || owner.isDestroyed()) return { canceled: true }
     const zh = isZh(this.#options.language?.())
     const defaultPath = resolvePickerDefaultPath({
@@ -754,7 +910,7 @@ export class CanvasDesktopService {
   }
 
   async pickFiles(_sender: CanvasIpcSender, request: CanvasPickFilesRequest): Promise<CanvasPickFilesResult> {
-    const owner = this.#owner
+    const owner = this.#presenter?.window
     if (!owner || owner.isDestroyed()) return { canceled: true }
     if (request.directory === true) {
       const pickedDir = await this.pickDirectory(_sender, request.title ? { title: request.title } : {})
@@ -797,6 +953,7 @@ export class CanvasDesktopService {
 
   /** 关视图不杀服务，避免重开时丢画布会话；随应用退出统一释放。 */
   async dispose(): Promise<void> {
+    this.#detachChat()
     this.#closing = true
     if (this.#modelWatchTimer) clearTimeout(this.#modelWatchTimer)
     this.#modelWatchTimer = undefined
@@ -811,11 +968,19 @@ export class CanvasDesktopService {
     } finally {
       this.#closing = false
     }
+    try {
+      this.#parking?.destroy()
+    } catch {
+      /* ignore */
+    }
+    this.#parking = undefined
+    await this.#publishChatLink(false)
     this.#agentChat.dispose()
     await this.#runtime.stop()
     this.#mcpRegistered = false
     this.#mcpUrl = undefined
     try {
+      if (this.#options.agentDir) await unlink(join(this.#options.agentDir, 'canvas-mcp.url')).catch(() => undefined)
       await unregisterCanvasMcpServer({ home: this.#options.home })
     } catch {
       /* 退出阶段清理托管 MCP 条目失败不阻塞关闭 */

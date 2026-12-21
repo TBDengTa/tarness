@@ -29,6 +29,28 @@ const INLINE: Record<string, string> = {
   llamacpp: '<path d="m356.4 201.3l-32.8 58.3c-43.3-33.3-107.4-38.2-150.7-2.4c-69.8 57.6-64.9 190.8 43.7 191.6c30.4 0 56.2-14.3 83.9-23.8l14.6 58.1c-24.6 11.4-49.6 23.1-76.6 26.7c-246 33.5-231.9-321.6-9.5-340.1c46.7-3.9 87.8 8.3 127.6 31.6zm-169.9-55.9c-37.4 11.2-72.2 31.8-98.5 60.8c-4.9-58.8 8.3-177.7 73.7-201c9.7-3.4 43-11.9 42.1 5.3c-1 17.3-24.1 46.9-29.7 63c-9.7 28.2-.7 47.6 12.6 72.2zm92.4 252.8h-36.5v-41.3h-41.3v-34h37.7l3.6-3.6v-40.1h36.5V323h38.9v34h-38.9zm133.7-41.3v41.3h-36.5v-41.3h-38.9v-34h38.9v-43.8h36.5v40.1l3.6 3.6h37.7v34h-41.3zM305.4 31.4c4.9 7.3-22.6 38.7-27 46.7c-12.6 23.8-4.1 37.4 5.3 60c-27.5-4.1-53-.7-80.2 2.4C209.6 88.3 239 12.2 305.4 31.4"/>',
 };
 
+const MONOGRAM: Record<string, { label: string; bg: string }> = {
+  volcengine: { label: "火", bg: "#1664FF" },
+  tencent: { label: "腾", bg: "#0052D9" },
+  xiaomi: { label: "Mi", bg: "#FF6900" },
+  stepfun: { label: "阶", bg: "#6C5CE7" },
+  huawei: { label: "华", bg: "#C7000B" },
+  devin: { label: "D", bg: "#1F2937" },
+  muse: { label: "M", bg: "#7C3AED" },
+  nace: { label: "N", bg: "#0F766E" },
+  antigravity: { label: "A", bg: "#0EA5E9" },
+  opencode: { label: "OC", bg: "#111827" },
+  kilo: { label: "K", bg: "#F97316" },
+  lobsterai: { label: "龙", bg: "#EF4444" },
+  qoder: { label: "Q", bg: "#2563EB" },
+  qodercn: { label: "Q", bg: "#1D4ED8" },
+  trae: { label: "T", bg: "#14B8A6" },
+  loomy: { label: "L", bg: "#22C55E" },
+  raccoon: { label: "R", bg: "#8B5CF6" },
+  zcode: { label: "Z", bg: "#0F172A" },
+  ofm: { label: "OFM", bg: "#4F46E5" },
+};
+
 const KEY: Record<string, string> = {
   anthropic: "anthropic",
   openai: "openai",
@@ -44,7 +66,35 @@ const KEY: Record<string, string> = {
   deepseek: "deepseek",
   moonshot: "moonshot",
   moonshotai: "moonshot",
+  "kimi-plan": "moonshot",
   minimax: "minimax",
+  "minimax-plan": "minimax",
+  volcengine: "volcengine",
+  tencent: "tencent",
+  xiaomi: "xiaomi",
+  stepfun: "stepfun",
+  huawei: "huawei",
+  "volcengine-plan": "volcengine",
+  "volcengine-agent-plan": "volcengine",
+  "tencent-plan": "tencent",
+  "xiaomi-plan": "xiaomi",
+  "step-plan": "stepfun",
+  "huawei-plan": "huawei",
+  devin: "devin",
+  "muse-code": "muse",
+  nace: "nace",
+  "antigravity-cli": "antigravity",
+  opencode: "opencode",
+  kilo: "kilo",
+  lobsterai: "lobsterai",
+  qoder: "qoder",
+  qodercn: "qodercn",
+  trae: "trae",
+  loomy: "loomy",
+  raccoon: "raccoon",
+  zcode: "zcode",
+  ofm: "ofm",
+  "our-free-model": "ofm",
   openrouter: "openrouter",
   "vercel-ai": "vercel",
   vercel: "vercel",
@@ -67,7 +117,9 @@ const KEY: Record<string, string> = {
   bailian: "alibaba",
   alibaba: "alibaba",
   qwen: "qwen",
+  "qwen-plan": "qwen",
   zhipu: "zhipu",
+  "glm-plan": "zhipu",
   cerebras: "cerebras",
   fireworks: "fireworks",
   together: "together",
@@ -107,27 +159,59 @@ export function hasBrand(id: string): boolean {
   return Boolean(brandKey(id));
 }
 
-export function Brand({ id, extra }: { id: string; extra?: string }) {
+const FALLBACK_COLORS = ["#4F46E5", "#2563EB", "#0F766E", "#B45309", "#BE185D", "#6D28D9", "#0369A1", "#15803D"];
+
+function fallbackMark(id: string, name?: string): { label: string; bg: string } {
+  const source = (name || id || "?").trim();
+  const words = source.split(/\s+/).filter(Boolean);
+  const label = words.length > 1 ? words.slice(0, 2).map(word => word.charAt(0)).join("").toUpperCase() : Array.from(source).slice(0, 2).join("").toUpperCase();
+  const hash = [...id].reduce((total, char) => (total * 31 + char.charCodeAt(0)) >>> 0, 7);
+  return { label: label || "?", bg: FALLBACK_COLORS[hash % FALLBACK_COLORS.length] ?? "#4F46E5" };
+}
+
+export function Brand({ id, extra, name }: { id: string; extra?: string; name?: string }) {
   const key = brandKey(id);
-  if (!key) return null;
   const className = extra ? `brand ${extra}` : "brand";
-  if (IMG.has(key)) {
+  if (key && IMG.has(key)) {
     return <img className={className} src={`${import.meta.env.BASE_URL}brands/${key}.svg`} alt="" />;
   }
-  if (IMG_PNG.has(key)) {
+  if (key && IMG_PNG.has(key)) {
     return <img className={className} src={`${import.meta.env.BASE_URL}brands/${key}.png`} alt="" />;
   }
-  const path = INLINE[key];
-  if (!path) return null;
-  const box = VB512.has(key) ? 512 : 24;
+  const path = key ? INLINE[key] : undefined;
+  if (path) {
+    const box = VB512.has(key!) ? 512 : 24;
+    return (
+      <svg
+        className={className}
+        viewBox={`0 0 ${box} ${box}`}
+        fill={FILL[key!] ?? "currentColor"}
+        aria-hidden="true"
+        focusable="false"
+        dangerouslySetInnerHTML={{ __html: path }}
+      />
+    );
+  }
+  const mark = (key && MONOGRAM[key]) || fallbackMark(id, name);
   return (
-    <svg
+    <span
       className={className}
-      viewBox={`0 0 ${box} ${box}`}
-      fill={FILL[key] ?? "currentColor"}
       aria-hidden="true"
-      focusable="false"
-      dangerouslySetInnerHTML={{ __html: path }}
-    />
+      style={{
+        background: mark.bg,
+        color: "#fff",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 6,
+        fontSize: mark.label.length > 2 ? 7 : mark.label.length > 1 ? 8 : 10,
+        fontWeight: 800,
+        letterSpacing: "-0.04em",
+        lineHeight: 1,
+        flex: "0 0 auto",
+      }}
+    >
+      {mark.label}
+    </span>
   );
 }

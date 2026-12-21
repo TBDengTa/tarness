@@ -16,6 +16,10 @@
       "types": "./dist/src/omp-models-adapter.d.ts",
       "default": "./dist/src/omp-models-adapter.js"
     },
+    "./ofm": {
+      "types": "./dist/src/ofm-adapter.d.ts",
+      "default": "./dist/src/ofm-adapter.js"
+    },
     "./extensibility": {
       "types": "./dist/src/omp-extensibility-adapter.d.ts",
       "default": "./dist/src/omp-extensibility-adapter.js"

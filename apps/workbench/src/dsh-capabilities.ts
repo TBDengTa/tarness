@@ -441,7 +441,7 @@ function resolvePackageVersion(packageName: string): string {
   } catch {
     // Fall through to the bundled runtime version.
   }
-  return "0.2.3-alpha.4";
+  return "0.2.5";
 }
 
 function installedExternalPlugins(profileDirectory: string): Array<{ readonly name: string; readonly version: string; readonly enabled: boolean; readonly description?: string; readonly local?: boolean }> {
@@ -510,18 +510,72 @@ function localizedText(value: unknown): string | undefined {
   return undefined;
 }
 
+type DshMarketInstallTarget =
+  | { readonly kind: "npm"; readonly version: string }
+  | { readonly kind: "git"; readonly url: string; readonly commit: string };
+
+interface DshMarketEntryInternal extends PluginMarketEntry {
+  readonly stars: number;
+  readonly verified: boolean;
+  readonly dshCompatible: boolean;
+  readonly installable: boolean;
+  readonly installUnavailableReason?: string;
+  readonly installTarget?: DshMarketInstallTarget;
+}
+
 interface MarketCacheState {
   readonly at: number;
   readonly title: string;
-  readonly plugins: ReadonlyArray<PluginMarketEntry>;
+  readonly plugins: ReadonlyArray<DshMarketEntryInternal>;
+  readonly categories: ReadonlyArray<{ readonly id: string; readonly count: number }>;
 }
 
-function parseMarketIndex(raw: unknown): { readonly title: string; readonly plugins: PluginMarketEntry[] } {
+const SAFE_GIT_URL = /^https:\/\/[^\s"'\x60$;|&<>]+$/u;
+const PINNED_GIT_COMMIT = /^[0-9a-f]{40}$/iu;
+const SAFE_PACKAGE_VERSION = /^[0-9A-Za-z][0-9A-Za-z._+-]*$/u;
+
+function resolveGitInstallTarget(url: unknown, commit: unknown, path: unknown): { readonly target?: { readonly url: string; readonly commit: string }; readonly reason?: string } {
+  if (typeof path === "string" && path.trim().length > 0) return { reason: "暂不支持带子目录路径的 Git 插件" };
+  if (typeof url !== "string") return { reason: "Git 插件缺少仓库地址" };
+  const trimmedUrl = url.trim().replace(/\/+$/u, "");
+  if (trimmedUrl.length === 0 || trimmedUrl.includes("#") || !SAFE_GIT_URL.test(trimmedUrl)) {
+    return { reason: "Git 仓库地址必须为不含 shell 特殊字符的 HTTPS 地址" };
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmedUrl);
+  } catch {
+    return { reason: "Git 仓库地址格式无效" };
+  }
+  if (parsed.protocol !== "https:" || parsed.username !== "" || parsed.password !== "") {
+    return { reason: "Git 仓库地址必须为不含凭据的 HTTPS 地址" };
+  }
+  const trimmedCommit = typeof commit === "string" ? commit.trim() : "";
+  if (!PINNED_GIT_COMMIT.test(trimmedCommit)) return { reason: "Git 插件缺少 40 位固定提交" };
+  return { target: { url: trimmedUrl, commit: trimmedCommit.toLowerCase() } };
+}
+
+function gitPackageSpec(url: string, commit: string): string {
+  const repository = url.endsWith(".git") ? url : `${url}.git`;
+  return `git+${repository}#${commit}`;
+}
+
+function safeNpmVersion(version: string | undefined, fallback: string): string | undefined {
+  const candidate = version?.trim() || fallback;
+  return SAFE_PACKAGE_VERSION.test(candidate) ? candidate : undefined;
+}
+
+function toPublicMarketEntry(entry: DshMarketEntryInternal, installed: boolean): PluginMarketEntry {
+  const { stars: _stars, verified: _verified, installTarget: _installTarget, ...plugin } = entry;
+  return { ...plugin, dshCompatible: entry.dshCompatible, installable: entry.installable, installed };
+}
+
+function parseMarketIndex(raw: unknown): { readonly title: string; readonly plugins: DshMarketEntryInternal[]; readonly categories: ReadonlyArray<{ readonly id: string; readonly count: number }> } {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) throw new Error("插件市场索引格式无效");
   const index = raw as { title?: unknown; plugins?: unknown };
   if (!Array.isArray(index.plugins)) throw new Error("插件市场索引缺少 plugins 列表");
   const title = localizedText(index.title) ?? BUILTIN_PLUGIN_MARKET_TITLE;
-  const plugins: Array<PluginMarketEntry & { readonly stars: number; readonly verified: boolean }> = [];
+  const plugins: DshMarketEntryInternal[] = [];
   for (const item of index.plugins) {
     if (item === null || typeof item !== "object" || Array.isArray(item)) continue;
     const rawPlugin = item as {
@@ -530,16 +584,15 @@ function parseMarketIndex(raw: unknown): { readonly title: string; readonly plug
       description?: unknown;
       author?: unknown;
       metadata?: { category?: unknown; labels?: unknown; sortKeys?: { stars?: unknown } };
-      versions?: Array<{ version?: unknown; source?: { type?: unknown }; engines?: { dsh?: unknown } }>;
+      versions?: Array<{ version?: unknown; source?: { type?: unknown; url?: unknown; commit?: unknown; path?: unknown }; engines?: { dsh?: unknown } }>;
     };
     if (typeof rawPlugin.name !== "string" || rawPlugin.name.length === 0) continue;
     const latest = Array.isArray(rawPlugin.versions) ? rawPlugin.versions[0] : undefined;
     if (latest === undefined || latest === null || typeof latest !== "object") continue;
     const sourceType = latest.source?.type;
-    // Keep only npm-hosted packages that explicitly declare dsh engine compatibility.
-    if (sourceType !== "npm") continue;
+    if (sourceType !== "npm" && sourceType !== "git") continue;
     const engines = latest.engines;
-    if (engines === null || typeof engines !== "object" || engines.dsh === undefined || engines.dsh === null || engines.dsh === "") continue;
+    const dshCompatible = engines !== null && typeof engines === "object" && engines.dsh !== undefined && engines.dsh !== null && engines.dsh !== "";
     const labels = Array.isArray(rawPlugin.metadata?.labels)
       ? rawPlugin.metadata.labels.filter((label): label is string => typeof label === "string")
       : [];
@@ -549,7 +602,20 @@ function parseMarketIndex(raw: unknown): { readonly title: string; readonly plug
     const author = typeof rawPlugin.author === "string" ? rawPlugin.author : undefined;
     const starsRaw = rawPlugin.metadata?.sortKeys?.stars;
     const stars = typeof starsRaw === "number" && Number.isFinite(starsRaw) ? starsRaw : 0;
-    const version = typeof latest.version === "string" ? latest.version : undefined;
+    const version = typeof latest.version === "string" && latest.version.trim().length > 0 ? latest.version.trim() : undefined;
+    let installTarget: DshMarketInstallTarget | undefined;
+    let installUnavailableReason: string | undefined;
+    if (sourceType === "npm") {
+      if (version === undefined || !SAFE_PACKAGE_VERSION.test(version)) {
+        installUnavailableReason = "npm 条目缺少有效版本信息";
+      } else {
+        installTarget = { kind: "npm", version };
+      }
+    } else {
+      const gitTarget = resolveGitInstallTarget(latest.source?.url, latest.source?.commit, latest.source?.path);
+      if (gitTarget.target === undefined) installUnavailableReason = gitTarget.reason ?? "Git 插件缺少可用的安装信息";
+      else installTarget = { kind: "git", ...gitTarget.target };
+    }
     plugins.push({
       name: rawPlugin.name.trim(),
       ...(titleText === undefined ? {} : { title: titleText }),
@@ -558,18 +624,27 @@ function parseMarketIndex(raw: unknown): { readonly title: string; readonly plug
       ...(version === undefined ? {} : { version }),
       ...(category === undefined ? {} : { category }),
       labels,
-      sourceKind: "npm",
+      sourceKind: sourceType,
       source: "dsh",
       installed: false,
       stars,
       verified: labels.includes("install-verified"),
+      dshCompatible,
+      installable: installTarget !== undefined,
+      ...(installTarget === undefined ? { installUnavailableReason: installUnavailableReason ?? "缺少可用的安装信息" } : { installTarget }),
     });
   }
-  plugins.sort((a, b) => Number(b.verified) - Number(a.verified) || b.stars - a.stars || a.name.localeCompare(b.name));
-  return {
-    title,
-    plugins: plugins.map(({ stars: _stars, verified: _verified, ...plugin }) => plugin),
-  };
+  plugins.sort((a, b) => Number(b.verified) - Number(a.verified) || Number(b.dshCompatible) - Number(a.dshCompatible) || b.stars - a.stars || a.name.localeCompare(b.name));
+  const categoryCounts = new Map<string, number>();
+  for (const plugin of plugins) {
+    if (plugin.category !== undefined && plugin.category.length > 0) {
+      categoryCounts.set(plugin.category, (categoryCounts.get(plugin.category) ?? 0) + 1);
+    }
+  }
+  const categories = [...categoryCounts.entries()]
+    .map(([id, count]) => ({ id, count }))
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+  return { title, plugins, categories };
 }
 
 async function defaultFetchMarketIndexText(): Promise<string> {
@@ -601,7 +676,7 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
-function parseClawhubPluginItems(raw: unknown): { readonly items: PluginMarketEntry[]; readonly nextCursor?: string } {
+function parseClawhubPluginItems(raw: unknown): { readonly items: PluginMarketEntry[]; readonly nextCursor?: string; readonly totalCount?: number } {
   const record = asRecord(raw);
   const rows = Array.isArray(record?.items) ? record.items : Array.isArray(record?.results) ? record.results : [];
   const items: PluginMarketEntry[] = [];
@@ -647,8 +722,10 @@ function parseClawhubPluginItems(raw: unknown): { readonly items: PluginMarketEn
       installed: false,
     });
   }
+  const totalCount = numberValue(record?.totalCount);
   return {
     items,
+    ...(totalCount === undefined ? {} : { totalCount }),
     ...(textValue(record?.nextCursor) === undefined ? {} : { nextCursor: textValue(record?.nextCursor) }),
   };
 }
@@ -691,12 +768,38 @@ interface NpmRunResult {
   readonly stderr: string;
 }
 
+function resolveDirectNpmInvocation(): { readonly command: string; readonly argsPrefix: ReadonlyArray<string> } | undefined {
+  const cliCandidates: string[] = [];
+  const execPath = process.env.npm_execpath;
+  if (typeof execPath === "string" && existsSync(execPath) && /npm-cli\.(?:js|cjs)$/iu.test(execPath)) cliCandidates.push(execPath);
+  for (const directory of (process.env.PATH ?? "").split(delimiter)) {
+    if (directory.length === 0) continue;
+    cliCandidates.push(join(directory, "node_modules", "npm", "bin", "npm-cli.js"));
+  }
+  cliCandidates.push(join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js"));
+  const cli = cliCandidates.find(candidate => existsSync(candidate));
+  if (cli === undefined) return undefined;
+  const nodeCandidates: string[] = [];
+  if (typeof process.env.npm_node_execpath === "string" && existsSync(process.env.npm_node_execpath)) nodeCandidates.push(process.env.npm_node_execpath);
+  const nodeNames = process.platform === "win32" ? ["node.exe"] : ["node"];
+  for (const directory of (process.env.PATH ?? "").split(delimiter)) {
+    if (directory.length === 0) continue;
+    for (const name of nodeNames) nodeCandidates.push(join(directory, name));
+  }
+  if (/(?:^|[\\/])node(?:\.exe)?$/iu.test(process.execPath)) nodeCandidates.push(process.execPath);
+  const node = nodeCandidates.find(candidate => existsSync(candidate));
+  if (node === undefined) return undefined;
+  return { command: node, argsPrefix: [cli] };
+}
+
 function runNpm(cwd: string, args: ReadonlyArray<string>, timeoutMs = 180000): Promise<NpmRunResult> {
   return new Promise((resolvePromise, reject) => {
-    const command = process.platform === "win32" ? "npm.cmd" : "npm";
-    const child = spawn(command, [...args], {
+    const direct = resolveDirectNpmInvocation();
+    const command = direct?.command ?? (process.platform === "win32" ? "npm.cmd" : "npm");
+    const commandArgs = direct === undefined ? [...args] : [...direct.argsPrefix, ...args];
+    const child = spawn(command, commandArgs, {
       cwd,
-      shell: process.platform === "win32",
+      shell: direct === undefined && process.platform === "win32",
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env },
@@ -794,10 +897,43 @@ export interface PluginInstallPackageResult {
   readonly version?: string;
 }
 
+async function assertGitAvailable(): Promise<void> {
+  await new Promise<void>((resolvePromise, reject) => {
+    const child = spawn("git", ["--version"], { windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
+    let settled = false;
+    const fail = (message: string) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new Error(message));
+    };
+    const timer = setTimeout(() => {
+      try { child.kill(); } catch { /* already gone */ }
+      fail("检查 Git 环境超时，安装 Git 插件需要本机已安装 Git");
+    }, 10000);
+    child.on("error", error => {
+      const code = (error as NodeJS.ErrnoException).code;
+      fail(code === "ENOENT" ? "安装 Git 插件需要本机已安装 Git" : `无法启动 Git：${error.message}`);
+    });
+    child.on("exit", code => {
+      if (code === 0) {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolvePromise();
+        }
+        return;
+      }
+      fail(`Git 不可用（退出码 ${code ?? "unknown"}），安装 Git 插件需要本机已安装 Git`);
+    });
+  });
+}
+
 /** Install one plugin package into the dsh sdk profile and verify it declares a dsh bundle patch. */
 export async function defaultInstallPluginPackage(input: PluginInstallPackageInput): Promise<PluginInstallPackageResult> {
   const profileDir = dshProfileDirectory(input.profileDirectory);
   if (!existsSync(join(profileDir, "package.json"))) throw new Error("请先启动一次内置 Runtime 以初始化配置目录");
+  if (input.spec.startsWith("git+")) await assertGitAvailable();
   await runNpm(profileDir, [
     "install",
     "--prefix", profileDir,
@@ -896,6 +1032,7 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
   const fetchClawhubText = options.fetchClawhubText ?? defaultFetchClawhubText;
   const clawhubRegistryUrl = options.clawhubRegistryUrl ?? (() => readClawhubRegistryUrl(profileDirectory));
   let marketCache: MarketCacheState | undefined;
+  let marketInFlight: Promise<MarketCacheState> | undefined;
 
   const disabledSkills = async (): Promise<Set<string>> => new Set((await readDshCapabilityPrefs(profileDirectory)).disabledSkills ?? []);
   const disabledMcp = async (): Promise<Set<string>> => new Set((await readDshCapabilityPrefs(profileDirectory)).disabledMcp ?? []);
@@ -1020,12 +1157,38 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
     env: { ...record.env },
   });
 
-  const loadMarket = async (): Promise<MarketCacheState> => {
-    if (marketCache !== undefined && Date.now() - marketCache.at < MARKET_CACHE_TTL_MS) return marketCache;
-    const text = await fetchMarketIndex();
-    const parsed = parseMarketIndex(JSON.parse(text) as unknown);
-    marketCache = { at: Date.now(), title: parsed.title, plugins: parsed.plugins };
-    return marketCache;
+  const loadMarket = async (): Promise<{ readonly market: MarketCacheState; readonly warning?: string }> => {
+    if (marketCache !== undefined && Date.now() - marketCache.at < MARKET_CACHE_TTL_MS) return { market: marketCache };
+    if (marketInFlight !== undefined) {
+      try {
+        return { market: await marketInFlight };
+      } catch (error) {
+        if (marketCache !== undefined) {
+          const message = error instanceof Error ? error.message : String(error);
+          return { market: marketCache, warning: `插件市场索引刷新失败，显示上次缓存：${message}` };
+        }
+        throw error;
+      }
+    }
+    const request = (async (): Promise<MarketCacheState> => {
+      const text = await fetchMarketIndex();
+      const parsed = parseMarketIndex(JSON.parse(text) as unknown);
+      const cache: MarketCacheState = { at: Date.now(), title: parsed.title, plugins: parsed.plugins, categories: parsed.categories };
+      marketCache = cache;
+      return cache;
+    })();
+    marketInFlight = request;
+    try {
+      return { market: await request };
+    } catch (error) {
+      if (marketCache !== undefined) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { market: marketCache, warning: `插件市场索引刷新失败，显示上次缓存：${message}` };
+      }
+      throw error;
+    } finally {
+      if (marketInFlight === request) marketInFlight = undefined;
+    }
   };
 
   /** 将工作区 `.dsh/plugins/*` 中由 AI 或用户编写的本地插件同步到 dsh 本地插件目录。 */
@@ -1152,7 +1315,8 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
               sourceId: "clawhub",
               sourceUrl,
               plugins: pagePlugins,
-              total: filtered.length,
+              totalKind: "capped",
+              searchCapped: true,
               page,
               pageSize,
               warnings: [],
@@ -1168,12 +1332,14 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
             ...plugin,
             installed: installedNames.has(plugin.name),
           }));
+          const totalKnown = parsed.totalCount !== undefined;
           return {
             source: CLAWHUB_PLUGIN_MARKET_TITLE,
             sourceId: "clawhub",
             sourceUrl,
             plugins: pagePlugins,
-            total: pagePlugins.length,
+            ...(totalKnown ? { total: parsed.totalCount } : {}),
+            totalKind: totalKnown ? "exact" : "unknown",
             page,
             pageSize,
             ...(parsed.nextCursor === undefined ? {} : { nextCursor: parsed.nextCursor }),
@@ -1187,7 +1353,7 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
             sourceId: "clawhub",
             sourceUrl,
             plugins: [],
-            total: 0,
+            totalKind: "unknown",
             page,
             pageSize,
             warnings: [message],
@@ -1198,7 +1364,7 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
       }
 
       try {
-        const market = await loadMarket();
+        const { market, warning } = await loadMarket();
         const deps = readProfileManifest(profileDirectory)?.dependencies ?? {};
         const installedNames = new Set(Object.keys(deps));
         const query = input.query?.trim().toLocaleLowerCase() ?? "";
@@ -1213,19 +1379,18 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
           return haystack.includes(query);
         });
         const start = (page - 1) * pageSize;
-        const pagePlugins = filtered.slice(start, start + pageSize).map(plugin => ({
-          ...plugin,
-          installed: installedNames.has(plugin.name),
-        }));
+        const pagePlugins = filtered.slice(start, start + pageSize).map(plugin => toPublicMarketEntry(plugin, installedNames.has(plugin.name)));
         return {
           source: market.title,
           sourceId: "dsh",
           sourceUrl: BUILTIN_PLUGIN_MARKET_URL,
           plugins: pagePlugins,
           total: filtered.length,
+          totalKind: "exact",
+          categories: market.categories,
           page,
           pageSize,
-          warnings: [],
+          warnings: warning === undefined ? [] : [warning],
           generatedAt,
         };
       } catch (error) {
@@ -1235,7 +1400,7 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
           sourceId: "dsh",
           sourceUrl: BUILTIN_PLUGIN_MARKET_URL,
           plugins: [],
-          total: 0,
+          totalKind: "unknown",
           page,
           pageSize,
           warnings: [message],
@@ -1252,10 +1417,14 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
       }
       try {
         if (source === "dsh") {
-          const market = await loadMarket();
+          const { market } = await loadMarket();
           const entry = market.plugins.find(plugin => plugin.name === name);
           if (entry === undefined) {
             return { applied: false, runtimeEffect: "restart-process", message: `插件不在内置市场索引中：${name}` };
+          }
+          const installTarget = entry.installTarget;
+          if (!entry.installable || installTarget === undefined) {
+            return { applied: false, runtimeEffect: "restart-process", message: entry.installUnavailableReason ?? `${name} 缺少可用的安装信息` };
           }
           const manifest = readProfileManifest(profileDirectory);
           if (manifest === undefined) {
@@ -1264,11 +1433,20 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
           if ((manifest.dependencies ?? {})[name] !== undefined) {
             return { applied: false, runtimeEffect: "restart-process", message: `插件已安装：${name}` };
           }
-          const version = input.version?.trim() || entry.version || "latest";
+          let spec: string;
+          if (installTarget.kind === "npm") {
+            const version = safeNpmVersion(input.version, installTarget.version);
+            if (version === undefined) {
+              return { applied: false, runtimeEffect: "restart-process", message: `插件版本无效：${input.version ?? ""}` };
+            }
+            spec = `${name}@${version}`;
+          } else {
+            spec = gitPackageSpec(installTarget.url, installTarget.commit);
+          }
           const installed = await installPluginPackage({
             profileDirectory,
             name,
-            spec: `${name}@${version}`,
+            spec,
           });
           if (!installed.bundle) {
             return { applied: false, runtimeEffect: "restart-process", message: `${name} 不是可挂载的 dsh 插件包（缺少 dsh.bundle.patch），已取消安装` };
@@ -1287,7 +1465,10 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
         if ((manifest.dependencies ?? {})[name] !== undefined) {
           return { applied: false, runtimeEffect: "restart-process", message: `插件已安装：${name}` };
         }
-        const version = input.version?.trim() || "latest";
+        const version = safeNpmVersion(input.version, "latest");
+        if (version === undefined) {
+          return { applied: false, runtimeEffect: "restart-process", message: `ClawHub 插件版本无效：${input.version ?? ""}` };
+        }
         const installed = await installPluginPackage({
           profileDirectory,
           name,

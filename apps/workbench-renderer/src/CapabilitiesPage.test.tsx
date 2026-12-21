@@ -95,28 +95,76 @@ function fakeClient(options?: {
       };
     }
     if (name === "plugins.market.list") {
-      const source = (input as { readonly source?: string }).source === "clawhub" ? "clawhub" : "dsh";
-      return {
-        source: source === "clawhub" ? "ClawHub 插件市场" : "测试插件市场",
-        sourceId: source,
+      const marketInput = input as {
+        readonly source?: string;
+        readonly page?: number;
+        readonly cursor?: string;
+        readonly query?: string;
+        readonly category?: string;
+      };
+      const source = marketInput.source === "clawhub" ? "clawhub" : "dsh";
+      const page = marketInput.page ?? 1;
+      const base = {
         sourceUrl: "https://example.test/plugins",
-        plugins: source === "clawhub"
-          ? [{
-            name: "@openclaw/discord",
-            title: "Discord",
-            description: "Discord integration",
-            author: "openclaw",
-            version: "2026.9.2",
-            category: "communication",
-            family: "code-plugin",
-            labels: ["official"],
-            sourceKind: "npm",
-            source: "clawhub",
-            installed: false,
-            official: true,
-            downloads: 1200,
-          }]
-          : [{
+        warnings: [],
+        generatedAt: T0,
+        page,
+        pageSize: 12,
+      };
+      const clawPlugin = {
+        name: "@openclaw/discord",
+        title: "Discord",
+        description: "Discord integration",
+        author: "openclaw",
+        version: "2026.9.2",
+        category: "communication",
+        family: "code-plugin" as const,
+        labels: ["official"],
+        sourceKind: "npm" as const,
+        source: "clawhub" as const,
+        installed: false,
+        official: true,
+        downloads: 1200,
+      };
+      if (source === "clawhub") {
+        if (marketInput.query) {
+          return {
+            ...base,
+            source: "ClawHub 插件市场",
+            sourceId: "clawhub",
+            plugins: [clawPlugin],
+            totalKind: "capped",
+            searchCapped: true,
+          };
+        }
+        if (marketInput.category) {
+          return {
+            ...base,
+            source: "ClawHub 插件市场",
+            sourceId: "clawhub",
+            plugins: [clawPlugin],
+            totalKind: "unknown",
+            nextCursor: "cursor-cat",
+          };
+        }
+        return {
+          ...base,
+          source: "ClawHub 插件市场",
+          sourceId: "clawhub",
+          plugins: page === 2
+            ? [{ ...clawPlugin, name: "@openclaw/second", title: "Second Plugin", official: false }]
+            : [clawPlugin],
+          total: 3284,
+          totalKind: "exact",
+          ...(page < 2 ? { nextCursor: "cursor-2" } : {}),
+        };
+      }
+      return {
+        ...base,
+        source: "测试插件市场",
+        sourceId: "dsh",
+        plugins: [
+          {
             name: "dsh-pet",
             title: "桌面宠物",
             description: "可爱的桌面宠物插件",
@@ -127,12 +175,31 @@ function fakeClient(options?: {
             sourceKind: "npm",
             source: "dsh",
             installed: false,
-          }],
-        total: 1,
-        page: 1,
-        pageSize: 12,
-        warnings: [],
-        generatedAt: T0,
+            dshCompatible: true,
+            installable: true,
+          },
+          {
+            name: "dsh-unsafe",
+            title: "受限插件",
+            description: "缺少固定提交的 Git 插件",
+            author: "someone",
+            version: "1.0.0",
+            category: "dev",
+            labels: [],
+            sourceKind: "git",
+            source: "dsh",
+            installed: false,
+            dshCompatible: false,
+            installable: false,
+            installUnavailableReason: "Git 插件缺少 40 位固定提交",
+          },
+        ],
+        total: 2,
+        totalKind: "exact",
+        categories: [
+          { id: "appearance", count: 1 },
+          { id: "dev", count: 1 },
+        ],
       };
     }
     throw new Error(`unexpected query ${name}`);
@@ -366,5 +433,64 @@ describe("CapabilitiesPage", () => {
     expect(await screen.findByText("演示：已执行 /compact")).toBeTruthy();
     expect(client.command).not.toHaveBeenCalled();
     expect(onRunSlash).not.toHaveBeenCalled();
+  });
+
+  it("shows exact DSH totals, category facets, and disables un-installable plugins", async () => {
+    const client = fakeClient({ skills: [skill("shared")] });
+    renderPage({ preview: false, client });
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("skills.get", {}));
+    fireEvent.click(document.getElementById("capTab-plugins") as HTMLElement);
+    fireEvent.click(screen.getByRole("tab", { name: "插件市场" }));
+    expect(await screen.findByText("桌面宠物")).toBeTruthy();
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "dsh", page: 1 })));
+    expect(screen.getByText(/共 2 个插件/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "appearance (1)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "dev (1)" })).toBeTruthy();
+    expect(await screen.findByText("受限插件")).toBeTruthy();
+    expect(screen.getByText("未声明 dsh 兼容")).toBeTruthy();
+    const unavailable = screen.getByRole("button", { name: "不可安装" }) as HTMLButtonElement;
+    expect(unavailable.disabled).toBe(true);
+    expect(screen.getByText("Git 插件缺少 40 位固定提交")).toBeTruthy();
+  });
+
+  it("shows the ClawHub official total and pages with cursors", async () => {
+    const client = fakeClient({ skills: [skill("shared")] });
+    renderPage({ preview: false, client });
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("skills.get", {}));
+    fireEvent.click(document.getElementById("capTab-plugins") as HTMLElement);
+    fireEvent.click(screen.getByRole("tab", { name: "插件市场" }));
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "dsh", page: 1 })));
+    fireEvent.click(screen.getByRole("tab", { name: /^ClawHub/ }));
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "clawhub", page: 1 })));
+    expect(await screen.findByText("Discord")).toBeTruthy();
+    expect(await screen.findByText(/共 3284 个插件 · 第 1 页/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "clawhub", page: 2, cursor: "cursor-2" })));
+    expect(await screen.findByText("Second Plugin")).toBeTruthy();
+    expect(screen.getByText(/共 3284 个插件/)).toBeTruthy();
+  });
+
+  it("shows unknown and capped ClawHub plugin counts without faking totals", async () => {
+    const client = fakeClient({ skills: [skill("shared")] });
+    renderPage({ preview: false, client });
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("skills.get", {}));
+    fireEvent.click(document.getElementById("capTab-plugins") as HTMLElement);
+    fireEvent.click(screen.getByRole("tab", { name: "插件市场" }));
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "dsh", page: 1 })));
+    fireEvent.click(screen.getByRole("tab", { name: /^ClawHub/ }));
+    expect(await screen.findByText("Discord")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "communication" }));
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "clawhub", category: "communication" })));
+    expect(await screen.findByText(/已加载 1 个插件/)).toBeTruthy();
+    expect(screen.getByText(/还有更多/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "全部" }));
+    const search = screen.getByLabelText("搜索插件名称或简介…");
+    fireEvent.change(search, { target: { value: "discord" } });
+    await waitFor(() => expect(client.query).toHaveBeenCalledWith("plugins.market.list", expect.objectContaining({ source: "clawhub", query: "discord" })), { timeout: 2000 });
+    expect(await screen.findByText(/显示前 1 条匹配结果/)).toBeTruthy();
+    expect(screen.getByText(/搜索最多 100 条/)).toBeTruthy();
   });
 });

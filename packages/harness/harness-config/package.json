@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-harness-config",
   "description": "Engine configuration bridge: renders one unified model-provider record into the config file or environment each external engine reads",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

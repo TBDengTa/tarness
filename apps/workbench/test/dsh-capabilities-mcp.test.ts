@@ -131,9 +131,10 @@ test('MCP catalog validates required fields and argument/env mapping', async () 
   }
 })
 
-test('plugin market uses the built-in public index, filters dsh plugins and installs into the profile', async () => {
+test('plugin market exposes the full DSH index with compatibility metadata and installs npm and Git plugins', async () => {
   const profile = tempProfile()
   try {
+    const gitCommit = 'a'.repeat(40)
     const market = {
       format: 1,
       title: { zh: '测试插件市场', en: 'Test market' },
@@ -155,58 +156,118 @@ test('plugin market uses the built-in public index, filters dsh plugins and inst
         },
         {
           name: 'git-only-plugin',
-          metadata: { labels: [] },
-          versions: [{ version: '1.0.0', source: { type: 'git', url: 'https://example.com/x' }, engines: { dsh: '^0.2.0' } }],
+          metadata: { category: 'dev', labels: [] },
+          versions: [{ version: '1.0.0', source: { type: 'git', url: 'https://github.com/acme/git-plugin', commit: gitCommit }, engines: { dsh: '^0.2.0' } }],
+        },
+        {
+          name: 'unsafe-git-plugin',
+          metadata: { category: 'dev', labels: [] },
+          versions: [{ version: '1.0.0', source: { type: 'git', url: 'https://example.com/x;calc', commit: 'not-a-commit' }, engines: { dsh: '^0.2.0' } }],
         },
         {
           name: 'no-dsh-engine',
-          metadata: { labels: [] },
+          metadata: { category: 'ai', labels: [] },
           versions: [{ version: '1.0.0', source: { type: 'npm' }, engines: {} }],
         },
       ],
     }
     const installedCalls: string[] = []
+    let fetchCalls = 0
     const adapters = createDshCapabilityAdapters({
       profileDirectory: profile,
       getCwd: () => profile,
       nodeExecutable: process.execPath,
-      fetchMarketIndex: async () => JSON.stringify(market),
+      fetchMarketIndex: async () => {
+        fetchCalls += 1
+        await new Promise(resolve => setTimeout(resolve, 5))
+        return JSON.stringify(market)
+      },
       installPluginPackage: async ({ name, spec }) => {
         installedCalls.push(spec)
+        if (name === 'no-dsh-engine') return { bundle: false, version: '1.0.0' }
         const manifestPath = join(dshProfileDirectory(profile), 'package.json')
         const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> }
-        manifest.dependencies[name] = spec.split('@').slice(-1)[0] ?? '0.0.0'
+        manifest.dependencies[name] = spec.includes('@') && !spec.startsWith('git+') ? spec.split('@').slice(-1)[0] ?? '0.0.0' : spec
         writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
-        return { bundle: true, version: spec.split('@').slice(-1)[0] }
+        return { bundle: true, version: spec.startsWith('git+') ? '1.0.0' : spec.split('@').slice(-1)[0] }
       },
     })
 
-    const page = await adapters.extensibility.market({ query: '', page: 1, pageSize: 30 })
+    const [page] = await Promise.all([
+      adapters.extensibility.market({ query: '', page: 1, pageSize: 30 }),
+      adapters.extensibility.market({ query: '', page: 1, pageSize: 30 }),
+    ])
+    assert.equal(fetchCalls, 1)
     assert.equal(page.sourceUrl, BUILTIN_PLUGIN_MARKET_URL)
-    assert.equal(page.total, 2)
-    assert.deepEqual(page.plugins.map(plugin => plugin.name), ['dsh-pet', 'dsh-agent-teams'])
+    assert.equal(page.total, 5)
+    assert.equal(page.totalKind, 'exact')
+    assert.deepEqual(page.plugins.slice(0, 2).map(plugin => plugin.name), ['dsh-pet', 'dsh-agent-teams'])
     assert.equal(page.plugins[0]?.installed, false)
+    assert.equal(page.plugins[0]?.dshCompatible, true)
+    assert.equal(page.plugins[0]?.installable, true)
+    const gitPlugin = page.plugins.find(plugin => plugin.name === 'git-only-plugin')
+    assert.equal(gitPlugin?.sourceKind, 'git')
+    assert.equal(gitPlugin?.dshCompatible, true)
+    assert.equal(gitPlugin?.installable, true)
+    const noEngine = page.plugins.find(plugin => plugin.name === 'no-dsh-engine')
+    assert.equal(noEngine?.dshCompatible, false)
+    assert.equal(noEngine?.installable, true)
+    const unsafeGit = page.plugins.find(plugin => plugin.name === 'unsafe-git-plugin')
+    assert.equal(unsafeGit?.installable, false)
+    assert.match(unsafeGit?.installUnavailableReason ?? '', /HTTPS|固定提交/u)
+    assert.deepEqual(page.categories, [
+      { id: 'ai', count: 2 },
+      { id: 'dev', count: 2 },
+      { id: 'appearance', count: 1 },
+    ])
 
     const filtered = await adapters.extensibility.market({ query: '宠物', page: 1, pageSize: 30 })
     assert.equal(filtered.total, 1)
     assert.equal(filtered.plugins[0]?.name, 'dsh-pet')
 
+    const category = await adapters.extensibility.market({ category: 'dev', page: 1, pageSize: 30 })
+    assert.equal(category.total, 2)
+    assert.deepEqual(category.plugins.map(plugin => plugin.name), ['git-only-plugin', 'unsafe-git-plugin'])
+
+    const invalidVersion = await adapters.extensibility.install({ name: 'dsh-pet', version: '1.0.0;calc' })
+    assert.equal(invalidVersion.applied, false)
+    assert.match(invalidVersion.message ?? '', /版本无效/u)
+
     const installed = await adapters.extensibility.install({ name: 'dsh-pet' })
     assert.equal(installed.applied, true)
     assert.deepEqual(installedCalls, ['dsh-pet@0.4.14'])
     const manifest = JSON.parse(readFileSync(join(dshProfileDirectory(profile), 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>
       dsh: { profile: { bundles: string[] } }
     }
     assert.ok(manifest.dsh.profile.bundles.includes('dsh-pet'))
 
+    const installedGit = await adapters.extensibility.install({ name: 'git-only-plugin' })
+    assert.equal(installedGit.applied, true)
+    assert.deepEqual(installedCalls[1], `git+https://github.com/acme/git-plugin.git#${gitCommit}`)
+    const manifestAfterGit = JSON.parse(readFileSync(join(dshProfileDirectory(profile), 'package.json'), 'utf8')) as {
+      dsh: { profile: { bundles: string[] } }
+    }
+    assert.ok(manifestAfterGit.dsh.profile.bundles.includes('git-only-plugin'))
+
+    const unsafe = await adapters.extensibility.install({ name: 'unsafe-git-plugin' })
+    assert.equal(unsafe.applied, false)
+    assert.equal(installedCalls.length, 2)
+
     const afterInstall = await adapters.extensibility.market({ query: '', page: 1, pageSize: 30 })
     assert.equal(afterInstall.plugins.find(plugin => plugin.name === 'dsh-pet')?.installed, true)
+    assert.equal(afterInstall.plugins.find(plugin => plugin.name === 'git-only-plugin')?.installed, true)
 
     const duplicate = await adapters.extensibility.install({ name: 'dsh-pet' })
     assert.equal(duplicate.applied, false)
 
     const blocked = await adapters.extensibility.install({ name: 'no-dsh-engine' })
     assert.equal(blocked.applied, false)
+    assert.match(blocked.message ?? '', /dsh\.bundle\.patch/u)
+    const manifestAfterRejected = JSON.parse(readFileSync(join(dshProfileDirectory(profile), 'package.json'), 'utf8')) as {
+      dsh: { profile: { bundles: string[] } }
+    }
+    assert.ok(!manifestAfterRejected.dsh.profile.bundles.includes('no-dsh-engine'))
 
     const inventory = await adapters.extensibility.get()
     assert.equal(inventory.plugins.filter(plugin => plugin.srcLabel === '内置').length, 10)
@@ -286,6 +347,20 @@ test('plugin market switches to ClawHub with cursor paging, search and defensive
             ],
           })
         }
+        if (url.includes('category=')) {
+          return JSON.stringify({
+            items: [
+              {
+                name: '@openclaw/discord',
+                displayName: 'Discord',
+                summary: 'Discord integration',
+                category: 'communication',
+                latestVersion: '2026.9.2',
+              },
+            ],
+            nextCursor: 'cursor-cat',
+          })
+        }
         return JSON.stringify({
           items: [
             {
@@ -308,6 +383,7 @@ test('plugin market switches to ClawHub with cursor paging, search and defensive
             { displayName: 'missing name gets skipped' },
           ],
           nextCursor: 'cursor-2',
+          totalCount: 3284,
         })
       },
     })
@@ -316,6 +392,8 @@ test('plugin market switches to ClawHub with cursor paging, search and defensive
     assert.equal(first.sourceId, 'clawhub')
     assert.equal(first.source, 'ClawHub 插件市场')
     assert.equal(first.sourceUrl, 'https://clawhub.test/api/v1/plugins')
+    assert.equal(first.total, 3284)
+    assert.equal(first.totalKind, 'exact')
     assert.equal(first.nextCursor, 'cursor-2')
     assert.equal(first.plugins.length, 2)
     assert.equal(first.plugins[0]?.title, 'Discord')
@@ -325,19 +403,29 @@ test('plugin market switches to ClawHub with cursor paging, search and defensive
     assert.equal(first.plugins[0]?.official, true)
     assert.equal(first.plugins[0]?.source, 'clawhub')
     assert.equal(first.plugins[1]?.family, 'bundle-plugin')
-    assert.ok(urls[0]?.includes('/api/v1/plugins?limit=12&cursor=cursor-1'))
+    assert.ok(urls.some(url => url.includes('/api/v1/plugins?limit=12&cursor=cursor-1')))
+
+    const category = await adapters.extensibility.market({ source: 'clawhub', category: 'communication', page: 1, pageSize: 12 })
+    assert.equal(category.total, undefined)
+    assert.equal(category.totalKind, 'unknown')
+    assert.equal(category.nextCursor, 'cursor-cat')
+    assert.ok(urls.some(url => url.includes('category=communication')))
 
     const search = await adapters.extensibility.market({ source: 'clawhub', query: 'calendar', category: 'productivity', page: 1, pageSize: 12 })
     assert.equal(search.sourceId, 'clawhub')
-    assert.equal(search.total, 1)
+    assert.equal(search.total, undefined)
+    assert.equal(search.totalKind, 'capped')
+    assert.equal(search.searchCapped, true)
     assert.equal(search.plugins[0]?.name, '@openclaw/calendar')
     assert.equal(search.plugins[0]?.author, 'openclaw')
     assert.equal(search.plugins[0]?.category, 'productivity')
     assert.equal(search.plugins[0]?.official, true)
-    assert.ok(urls[1]?.includes('/api/v1/plugins/search?q=calendar&limit=100'))
+    assert.ok(urls.some(url => url.includes('/api/v1/plugins/search?q=calendar&limit=100')))
 
     const dsh = await adapters.extensibility.market({ source: 'dsh', page: 1, pageSize: 12 })
     assert.equal(dsh.sourceId, 'dsh')
+    assert.equal(dsh.totalKind, 'exact')
+    assert.equal(dsh.total, 0)
 
     const offline = createDshCapabilityAdapters({
       profileDirectory: profile,
@@ -348,6 +436,8 @@ test('plugin market switches to ClawHub with cursor paging, search and defensive
     const failed = await offline.extensibility.market({ source: 'clawhub', page: 1 })
     assert.equal(failed.sourceId, 'clawhub')
     assert.equal(failed.plugins.length, 0)
+    assert.equal(failed.total, undefined)
+    assert.equal(failed.totalKind, 'unknown')
     assert.match(failed.unavailableReason ?? '', /clawhub offline/u)
   } finally {
     rmSync(profile, { recursive: true, force: true })

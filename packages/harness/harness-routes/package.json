@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-harness-routes",
   "description": "Model-to-harness routing: resolves a selected model to the engine that should serve it and degrades to a registered substitute",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

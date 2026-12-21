@@ -248,3 +248,26 @@ test("removeSessionPin drops a pinned id and tolerates a missing or corrupt pin 
     await rm(seed.root, { recursive: true, force: true });
   }
 });
+
+test("native deletion checks residency and preserves neighboring transcripts", async t => {
+  const root = await mkdtemp(join(tmpdir(), "native-delete-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const id = "session-example";
+  const folder = join(root, "project", id);
+  await mkdir(folder, { recursive: true });
+  const file = join(folder, "session.v4.jsonl.zstd");
+  const sibling = join(folder, "keep.txt");
+  await writeFile(file, "example");
+  await writeFile(sibling, "keep");
+  let resident = true;
+  const service = new StudioSessionDeleteService({
+    sessionsRoot: root, allowedCwd: root, isResident: () => resident,
+    findNative: async sessionId => sessionId === id ? [file] : [],
+  });
+  await assert.rejects(service.delete(id), { code: "SESSION_RESIDENT" });
+  resident = false;
+  await assert.rejects(service.delete(id, { archivedOnly: true }), { code: "SESSION_NOT_ARCHIVED" });
+  assert.equal((await service.delete(id)).deleted, true);
+  await assert.rejects(lstat(file), { code: "ENOENT" });
+  assert.equal(await readFile(sibling, "utf8"), "keep");
+});

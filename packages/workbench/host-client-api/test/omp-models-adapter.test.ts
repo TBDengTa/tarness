@@ -7,6 +7,7 @@ import { join } from "node:path";
 import {
   clampRoleThinking,
   parseCacheThinkingEfforts,
+  providerBalanceTarget,
   roleThinkingControl,
 } from "@tarness/client-contract";
 import {
@@ -520,13 +521,13 @@ describe("testProvider", () => {
     return { service, calls };
   }
 
-  test("no credentials: any HTTP response counts as reachable", async () => {
+  test("no credentials: unauthorized model list is not a successful connection", async () => {
     const { service, calls } = await serviceWith(async () => new Response(null, { status: 401 }));
     const result = await service.testProvider({ endpointUrl: "https://example.com/v1" });
-    assert.equal(result.ok, true);
+    assert.equal(result.ok, false);
     assert.equal(result.httpStatus, 401);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0]?.url, "https://example.com/v1");
+    assert.equal(calls[0]?.url, "https://example.com/v1/models");
     assert.equal(calls[0]?.headers.Accept, "*/*");
   });
 
@@ -587,7 +588,7 @@ describe("testProvider", () => {
     assert.equal(result.httpStatus, 401);
   });
 
-  test("with key: missing model-list endpoint degrades to reachability", async () => {
+  test("with key: missing model-list endpoint retries the versioned API", async () => {
     let phase = 0;
     const { service, calls } = await serviceWith(async () => {
       phase += 1;
@@ -599,9 +600,9 @@ describe("testProvider", () => {
       apiKey: "sk",
     });
     assert.equal(result.ok, true);
-    assert.match(result.detail, /model list unavailable/);
+    assert.match(result.detail, /Valid credentials/);
     assert.equal(calls.length, 2);
-    assert.equal(calls[1]?.url, "https://example.com");
+    assert.equal(calls[1]?.url, "https://example.com/v1/models");
   });
 
   test("anthropic probes /v1/models when base lacks /v1", async () => {
@@ -661,6 +662,63 @@ describe("testProvider", () => {
     assert.equal(result.ok, false);
     assert.match(result.detail, /external command/);
     assert.equal(calls.length, 0);
+  });
+
+  test("saved Kimi chat URL uses one models path and forwards custom headers", async () => {
+    await writeFile(join(dir, "models.yml"), JSON.stringify({ providers: {
+      moonshot: { baseUrl: "https://api.moonshot.cn/v1/chat/completions/", apiKey: "sk-test", headers: { "X-Org": "dev" } },
+    } }));
+    const { service, calls } = await serviceWith(async () => Response.json({ data: [{ id: "kimi-k3" }] }));
+    assert.equal((await service.testProvider({ providerId: "moonshot" })).ok, true);
+    assert.equal((await service.probeProvider({ providerId: "moonshot" })).models[0]?.id, "kimi-k3");
+    for (const call of calls) {
+      assert.equal(call.url, "https://api.moonshot.cn/v1/models");
+      assert.equal(call.headers["X-Org"], "dev");
+      assert.equal(call.headers.Authorization, "Bearer sk-test");
+    }
+  });
+
+  test("rate limits and outages do not become successful reachability probes", async () => {
+    for (const status of [429, 503]) {
+      const { service, calls } = await serviceWith(async () => new Response(null, { status }));
+      const result = await service.testProvider({ endpointUrl: "https://example.com/v1/responses", api: "openai-responses", apiKey: "sk-test" });
+      assert.equal(result.ok, false);
+      assert.equal(result.httpStatus, status);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0]?.url, "https://example.com/v1/models");
+    }
+  });
+
+  test("SiliconFlow wallet keeps decimal values and rejects unsuccessful payloads", async () => {
+    let success = true;
+    const { service, calls } = await serviceWith(async () => Response.json({
+      status: success, code: 0, data: { totalBalance: "10.50", chargeBalance: "8", balance: "2.50" },
+    }));
+    const input = { providerId: "siliconflow", apiKey: "sk-test" };
+    const result = await service.getProviderBalance!(input);
+    assert.equal(calls[0]?.url, "https://api.siliconflow.cn/v1/user/info");
+    assert.deepEqual(result.items.map(item => item.amount), ["10.50", "8", "2.50"]);
+    success = false;
+    assert.equal((await service.getProviderBalance!(input)).ok, false);
+  });
+
+  test("changing the endpoint origin does not forward saved credentials", async () => {
+    await writeFile(join(dir, "models.yml"), JSON.stringify({ providers: {
+      custom: { baseURL: "https://original.invalid/v1", apiKey: "sk-private" },
+    } }));
+    const { service, calls } = await serviceWith(async () => Response.json({ data: [{ id: "example" }] }));
+    const draft = { providerId: "custom", endpointUrl: "https://new.invalid/v1" };
+    await service.testProvider(draft);
+    await service.probeProvider(draft);
+    assert.equal(calls.length, 2);
+    for (const call of calls) assert.equal(call.headers.Authorization, undefined);
+  });
+
+  test("a successful HTML landing page cannot validate a model key", async () => {
+    const { service } = await serviceWith(async () => new Response("<html/>", { headers: { "Content-Type": "text/html" } }));
+    const result = await service.testProvider({ endpointUrl: "https://example.com/v1", apiKey: "sk-test" });
+    assert.equal(result.ok, false);
+    assert.match(result.detail, /HTML/);
   });
 
   test("missing base URL fails closed", async () => {
@@ -781,6 +839,28 @@ describe("role thinking control", () => {
     assert.equal(clampRoleThinking("off", model), "off");
     assert.equal(clampRoleThinking("high", model), "high");
   });
+});
+
+test("deleting a saved preset removes only its row and icon with a matching content hash", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "provider-delete-"));
+  try {
+    const path = join(dir, "models.yml");
+    const remaining = { api: "openai-completions", apiKey: "sk-keep", models: ["chat"] };
+    await writeFile(path, JSON.stringify({
+      providers: { moonshot: { apiKey: "sk-remove", models: ["kimi"] }, other: remaining },
+      providerIcons: { moonshot: "remove", other: "keep" },
+    }));
+    const service = createOmpModelsService({ agentDir: dir });
+    const initial = await service.get();
+    assert.equal(initial.providers.find(p => p.id === "moonshot")?.configured, true);
+    await assert.rejects(async () => service.deleteProvider({ id: "moonshot", expectedHash: "stale" }));
+    await service.deleteProvider({ id: "moonshot", expectedHash: initial.contentHash });
+    const saved = parseYaml(await readFile(path, "utf8"));
+    assert.deepEqual(saved.providers, { other: remaining });
+    assert.deepEqual(saved.providerIcons, { other: "keep" });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 describe("upsertProvider enabled / disabledProviders", () => {
@@ -1606,6 +1686,139 @@ describe("provider presets", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+
+  test("domestic API and plan presets use the expected groups, endpoints and OpenAI-compatible auth", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "omp-models-domestic-presets-"));
+    try {
+      const service = createOmpModelsService({ agentDir: dir, fetch: (async () => { throw new Error("No network request is authorized"); }) as typeof fetch });
+      const model = await service.get();
+      const groups = new Map(model.presets.map(group => [group.group, group.items]));
+      assert.ok([...groups.keys()].some(key => key.includes("国内 API") || key.includes("China APIs")));
+      assert.ok([...groups.keys()].some(key => key.includes("国内 Plan") || key.includes("China Plans")));
+      const items = model.presets.flatMap(group => [...group.items]);
+      const domesticGroup = [...groups.entries()].find(([key]) => /国内 API|China APIs/.test(key))?.[1] ?? [];
+      const foreignGroup = [...groups.entries()].find(([key]) => /国外 API|Foreign APIs/.test(key))?.[1] ?? [];
+      assert.ok(domesticGroup.some(item => item.id === "deepseek"), "DeepSeek belongs to China APIs");
+      assert.equal(foreignGroup.some(item => item.id === "deepseek"), false, "DeepSeek is not a foreign API");
+      const expected: Record<string, string> = {
+        deepseek: "https://api.deepseek.com/v1",
+        volcengine: "https://ark.cn-beijing.volces.com/api/v3",
+        zhipu: "https://open.bigmodel.cn/api/paas/v4",
+        moonshot: "https://api.moonshot.cn/v1",
+        qwen: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "volcengine-plan": "https://ark.cn-beijing.volces.com/api/coding/v3",
+        "volcengine-agent-plan": "https://ark.cn-beijing.volces.com/api/plan/v3",
+        "glm-plan": "https://open.bigmodel.cn/api/coding/paas/v4",
+        "kimi-plan": "https://api.kimi.com/coding/v1",
+        "qwen-plan": "https://coding.dashscope.aliyuncs.com/v1",
+        "minimax-plan": "https://api.minimax.cn/v1",
+        "tencent-plan": "https://api.lkeap.cloud.tencent.com/coding/v3",
+        "xiaomi-plan": "https://token-plan-cn.xiaomimimo.com/v1",
+        "step-plan": "https://api.stepfun.com/step_plan/v1",
+        "huawei-plan": "https://api.modelarts-maas.com/plan/v2",
+      };
+      for (const [id, endpoint] of Object.entries(expected)) {
+        const item = items.find(entry => entry.id === id);
+        assert.equal(item?.endpoint, endpoint, id);
+        assert.equal(item?.api, "openai-completions", id);
+        if (id.endsWith("-plan")) {
+          assert.match(item?.desc ?? "", /不通用|separate/i, id);
+        }
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("presets are regrouped into five templates while Copilot lives under subscriptions", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "omp-models-removed-presets-"));
+    try {
+      const service = createOmpModelsService({ agentDir: dir, fetch: (async () => { throw new Error("No network request is authorized"); }) as typeof fetch });
+      const model = await service.get();
+      const items = model.presets.flatMap(group => [...group.items]);
+      for (const id of ["openrouter", "litellm", "modular", "commandcode"]) {
+        assert.equal(items.some(item => item.id === id), false, id);
+      }
+      assert.equal(model.presets.some(group => /Gateway|聚合/.test(group.group)), false);
+      const groups = model.presets.map(group => group.group);
+      const expectedGroups = [
+        ["国外 API", "国外订阅", "国内 Plan", "国内 API", "本地"],
+        ["Foreign APIs", "Foreign Subscriptions", "China Plans", "China APIs", "Local"],
+      ];
+      assert.ok(expectedGroups.some(expected => JSON.stringify(expected) === JSON.stringify(groups)), JSON.stringify(groups));
+      const subscriptions = model.presets.find(group => /国外订阅|Foreign Subscriptions/.test(group.group));
+      assert.ok(subscriptions?.items.some(item => item.id === "github-copilot"));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("Volcengine API Plan keeps model discovery under the plan endpoint", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "omp-models-volcengine-plan-probe-"));
+    try {
+      const calls: Array<{ url: string; headers: Record<string, string> }> = [];
+      const service = createOmpModelsService({
+        agentDir: dir,
+        fetch: (async (input, init?: RequestInit) => {
+          calls.push({ url: String(input), headers: { ...((init?.headers ?? {}) as Record<string, string>) } });
+          return new Response(JSON.stringify({ data: [{ id: "doubao-seed-code-preview-251028" }] }), { status: 200 });
+        }) as typeof fetch,
+      });
+      const result = await service.probeProvider({ providerId: "volcengine-plan", apiKey: "sk-volc-plan" });
+      assert.equal(result.ok, true);
+      assert.deepEqual(result.models.map(item => item.id), ["doubao-seed-code-preview-251028"]);
+      assert.equal(calls[0]?.url, "https://ark.cn-beijing.volces.com/api/coding/v3/models");
+      assert.equal(calls[0]?.headers.Authorization, "Bearer sk-volc-plan");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("official plan endpoints fall back to bundled models on 404/405 or empty lists, but not on invalid credentials", async () => {
+    for (const status of [404, 405]) {
+      const dir = await mkdtemp(join(tmpdir(), `omp-models-plan-fallback-${status}-`));
+      try {
+        const service = createOmpModelsService({
+          agentDir: dir,
+          fetch: (async () => new Response("not found", { status })) as typeof fetch,
+        });
+        const result = await service.probeProvider({ providerId: "glm-plan", apiKey: "sk-glm-plan" });
+        assert.equal(result.ok, true, String(status));
+        assert.ok(result.models.length > 0);
+        assert.match(result.detail, /内置模型清单|bundled model list/i);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    }
+    const emptyDir = await mkdtemp(join(tmpdir(), "omp-models-plan-fallback-empty-"));
+    try {
+      const emptyService = createOmpModelsService({
+        agentDir: emptyDir,
+        fetch: (async () => new Response(JSON.stringify({ data: [] }), { status: 200 })) as typeof fetch,
+      });
+      const empty = await emptyService.probeProvider({ providerId: "kimi-plan", apiKey: "sk-kimi-plan" });
+      assert.equal(empty.ok, true);
+      assert.ok(empty.models.length > 0);
+      assert.match(empty.detail, /内置模型清单|bundled model list/i);
+    } finally {
+      await rm(emptyDir, { recursive: true, force: true });
+    }
+    for (const status of [401, 403]) {
+      const dir = await mkdtemp(join(tmpdir(), `omp-models-plan-auth-${status}-`));
+      try {
+        const service = createOmpModelsService({
+          agentDir: dir,
+          fetch: (async () => new Response("unauthorized", { status })) as typeof fetch,
+        });
+        const result = await service.probeProvider({ providerId: "qwen-plan", apiKey: "sk-invalid" });
+        assert.equal(result.ok, false, String(status));
+        assert.deepEqual(result.models, []);
+        assert.match(result.detail, /凭据无效|Invalid credentials/i);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    }
+  });
 });
 
 describe("upsertNestedRecordList", () => {
@@ -1963,5 +2176,248 @@ test("provider saves preserve comments, unknown fields, CRLF and stored credenti
     assert.equal(parsed.custom, "keep");
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+// ---------- 余额查询（getProviderBalance） ----------
+
+test("providerBalanceTarget only enables documented API-key balance endpoints", () => {
+  assert.deepEqual(providerBalanceTarget({ endpointUrl: "https://api.deepseek.com/v1" }), {
+    provider: "deepseek",
+    url: "https://api.deepseek.com/user/balance",
+    currency: "",
+  });
+  assert.deepEqual(providerBalanceTarget({ endpointUrl: "https://api.moonshot.cn/v1" }), {
+    provider: "kimi",
+    url: "https://api.moonshot.cn/v1/users/me/balance",
+    currency: "CNY",
+  });
+  assert.equal(providerBalanceTarget({ endpointUrl: "https://api.moonshot.ai/v1" })?.currency, "USD");
+  assert.deepEqual(providerBalanceTarget({ endpointUrl: "https://api.stepfun.com/v1" }), {
+    provider: "stepfun",
+    url: "https://api.stepfun.com/v1/accounts",
+    currency: "CNY",
+  });
+  assert.equal(providerBalanceTarget({ endpointUrl: "https://api.stepfun.ai/v1" })?.currency, "USD");
+  assert.equal(providerBalanceTarget({ providerId: "step-plan", endpointUrl: "https://api.stepfun.com/v1" }), undefined);
+  assert.equal(providerBalanceTarget({ endpointUrl: "https://api.stepfun.com/step_plan/v1" }), undefined);
+  assert.equal(providerBalanceTarget({ endpointUrl: "https://open.bigmodel.cn/api/paas/v4" }), undefined);
+  assert.equal(providerBalanceTarget({ endpointUrl: "https://ark.cn-beijing.volces.com/api/v3" }), undefined);
+  assert.equal(providerBalanceTarget({ endpointUrl: "https://api.minimax.cn/v1" }), undefined);
+  assert.equal(providerBalanceTarget({ endpointUrl: "not a url" }), undefined);
+});
+
+test("getProviderBalance parses DeepSeek multi-currency balances and applies auth headers", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "omp-provider-balance-deepseek-"));
+  const payload = {
+    is_available: true,
+    balance_infos: [
+      { currency: "CNY", total_balance: "110.00", granted_balance: "10.00", topped_up_balance: "100.00" },
+      { currency: "USD", total_balance: "5.50", granted_balance: "0.00", topped_up_balance: "5.50" },
+    ],
+  };
+  const { fetch, calls } = stubFetch(async () => Response.json(payload));
+  const service = createOmpModelsService({ agentDir: directory, fetch });
+  try {
+    const result = await service.getProviderBalance!({
+      endpointUrl: "https://api.deepseek.com/v1",
+      apiKey: "sk-deep",
+      headers: { "X-Custom": "yes", Authorization: "Bearer spoofed" },
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.supported, true);
+    assert.equal(result.httpStatus, 200);
+    assert.equal(result.isAvailable, true);
+    assert.deepEqual(result.items, [
+      { kind: "total", amount: "110.00", currency: "CNY" },
+      { kind: "granted", amount: "10.00", currency: "CNY" },
+      { kind: "toppedUp", amount: "100.00", currency: "CNY" },
+      { kind: "total", amount: "5.50", currency: "USD" },
+      { kind: "granted", amount: "0.00", currency: "USD" },
+      { kind: "toppedUp", amount: "5.50", currency: "USD" },
+    ]);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]?.url, "https://api.deepseek.com/user/balance");
+    assert.equal(calls[0]?.headers.Authorization, "Bearer sk-deep");
+    assert.equal(calls[0]?.headers["X-Custom"], "yes");
+    assert.doesNotMatch(JSON.stringify(result), /sk-deep|Bearer/);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("getProviderBalance parses Kimi balances and resolves saved credentials", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "omp-provider-balance-kimi-"));
+  await writeFile(join(directory, "models.yml"), "providers:\n  kimi:\n    api: openai-completions\n    baseUrl: https://api.moonshot.cn/v1\n    apiKey: sk-saved-kimi\n");
+  const payload = { data: { available_balance: 42.5, voucher_balance: 12.5, cash_balance: 30, email: "hidden@example.com" } };
+  const { fetch, calls } = stubFetch(async () => Response.json(payload));
+  const service = createOmpModelsService({ agentDir: directory, fetch });
+  try {
+    const saved = await service.getProviderBalance!({ providerId: "kimi" });
+    assert.equal(saved.ok, true);
+    assert.deepEqual(saved.items, [
+      { kind: "total", amount: "42.5", currency: "CNY" },
+      { kind: "cash", amount: "30", currency: "CNY" },
+      { kind: "voucher", amount: "12.5", currency: "CNY" },
+    ]);
+    assert.equal(calls[0]?.url, "https://api.moonshot.cn/v1/users/me/balance");
+    assert.equal(calls[0]?.headers.Authorization, "Bearer sk-saved-kimi");
+    assert.doesNotMatch(JSON.stringify(saved), /hidden@example\.com|sk-saved-kimi/);
+
+    const intl = await service.getProviderBalance!({ endpointUrl: "https://api.moonshot.ai/v1", apiKey: "sk-intl" });
+    assert.equal(intl.ok, true);
+    assert.equal(intl.items.every((item) => item.currency === "USD"), true);
+    assert.equal(calls[1]?.url, "https://api.moonshot.ai/v1/users/me/balance");
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("getProviderBalance parses StepFun wallet and rejects Step Plan endpoints without requests", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "omp-provider-balance-stepfun-"));
+  const { fetch, calls } = stubFetch(async () => Response.json({
+    object: "account",
+    type: "prepaid",
+    balance: 26.75,
+    total_cash_balance: 20,
+    total_voucher_balance: 6.75,
+  }));
+  const service = createOmpModelsService({ agentDir: directory, fetch });
+  try {
+    const result = await service.getProviderBalance!({ endpointUrl: "https://api.stepfun.com/v1", apiKey: "sk-step" });
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.items, [
+      { kind: "total", amount: "26.75", currency: "CNY" },
+      { kind: "cash", amount: "20", currency: "CNY" },
+      { kind: "voucher", amount: "6.75", currency: "CNY" },
+    ]);
+    assert.equal(calls[0]?.url, "https://api.stepfun.com/v1/accounts");
+
+    const before = calls.length;
+    const plan = await service.getProviderBalance!({ providerId: "step-plan", endpointUrl: "https://api.stepfun.com/v1", apiKey: "sk-plan" });
+    assert.equal(plan.ok, false);
+    assert.equal(plan.supported, false);
+    assert.equal(calls.length, before);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("getProviderBalance reports auth, HTTP, payload and network failures without fake zero balances", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "omp-provider-balance-errors-"));
+  let mode: "401" | "404" | "bad-json" | "empty" | "network" = "401";
+  const { fetch, calls } = stubFetch(async () => {
+    if (mode === "401") return new Response(null, { status: 401 });
+    if (mode === "404") return new Response(null, { status: 404 });
+    if (mode === "bad-json") return new Response("not json", { status: 200, headers: { "Content-Type": "application/json" } });
+    if (mode === "empty") return Response.json({ is_available: true, balance_infos: [] });
+    throw networkError("ECONNREFUSED");
+  });
+  const service = createOmpModelsService({ agentDir: directory, fetch });
+  const input = { endpointUrl: "https://api.deepseek.com", apiKey: "sk-test" };
+  try {
+    const unauthorized = await service.getProviderBalance!(input);
+    assert.equal(unauthorized.ok, false);
+    assert.equal(unauthorized.supported, true);
+    assert.equal(unauthorized.httpStatus, 401);
+    assert.deepEqual(unauthorized.items, []);
+    assert.match(unauthorized.detail, /HTTP 401/);
+
+    mode = "404";
+    const missing = await service.getProviderBalance!(input);
+    assert.equal(missing.ok, false);
+    assert.equal(missing.httpStatus, 404);
+    assert.deepEqual(missing.items, []);
+
+    mode = "bad-json";
+    const badJson = await service.getProviderBalance!(input);
+    assert.equal(badJson.ok, false);
+    assert.deepEqual(badJson.items, []);
+
+    mode = "empty";
+    const empty = await service.getProviderBalance!(input);
+    assert.equal(empty.ok, false);
+    assert.deepEqual(empty.items, []);
+
+    mode = "network";
+    const network = await service.getProviderBalance!(input);
+    assert.equal(network.ok, false);
+    assert.match(network.detail, /connection refused/);
+
+    const before = calls.length;
+    const unsupported = await service.getProviderBalance!({ endpointUrl: "https://open.bigmodel.cn/api/paas/v4", apiKey: "sk-test" });
+    assert.equal(unsupported.supported, false);
+    assert.equal(calls.length, before);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("getProviderBalance requires a resolved API key and never sends a bare request", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "omp-provider-balance-nokey-"));
+  const { fetch, calls } = stubFetch(async () => Response.json({}));
+  const service = createOmpModelsService({ agentDir: directory, fetch });
+  try {
+    const result = await service.getProviderBalance!({ endpointUrl: "https://api.deepseek.com" });
+    assert.equal(result.ok, false);
+    assert.equal(result.supported, true);
+    assert.equal(calls.length, 0);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+
+test("every supplier preset exercises connection, discovery, and balance routing", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "provider-preset-matrix-"));
+  try {
+    let host = "";
+    let api = "";
+    const { fetch, calls } = stubFetch(async (url, options) => {
+      const target = new URL(url);
+      assert.equal(target.hostname, host);
+      if (target.pathname.endsWith("/balance")) return Response.json(
+        host.includes("deepseek") ? { balance_infos: [{ currency: "CNY", total_balance: "1" }] }
+          : { data: { available_balance: "1" } },
+      );
+      if (target.pathname.endsWith("/accounts")) return Response.json({ balance: "1" });
+      if (target.pathname.endsWith("/user/info")) return Response.json({ status: true, data: { totalBalance: "1" } });
+      const headers = new Headers(options?.headers);
+      if (api === "anthropic-messages") assert.equal(headers.get("x-api-key"), "sk-fixture");
+      if (api === "google-generative-ai") assert.equal(headers.get("x-goog-api-key"), "sk-fixture");
+      return Response.json({ data: [{ id: "fixture" }], models: [{ name: "fixture" }] });
+    });
+    const service = createOmpModelsService({ agentDir: dir, fetch });
+    const presets = (await service.get()).presets.flatMap(group => group.items);
+    assert.ok(presets.length >= 25);
+    for (const preset of presets) {
+      const start = calls.length;
+      host = preset.endpoint ? new URL(preset.endpoint).hostname : "";
+      api = preset.api ?? "";
+      const key = preset.auth.includes("api-key") || preset.auth.includes("env") ? { apiKey: "sk-fixture" } : {};
+      const input = { providerId: preset.id, ...key };
+      const connection = await service.testProvider(input);
+      const models = await service.probeProvider(input);
+      const balance = await service.getProviderBalance!(input);
+      const wallet = providerBalanceTarget({ providerId: preset.id, endpointUrl: preset.endpoint });
+      assert.equal(balance.supported, wallet !== undefined, preset.id);
+      assert.equal(balance.ok, wallet !== undefined, preset.id);
+      if (!preset.endpoint || preset.configurationMode === "managed") {
+        assert.equal(connection.ok, false, preset.id);
+        assert.equal(models.ok, false, preset.id);
+        assert.equal(calls.length, start, preset.id);
+      } else {
+        assert.equal(connection.ok, true, preset.id);
+        const supportsDiscovery = Boolean(preset.discovery || authProbeUrl(preset.endpoint, api));
+        assert.equal(models.ok, supportsDiscovery, preset.id);
+      }
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Kimi Code probes reject a Moonshot Open Platform endpoint before sending the key", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "kimi-plan-mismatch-"));
+  try {
+    const { fetch, calls } = stubFetch(async () => new Response(null, { status: 401 }));
+    const service = createOmpModelsService({ agentDir: dir, fetch });
+    const input = { providerId: "kimi-plan", endpointUrl: "https://api.moonshot.cn/v1/chat/completions", apiKey: "sk-fixture" };
+    assert.match((await service.testProvider(input)).detail, /Kimi Code/);
+    assert.match((await service.probeProvider(input)).detail, /Kimi Code/);
+    assert.equal((await service.getProviderBalance!(input)).supported, false);
+    assert.equal(calls.length, 0);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });

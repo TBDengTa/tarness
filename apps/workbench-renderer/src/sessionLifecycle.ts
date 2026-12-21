@@ -123,13 +123,13 @@ export async function ensureSelectedSessionActive(
   },
 ): Promise<void> {
   if (target.selectedSessionId === undefined || target.activeSessionId === target.selectedSessionId) return;
-  if (target.selectedThreadId === undefined) {
-    throw {
-      code: "INVALID_ARGUMENT",
-      message: pickLocale("当前历史会话缺少 threadId，无法自动恢复后发送。", "This history session has no threadId, so it cannot resume automatically before sending."),
-    };
+  let threadId = target.selectedThreadId;
+  if (!threadId) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(target.selectedSessionId));
+    const hash = Array.from(new Uint8Array(digest).subarray(0, 12), byte => byte.toString(16).padStart(2, "0")).join("");
+    threadId = ("thread-" + hash) as ThreadId;
   }
-  const handle = await client.command("session.resume", { threadId: target.selectedThreadId, ...(target.model === undefined ? {} : { model: target.model }) });
+  const handle = await client.command("session.resume", { threadId, ...(target.model === undefined ? {} : { model: target.model }) });
   const snapshot = await waitReceipt<OperatorStateSnapshot>(client, handle.requestId, 30_000);
   if (snapshot.sessionId !== target.selectedSessionId) {
     throw {

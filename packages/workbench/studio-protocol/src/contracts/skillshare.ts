@@ -34,7 +34,7 @@ export interface SkillshareActionState { id: string; type: SkillshareAction["typ
 export type SkillshareOperation =
   | { kind: "skillshare.status"; sessionId: string }
   | { kind: "skillshare.home"; sessionId: string; source?: SkillshareSource }
-  | { kind: "skillshare.search"; sessionId: string; query: string; sort?: "relevance" | "downloads" | "recent"; page?: number; source?: SkillshareSource }
+  | { kind: "skillshare.search"; sessionId: string; query: string; sort?: "relevance" | "downloads" | "recent"; page?: number; cursor?: string; limit?: number; source?: SkillshareSource }
   | { kind: "skillshare.package"; sessionId: string; package: string; version?: string; offset?: number; source?: SkillshareSource }
   | { kind: "skillshare.installed"; sessionId: string; offset?: number }
   | { kind: "skillshare.tokens"; sessionId: string }
@@ -44,8 +44,8 @@ export type SkillshareOperation =
   | { kind: "skillshare.discard"; sessionId: string; id: string };
 export interface SkillshareResultMap {
   "skillshare.status": { registry: string; accountAuthenticated: boolean; publishAuthenticated: boolean; privateTokenChannel: boolean; actions: SkillshareActionState[] };
-  "skillshare.home": { stats: { packages: number; versions: number; publishers: number; weeklyDownloads: number }; recent: SkillshareHit[]; popular: SkillshareHit[]; trending: SkillshareHit[] };
-  "skillshare.search": { hits: SkillshareHit[]; total: number; page: number; perPage: number };
+  "skillshare.home": { stats?: { packages?: number; versions?: number; publishers?: number; weeklyDownloads?: number }; totalKind?: "exact" | "unknown"; recent: SkillshareHit[]; popular: SkillshareHit[]; trending: SkillshareHit[] };
+  "skillshare.search": { hits: SkillshareHit[]; total?: number; totalKind: "exact" | "unknown" | "capped"; page: number; perPage: number; nextCursor?: string; hasMore: boolean; searchCapped?: boolean };
   "skillshare.package": { package: string; description: string; keywords: string[]; owners: string[]; tags: Record<string, string>; versions: SkillshareVersion[]; totalVersions: number; nextOffset?: number; source?: SkillshareSource; category?: string; readme?: string; selected?: { version: SkillshareVersion; files: SkillshareFile[]; publisher: string; provenance: string } };
   "skillshare.installed": { skills: SkillshareInstalled[]; total: number; nextOffset?: number };
   "skillshare.tokens": { tokens: SkillshareToken[] };

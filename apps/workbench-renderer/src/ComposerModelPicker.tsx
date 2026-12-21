@@ -12,7 +12,7 @@
  * Runtime 把选择记到下一轮用户对话，当前请求和自动重试仍用原模型。
  */
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type WheelEvent as ReactWheelEvent } from "react";
 
 import type {
   CommandInput,
@@ -33,7 +33,7 @@ import { MODEL_THINKING, createPreviewModelConfig } from "./preview/modelConfigF
 import { usePreviewMode } from "./preview/PreviewContext";
 import { ModelPickCaps, ModelPickCopy, ModelThinkingBadge, ProviderGlyph, ROLE_ICONS, ROLE_TINTS, groupModelsByProvider, type ModelPickerCandidate } from "./models/modelPresentation";
 import { providerIconStore } from "./models/providerIcon/providerIconStore";
-import { ThinkingSliderPopover, ThinkingTrack } from "./composer/ThinkingSlider";
+import { ThinkingSliderPopover } from "./composer/ThinkingSlider";
 import { AdvancedSampling } from "./composer/AdvancedSampling";
 import { resolveModelSelector } from "./models/modelSelector";
 
@@ -121,6 +121,64 @@ function ModelMenuFlyout({ open, side, onHover, onOpen, onLeave, icon, label, ba
 }
 
 /** Composer / 子代理编辑共用的模型菜单。只有会话模型使用采样浮窗。 */
+/** 横向标签栏：支持鼠标按住拖动，也把纵向滚轮转成横向滚动。 */
+function useHorizontalDragScroll() {
+  const ref = useRef<HTMLDivElement>(null);
+  const state = useRef({ down: false, startX: 0, scrollLeft: 0, moved: false });
+  const [dragging, setDragging] = useState(false);
+  const finish = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const current = state.current;
+    if (!current.down) return;
+    current.down = false;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    if (current.moved) {
+      setDragging(false);
+      window.setTimeout(() => { current.moved = false; }, 0);
+    }
+  };
+  const bind = {
+    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.pointerType === "touch") return;
+      const el = ref.current;
+      if (event.button !== 0 || !el || el.scrollWidth <= el.clientWidth) return;
+      state.current = { down: true, startX: event.clientX, scrollLeft: el.scrollLeft, moved: false };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
+      const el = ref.current;
+      const current = state.current;
+      if (!el || !current.down || (event.buttons & 1) === 0) return;
+      const delta = event.clientX - current.startX;
+      if (!current.moved && Math.abs(delta) < 4) return;
+      if (!current.moved) {
+        current.moved = true;
+        setDragging(true);
+      }
+      el.scrollLeft = current.scrollLeft - delta;
+      event.preventDefault();
+    },
+    onPointerUp: finish,
+    onPointerCancel: finish,
+    onLostPointerCapture: finish,
+    onClickCapture: (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (!state.current.moved) return;
+      event.preventDefault();
+      event.stopPropagation();
+      state.current.moved = false;
+    },
+    onWheel: (event: ReactWheelEvent<HTMLDivElement>) => {
+      const el = ref.current;
+      if (!el || el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && event.deltaY !== 0) {
+        el.scrollLeft += event.deltaY;
+        event.preventDefault();
+      }
+    },
+    onDragStart: (event: ReactMouseEvent<HTMLDivElement>) => { event.preventDefault(); },
+  };
+  return { ref, dragging, bind };
+}
+
 export function ComposerModelMenu({
   data,
   loading,
@@ -136,7 +194,6 @@ export function ComposerModelMenu({
   isModelSelected,
   onChooseRole,
   onChooseModel,
-  chooseEffort,
   allowConfigured = false,
   onClose,
 }: {
@@ -161,7 +218,6 @@ export function ComposerModelMenu({
   isModelSelected: (selector: string) => boolean;
   onChooseRole: (role: ModelRoleRecord) => void;
   onChooseModel: (selector: string, thinking?: SessionThinkingSelector) => void;
-  chooseEffort?: boolean;
   onClose: () => void;
 }) {
   const { t, resolvedLanguage } = useI18n();
@@ -171,6 +227,7 @@ export function ComposerModelMenu({
   const [flyoutSide, setFlyoutSide] = useState<FlyoutSide>("right");
   if (flyout === "sampling" && !sampling) setFlyout(null);
   const flyoutTimer = useRef<number | undefined>(undefined);
+  const scopeScroll = useHorizontalDragScroll();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => window.clearTimeout(flyoutTimer.current), []);
@@ -210,22 +267,10 @@ export function ComposerModelMenu({
 
   const [search, setSearch] = useState("");
   const [scope, setScope] = useState<string | undefined>();
-  const [effortIndex, setEffortIndex] = useState(0);
-  const [effortScrub, setEffortScrub] = useState<number | null>(null);
-  // 「保留当前」在最左，Auto 次之，其后按强度从 Off 到 Max：光谱从冷到热。
-  const effortItems = useMemo(() => [
-    { id: "keep", label: zh ? "保留当前" : "Keep current" },
-    { id: "auto", label: "Auto" },
-    ...SESSION_THINKING_SELECTORS.filter((id) => id !== "auto")
-      .map((id) => ({ id, label: MODEL_THINKING.find((item) => item.id === id)?.label ?? id })),
-  ], [zh]);
   const parsedSelector = resolveModelSelector(search, data?.availableModels ?? []);
   const query = (parsedSelector?.model.selector ?? search.trim()).toLowerCase();
   const filtered = groups.filter(group => !scope || group.providerId.toLowerCase() === scope)
     .map(group => ({ ...group, models: group.models.filter(model => `${model.name} ${model.id} ${model.selector}`.toLowerCase().includes(query)) })).filter(group => group.models.length);
-  const effortId = effortItems[effortIndex]?.id;
-  const effort = effortId === undefined || effortId === "keep" ? undefined : effortId as SessionThinkingSelector;
-  const effortShown = effortItems[effortScrub ?? effortIndex];
   const flyoutProps = (kind: ModelFlyout) => ({
     open: flyout === kind,
     side: flyoutSide,
@@ -335,26 +380,17 @@ export function ComposerModelMenu({
                 <Icon name="search" extra="sm" />
                 <input aria-label={t("sampling.searchModel")} placeholder={t("sampling.searchModelPlaceholder")} value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => {
                   if (event.key === "Enter" && parsedSelector && !disabled && (parsedSelector.model.kind ?? "chat") === "chat") {
-                    event.preventDefault(); onChooseModel(search.trim(), effort);
+                    event.preventDefault(); onChooseModel(search.trim(), undefined);
                   }
                 }} />
                 {search ? <button type="button" className="cmp-model-clear" aria-label={zh ? "清除搜索" : "Clear search"} onClick={() => setSearch("")}><Icon name="x" extra="xs" /></button> : null}
               </label>
-              {groups.length > 1 ? <div className="cmp-model-scopes" role="group" aria-label={zh ? "按供应商筛选" : "Filter by provider"}>
+              {groups.length > 1 ? <div ref={scopeScroll.ref} className={`cmp-model-scopes${scopeScroll.dragging ? " is-dragging" : ""}`} {...scopeScroll.bind} role="group" aria-label={zh ? "按供应商筛选" : "Filter by provider"}>
                 <button type="button" aria-pressed={!scope} onClick={() => setScope(undefined)}>{zh ? "全部" : "All"}</button>
                 {groups.map(group => <button type="button" key={group.providerId} aria-pressed={scope === group.providerId.toLowerCase()} onClick={() => setScope(value => value === group.providerId.toLowerCase() ? undefined : group.providerId.toLowerCase())}>
                   <ProviderGlyph id={group.providerId} name={group.providerName} />{group.providerName}
                 </button>)}
               </div> : null}
-              {chooseEffort && <div className="cmp-model-effort">
-                <span className="cmp-model-effort-head">
-                  <Icon name="brain" extra="sm" />{zh ? "切换时的思考档位" : "Thinking on switch"}
-                  <b className={effortShown?.id === "keep" ? "is-keep" : ""}>{effortShown?.label}</b>
-                </span>
-                <ThinkingTrack compact items={effortItems} index={effortIndex}
-                  label={zh ? "切换时的思考档位" : "Thinking on switch"}
-                  onPick={setEffortIndex} onScrub={setEffortScrub} />
-              </div>}
             </div>
             <div className="rms-scroll">
             {filtered.length === 0 ? (
@@ -381,7 +417,7 @@ export function ComposerModelMenu({
                         aria-selected={on}
                         className={`menu-item rms-option${on ? " is-on" : ""}`}
                         disabled={disabled}
-                        onClick={() => onChooseModel(parsedSelector?.model.selector === model.selector ? search.trim() : model.selector, effort)}
+                        onClick={() => onChooseModel(parsedSelector?.model.selector === model.selector ? search.trim() : model.selector, undefined)}
                       >
                         <ModelPickCopy model={model} />
                         <ModelPickCaps model={model} />
@@ -578,10 +614,15 @@ export function ComposerModelPicker({
   const selectedModel = pick ? bySelector.get(pick.selector) : undefined;
   const thinking = useMemo(() => {
     const control = roleThinkingControl(selectedModel);
+    const fallback = control.disabled
+      ? "off"
+      : selectedModel?.thinkingConfig?.requiresEffort
+        ? selectedModel.thinkingConfig.defaultLevel ?? control.ids[0] ?? "off"
+        : "off";
     return {
       items: MODEL_THINKING.filter((item) => control.ids.includes(item.id)),
       disabled: control.disabled,
-      value: clampRoleThinking(pick?.thinking, selectedModel) || "off",
+      value: clampRoleThinking(pick?.thinking, selectedModel) || fallback,
     };
   }, [selectedModel, pick]);
 
@@ -789,7 +830,6 @@ export function ComposerModelPicker({
                   isModelSelected: (selector: string) => pick?.selector === selector,
                   onChooseRole: chooseRole,
                   onChooseModel: chooseModel,
-                  chooseEffort: true,
                 })}
             {...(preview || (modelReady && !nextTurnOnly) || taskPicking
               ? {}

@@ -827,6 +827,35 @@ describe('server-to-client SDK requests', () => {
     await client.close()
     expect(() => { client.onRequest(async () => ({})) }).toThrow('client is closed; create a new client')
   })
+
+  it('routes approval/request to onApprovalRequest when approvalRequests is enabled', async () => {
+    const client = processClient(fakeLaunch({ FAKE_APPROVAL: '1' }))
+    cleanups.push(() => client.close())
+    const seen: unknown[] = []
+    client.options.onApprovalRequest = async (request) => {
+      seen.push(request)
+      return { outcome: 'allowed-once' }
+    }
+    const notifications = client.subscribe()
+    await client.initialize({ cwd: process.cwd(), provider: 'mock', model: 'mock', approvalRequests: true })
+    expect(await notifications.next()).toMatchObject({ method: 'approval/response', params: { result: { outcome: 'allowed-once' } } })
+    expect(seen).toEqual([{ sessionId: 'main', toolName: 'bash' }])
+    notifications.close()
+  })
+
+  it.each([
+    { name: 'an invalid outcome', handler: async () => ({ outcome: 'allow-always' }), message: 'invalid outcome' },
+    { name: 'a throwing callback', handler: async () => { throw new Error('no decision') }, message: 'no decision' },
+  ])('fails the approval request closed for $name', async ({ handler, message }) => {
+    const client = processClient(fakeLaunch({ FAKE_APPROVAL: '1' }))
+    cleanups.push(() => client.close())
+    client.options.onApprovalRequest = handler as never
+    const notifications = client.subscribe()
+    await client.initialize({ cwd: process.cwd(), provider: 'mock', model: 'mock', approvalRequests: true })
+    const response = await notifications.next()
+    expect(response).toMatchObject({ method: 'approval/response', params: { error: { message: expect.stringContaining(message) as string } } })
+    notifications.close()
+  })
 })
 
 describe('SDK cancellation reason projection', () => {

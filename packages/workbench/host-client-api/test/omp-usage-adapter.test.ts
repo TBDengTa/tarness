@@ -53,7 +53,7 @@ describe("createOmpUsageService", () => {
     });
     const model = await service.get();
     assert.equal(model.days.length, 0);
-    assert.match(model.unavailableReason ?? "", /omp/i);
+    assert.match(model.unavailableReason ?? "", /Tarness Runtime was not found/i);
     assert.equal(JSON.stringify(model).includes("\\\\"), false);
   });
 
@@ -243,7 +243,7 @@ describe("createOmpUsageService", () => {
       for (let read = 0; read < 2; read += 1) {
         const model = await service.get();
         assert.deepEqual(model.days, []);
-        assert.match(model.unavailableReason ?? "", /Install OMP or add it to PATH/);
+        assert.match(model.unavailableReason ?? "", /Install the Runtime or add it to PATH/);
       }
     });
   });
@@ -309,7 +309,7 @@ describe("createOmpUsageService", () => {
     });
     const result = await service.openDashboard();
     assert.equal(result.applied, true);
-    assert.match(result.message ?? "", /Opened the OMP Stats dashboard in your browser/);
+    assert.match(result.message ?? "", /Opened the Tarness Stats dashboard in your browser/);
     assert.deepEqual(spawned, []);
     assert.deepEqual(opened, ["http://127.0.0.1:3847/"]);
     assert.equal(JSON.stringify(result).includes("C:\\\\tools"), false);
@@ -373,7 +373,7 @@ describe("createOmpUsageService", () => {
     const result = await service.dashboard?.();
     assert.equal(result?.available, false);
     assert.equal(result?.url, undefined);
-    assert.match(result?.reason ?? "", /OMP Runtime not found/);
+    assert.match(result?.reason ?? "", /Tarness Runtime not found/);
   });
 
   test("dashboard gives up after the startup deadline instead of hanging the page", async () => {
@@ -451,7 +451,7 @@ describe("createOmpUsageService", () => {
       now: () => NOW,
     });
     const model = await service.get();
-    assert.match(model.unavailableReason ?? "", /Install OMP or add it to PATH/);
+    assert.match(model.unavailableReason ?? "", /Install the Runtime or add it to PATH/);
   });
 
   test("concurrent get() calls stay single-flight and share one locator", async () => {

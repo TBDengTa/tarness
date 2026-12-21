@@ -8,11 +8,12 @@ import {
   CANVAS_INTERNAL_IPC_CHANNELS,
   CANVAS_IPC_CHANNELS,
   parseCanvasAttachPayload,
-  parseCanvasBounds,
+  parseCanvasDetachPayload,
   parseCanvasPickDirectoryRequest,
   parseCanvasPickFilesRequest,
+  parseCanvasSetBoundsPayload,
+  parseCanvasSetVisiblePayload,
   parseCanvasThemePayload,
-  parseCanvasVisibility,
   parseCanvasWindowOpenMode,
   type CanvasAttachPayload,
   type CanvasBootstrap,
@@ -40,8 +41,10 @@ export interface CanvasIpcMain {
 export interface CanvasIpcService {
   status(): CanvasWindowStatus
   attach(sender: CanvasIpcSender, payload: CanvasAttachPayload): Promise<CanvasWindowStatus>
-  setBounds(sender: CanvasIpcSender, bounds: CanvasBounds): Promise<void>
-  setVisible(sender: CanvasIpcSender, visible: boolean): Promise<void>
+  setBounds(sender: CanvasIpcSender, surfaceId: string, bounds: CanvasBounds): Promise<void>
+  setVisible(sender: CanvasIpcSender, surfaceId: string, visible: boolean): Promise<void>
+  detach(sender: CanvasIpcSender, surfaceId: string): Promise<void>
+  park(sender: CanvasIpcSender): Promise<void>
   navigate(sender: CanvasIpcSender, mode: CanvasWindowOpenMode): Promise<CanvasWindowStatus>
   reload(sender: CanvasIpcSender): Promise<CanvasWindowStatus>
   refreshModels(sender: CanvasIpcSender): Promise<CanvasWindowStatus>
@@ -124,16 +127,28 @@ export function registerCanvasIpc(options: CanvasIpcOptions): CanvasIpcHandle {
 
   ipcMain.handle(CANVAS_IPC_CHANNELS.setBounds, async (event, payload) => {
     if (!trusted(event.sender)) return
-    const bounds = parseCanvasBounds(payload)
-    if (bounds === undefined) return
-    await service.setBounds(event.sender, bounds)
+    const parsed = parseCanvasSetBoundsPayload(payload)
+    if (parsed === undefined) return
+    await service.setBounds(event.sender, parsed.surfaceId, parsed.bounds)
   })
 
   ipcMain.handle(CANVAS_IPC_CHANNELS.setVisible, async (event, payload) => {
     if (!trusted(event.sender)) return
-    const visible = parseCanvasVisibility(payload)
-    if (visible === undefined) return
-    await service.setVisible(event.sender, visible)
+    const parsed = parseCanvasSetVisiblePayload(payload)
+    if (parsed === undefined) return
+    await service.setVisible(event.sender, parsed.surfaceId, parsed.visible)
+  })
+
+  ipcMain.handle(CANVAS_IPC_CHANNELS.detach, async (event, payload) => {
+    if (!trusted(event.sender)) return
+    const parsed = parseCanvasDetachPayload(payload)
+    if (parsed === undefined) return
+    await service.detach(event.sender, parsed.surfaceId)
+  })
+
+  ipcMain.handle(CANVAS_IPC_CHANNELS.park, async (event) => {
+    if (!trusted(event.sender)) return
+    await service.park(event.sender)
   })
 
   ipcMain.handle(CANVAS_IPC_CHANNELS.navigate, async (event, payload) => {

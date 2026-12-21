@@ -35,6 +35,9 @@ import type {
   ModelDiscoveryResult,
   ModelFallbackRevertPolicy,
   ModelPresetGroup,
+  ModelProviderBalanceInput,
+  ModelProviderBalanceItem,
+  ModelProviderBalanceResult,
   ModelProviderProbeInput,
   ModelProviderRecord,
   ModelProviderRemoteCompaction,
@@ -50,7 +53,7 @@ import type {
   ModelWebSearchCredentialRemoveInput,
   WebSearchConfigReadModel,
 } from "@tarness/client-contract";
-import { BUILTIN_MODEL_ROLES, parseModelKind, isModelEnvConfigName, parseCacheThinkingEfforts, parseModelThinkingEfforts, parseModelPricing } from "@tarness/client-contract";
+import { BUILTIN_MODEL_ROLES, parseModelKind, isModelEnvConfigName, parseCacheThinkingEfforts, parseModelThinkingEfforts, parseModelPricing, providerApiBase, providerBalanceTarget, type ModelProviderBalanceProvider } from "@tarness/client-contract";
 
 import { parse as parseYaml, parseDocument } from "yaml";
 import { parseModelsYml, redactModelsYmlText, restoreRedactedApiKeys, serializeModelsYml, type YamlValue } from "./models-yml.js";
@@ -223,33 +226,118 @@ function hasWebSearchCredential(
   return authIds.some((id) => authenticated.has(id));
 }
 
+/**
+ * Host-only model discovery details for presets. `modelListUrl` covers plans
+ * whose chat endpoint differs from their model-list endpoint; fallback models
+ * are used only when the live endpoint returns 404/405 or an empty list.
+ */
+const PRESET_DISCOVERY: Readonly<Record<string, { readonly modelListUrl?: string; readonly fallbackModels?: readonly string[] }>> = {
+  volcengine: {
+    fallbackModels: ["doubao-seed-1-6-250615", "doubao-seed-code-preview-251028", "deepseek-v3-1-250821", "kimi-k2-250905"],
+  },
+  "volcengine-plan": {
+    fallbackModels: ["doubao-seed-code-preview-251028", "doubao-seed-1-6-250615", "deepseek-v3-1-250821", "kimi-k2-250905"],
+  },
+  "volcengine-agent-plan": {
+    fallbackModels: ["doubao-seed-1-6-250615", "doubao-seed-code-preview-251028", "deepseek-v3-1-250821"],
+  },
+  zhipu: {
+    fallbackModels: ["glm-4.6", "glm-4.5", "glm-4.5-air", "glm-4.5v", "glm-4.5-flash"],
+  },
+  "glm-plan": {
+    fallbackModels: ["glm-4.6", "glm-4.5", "glm-4.5-air", "glm-4.5v"],
+  },
+  "kimi-plan": {
+    fallbackModels: ["kimi-for-coding", "kimi-k2.5", "kimi-k2-turbo-preview"],
+  },
+  "qwen-plan": {
+    fallbackModels: ["qwen3-coder-plus", "qwen3.5-plus", "qwen3-max", "glm-5", "kimi-k2.5", "MiniMax-M2.5"],
+  },
+  "minimax-plan": {
+    fallbackModels: ["MiniMax-M2.5", "MiniMax-M2", "MiniMax-Text-01"],
+  },
+  "tencent-plan": {
+    fallbackModels: ["hunyuan-turbos-latest", "glm-5", "kimi-k2.5", "MiniMax-M2.5"],
+  },
+  "xiaomi-plan": {
+    fallbackModels: ["mimo-v2-pro", "mimo-v2-flash"],
+  },
+  "step-plan": {
+    fallbackModels: ["step-3", "step-2-16k", "step-1v-8k"],
+  },
+  "huawei-plan": {
+    fallbackModels: ["deepseek-v3", "qwen3-235b", "glm-4.7"],
+  },
+};
+
+function findPresetItem(providerId?: string): { readonly id: string; readonly endpoint?: string; readonly api?: string; readonly discovery?: string } | undefined {
+  if (!providerId) return undefined;
+  return presetGroups().flatMap((group) => group.items).find((item) => item.id === providerId);
+}
+
+function normalizePresetEndpoint(endpointUrl?: string): string {
+  return (endpointUrl ?? "").trim().replace(/\/+$/, "");
+}
+
+function presetDiscoveryFor(providerId: string | undefined, endpointUrl: string | undefined) {
+  if (!providerId) return undefined;
+  const discovery = PRESET_DISCOVERY[providerId];
+  const preset = findPresetItem(providerId);
+  if (!discovery || !preset?.endpoint) return undefined;
+  if (normalizePresetEndpoint(preset.endpoint) !== normalizePresetEndpoint(endpointUrl)) return undefined;
+  return discovery;
+}
+
 const presetGroups = (): ReadonlyArray<ModelPresetGroup> => [
   {
-    group: hostText("官方 / 主流", "Official / Popular"),
+    group: hostText("国外 API", "Foreign APIs"),
     items: [
-      { id: "mistral", name: "Mistral", desc: hostText("Mistral Vibe 浏览器登录或 API Key", "Mistral Vibe browser login or API key"), api: "openai-completions", auth: ["oauth", "api-key"], oauth: true, endpoint: "https://api.mistral.ai/v1" },
-      { id: "devin", name: "Devin", desc: hostText("导入 Devin CLI 凭据或使用 Windsurf 企业账号", "Import Devin CLI credentials or use Windsurf enterprise account"), api: "devin", auth: ["oauth", "api-key"], oauth: true },
-      { id: "muse-code", name: "Muse Code", desc: hostText("Muse Spark 订阅、账号模型发现与额度", "Muse Spark subscription, account model discovery, and quota"), api: "openai-responses", auth: ["oauth"], oauth: true },
-      { id: "anthropic", name: "Anthropic", desc: hostText("Claude 系列模型官方 API", "Official Claude model API"), api: "anthropic-messages", auth: ["oauth", "api-key"], popular: true, oauth: true, endpoint: "https://api.anthropic.com/v1" },
-      { id: "openai", name: "OpenAI", desc: hostText("GPT 系列模型官方 API", "Official GPT model API"), api: "openai-responses", auth: ["oauth", "api-key"], popular: true, oauth: true, endpoint: "https://api.openai.com/v1" },
-      { id: "openai-codex", name: "OpenAI Codex", desc: hostText("Codex 订阅额度（ChatGPT 账号）", "Codex subscription quota (ChatGPT account)"), api: "openai-codex-responses", auth: ["oauth"], oauth: true, endpoint: "https://api.openai.com/v1" },
-      { id: "google-gemini", name: "Google Gemini", desc: hostText("Gemini 系列模型官方 API", "Official Gemini model API"), api: "google-generative-ai", auth: ["oauth", "api-key"], popular: true, oauth: true, endpoint: "https://generativelanguage.googleapis.com/v1beta" },
-      { id: "gemini-cli", name: "Google Gemini CLI", desc: hostText("Gemini Code Assist 订阅", "Gemini Code Assist subscription"), api: "google-gemini-cli", auth: ["oauth"], oauth: true },
-      { id: "antigravity-cli", name: "Antigravity CLI", desc: hostText("Runtime 托管的 ACP 服务，不是 HTTP API 配置", "Runtime-managed ACP service, not an HTTP API configuration"), api: "antigravity-acp", auth: ["oauth"], oauth: true, configurationMode: "managed" },
-      { id: "xai", name: "xAI", desc: hostText("Grok 系列模型", "Grok model family"), api: "openai-responses", auth: ["api-key"], endpoint: "https://api.x.ai/v1" },
-      { id: "groq", name: "Groq", desc: hostText("高速推理（Llama / Mixtral）", "High-speed inference (Llama / Mixtral)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.groq.com/openai/v1" },
-      { id: "deepseek", name: "DeepSeek", desc: hostText("DeepSeek V / R 系列", "DeepSeek V / R series"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.deepseek.com/v1" },
-      { id: "moonshot", name: "Moonshot / Kimi", desc: hostText("Kimi K 系列模型", "Kimi K series models"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.moonshot.cn/v1" },
+      { id: "mistral", name: "Mistral", desc: hostText("Mistral 官方 API，也支持浏览器登录", "Official Mistral API, with browser login option"), api: "openai-completions", auth: ["oauth", "api-key"], oauth: true, endpoint: "https://api.mistral.ai/v1" },
+      { id: "anthropic", name: "Anthropic", desc: hostText("Claude 系列官方 API（API Key / Tarness 登录）", "Official Claude API (API key or Tarness Login)"), api: "anthropic-messages", auth: ["oauth", "api-key"], popular: true, oauth: true, endpoint: "https://api.anthropic.com/v1" },
+      { id: "openai", name: "OpenAI", desc: hostText("GPT 系列官方 API（API Key / Tarness 登录）", "Official GPT API (API key or Tarness Login)"), api: "openai-responses", auth: ["oauth", "api-key"], popular: true, oauth: true, endpoint: "https://api.openai.com/v1" },
+      { id: "google-gemini", name: "Google Gemini", desc: hostText("Gemini 系列官方 API（API Key / Tarness 登录）", "Official Gemini API (API key or Tarness Login)"), api: "google-generative-ai", auth: ["oauth", "api-key"], popular: true, oauth: true, endpoint: "https://generativelanguage.googleapis.com/v1beta" },
+      { id: "xai", name: "xAI", desc: hostText("Grok 系列官方 API", "Official Grok model API"), api: "openai-responses", auth: ["api-key"], endpoint: "https://api.x.ai/v1" },
+      { id: "groq", name: "Groq", desc: hostText("高速推理 API（Llama / Mixtral）", "High-speed inference API (Llama / Mixtral)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.groq.com/openai/v1" },
+      { id: "fireworks", name: "Fireworks", desc: hostText("Fireworks AI 托管推理 API", "Fireworks AI hosted inference API"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.fireworks.ai/inference/v1" },
+      { id: "google", name: "Google Decisions", desc: hostText("原生 Judge 决策模型", "Native Judge decision models"), api: "google-decisions", auth: ["api-key", "env"], endpoint: "https://generativelanguage.googleapis.com/v1beta" },
+      { id: "nace", name: "Nace", desc: hostText("Drex 原生 Judge 模型", "Drex native Judge models"), api: "nace-systemone", auth: ["api-key", "env"], endpoint: "https://console.nace.ai" },
     ],
   },
   {
-    group: hostText("Gateway / 聚合", "Gateway / Aggregators"),
+    group: hostText("国外订阅", "Foreign Subscriptions"),
     items: [
-      { id: "modular", name: "Modular Cloud", desc: hostText("Modular Cloud 模型与原生推理参数", "Modular Cloud models and native reasoning parameters"), api: "openai-completions", auth: ["api-key", "env"], endpoint: "https://api.modular.com/v1" },
-      { id: "commandcode", name: "Command Code", desc: hostText("原生 OpenAI / Anthropic 路由、模型发现与价格", "Native OpenAI / Anthropic routing, discovery, and pricing"), api: "openai-completions", auth: ["api-key", "env"], endpoint: "https://api.commandcode.ai/provider/v1" },
-      { id: "openrouter", name: "OpenRouter", desc: hostText("账号授权目录与多供应商路由", "Account-authorized catalog and multi-provider routing"), api: "openrouter", auth: ["api-key"], popular: true, endpoint: "https://openrouter.ai/api/v1" },
+      { id: "devin", name: "Devin", desc: hostText("导入 Devin CLI 凭据或使用 Windsurf 企业账号", "Import Devin CLI credentials or use Windsurf enterprise account"), api: "devin", auth: ["oauth", "api-key"], oauth: true },
+      { id: "muse-code", name: "Muse Code", desc: hostText("Muse Spark 订阅、账号模型发现与额度", "Muse Spark subscription, account model discovery, and quota"), api: "openai-responses", auth: ["oauth"], oauth: true },
+      { id: "openai-codex", name: "OpenAI Codex", desc: hostText("Codex 订阅额度（ChatGPT 账号）", "Codex subscription quota (ChatGPT account)"), api: "openai-codex-responses", auth: ["oauth"], oauth: true, endpoint: "https://api.openai.com/v1" },
+      { id: "gemini-cli", name: "Google Gemini CLI", desc: hostText("Gemini Code Assist 订阅", "Gemini Code Assist subscription"), api: "google-gemini-cli", auth: ["oauth"], oauth: true },
+      { id: "antigravity-cli", name: "Antigravity CLI", desc: hostText("Runtime 托管的 ACP 服务，不是 HTTP API 配置", "Runtime-managed ACP service, not an HTTP API configuration"), api: "antigravity-acp", auth: ["oauth"], oauth: true, configurationMode: "managed" },
       { id: "github-copilot", name: "GitHub Copilot", desc: hostText("Copilot 订阅额度", "Copilot subscription quota"), api: "openai-responses", auth: ["oauth"], oauth: true },
-      { id: "litellm", name: "LiteLLM", desc: hostText("自托管统一模型代理", "Self-hosted unified model proxy"), api: "openai-completions", auth: ["api-key", "env"], endpoint: "http://localhost:4000/v1", discovery: "litellm" },
+    ],
+  },
+  {
+    group: hostText("国内 Plan", "China Plans"),
+    items: [
+      { id: "volcengine-plan", name: "火山引擎 API Plan", desc: hostText("Coding Plan · 使用套餐专属 Key（与普通方舟 API Key 不通用）", "Coding Plan · plan-specific key (separate from regular Ark API keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://ark.cn-beijing.volces.com/api/coding/v3" },
+      { id: "volcengine-agent-plan", name: "火山引擎 Agent Plan", desc: hostText("Agent Plan · 使用套餐专属 Key（与普通方舟 API Key 不通用）", "Agent Plan · plan-specific key (separate from regular Ark API keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://ark.cn-beijing.volces.com/api/plan/v3" },
+      { id: "glm-plan", name: "GLM Plan", desc: hostText("GLM Coding Plan · 使用套餐专属 Key（与普通 GLM API Key 不通用）", "GLM Coding Plan · plan-specific key (separate from regular GLM API keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://open.bigmodel.cn/api/coding/paas/v4" },
+      { id: "kimi-plan", name: "Kimi Plan", desc: hostText("Kimi Code / Coding Plan · 使用套餐专属 Key（与普通 Kimi API Key 不通用）", "Kimi Code / Coding Plan · plan-specific key (separate from regular Kimi API keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.kimi.com/coding/v1" },
+      { id: "qwen-plan", name: "Qwen Plan", desc: hostText("阿里云百炼 Coding Plan · 使用套餐专用 Key（sk-sp-，与普通百炼 API Key 不通用）", "Alibaba Cloud Coding Plan · plan-specific key (sk-sp-, separate from regular Model Studio keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://coding.dashscope.aliyuncs.com/v1" },
+      { id: "minimax-plan", name: "MiniMax Plan", desc: hostText("MiniMax Coding Plan · 使用套餐专属 Key（与普通 API Key 不通用）", "MiniMax Coding Plan · plan-specific key (separate from regular API keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.minimax.cn/v1" },
+      { id: "tencent-plan", name: "腾讯云 Plan", desc: hostText("腾讯云 Coding Plan · 使用套餐专用 Key（sk-sp-，与普通腾讯云 API Key 不通用）", "Tencent Cloud Coding Plan · plan-specific key (sk-sp-, separate from regular API keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.lkeap.cloud.tencent.com/coding/v3" },
+      { id: "xiaomi-plan", name: "小米 MiMo Plan", desc: hostText("MiMo Token Plan · 使用套餐专属 Key（与普通 API Key 不通用）", "MiMo Token Plan · plan-specific key (separate from regular API keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://token-plan-cn.xiaomimimo.com/v1" },
+      { id: "step-plan", name: "阶跃 Step Plan", desc: hostText("Step Plan 套餐 · 使用套餐专属 Key（与普通 StepFun API Key 不通用）", "Step Plan subscription · plan-specific key (separate from regular StepFun API keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.stepfun.com/step_plan/v1" },
+      { id: "huawei-plan", name: "华为云 Token Plan", desc: hostText("华为云 Token Plan · 使用套餐专属 Key（与普通 API Key 不通用）", "Huawei Cloud Token Plan · plan-specific key (separate from regular API keys)"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.modelarts-maas.com/plan/v2" },
+    ],
+  },
+  {
+    group: hostText("国内 API", "China APIs"),
+    items: [
+      { id: "deepseek", name: "DeepSeek", desc: hostText("DeepSeek V / R 系列官方 API", "Official DeepSeek V / R API"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.deepseek.com/v1" },
+      { id: "volcengine", name: "火山引擎 API", desc: hostText("方舟平台按量 API Key", "Volcengine Ark pay-as-you-go API key"), api: "openai-completions", auth: ["api-key"], endpoint: "https://ark.cn-beijing.volces.com/api/v3" },
+      { id: "zhipu", name: "GLM API", desc: hostText("智谱 GLM 系列官方 API", "Official GLM API"), api: "openai-completions", auth: ["api-key"], endpoint: "https://open.bigmodel.cn/api/paas/v4" },
+      { id: "moonshot", name: "Kimi API", desc: hostText("Kimi K 系列官方 API", "Official Kimi K series API"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.moonshot.cn/v1" },
+      { id: "qwen", name: "Qwen API", desc: hostText("通义千问官方 API", "Official Qwen (Tongyi Qianwen) API"), api: "openai-completions", auth: ["api-key"], endpoint: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
+      { id: "siliconflow", name: "SiliconFlow", desc: hostText("硅基流动模型云 API", "SiliconFlow model cloud API"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.siliconflow.cn/v1" },
     ],
   },
   {
@@ -258,17 +346,6 @@ const presetGroups = (): ReadonlyArray<ModelPresetGroup> => [
       { id: "ollama", name: "Ollama", desc: hostText("本地模型服务，自动发现已拉取模型", "Local model server; auto-discovers pulled models"), api: "openai-completions", auth: ["none"], local: true, popular: true, endpoint: "http://localhost:11434/v1", discovery: "ollama" },
       { id: "lm-studio", name: "LM Studio", desc: hostText("本地 OpenAI 兼容服务", "Local OpenAI-compatible server"), api: "openai-completions", auth: ["none"], local: true, endpoint: "http://localhost:1234/v1", discovery: "lm-studio" },
       { id: "llama.cpp", name: "llama.cpp", desc: hostText("llama-server OpenAI 兼容接口", "llama-server OpenAI-compatible endpoint"), api: "openai-completions", auth: ["none"], local: true, endpoint: "http://localhost:8080/v1", discovery: "llama.cpp" },
-    ],
-  },
-  {
-    group: hostText("更多 Provider", "More Providers"),
-    items: [
-      { id: "google", name: "Google Decisions", desc: hostText("原生 Judge 决策模型", "Native Judge decision models"), api: "google-decisions", auth: ["api-key", "env"], endpoint: "https://generativelanguage.googleapis.com/v1beta" },
-      { id: "nace", name: "Nace", desc: hostText("Drex 原生 Judge 模型", "Drex native Judge models"), api: "nace-systemone", auth: ["api-key", "env"], endpoint: "https://console.nace.ai" },
-      { id: "qwen", name: "Qwen", desc: hostText("通义千问官方 API", "Official Qwen (Tongyi Qianwen) API"), api: "openai-completions", auth: ["api-key"], endpoint: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
-      { id: "zhipu", name: hostText("Zhipu / 智谱", "Zhipu"), desc: hostText("GLM 系列模型", "GLM series models"), api: "openai-completions", auth: ["api-key"], endpoint: "https://open.bigmodel.cn/api/paas/v4" },
-      { id: "fireworks", name: "Fireworks", desc: hostText("Fireworks AI 托管推理", "Fireworks AI hosted inference"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.fireworks.ai/inference/v1" },
-      { id: "siliconflow", name: "SiliconFlow", desc: hostText("硅基流动模型云", "SiliconFlow model cloud"), api: "openai-completions", auth: ["api-key"], endpoint: "https://api.siliconflow.cn/v1" },
     ],
   },
 ];
@@ -300,6 +377,8 @@ export interface OmpModelsAdapterOptions {
 
 /** Single-probe timeout for connection tests (cc-switch uses 8s). */
 const TEST_TIMEOUT_MS = 8_000;
+/** Single-probe timeout for balance queries. */
+const BALANCE_TIMEOUT_MS = 15_000;
 /** Retries for timeout-class failures only (cc-switch: 1). */
 const TEST_MAX_RETRIES = 1;
 
@@ -307,15 +386,13 @@ const TEST_MAX_RETRIES = 1;
 const TEST_DEFINITIVE_ERROR_CODES = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "EADDRNOTAVAIL", "EADDRINUSE"]);
 
 /**
- * Model-list probe URL for a given base URL and wire API. Reachability
- * probing itself always targets `base` (any HTTP response counts), so this
- * only shapes the authenticated credential check. Anthropic requires
+ * Model-list URL shared by connection tests and discovery. Anthropic requires
  * `/v1/models`; Gemini/OpenAI-compatible endpoints expose `/models`.
  * Returns undefined for APIs without a model-list endpoint (bedrock,
  * gemini-cli) — those fall back to plain reachability.
  */
 export function authProbeUrl(base: string, api: string): string | undefined {
-  const trimmed = base.replace(/\/+$/, "");
+  const trimmed = providerApiBase(base, api);
   if (api === "anthropic-messages") {
     return trimmed.endsWith("/v1") ? `${trimmed}/models` : `${trimmed}/v1/models`;
   }
@@ -326,6 +403,7 @@ export function authProbeUrl(base: string, api: string): string | undefined {
 
 /** Classify a probe network error into a user-facing Chinese detail. */
 export function networkErrorDetail(error: unknown): string {
+  if (error instanceof Error && error.message === "Unexpected HTML") return hostText("模型接口返回了网页，请检查 API 地址。", "The models endpoint returned HTML. Check the API URL.");
   if (error instanceof Error && error.name === "AbortError") return hostText("连接失败：请求超时", "Connection failed: request timed out");
   const cause = (error as { cause?: NodeJS.ErrnoException }).cause;
   const code = cause?.code;
@@ -371,6 +449,27 @@ export function materializeApiKey(key: string | undefined): string | undefined {
   return key;
 }
 
+function providerAuthMismatch(providerId: string | undefined, endpoint: string): string | undefined {
+  if (providerId !== "kimi-plan") return undefined;
+  try {
+    const host = new URL(endpoint).hostname;
+    if (host === "api.moonshot.cn" || host === "api.moonshot.ai") return hostText(
+      "Kimi Code 套餐密钥请使用 api.kimi.com/coding/v1 或 api.kimi.ai/coding/v1。Moonshot 开放平台请使用 Kimi API 供应商。",
+      "Use api.kimi.com/coding/v1 or api.kimi.ai/coding/v1 with a Kimi Code plan key. Use the Kimi API provider for Moonshot Open Platform.",
+    );
+  } catch { /* The caller checks URL failures. */ }
+  return undefined;
+}
+
+function sameProviderOrigin(saved: unknown, draft: string | undefined): boolean {
+  if (typeof saved !== "string" || !draft) return true;
+  try {
+    return new URL(saved).origin === new URL(draft).origin;
+  } catch {
+    return false;
+  }
+}
+
 function resolveRequestApiKey(
   key: string | undefined,
   fallbackProviderId?: string,
@@ -402,9 +501,7 @@ const ANTHROPIC_VERSION = "2023-06-01";
 
 /**
  * Model-list request for a wire API: candidate URLs plus the auth header shape
- * that API expects. Shared by the connection test (single authoritative URL)
- * and the model-list fetch (which also retries the `/v1/models` variant when a
- * base URL omits the version segment).
+ * that API expects. Both callers can try a versioned path if needed.
  *
  * `urls` is empty for APIs with no model-list surface (bedrock, gemini-cli);
  * callers must fall back to plain reachability or report the gap.
@@ -429,9 +526,9 @@ export function modelListRequest(
   }
   const primary = authProbeUrl(base, api);
   if (primary === undefined) return { urls: [], headers };
-  const trimmed = base.replace(/\/+$/, "");
+  const trimmed = providerApiBase(base, api);
   const versioned = `${trimmed.replace(/\/v1$/i, "")}/v1/models`;
-  const urls = primary === versioned ? [primary] : [primary, versioned];
+  const urls = primary === versioned || /\/v\d+(?:beta)?$/i.test(trimmed) ? [primary] : [primary, versioned];
   return { urls, headers };
 }
 
@@ -449,6 +546,72 @@ function probeRecord(value: unknown): Record<string, unknown> | undefined {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : undefined;
+}
+
+function balanceDecimal(value: unknown): string | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (text.length > 0 && Number.isFinite(Number(text))) return text;
+  }
+  return undefined;
+}
+
+/** Parse only the documented balance fields; unrelated account metadata is ignored. */
+function parseProviderBalance(
+  provider: ModelProviderBalanceProvider,
+  payload: unknown,
+  fallbackCurrency: string,
+): { items: ModelProviderBalanceItem[]; isAvailable?: boolean } | undefined {
+  const root = probeRecord(payload);
+  if (!root) return undefined;
+  const items: ModelProviderBalanceItem[] = [];
+  const add = (kind: ModelProviderBalanceItem["kind"], value: unknown, currency: string | undefined): void => {
+    const amount = balanceDecimal(value);
+    if (amount === undefined) return;
+    const normalized = currency?.trim() || undefined;
+    items.push({ kind, amount, ...(normalized ? { currency: normalized } : {}) });
+  };
+
+  if (provider === "deepseek") {
+    const infos = Array.isArray(root.balance_infos) ? root.balance_infos : [];
+    for (const entry of infos) {
+      const row = probeRecord(entry);
+      if (!row) continue;
+      const currency = typeof row.currency === "string" ? row.currency : undefined;
+      add("total", row.total_balance, currency);
+      add("granted", row.granted_balance, currency);
+      add("toppedUp", row.topped_up_balance, currency);
+    }
+    if (items.length === 0) return undefined;
+    return typeof root.is_available === "boolean" ? { items, isAvailable: root.is_available } : { items };
+  }
+
+  if (provider === "siliconflow") {
+    const data = probeRecord(root.data);
+    if (!data || root.status === false || (root.code !== undefined && Number(root.code) !== 0)) return undefined;
+    add("total", data.totalBalance, fallbackCurrency);
+    if (!items.length) return undefined;
+    add("toppedUp", data.chargeBalance, fallbackCurrency);
+    add("granted", data.balance, fallbackCurrency);
+    return { items };
+  }
+
+  if (provider === "kimi") {
+    const data = probeRecord(root.data);
+    if (!data) return undefined;
+    add("total", data.available_balance, fallbackCurrency);
+    add("cash", data.cash_balance, fallbackCurrency);
+    add("voucher", data.voucher_balance, fallbackCurrency);
+    return items.length > 0 ? { items } : undefined;
+  }
+
+  // StepFun pay-as-you-go wallet: GET /v1/accounts.
+  if (root.object !== undefined && root.object !== "account") return undefined;
+  add("total", root.balance, fallbackCurrency);
+  add("cash", root.total_cash_balance, fallbackCurrency);
+  add("voucher", root.total_voucher_balance, fallbackCurrency);
+  return items.length > 0 ? { items } : undefined;
 }
 
 /**
@@ -571,6 +734,7 @@ export function parseDiscoveryModels(payload: unknown, advertisedReasoning = tru
         const rawName = typeof row.name === "string" ? row.name : undefined;
         // Google Generative AI names models `models/<id>` and carries the
         // human label in `displayName`; Ollama's `name` already is the id.
+        if (Array.isArray(row.supportedGenerationMethods) && !row.supportedGenerationMethods.includes("generateContent")) continue;
         const googleId = rawName?.startsWith("models/") === true ? rawName.slice("models/".length) : undefined;
         const id = googleId ?? (typeof row.id === "string" ? row.id : rawName ?? (typeof row.model === "string" ? row.model : ""));
         const label = typeof row.displayName === "string"
@@ -1184,6 +1348,7 @@ function providerFromYaml(
   return {
     id,
     name: yamlName ?? preset?.name ?? id,
+    configured: true,
     source: preset ? "builtin" : "custom",
     status,
     statusDetail,
@@ -2119,8 +2284,10 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
       if (!paths) throw { code: "UNAVAILABLE", message: `config directory is missing: ${defaultAgentDir()}` };
       const file = await readModelsFile(paths.modelsPath);
       const providers = asRecord(file.root.providers) ?? {};
-      if (!(input.id in providers)) throw { code: "INVALID_ARGUMENT", message: `provider ${input.id} is not in models.yml` };
+      if (!Object.hasOwn(providers, input.id)) throw { code: "INVALID_ARGUMENT", message: `provider ${input.id} is not in models.yml` };
       delete providers[input.id];
+      const icons = asRecord(file.root.providerIcons);
+      if (icons) delete icons[input.id];
       file.root.providers = providers;
       const contentHash = await writeModelsFile(paths.modelsPath, file.root, input.expectedHash);
       return { ...writeOk(), contentHash };
@@ -2245,6 +2412,7 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
       const started = Date.now();
       let endpointUrl = input.endpointUrl;
       let apiKey = input.apiKey;
+      let customHeaders = input.headers;
       let api = input.api;
 
       if (apiKey !== undefined) {
@@ -2266,12 +2434,13 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
             const file = await readModelsFile(paths.modelsPath);
             const providers = asRecord(file.root.providers) ?? {};
             const raw = asRecord(providers[input.providerId]) ?? {};
-            if (endpointUrl === undefined) endpointUrl = stringOf(raw.baseUrl);
+            if (endpointUrl === undefined) endpointUrl = stringOf(raw.baseUrl) ?? stringOf(raw.baseURL) ?? stringOf(raw.endpointUrl);
+            if (endpointUrl === (raw.baseUrl ?? raw.baseURL ?? raw.endpointUrl)) customHeaders ??= stringMapOf(raw.headers);
             if (api === undefined) api = stringOf(raw.api);
-            if (apiKey === undefined) {
+            if (apiKey === undefined && sameProviderOrigin(raw.baseUrl ?? raw.baseURL ?? raw.endpointUrl ?? findPresetItem(input.providerId)?.endpoint, endpointUrl)) {
               const yamlAuth = stringOf(raw.auth);
               if (yamlAuth !== "none" && yamlAuth !== "oauth") {
-                const resolved = resolveRequestApiKey(stringOf(raw.apiKey), input.providerId);
+                const resolved = resolveRequestApiKey(stringOf(raw.apiKey) ?? stringOf(raw.apiKeyEnv), input.providerId);
                 if ("command" in resolved) {
                   return { ok: false, latencyMs: Date.now() - started, detail: hostText("该供应商使用外部命令取凭据，无法在此自动测试，请在终端验证。", "This provider uses an external command for credentials and cannot be tested automatically here; verify in a terminal.") };
                 }
@@ -2297,15 +2466,21 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
         return { ok: false, latencyMs: Date.now() - started, detail: hostText("未配置 Base URL。", "Base URL is not configured.") };
       }
 
-      const base = endpointUrl.replace(/\/+$/, "");
+      const mismatch = providerAuthMismatch(input.providerId, endpointUrl);
+      if (mismatch) return { ok: false, latencyMs: Date.now() - started, detail: mismatch };
+      const base = providerApiBase(endpointUrl, api ?? "openai-completions");
 
-      // One GET probe; any HTTP response counts as reachable, only network-level
-      // errors fail (cc-switch reachability semantics). TTFB is the latency.
+      // Classify HTTP failures separately from retryable network errors.
       const probe = async (url: string, headers: Record<string, string>): Promise<{ status: number; error: unknown | null }> => {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), TEST_TIMEOUT_MS);
         try {
           const response = await doFetch(url, { method: "GET", headers, signal: controller.signal });
+          const isHtml = response.headers?.get("content-type")?.includes("text/html");
+          await response.body?.cancel();
+          if (response.ok && headers.Accept === "application/json" && isHtml) {
+            return { status: response.status, error: new Error("Unexpected HTML") };
+          }
           return { status: response.status, error: null };
         } catch (error) {
           return { status: 0, error };
@@ -2316,27 +2491,29 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
 
       const probeWithRetry = async (url: string, headers: Record<string, string>): Promise<{ status: number; error: unknown | null; retries: number }> => {
         let lastError: unknown | null = null;
+        let retries = 0;
         for (let attempt = 0; attempt <= TEST_MAX_RETRIES; attempt += 1) {
           const result = await probe(url, headers);
           if (result.error === null) return { status: result.status, error: null, retries: attempt };
           lastError = result.error;
+          retries = attempt;
           if (!isRetryableTestFailure(result.error) || attempt === TEST_MAX_RETRIES) break;
         }
-        return { status: 0, error: lastError, retries: TEST_MAX_RETRIES };
+        return { status: 0, error: lastError, retries };
       };
 
-      // Without credentials only reachability of the base URL itself is tested:
-      // any HTTP response (200/4xx/5xx) proves the endpoint is alive, avoiding
-      // false negatives from auth filters or missing model-list endpoints.
       if (!apiKey) {
-        const result = await probeWithRetry(base, { Accept: "*/*" });
+        const listUrl = modelListRequest(base, api ?? "openai-completions").urls[0];
+        const target = input.providerId === "ollama" ? ollamaTagsUrl(base) : listUrl ?? base;
+        const result = await probeWithRetry(target, { ...customHeaders, Accept: "*/*" });
         if (result.error !== null) {
           return { ok: false, latencyMs: Date.now() - started, detail: networkErrorDetail(result.error), retryCount: result.retries };
         }
+        const ok = result.status >= 200 && result.status < 300;
         return {
-          ok: true,
+          ok,
           latencyMs: Date.now() - started,
-          detail: hostText(`连接成功 · HTTP ${result.status}`, `Connected · HTTP ${result.status}`),
+          detail: (ok ? hostText("端点可达 · HTTP ", "Endpoint reachable · HTTP ") : hostText("连接失败 · HTTP ", "Connection failed · HTTP ")) + result.status,
           httpStatus: result.status,
           retryCount: result.retries,
         };
@@ -2347,10 +2524,14 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
       // to plain reachability when that endpoint is missing (404/405) or the API
       // has no model-list surface at all.
       const listRequest = modelListRequest(base, api ?? "openai-completions", apiKey);
-      const authHeaders = listRequest.headers;
-      const authProbe = listRequest.urls[0];
+      const authHeaders = { ...customHeaders, ...listRequest.headers };
+      const authProbe = presetDiscoveryFor(input.providerId, endpointUrl)?.modelListUrl ?? listRequest.urls[0];
       if (authProbe !== undefined) {
-        const authResult = await probeWithRetry(authProbe, authHeaders);
+        let authResult = await probeWithRetry(authProbe, authHeaders);
+        for (const candidate of listRequest.urls) {
+          if (authResult.status !== 404 && authResult.status !== 405) break;
+          if (candidate !== authProbe) authResult = await probeWithRetry(candidate, authHeaders);
+        }
         if (authResult.error !== null) {
           return { ok: false, latencyMs: Date.now() - started, detail: networkErrorDetail(authResult.error), retryCount: authResult.retries };
         }
@@ -2372,12 +2553,17 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
             retryCount: authResult.retries,
           };
         }
-        // Model-list endpoint missing or failing: the endpoint itself may still
+        if (authResult.status !== 404 && authResult.status !== 405) {
+          return { ok: false, latencyMs: Date.now() - started, httpStatus: authResult.status, retryCount: authResult.retries,
+            detail: hostText("模型接口请求失败 · HTTP ", "Model endpoint failed · HTTP ") + authResult.status };
+        }
+        // Model-list endpoint missing: the endpoint itself may still
         // be fine, so degrade to a reachability probe of the base URL.
         const fallback = await probeWithRetry(base, { Accept: "*/*" });
         if (fallback.error !== null) {
           return { ok: false, latencyMs: Date.now() - started, detail: networkErrorDetail(fallback.error), retryCount: authResult.retries + fallback.retries };
         }
+        if (fallback.status >= 400) return { ok: false, latencyMs: Date.now() - started, httpStatus: fallback.status, detail: "HTTP " + fallback.status };
         return {
           ok: true,
           latencyMs: Date.now() - started,
@@ -2392,12 +2578,132 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
       if (reach.error !== null) {
         return { ok: false, latencyMs: Date.now() - started, detail: networkErrorDetail(reach.error), retryCount: reach.retries };
       }
+      if (reach.status >= 400) return { ok: false, latencyMs: Date.now() - started, httpStatus: reach.status, detail: "HTTP " + reach.status };
       return {
         ok: true,
         latencyMs: Date.now() - started,
         detail: hostText(`连接成功 · HTTP ${reach.status} · 凭据未验证（该 API 类型无模型列表接口）`, `Connected · HTTP ${reach.status} · credentials unverified (this API type has no model-list endpoint)`),
         httpStatus: reach.status,
         retryCount: reach.retries,
+      };
+    },
+
+    async getProviderBalance(input: ModelProviderBalanceInput): Promise<ModelProviderBalanceResult> {
+      const started = Date.now();
+      const unsupported = (): ModelProviderBalanceResult => ({
+        ok: false,
+        supported: false,
+        items: [],
+        latencyMs: Date.now() - started,
+        detail: hostText("该供应商未提供可通过 API Key 查询的公开余额接口。", "This provider has no public API-key balance endpoint."),
+      });
+      const fail = (detail: string, httpStatus?: number, supported = true): ModelProviderBalanceResult => ({
+        ok: false,
+        supported,
+        items: [],
+        latencyMs: Date.now() - started,
+        detail,
+        ...(httpStatus === undefined ? {} : { httpStatus }),
+      });
+
+      let endpointUrl = input.endpointUrl;
+      let apiKey = input.apiKey;
+      let customHeaders = input.headers;
+      if (apiKey !== undefined) {
+        const resolved = resolveRequestApiKey(apiKey);
+        if ("command" in resolved) {
+          return fail(hostText("该供应商使用外部命令取凭据，无法在此查询余额，请在终端验证。", "This provider uses an external command for credentials and cannot check its balance here; verify in a terminal."));
+        }
+        if ("missingEnv" in resolved) {
+          return fail(hostText(`未在环境中检测到 ${resolved.missingEnv}`, `${resolved.missingEnv} was not found in the environment`));
+        }
+        apiKey = resolved.value;
+      }
+
+      const preset = presetGroups().flatMap((group) => group.items).find((item) => item.id === input.providerId);
+      if (input.providerId) {
+        const paths = await resolvePaths();
+        if (paths) {
+          try {
+            const file = await readModelsFile(paths.modelsPath);
+            const providers = asRecord(file.root.providers) ?? {};
+            const raw = asRecord(providers[input.providerId]) ?? {};
+            if (endpointUrl === undefined) endpointUrl = stringOf(raw.baseUrl) ?? stringOf(raw.baseURL) ?? stringOf(raw.endpointUrl);
+            if (endpointUrl === (raw.baseUrl ?? raw.baseURL ?? raw.endpointUrl)) customHeaders ??= stringMapOf(raw.headers);
+            if (apiKey === undefined && sameProviderOrigin(raw.baseUrl ?? raw.baseURL ?? raw.endpointUrl ?? findPresetItem(input.providerId)?.endpoint, endpointUrl)) {
+              const yamlAuth = stringOf(raw.auth);
+              if (yamlAuth !== "none" && yamlAuth !== "oauth") {
+                const resolved = resolveRequestApiKey(stringOf(raw.apiKey) ?? stringOf(raw.apiKeyEnv), input.providerId);
+                if ("command" in resolved) {
+                  return fail(hostText("该供应商使用外部命令取凭据，无法在此查询余额，请在终端验证。", "This provider uses an external command for credentials and cannot check its balance here; verify in a terminal."));
+                }
+                if ("missingEnv" in resolved) {
+                  return fail(hostText(`未在环境中检测到 ${resolved.missingEnv}`, `${resolved.missingEnv} was not found in the environment`));
+                }
+                apiKey = resolved.value;
+              }
+            }
+          } catch {
+            // Fall through to whatever was provided in the request and preset defaults.
+          }
+        }
+        if (!endpointUrl) endpointUrl = preset?.endpoint;
+      }
+
+      const mismatch = endpointUrl && providerAuthMismatch(input.providerId, endpointUrl);
+      if (mismatch) return fail(mismatch, undefined, false);
+      const target = providerBalanceTarget({ providerId: input.providerId, endpointUrl });
+      if (!target) return unsupported();
+      if (!apiKey) return fail(hostText("未配置 API Key，无法查询余额。", "No API key is configured, so the balance cannot be queried."));
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), BALANCE_TIMEOUT_MS);
+      let response: Response;
+      try {
+        response = await doFetch(target.url, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            ...(customHeaders ?? {}),
+            Authorization: `Bearer ${apiKey}`,
+          },
+          signal: controller.signal,
+        });
+      } catch (error) {
+        return fail(networkErrorDetail(error));
+      } finally {
+        clearTimeout(timer);
+      }
+
+      const status = response.status;
+      if (status === 401 || status === 403) {
+        return fail(hostText(`凭据无效或已过期（HTTP ${status}）`, `Credentials are invalid or expired (HTTP ${status})`), status);
+      }
+      if (status === 404 || status === 405) {
+        return fail(hostText(`该端点不提供余额查询接口（HTTP ${status}）`, `This endpoint does not provide a balance API (HTTP ${status})`), status);
+      }
+      if (!response.ok) {
+        return fail(hostText(`余额查询失败（HTTP ${status}）`, `Balance query failed (HTTP ${status})`), status);
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return fail(hostText("余额接口返回了无法解析的内容。", "The balance endpoint returned an unreadable response."), status);
+      }
+      const parsed = parseProviderBalance(target.provider, payload, target.currency);
+      if (!parsed) {
+        return fail(hostText("余额接口返回格式异常，未识别到余额字段。", "The balance endpoint returned an unexpected payload with no recognizable balance fields."), status);
+      }
+      return {
+        ok: true,
+        supported: true,
+        items: parsed.items,
+        ...(parsed.isAvailable === undefined ? {} : { isAvailable: parsed.isAvailable }),
+        latencyMs: Date.now() - started,
+        detail: hostText(`余额查询成功（HTTP ${status}）`, `Balance retrieved (HTTP ${status})`),
+        httpStatus: status,
       };
     },
 
@@ -2414,6 +2720,7 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
       });
       let endpointUrl = input.endpointUrl;
       let apiKey = input.apiKey;
+      let customHeaders = input.headers;
       let api = input.api;
       let discoveryType = input.discoveryType;
       let transport = input.transport;
@@ -2432,13 +2739,14 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
         try {
           const file = await readModelsFile(paths.modelsPath);
           const raw = asRecord((asRecord(file.root.providers) ?? {})[input.providerId]) ?? {};
-          if (!endpointUrl) endpointUrl = stringOf(raw.baseUrl);
+          if (!endpointUrl) endpointUrl = stringOf(raw.baseUrl) ?? stringOf(raw.baseURL) ?? stringOf(raw.endpointUrl);
+          if (endpointUrl === (raw.baseUrl ?? raw.baseURL ?? raw.endpointUrl)) customHeaders ??= stringMapOf(raw.headers);
           if (transport === undefined && raw.transport === "pi-native") transport = "pi-native";
           if (!api) api = stringOf(raw.api);
-          if (!apiKey) {
+          if (!apiKey && sameProviderOrigin(raw.baseUrl ?? raw.baseURL ?? raw.endpointUrl ?? findPresetItem(input.providerId)?.endpoint, endpointUrl)) {
             const yamlAuth = stringOf(raw.auth);
             if (yamlAuth !== "none" && yamlAuth !== "oauth") {
-              const resolved = resolveRequestApiKey(stringOf(raw.apiKey), input.providerId);
+              const resolved = resolveRequestApiKey(stringOf(raw.apiKey) ?? stringOf(raw.apiKeyEnv), input.providerId);
               if ("command" in resolved) {
                 return fail(hostText("该供应商使用外部命令取凭据，无法在此自动获取模型，请在终端验证。", "This provider uses an external command for credentials and cannot fetch models automatically here; verify in a terminal."));
               }
@@ -2465,6 +2773,9 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
         return fail(hostText("托管 ACP 服务不支持 HTTP 模型探测，请读取 Runtime 就绪状态。", "Managed ACP services do not support HTTP model discovery; read Runtime readiness instead."));
       }
       if (!endpointUrl) return fail(hostText("未配置 Base URL。", "Base URL is not configured."));
+      const mismatch = providerAuthMismatch(input.providerId, endpointUrl);
+      if (mismatch) return fail(mismatch);
+      const presetDiscovery = presetDiscoveryFor(input.providerId, endpointUrl);
 
       // With a discovery type the runtime protocol dictates the endpoint
       // (Ollama tags, LiteLLM model info); without one the wire API does, which
@@ -2472,31 +2783,40 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
       const listRequest = transport === "pi-native"
         ? { urls: [`${endpointUrl.replace(/\/+$/, "")}/v1/pi/models`], headers: { Accept: "application/json", ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) } }
         : modelListRequest(endpointUrl, api ?? "openai-completions", apiKey);
-      const urls = transport === "pi-native"
+      const baseUrls = transport === "pi-native"
         ? listRequest.urls
         : discoveryType === "ollama"
         ? [ollamaTagsUrl(endpointUrl)]
         : discoveryType === "litellm"
           ? litellmInfoUrls(endpointUrl)
           : listRequest.urls;
+      const extraUrls = transport === "pi-native" || !presetDiscovery?.modelListUrl ? [] : [presetDiscovery.modelListUrl];
+      const urls = [...new Set([...extraUrls, ...baseUrls])];
       if (urls.length === 0) {
         return fail(hostText("该 API 类型没有模型列表接口，无法自动获取模型。", "This API type has no model-list endpoint and cannot fetch models automatically."));
       }
       // Draft custom headers never overwrite the auth headers above.
-      const headers: Record<string, string> = { ...(input.headers ?? {}), ...listRequest.headers };
+      const headers: Record<string, string> = { ...(customHeaders ?? {}), ...listRequest.headers };
       let lastStatus = 0;
       let lastError: unknown = null;
+      let emptyListStatus = 0;
+      let authFailureStatus = 0;
       for (const url of urls) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
           const response = await doFetch(url, { method: "GET", headers, signal: controller.signal });
           lastStatus = response.status;
+          if (response.status === 401 || response.status === 403) { authFailureStatus = response.status; break; }
           if (response.status < 200 || response.status >= 300) continue;
           const payload = await response.json().catch(() => null);
           const gatewayRows = probeRecord(payload)?.models;
           const scopedPayload = transport === "pi-native" && Array.isArray(gatewayRows) ? { models: gatewayRows.filter(row => probeRecord(row)?.provider === input.providerId) } : payload;
           let models = parseDiscoveryModels(scopedPayload, advertisedReasoning);
+          if (models.length === 0) {
+            emptyListStatus = response.status;
+            continue;
+          }
           if (transport !== "pi-native" && discoveryType === "lm-studio") {
             const nativeBase = endpointUrl.replace(/\/$/, "").replace(/\/v1$/, "");
             const metadata = new Map<string, Record<string, unknown>>();
@@ -2537,9 +2857,30 @@ export function createOmpModelsService(options: OmpModelsAdapterOptions = {}): H
           clearTimeout(timer);
         }
       }
+      if (authFailureStatus) {
+        if (!apiKey && !Object.keys(headers).some(name => /^(authorization|.*api[-_]?key)$/i.test(name))) {
+          return fail(hostText(`探测失败 · HTTP ${authFailureStatus} · 未发送 API 凭据，请检查当前供应商的认证设置`,
+            `Probe failed · HTTP ${authFailureStatus} · No API credential was sent. Check this provider’s authentication settings.`), authFailureStatus);
+        }
+        return fail(hostText(`探测失败：端点可达 · HTTP ${authFailureStatus} · 凭据无效`, `Probe failed: endpoint reachable · HTTP ${authFailureStatus} · Invalid credentials`), authFailureStatus);
+      }
       if (lastError) return fail(networkErrorDetail(lastError));
-      if (lastStatus === 401 || lastStatus === 403) {
-        return fail(hostText(`探测失败：端点可达 · HTTP ${lastStatus} · 凭据无效`, `Probe failed: endpoint reachable · HTTP ${lastStatus} · Invalid credentials`), lastStatus);
+      const fallbackModels = presetDiscovery?.fallbackModels;
+      const canUseFallback = fallbackModels && fallbackModels.length > 0
+        && (lastStatus === 404 || lastStatus === 405 || lastStatus === 204 || (lastStatus >= 200 && lastStatus < 300 && (emptyListStatus !== 0 || lastStatus === 200)));
+      if (canUseFallback) {
+        const models = parseDiscoveryModels({ data: fallbackModels.map(id => ({ id, name: id })) }, advertisedReasoning);
+        if (models.length > 0) {
+          return {
+            ok: true,
+            found: models.length,
+            usable: models.length,
+            models,
+            latencyMs: Date.now() - started,
+            detail: hostText(`探测成功 · 使用内置模型清单 · ${models.length} 个模型`, `Probe succeeded · Using bundled model list · ${models.length} ${models.length === 1 ? "model" : "models"}`),
+            httpStatus: lastStatus || undefined,
+          };
+        }
       }
       return fail(hostText(`探测失败${lastStatus ? ` · HTTP ${lastStatus}` : ""}`, `Probe failed${lastStatus ? ` · HTTP ${lastStatus}` : ""}`), lastStatus || undefined);
     },

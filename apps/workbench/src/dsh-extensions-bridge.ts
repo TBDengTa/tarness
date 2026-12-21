@@ -65,7 +65,8 @@ export interface DshSkillshareBridgeOptions {
 
 const CLAWHUB_DEFAULT_REGISTRY = "https://clawhub.ai";
 const CLAWHUB_LIST_LIMIT = 12;
-const CLAWHUB_SEARCH_LIMIT = 48;
+const CLAWHUB_BROWSE_LIMIT = 48;
+const CLAWHUB_SEARCH_LIMIT = 100;
 const MAX_ARCHIVE_FILES = 800;
 const MAX_ARCHIVE_BYTES = 60 * 1024 * 1024;
 const MAX_ARCHIVE_FILE_BYTES = 32 * 1024 * 1024;
@@ -468,11 +469,19 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
     return installed;
   };
 
-  const clawList = async (sort: string, limit: number): Promise<SkillshareHit[]> => {
-    const data = await fetchRegistryJson<{ items?: unknown[] }>(registryUrl(), `/api/v1/skills?limit=${limit}&sort=${encodeURIComponent(sort)}`);
-    if (data === undefined || !Array.isArray(data.items)) return [];
-    return data.items.map(clawHit).filter((hit): hit is SkillshareHit => hit !== undefined);
+  const clawListPage = async (sort: string, limit: number, cursor?: string): Promise<{ readonly hits: SkillshareHit[]; readonly nextCursor?: string }> => {
+    const params = new URLSearchParams({ limit: String(limit), sort });
+    if (cursor !== undefined && cursor.trim().length > 0) params.set("cursor", cursor.trim());
+    const data = await fetchRegistryJson<{ items?: unknown[]; nextCursor?: unknown }>(registryUrl(), `/api/v1/skills?${params.toString()}`);
+    if (data === undefined || !Array.isArray(data.items)) return { hits: [] };
+    const nextCursor = textValue(data.nextCursor);
+    return {
+      hits: dedupeHits(data.items.map(clawHit).filter((hit): hit is SkillshareHit => hit !== undefined)),
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+    };
   };
+
+  const clawList = async (sort: string, limit: number): Promise<SkillshareHit[]> => (await clawListPage(sort, limit)).hits;
 
   const clawSearch = async (query: string): Promise<SkillshareHit[]> => {
     const data = await fetchRegistryJson<{ results?: unknown[]; items?: unknown[] }>(
@@ -720,6 +729,7 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
             const recent = [...builtins].sort((a, b) => b.updatedAt - a.updatedAt);
             return {
               stats: { packages: builtins.length, versions: builtins.length, publishers: 1, weeklyDownloads: 0 },
+              totalKind: "exact",
               recent,
               popular: builtins,
               trending: builtins,
@@ -737,7 +747,8 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
           const owners = new Set(all.map(hit => hit.package.includes("/") ? hit.package.split("/")[0] : "ClawHub"));
           const weeklyDownloads = popular.reduce((sum, hit) => sum + hit.downloads, 0);
           return {
-            stats: { packages: all.length, versions: all.length, publishers: owners.size, weeklyDownloads },
+            stats: { publishers: owners.size, weeklyDownloads },
+            totalKind: "unknown",
             recent,
             popular,
             trending,
@@ -749,14 +760,25 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
           const source = parseSkillshareSource(input.source) ?? "dsh";
           if (source === "dsh") {
             const hits = builtinSearch(query, sort);
-            return { hits, total: hits.length, page: 1, perPage: itemsPerPage(hits.length) } satisfies SkillshareResultMap["skillshare.search"];
+            return { hits, total: hits.length, totalKind: "exact", page: 1, perPage: itemsPerPage(hits.length), hasMore: false } satisfies SkillshareResultMap["skillshare.search"];
           }
-          let hits = query.length > 0
-            ? await clawSearch(query)
-            : dedupeHits([...await clawList(sort === "recent" ? "updated" : "downloads", CLAWHUB_SEARCH_LIMIT)]);
-          if (sort === "downloads") hits = [...hits].sort((a, b) => b.downloads - a.downloads);
-          if (sort === "recent") hits = [...hits].sort((a, b) => b.updatedAt - a.updatedAt);
-          return { hits, total: hits.length, page: 1, perPage: itemsPerPage(hits.length) } satisfies SkillshareResultMap["skillshare.search"];
+          if (query.length > 0) {
+            const hits = await clawSearch(query);
+            return { hits, totalKind: "capped", searchCapped: true, page: 1, perPage: itemsPerPage(hits.length), hasMore: false } satisfies SkillshareResultMap["skillshare.search"];
+          }
+          const cursor = typeof input.cursor === "string" ? input.cursor : undefined;
+          const requestedLimit = typeof input.limit === "number" && Number.isFinite(input.limit) ? Math.floor(input.limit) : CLAWHUB_BROWSE_LIMIT;
+          const limit = Math.min(100, Math.max(1, requestedLimit));
+          const page = typeof input.page === "number" && Number.isFinite(input.page) && input.page >= 1 ? Math.floor(input.page) : 1;
+          const pageResult = await clawListPage(sort === "recent" ? "updated" : "downloads", limit, cursor);
+          return {
+            hits: pageResult.hits,
+            totalKind: "unknown",
+            page,
+            perPage: limit,
+            ...(pageResult.nextCursor === undefined ? {} : { nextCursor: pageResult.nextCursor }),
+            hasMore: pageResult.nextCursor !== undefined,
+          } satisfies SkillshareResultMap["skillshare.search"];
         }
         case "skillshare.package": {
           const packageName = typeof input.package === "string" ? input.package : "";

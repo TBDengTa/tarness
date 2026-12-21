@@ -1,138 +1,124 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useAnnotationActions } from "../annotations/Annotations";
-import type { DesignModeApi, DesignModeBounds } from "../../../workbench/src/design-mode-shared";
+import { useMemo } from "react";
+import type { ManagedBrowserPage } from "@tarness/studio-protocol";
+import { Icon } from "../icons";
+import { usePreviewMode } from "../preview/PreviewContext";
+import { useChatBrowser } from "../browser/ManagedBrowserPane";
+import { browserDesignAvailability, requestBrowserDesignPick } from "../browser/browserDesignMode";
 import "../design/designMode.css";
 
-/** Convert a renderer element rectangle to main-window content coordinates. */
-export function boundsOf(element: Element | null): DesignModeBounds | undefined {
-  if (!element) return undefined;
-  const rect = element.getBoundingClientRect();
-  if (!(rect.width > 0 && rect.height > 0)) return undefined;
-  return {
-    x: Math.max(0, Math.round(rect.left)),
-    y: Math.max(0, Math.round(rect.top)),
-    width: Math.max(1, Math.round(rect.width)),
-    height: Math.max(1, Math.round(rect.height)),
-  };
+export interface DesignModePaneProps {
+  zh?: boolean;
+  sessionId?: string | undefined;
+  /** Show/focus the page's browser panel in the owning conversation window (floating window included). */
+  onRevealBrowserPage?: ((sessionId: string, pageId: string) => void) | undefined;
+  onOpenBrowser?: (() => void) | undefined;
 }
 
-export function DesignModePane({ zh = false, onInsert, onNotice }: {
-  zh?: boolean;
-  onInsert?: (text: string) => void;
-  onNotice?: (message: string) => void;
-}) {
-  const api: DesignModeApi | undefined = globalThis.ompStudioDesignMode;
-  const actions = useAnnotationActions();
-  const insert = onInsert ?? actions?.insertPrompt;
-  const [url, setUrl] = useState("http://localhost:3000");
-  const [sessionId, setSessionId] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [prompt, setPrompt] = useState("");
-  const [preview, setPreview] = useState<{ name: string; dataUrl: string; width: number; height: number }>();
-  const stageRef = useRef<HTMLDivElement>(null);
-  const sessionRef = useRef<string | undefined>(undefined);
+function pageLabel(page: ManagedBrowserPage): string {
+  if (page.title && page.title !== page.url) return page.title;
+  return page.url || "about:blank";
+}
 
-  const reportNotice = useCallback((message: string) => {
-    setNotice(message);
-    onNotice?.(message);
-  }, [onNotice]);
+function pageEngine(page: ManagedBrowserPage): string {
+  const descriptor = page.descriptor;
+  if (!descriptor) return "embedded";
+  return descriptor.engine + " · " + descriptor.transport;
+}
 
-  const syncBounds = useCallback(() => {
-    const id = sessionRef.current;
-    const bounds = boundsOf(stageRef.current);
-    if (!api || !id || !bounds) return;
-    void api.setBounds(id, bounds).catch(() => undefined);
-  }, [api]);
+/** Capability-center launcher: lists this chat's open browser pages and starts design mode on the chosen page. */
+export function DesignModePane({ zh = false, sessionId, onRevealBrowserPage, onOpenBrowser }: DesignModePaneProps) {
+  const { preview } = usePreviewMode();
+  const { session, snap } = useChatBrowser(sessionId);
+  const copy = (cn: string, en: string) => zh ? cn : en;
+  const hasDesignApi = typeof globalThis.ompStudioDesignMode?.pick === "function";
+  const pages = snap.state?.pages ?? [];
+  const rows = useMemo(() => pages.map(page => ({
+    page,
+    title: pageLabel(page),
+    engine: pageEngine(page),
+    availability: browserDesignAvailability(page, copy, {
+      preview,
+      foreign: page.sessionId !== sessionId,
+      hasDesignApi,
+      closing: snap.closing.includes(page.id),
+    }),
+  })), [pages, copy, preview, sessionId, hasDesignApi, snap.closing]);
 
-  useEffect(() => {
-    if (!api || !sessionId) return;
-    const stage = stageRef.current;
-    if (!stage) return;
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => syncBounds()) : undefined;
-    observer?.observe(stage);
-    window.addEventListener("resize", syncBounds);
-    window.addEventListener("scroll", syncBounds, true);
-    syncBounds();
-    return () => { observer?.disconnect(); window.removeEventListener("resize", syncBounds); window.removeEventListener("scroll", syncBounds, true); };
-  }, [api, sessionId, syncBounds]);
-
-  useEffect(() => () => {
-    const id = sessionRef.current;
-    sessionRef.current = undefined;
-    if (api && id) void api.close(id).catch(() => undefined);
-  }, [api]);
-
-  const open = async () => {
-    if (!api || busy) return;
-    const trimmed = url.trim();
-    if (trimmed === "") { setError(zh ? "请输入要打开的网址" : "Enter a page URL"); return; }
-    const bounds = boundsOf(stageRef.current);
-    if (!bounds) { setError(zh ? "设计模式面板尚未布局" : "The design-mode stage is not laid out yet"); return; }
-    setBusy(true); setError(""); setNotice(""); setPreview(undefined); setPrompt("");
-    try {
-      const previous = sessionRef.current;
-      if (previous) await api.close(previous).catch(() => undefined);
-      const opened = await api.open({ url: trimmed, bounds });
-      sessionRef.current = opened.sessionId;
-      setSessionId(opened.sessionId);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally { setBusy(false); }
+  const start = (page: ManagedBrowserPage) => {
+    if (!sessionId) return;
+    onRevealBrowserPage?.(sessionId, page.id);
+    requestBrowserDesignPick(sessionId, page.id);
   };
 
-  const pick = async () => {
-    if (!api || !sessionRef.current || busy) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const result = await api.pick(sessionRef.current);
-      if (result.cancelled) { reportNotice(zh ? "已取消拾取" : "Pick cancelled"); return; }
-      if (!result.prompt) throw new Error(zh ? "页面没有返回可用的元素捕获" : "The page did not return a usable element capture");
-      setPrompt(result.prompt);
-      if (result.screenshot) setPreview({ ...result.screenshot });
-      if (insert) {
-        insert(result.prompt);
-        reportNotice(zh ? "已将 HTML / CSS / 截图引用送入输入框" : "HTML / CSS / screenshot reference inserted into the composer");
-      } else {
-        setError(zh ? "当前没有可用的输入框插入通道" : "No composer insertion channel is available");
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally { setBusy(false); }
-  };
+  return (
+    <section className="design-mode-pane design-mode-launcher" aria-label={zh ? "设计模式" : "Design mode"}>
+      <header className="design-mode-intro">
+        <div>
+          <strong>{zh ? "在对话浏览器中进入设计模式" : "Design mode on a chat browser page"}</strong>
+          <p>
+            {zh
+              ? "选择当前对话已打开的一个网页，页面会直接进入元素拾取；生成的 Prompt 与截图会送入所属对话的输入框，不会自动发送。"
+              : "Choose a page already open in this chat. Picking happens on that same page; the prompt and screenshot go to its chat composer and are never sent automatically."}
+          </p>
+        </div>
+        {onOpenBrowser ? (
+          <button type="button" className="btn small outline" onClick={onOpenBrowser}>
+            <Icon name="globe" extra="sm" />{zh ? "打开浏览器" : "Open browser"}
+          </button>
+        ) : null}
+      </header>
 
-  const close = async () => {
-    const id = sessionRef.current;
-    sessionRef.current = undefined;
-    setSessionId(undefined); setPreview(undefined); setPrompt(""); setNotice("");
-    if (api && id) await api.close(id).catch(() => undefined);
-  };
+      {!hasDesignApi || preview ? (
+        <p className="design-mode-empty" role="status">
+          {zh
+            ? "设计模式仅支持 Tarness 桌面端真实网页；预览或 Web 环境不可用。"
+            : "Design mode is available only on real pages in the Tarness desktop app; preview and Web are unsupported."}
+        </p>
+      ) : null}
 
-  if (!api) {
-    return <section className="design-mode-pane" aria-label={zh ? "设计模式" : "Design mode"}>
-      <p role="status" className="design-mode-empty">
-        {zh ? "设计模式需要桌面端窗口（Electron）才能内嵌网页并截图；当前环境未暴露该能力。" : "Design mode needs the desktop Electron window to embed a page and capture screenshots; this environment does not expose it."}
-      </p>
-    </section>;
-  }
-
-  return <section className="design-mode-pane" aria-label={zh ? "设计模式" : "Design mode"}>
-    <form className="design-mode-bar" onSubmit={event => { event.preventDefault(); void open(); }}>
-      <input className="input" aria-label={zh ? "设计模式网址" : "Design mode URL"} value={url} disabled={busy} onChange={event => setUrl(event.target.value)} placeholder="https://example.com" />
-      <button type="submit" className="btn small primary" disabled={busy}>{busy ? "…" : zh ? "打开页面" : "Open page"}</button>
-      <button type="button" className="btn small outline" disabled={!sessionId || busy} onClick={() => void pick()}>{zh ? "拾取元素" : "Pick element"}</button>
-      <button type="button" className="btn small outline" disabled={!sessionId} onClick={() => void close()}>{zh ? "关闭页面" : "Close page"}</button>
-    </form>
-    {error ? <p role="alert" className="design-mode-error">{error}</p> : null}
-    {notice ? <p role="status" className="design-mode-notice">{notice}</p> : null}
-    <div ref={stageRef} className="design-mode-stage" aria-label={zh ? "内嵌页面" : "Embedded page"}>
-      {!sessionId ? <p className="design-mode-hint">{zh ? "打开一个网页，然后点击「拾取元素」在页面中点选。" : "Open a page, then choose Pick element and click something on it."}</p> : null}
-    </div>
-    {preview ? <div className="design-mode-preview">
-      <img src={preview.dataUrl} alt={preview.name} />
-      <span className="muted small">{preview.name} · {preview.width}×{preview.height}</span>
-    </div> : null}
-    {prompt ? <pre className="design-mode-prompt" aria-label={zh ? "生成的 Prompt" : "Generated prompt"}>{prompt}</pre> : null}
-  </section>;
+      {!sessionId ? (
+        <p className="design-mode-empty" role="status">
+          {zh ? "先选择或新建一个对话，再在对话中打开网页。" : "Select or start a chat, then open a web page in it."}
+        </p>
+      ) : rows.length === 0 ? (
+        <div className="design-mode-empty-state">
+          <p className="design-mode-empty">
+            {zh ? "当前对话还没有打开的网页。请先在对话浏览器中打开一个页面。" : "This chat has no open web pages yet. Open one in the chat browser first."}
+          </p>
+          {onOpenBrowser ? (
+            <button type="button" className="btn small primary" onClick={onOpenBrowser}>
+              <Icon name="globe" extra="sm" />{zh ? "打开对话浏览器" : "Open chat browser"}
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <ul className="design-mode-pages" aria-label={zh ? "当前对话的网页" : "Pages in this chat"}>
+          {rows.map(({ page, title, engine, availability }) => (
+            <li className="design-mode-page" key={page.id}>
+              <span className="design-mode-favicon" aria-hidden="true">
+                {page.favicon ? <img src={page.favicon} alt="" draggable={false} /> : <Icon name="globe" extra="sm" />}
+              </span>
+              <span className="design-mode-page-main">
+                <strong title={title}>{title}</strong>
+                <span className="design-mode-page-url" title={page.url}>{page.url}</span>
+                <span className="design-mode-page-meta">
+                  <span className={"chip xs " + (availability.available ? "green" : "gray")}>{engine}</span>
+                  {!availability.available ? <span className="design-mode-page-reason">{availability.reason}</span> : null}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="btn small primary design-mode-page-action"
+                disabled={!availability.available}
+                title={availability.available ? undefined : availability.reason}
+                onClick={() => start(page)}
+              >
+                <Icon name="wand" extra="sm" />{zh ? "设计模式" : "Design mode"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }

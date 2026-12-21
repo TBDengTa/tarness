@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { StudioClient } from "@tarness/client-contract";
 import type { BrowserElementReference, ManagedBrowserApi, ManagedBrowserCommand, ManagedBrowserEvent, ManagedBrowserState } from "@tarness/studio-protocol";
+import type { DesignModeApi, DesignModeScreenshot } from "../../../workbench/src/design-mode-shared";
 import { createPreviewBrowserBackend } from "../preview/managedBrowserPreview";
 import { createNativeBrowserBackend } from "./browserNativeBackend";
 
@@ -35,6 +36,9 @@ export interface BrowserSessionSnapshot {
   busy: readonly string[];
   /** The page in element-picking mode. */
   picking: string | null;
+  /** The page in design-mode picking (same existing page, no new view). */
+  designPicking: string | null;
+  designResult: { pageId: string; nonce: number; prompt: string; screenshot?: DesignModeScreenshot | undefined } | null;
   references: readonly BrowserElementReference[];
   /** A link that could not open directly; the start page offers to take control and open it. */
   pendingLink: { id: string; url: string; reuseKey?: string | undefined } | null;
@@ -43,9 +47,10 @@ export interface BrowserSessionSnapshot {
   newTabSpaceId: string;
 }
 
-const EMPTY: BrowserSessionSnapshot = { state: null, error: "", readFailed: false, controlPending: null, closing: [], busy: [], picking: null, references: [], pendingLink: null, shortcut: null, newTabSpaceId: "shared" };
+const EMPTY: BrowserSessionSnapshot = { state: null, error: "", readFailed: false, controlPending: null, closing: [], busy: [], picking: null, designPicking: null, designResult: null, references: [], pendingLink: null, shortcut: null, newTabSpaceId: "shared" };
 const message = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
 let shortcuts = 0;
+let designNonce = 0;
 
 /** One chat's browser as every pane, tab and the dock sync see it; survives panes unmounting. */
 export class BrowserSession {
@@ -54,7 +59,7 @@ export class BrowserSession {
   #listeners = new Set<() => void>();
   #version = 0;
   #reading = false;
-  constructor(readonly id: string, private readonly backend: BrowserBackend) {}
+  constructor(readonly id: string, private readonly backend: BrowserBackend, private readonly designBackend?: DesignModeApi) {}
   get nativeAvailable(): boolean { return this.backend.native === true; }
   get embeddedAvailable(): boolean { return this.backend.embedded !== false; }
   get hasSubscribers(): boolean { return this.#listeners.size > 0 || this.#reading; }
@@ -90,6 +95,7 @@ export class BrowserSession {
     if (event.kind === "state") { this.#version++; this.#set({ state: event.state }); return; }
     if (event.kind === "error") this.#set({ error: event.message });
     else if (event.kind === "picker") this.#set({ picking: event.active ? event.pageId : this.#snapshot.picking === event.pageId ? null : this.#snapshot.picking });
+    else if (event.kind === "design-picker") this.#set({ designPicking: event.active ? event.pageId : this.#snapshot.designPicking === event.pageId ? null : this.#snapshot.designPicking });
     else if (event.kind === "shortcut") this.#set({ shortcut: { id: ++shortcuts, pageId: event.pageId, action: event.action } });
     else if (event.kind === "selection") this.addReference(event.reference);
   }
@@ -167,6 +173,7 @@ export class BrowserSession {
     });
   }
   async startPicking(pageId: string): Promise<void> {
+    if (this.#snapshot.designPicking) await this.cancelDesignPick(this.#snapshot.designPicking);
     if (this.#snapshot.picking && this.#snapshot.picking !== pageId) await this.stopPicking();
     await this.execute({ action: "pick", pageId });
   }
@@ -185,6 +192,26 @@ export class BrowserSession {
     this.clearReferences(pageId);
     return taken;
   }
+  async pickDesign(pageId: string): Promise<void> {
+    if (!this.designBackend) { this.#set({ error: "设计模式仅支持 Tarness 桌面端内置浏览器页面。" }); return; }
+    if (this.#snapshot.designPicking) return;
+    this.#set({ designPicking: pageId, error: "" });
+    try {
+      const result = await this.designBackend.pick({ sessionId: this.id, pageId });
+      if (result.cancelled) return;
+      if (!result.prompt) throw new Error("页面没有返回可用的设计捕获。");
+      this.#set({ designResult: { pageId, nonce: ++designNonce, prompt: result.prompt, ...(result.screenshot ? { screenshot: result.screenshot } : {}) } });
+    } catch (cause) {
+      this.#set({ error: message(cause) });
+    } finally {
+      if (this.#snapshot.designPicking === pageId) this.#set({ designPicking: null });
+    }
+  }
+  async cancelDesignPick(pageId: string): Promise<void> {
+    if (this.#snapshot.designPicking !== pageId) return;
+    try { await this.designBackend?.cancel({ sessionId: this.id, pageId }); } catch { /* pick will settle cancelled */ }
+  }
+  clearDesignResult(): void { this.#set({ designResult: null }); }
   setPendingLink(link: { id: string; url: string; reuseKey?: string | undefined } | null): void { this.#set({ pendingLink: link }); }
   dismissError(): void { this.#set({ error: "" }); }
   reportError(error: string): void { this.#set({ error }); }
@@ -195,7 +222,7 @@ export class BrowserSession {
 export class BrowserHub {
   readonly #sessions = new Map<string, BrowserSession>();
   #unsubscribe: (() => void) | undefined;
-  constructor(readonly backend: BrowserBackend) {}
+  constructor(readonly backend: BrowserBackend, private readonly designBackend?: DesignModeApi) {}
   session(id: string): BrowserSession {
     this.#unsubscribe ??= this.backend.subscribe(event => this.#sessions.get(event.kind === "state" ? event.state.sessionId : event.sessionId)?.receive(event));
     let session = this.#sessions.get(id);
@@ -204,7 +231,7 @@ export class BrowserHub {
       this.#sessions.set(id, session);
       return session;
     }
-    session = new BrowserSession(id, this.backend);
+    session = new BrowserSession(id, this.backend, this.designBackend);
     this.#sessions.set(id, session);
     if (this.#sessions.size > 32) {
       for (const [candidateId, candidate] of this.#sessions) {
@@ -224,18 +251,19 @@ const noEmbedded = {};
 let previewBackend: BrowserBackend | undefined;
 /** The client selects the native registry, never an Electron-presence test. Old runtimes keep their explicit legacy adapter. */
 export function browserHub(preview: boolean, api: ManagedBrowserApi | undefined = globalThis.ompStudioChrome?.managedBrowser, client?: StudioClient): BrowserHub | null {
+  const design = preview ? undefined : globalThis.ompStudioDesignMode;
   if (!preview && client) {
     let byAdapter = nativeHubs.get(client);
     if (!byAdapter) nativeHubs.set(client, byAdapter = new WeakMap());
     const key = api ?? noEmbedded;
     let hub = byAdapter.get(key);
-    if (!hub) byAdapter.set(key, hub = new BrowserHub(createNativeBrowserBackend(client, api)));
+    if (!hub) byAdapter.set(key, hub = new BrowserHub(createNativeBrowserBackend(client, api), design));
     return hub;
   }
   const backend = preview ? previewBackend ??= createPreviewBrowserBackend() : api;
   if (!backend) return null;
   let hub = hubs.get(backend);
-  if (!hub) hubs.set(backend, hub = new BrowserHub(backend));
+  if (!hub) hubs.set(backend, hub = new BrowserHub(backend, design));
   return hub;
 }
 

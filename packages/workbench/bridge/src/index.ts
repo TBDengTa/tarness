@@ -17,7 +17,7 @@
  */
 
 export { BRIDGE_CAPABILITIES, BRIDGE_PROFILE, buildCapabilityManifest, buildCommandManifest, hashCapabilities, hashCommandManifest } from './capabilities.js'
-export type { KernelEventSink, KernelIdentity, KernelModelRoute, KernelPort, KernelPromptRequest, KernelPromptResult, KernelSessionHandle, KernelSubagentEvent, KernelTurnOutcome } from './kernel-port.js'
+export type { KernelApprovalDecision, KernelApprovalRequest, KernelEventSink, KernelIdentity, KernelModelRoute, KernelPort, KernelPromptRequest, KernelPromptResult, KernelSessionHandle, KernelSubagentEvent, KernelTurnOutcome } from './kernel-port.js'
 export { SessionEventMapper, SdkKernelPort } from './sdk-kernel-port.js'
 export type { HarnessClientLike, HarnessLike, HarnessNotificationLike, HarnessSessionLike, HarnessSubscriptionLike, MappedTurnEnd, SdkKernelPortOptions } from './sdk-kernel-port.js'
 export { BridgeSessionHub } from './session-hub.js'
@@ -28,7 +28,7 @@ export { StudioBridgeServer, attachStudioBridge, createChallengeProof, verifyCha
 export type { StudioBridgeHandle, StudioBridgeServerOptions } from './studio-server.js'
 
 /** Version of the bridge slice this build ships. */
-export const BRIDGE_VERSION = '0.2.3-alpha.4' as const
+export const BRIDGE_VERSION = '0.2.5' as const
 
 /** Where each studio-protocol surface is served from, and when it lands. */
 export interface BridgeContractMapEntry {
@@ -56,3 +56,6 @@ export const contractMap: BridgeContractMapEntry[] = [
   { protocol: 'skills/plan/todo', kernel: ['@tarness/dsh-skill', '@tarness/dsh-plan', '@tarness/dsh-todo'], strategy: 'panel data adapters', phase: 'P3' },
   { protocol: 'schedule', kernel: ['@tarness/dsh-schedule', '@tarness/dsh-jobs'], strategy: 'telemetry frame mapping', phase: 'P3' },
 ]
+
+export { nativeSessionFiles, readNativeTranscript } from './native-transcript.js'
+export type { KernelRequestContext } from './kernel-port.js'

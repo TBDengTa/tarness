@@ -15,6 +15,9 @@ const AGENT_LOOP_REQUESTS = new WeakSet<GenerateOptions>()
 export interface LlmCallControls {
   reasoningEffort?: ReasoningEffortId
   temperature?: number
+  topP?: number
+  topK?: number
+  serviceTier?: "default" | "flex" | "priority" | "ultrafast"
   maxTokens?: number
   stop?: string[]
 }
@@ -69,6 +72,9 @@ export function callConfigEquals(a: LlmCallConfig, b: LlmCallConfig): boolean {
     || a.model !== b.model
     || a.reasoningEffort !== b.reasoningEffort
     || a.temperature !== b.temperature
+    || a.topP !== b.topP
+    || a.topK !== b.topK
+    || a.serviceTier !== b.serviceTier
     || a.maxTokens !== b.maxTokens
   ) return false
   if (a.stop === undefined || b.stop === undefined) return a.stop === b.stop

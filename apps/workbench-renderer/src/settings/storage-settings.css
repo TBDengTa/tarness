@@ -322,3 +322,21 @@
     margin-left: 0;
   }
 }
+.storage-location-heading { font-size: 14px; margin: 18px 0 10px; }
+.storage-policy-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 325px), 1fr));
+  gap: 12px;
+}
+.storage-policy-list .storage-policy-row {
+  min-width: 0; flex-direction: column; align-items: stretch;
+  padding: 16px; gap: 14px; border-radius: 12px;
+}
+.storage-policy-list .storage-policy-actions { flex-wrap: wrap; justify-content: flex-end; margin-top: auto; }
+.storage-policy-list .storage-policy-path { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.storage-policy-list .storage-policy-size { margin-left: auto; font-variant-numeric: tabular-nums; }
+.storage-category-meter { height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; margin: 5px 0; }
+.storage-category-meter i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.storage-overview { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
+.storage-overview-card:first-child { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.storage-overview-card:first-child strong { color: var(--accent); }

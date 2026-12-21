@@ -70,6 +70,7 @@ export type ShellChrome = {
   sidebarWidth: number;
   splitRatio: number;
   selectedHistoryId: string | null;
+  defaultChatId?: string | undefined;
   selectedProject: SelectedProject | null;
   skillsEnabledCount: number;
   previewProjectId: string;

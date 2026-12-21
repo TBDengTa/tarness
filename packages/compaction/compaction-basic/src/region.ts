@@ -400,10 +400,22 @@ async function summarizeCompaction(
   signal?: AbortSignal,
 ): Promise<SummarizedCompaction> {
   let summaryResult: SummaryResult
+  let retryShorter = false
   for (;;) {
     signal?.throwIfAborted()
     try {
-      summaryResult = await dependencies.summarize(prepared.input, agent, signal)
+      const available = prepared.shadowedRouteTokenCount
+      const targetTokens = Math.max(12, Math.floor(available * (retryShorter ? 0.22 : 0.55)))
+      summaryResult = await dependencies.summarize({ ...prepared.input, targetTokens }, agent, signal)
+      const candidate = createUserMessage({
+        content: frameSummary(summaryResult.summary),
+        source: compactCheckpointSource(compactionId, sourceCommandId),
+      })
+      if (!retryShorter && available >= 80 && dependencies.meter.estimateMessage(candidate) >= available) {
+        assertStable(dependencies, agent.session, prepared)
+        retryShorter = true
+        continue
+      }
       break
     } catch (error: unknown) {
       if (signal?.aborted === true) throw error

@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-harness-session-registry",
   "description": "Bind one conversation to the engine that serves its model, keep the binding scoped to that session, and release it when the session ends",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

@@ -5,10 +5,24 @@ import {
   type ElementCapture,
 } from "@tarness/design-mode";
 
-/** Injected into the embedded page; highlights hovered elements and resolves one click (or null on Escape). */
+/** Isolated world reserved for design-mode picking (element picking uses 97531). */
+export const DESIGN_PICKER_WORLD_ID = 97532;
+
+/** Cancels the active design-mode picker in the page's isolated world. */
+export const DESIGN_PICKER_CANCEL_SCRIPT = String.raw`(() => {
+  try {
+    const cancel = globalThis.__tarnessDesignPickCancel__;
+    if (typeof cancel === "function") cancel();
+  } catch {}
+  return true;
+})()`;
+
+/** Injected into the existing embedded page; highlights hovered elements and resolves one click (or null on Escape/cancel). */
 export const DESIGN_PICKER_SCRIPT = String.raw`(() => new Promise((resolve) => {
   const previous = document.getElementById("__tarness_design_overlay__");
   if (previous) previous.remove();
+  const prior = globalThis.__tarnessDesignPickCancel__;
+  if (typeof prior === "function") { try { prior(); } catch {} }
   const overlay = document.createElement("div");
   overlay.id = "__tarness_design_overlay__";
   overlay.style.cssText = [
@@ -46,6 +60,7 @@ export const DESIGN_PICKER_SCRIPT = String.raw`(() => new Promise((resolve) => {
     return style;
   };
   let hovered = null;
+  let settled = false;
   const show = (el) => {
     const rect = el.getBoundingClientRect();
     overlay.style.left = rect.left + "px";
@@ -65,19 +80,28 @@ export const DESIGN_PICKER_SCRIPT = String.raw`(() => new Promise((resolve) => {
     document.removeEventListener("keydown", onKey, true);
     overlay.remove();
     badge.remove();
+    if (globalThis.__tarnessDesignPickCancel__ === cancel) {
+      try { delete globalThis.__tarnessDesignPickCancel__; } catch { globalThis.__tarnessDesignPickCancel__ = undefined; }
+    }
   };
+  const finish = (value) => {
+    if (settled) return;
+    settled = true;
+    cleanup();
+    resolve(value);
+  };
+  const cancel = () => finish(null);
+  globalThis.__tarnessDesignPickCancel__ = cancel;
   const onKey = (event) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
-    cleanup();
-    resolve(null);
+    finish(null);
   };
   const onClick = (event) => {
     event.preventDefault();
     event.stopPropagation();
     const el = hovered || (event.target instanceof Element ? event.target : document.documentElement);
-    cleanup();
     const rect = el.getBoundingClientRect();
     const steps = [];
     for (let node = el; node; node = node.parentElement) steps.unshift(describe(node));
@@ -93,12 +117,37 @@ export const DESIGN_PICKER_SCRIPT = String.raw`(() => new Promise((resolve) => {
       pageTitle: (document.title || "").slice(0, 300),
       devicePixelRatio: window.devicePixelRatio || 1,
     };
-    resolve({ capture, baseline: styleOf(document.documentElement) });
+    finish({ capture, baseline: styleOf(document.documentElement) });
   };
   document.addEventListener("mousemove", onMove, true);
   document.addEventListener("click", onClick, true);
   document.addEventListener("keydown", onKey, true);
 }))()`;
+
+export interface DesignCapturedImage {
+  readonly png: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface DesignCapturedPage {
+  readonly id: string;
+  readonly title: string;
+  readonly url: string;
+  readonly sessionId: string;
+}
+
+export interface DesignCapture {
+  /** Raw page-side capture (capture + baseline); validated later by buildDesignPick. */
+  readonly raw: unknown;
+  readonly page: DesignCapturedPage;
+  readonly image: DesignCapturedImage;
+}
+
+/** Implemented by the managed browser: picks on an existing embedded page, never a new/reloaded page. */
+export interface DesignCaptureSource {
+  pickDesignCapture(sessionId: string, pageId: string, signal: AbortSignal): Promise<DesignCapture>;
+}
 
 export function captureRectPixels(rect: { readonly x?: unknown; readonly y?: unknown; readonly width?: unknown; readonly height?: unknown }): { x: number; y: number; width: number; height: number } {
   const value = (raw: unknown, fallback: number): number => (typeof raw === "number" && Number.isFinite(raw) ? raw : fallback);
@@ -147,5 +196,5 @@ export function buildDesignPick(raw: unknown, screenshot: CaptureScreenshot): De
 
 export function designScreenshotName(now: Date, token: string): string {
   const stamp = now.toISOString().replace(/[-:]/gu, "").replace(/\.\d+Z$/u, "Z");
-  return `design-${stamp}-${token.slice(0, 8)}.png`;
+  return "design-" + stamp + "-" + token.slice(0, 8) + ".png";
 }

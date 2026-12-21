@@ -38,8 +38,9 @@ function createApi(overrides: Partial<CanvasWindowStatus> = {}) {
   return {
     status: vi.fn(async () => status),
     attach: vi.fn(async (_payload: CanvasAttachPayload) => status),
-    setBounds: vi.fn(async (_bounds: CanvasAttachPayload['bounds']) => undefined),
-    setVisible: vi.fn(async () => undefined),
+    setBounds: vi.fn(async (_surfaceId: string, _bounds: CanvasAttachPayload['bounds']) => undefined),
+    setVisible: vi.fn(async (_surfaceId: string, _visible: boolean) => undefined),
+    detach: vi.fn(async (_surfaceId: string) => undefined),
     navigate: vi.fn(async () => status),
     reload: vi.fn(async () => status),
     refreshModels: vi.fn(async () => status),
@@ -90,6 +91,8 @@ describe('InfiniteCanvasPage', () => {
 
     await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
     const payload = api.attach.mock.calls[0]![0]
+    const surfaceId = payload.surfaceId
+    expect(surfaceId).toMatch(/^[0-9a-f-]{8,}$/i)
     expect(payload.bounds).toEqual({ x: 0, y: 0, width: 800, height: 600 })
     expect(payload.mode).toBeUndefined()
     expect(payload.theme?.theme).toBe('light')
@@ -153,6 +156,24 @@ describe('InfiniteCanvasPage', () => {
     })))
   })
 
+  it('keeps a newer chat visible when a previous attachment finishes late', async () => {
+    const api = createApi()
+    ;(globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api
+    let resolveAttach!: (value: CanvasWindowStatus) => void
+    api.attach.mockImplementationOnce(() => new Promise<CanvasWindowStatus>(resolve => { resolveAttach = resolve }))
+    const view = render(<InfiniteCanvasPage variant="panel" chatSessionId="first" />)
+    await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
+    view.rerender(<InfiniteCanvasPage variant="panel" chatSessionId="second" />)
+    await waitFor(() => expect(api.setVisible.mock.calls.at(-1)?.[1]).toBe(true))
+    expect(api.attach.mock.calls[1]?.[0].chatSessionId).toBe('second')
+    const surfaceId = api.attach.mock.calls[0]![0].surfaceId
+    expect(api.attach.mock.calls[1]?.[0].surfaceId).toBe(surfaceId)
+    await act(async () => resolveAttach(runningStatus))
+    expect(api.setVisible.mock.calls.at(-1)?.[1]).toBe(true)
+    view.unmount()
+    expect(api.detach).toHaveBeenLastCalledWith(surfaceId)
+  })
+
   it('honors mode intents and menu commands while already mounted', async () => {
     const api = createApi();
     (globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api
@@ -160,7 +181,7 @@ describe('InfiniteCanvasPage', () => {
     render(<InfiniteCanvasPage />)
     await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
     expect(api.attach.mock.calls[0]![0]).toMatchObject({ mode: 'choose' })
-    await waitFor(() => expect(api.setVisible).toHaveBeenLastCalledWith(true))
+    await waitFor(() => expect(api.setVisible.mock.calls.at(-1)?.[1]).toBe(true))
 
     act(() => setCanvasIntent({ newProject: true }))
     await waitFor(() => expect(api.navigate).toHaveBeenCalledWith('new'))
@@ -171,17 +192,17 @@ describe('InfiniteCanvasPage', () => {
     (globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api
     render(<InfiniteCanvasPage />)
     await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(api.setVisible).toHaveBeenLastCalledWith(true))
+    await waitFor(() => expect(api.setVisible.mock.calls.at(-1)?.[1]).toBe(true))
 
     const menu = document.createElement('div')
     menu.setAttribute('role', 'menu')
     menu.style.opacity = '0'
     menu.style.animationName = 'omp-pop-in'
     document.body.appendChild(menu)
-    await waitFor(() => expect(api.setVisible).toHaveBeenLastCalledWith(false))
+    await waitFor(() => expect(api.setVisible.mock.calls.at(-1)?.[1]).toBe(false))
 
     menu.remove()
-    await waitFor(() => expect(api.setVisible).toHaveBeenLastCalledWith(true))
+    await waitFor(() => expect(api.setVisible.mock.calls.at(-1)?.[1]).toBe(true))
   })
 
   it('hides the view on unmount and shows start failures', async () => {
@@ -191,7 +212,8 @@ describe('InfiniteCanvasPage', () => {
     await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
     expect((await screen.findByRole('alert')).textContent).toContain('端口被占用')
     unmount()
-    expect(api.setVisible).toHaveBeenLastCalledWith(false)
+    expect(api.detach).toHaveBeenCalledTimes(1)
+    expect(api.detach.mock.calls[0]?.[0]).toBe(api.attach.mock.calls[0]?.[0].surfaceId)
   })
 
   it('explains when running outside the Tarness desktop shell without independent toolbar', () => {
@@ -200,7 +222,7 @@ describe('InfiniteCanvasPage', () => {
     expect(screen.queryByRole('button', { name: /新建画布/ })).toBeNull()
   })
 
-  it('renders panel variant inside the split container', async () => {
+  it('renders panel variant inside a host container', async () => {
     const api = createApi();
     (globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api
     const { container } = render(<InfiniteCanvasPage variant="panel" />)

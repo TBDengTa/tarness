@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-mcp-server-database",
   "description": "Built-in database MCP server: SQL review, schema DDL generation, and dialect reference tools",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

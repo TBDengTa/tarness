@@ -6,7 +6,6 @@ import { Select } from "./ui/Select"
 import { PageTabBar } from "./PageTabBar";
 import { ModelCompactionPane } from "./models/ModelCompactionPane";
 import { ModelPresetsPane } from "./models/ModelPresetsPane";
-import { NativeModelAccessPane } from "./models/NativeModelAccessPane";
 import { ModelSystemTemplates, ModelSystemTemplateInspector } from "./models/ModelSystemTemplates";
 import { modelServiceAvailable, useModelAuth } from "./models/useModelAuth";
 import { ModelAvailabilityStrip } from "./models/ModelAvailabilityStrip";
@@ -17,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { FormEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import type { ClientBootstrap, AvailableModelRecord, ModelCatalogEntry, ConfigWriteResult, ModelConfigReadModel, ModelDiscoveryResult, ModelFallbackRevertPolicy, ModelProviderRecord, ModelRoleRecord, ModelRoleStorage, StudioClient } from "@tarness/client-contract";
-import { modelAcceptsRole, isModelEnvConfigName, providerDraftApi } from "@tarness/client-contract";
+import { modelAcceptsRole, isModelEnvConfigName, providerBalanceTarget, providerDraftApi } from "@tarness/client-contract";
 import { Brand, hasBrand } from "./brands";
 import { ProviderIcon } from "./models/providerIcon/ProviderIcon";
 import { ProviderIconEditor } from "./models/providerIcon/ProviderIconEditor";
@@ -41,16 +40,18 @@ import { createPreviewAgentDefinitions } from "./preview/subagentsPreview";
 import { takeModelConfigIntent as takeIntent, type McTab } from "./pageIntents";
 import { setModelConfigDirty } from "./models/modelConfigState";
 import { ROLE_ICONS, ROLE_TINTS, groupModelsByProvider, fmtK } from "./models/modelPresentation";
-import { type Draft, type ModelEditState, type ModelRoleDraft, type ModelsTab, type TestResultView } from "./models/config/types";
+import { type BalanceResultView, type Draft, type ModelEditState, type ModelRoleDraft, type ModelsTab, type TestResultView } from "./models/config/types";
 import { mergeProviderOrder, permuteVisible, readProviderOrder, sameOrder, sortProviders, writeProviderOrder } from "./models/config/providerOrder";
-import { applyRoleSelector, assignedRoleIds, blankCustomForm, blankDraft, blankOverrideForm, draftFromPreset, draftFromProvider, draftsEqual, editorTestSecret, previewProviderFromDraft, providerUpsertFromDraft, readModelRoles, roleAssignDiff, roleAssignModCount, rolePrimaryUpdates, roleSelector, roleThinkingUi, rolesEqual, sameStringList, withPreviewLogin, withRoleModel, withRolePrimaryUpdates } from "./models/config/drafts";
+import { applyRoleSelector, assignedRoleIds, blankCustomForm, blankDraft, blankOverrideForm, draftFromPreset, draftFromProvider, draftsEqual, editorTestSecret, parseHeaders, previewProviderFromDraft, providerUpsertFromDraft, readModelRoles, roleAssignDiff, roleAssignModCount, rolePrimaryUpdates, roleSelector, roleThinkingUi, rolesEqual, sameStringList, withPreviewLogin, withRoleModel, withRolePrimaryUpdates } from "./models/config/drafts";
 import { SOURCE_GROUP, STATUS_META, formatPresetDesc, formatPresetGroup, formatPresetName, formatProviderStatusDetail, formatRoleDesc } from "./models/config/presentation";
-import { runProbe, runTest, runWrite } from "./models/config/commands";
-import { AuthTypeSelect, DiscoveryResultBlock, ModelCaps, ProviderTestRow, useDiscardConfirm } from "./models/config/ProviderControls";
+import { runBalance, runProbe, runTest, runWrite } from "./models/config/commands";
+import { AuthTypeSelect, BalanceResultBlock, DiscoveryResultBlock, ModelCaps, ProviderTestRow, useDiscardConfirm } from "./models/config/ProviderControls";
 import { FetchedModelsPanel } from "./models/config/FetchedModelsPanel";
 import { RoleAssignControl, RoleModelPicker, RoleThinkingSeg } from "./models/config/RoleControls";
 import { ModelParametersDialog } from "./models/config/ModelParametersDialog";
 import { FeatureSettingsPane } from "./settings/FeatureSettingsPane";
+import { ProviderCatalog } from "./models/config/ProviderCatalog";
+import { OfmAppsPanel } from "./models/config/OfmAppsPanel";
 import { ProviderEngineFields, ProviderEngineStatus, RuntimeProviderIcon } from "./models/config/ProviderEngineFields";
 
 export { MC_INTENT_KEY, setModelConfigIntent, type McTab } from "./pageIntents";
@@ -95,7 +96,6 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
     : {});
   const modelContext = useMemo(() => ({ client, sessionId, available: runtimeAvailable, capabilities }), [client, sessionId, runtimeAvailable, capabilities]);
   const nativeAuth = useModelAuth(modelContext, preview, shownTab === "providers" || shownTab === "accounts" || shownTab === "roles");
-  const [nativeProvider, setNativeProvider] = useState("");
   const [runtimeModels, setRuntimeModels] = useState<AvailableModelRecord[]>([]);
   const nativeLoad = useRef(0);
   const [data, setData] = useState<ModelConfigReadModel | null>(preview ? createPreviewModelConfig(zh) : null);
@@ -143,11 +143,12 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
   const [agentCount, setAgentCount] = useState(preview ? createPreviewAgentDefinitions(undefined, zh).agents.length : 0);
   const [testResult, setTestResult] = useState<TestResultView | null>(null);
   const [testing, setTesting] = useState<Set<string>>(() => new Set());
+  const [balanceResults, setBalanceResults] = useState<Record<string, BalanceResultView>>({});
+  const [checkingBalance, setCheckingBalance] = useState<Set<string>>(() => new Set());
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [cycleEdit, setCycleEdit] = useState(false);
   const [cycleDraft, setCycleDraft] = useState<string[]>([]);
-  const [orderEdit, setOrderEdit] = useState(false);
-  const [orderDraft, setOrderDraft] = useState<string[]>([]);
   const [probeResult, setProbeResult] = useState<ModelDiscoveryResult | null>(null);
   const [probing, setProbing] = useState<Set<string>>(() => new Set());
   const [catalogUpdating, setCatalogUpdating] = useState(false);
@@ -167,6 +168,7 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
   const refreshEpoch = useRef(0);
   const testEpochRef = useRef(0);
   const testSeqRef = useRef<Map<string, number>>(new Map());
+  const balanceSeqRef = useRef<Map<string, number>>(new Map());
   const probeSeqRef = useRef<Map<string, number>>(new Map());
   const zhRef = useRef(zh);
   zhRef.current = zh;
@@ -195,6 +197,9 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
 
   const refresh = useCallback(async () => {
     const generation = ++refreshEpoch.current;
+    balanceSeqRef.current.clear();
+    setCheckingBalance((prev) => (prev.size > 0 ? new Set() : prev));
+    setBalanceResults((prev) => (Object.keys(prev).length > 0 ? {} : prev));
     if (preview) {
       const fixture = createPreviewModelConfig(zhRef.current);
       providerIconStore(true).remember(fixture.providers);
@@ -233,6 +238,24 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
     };
   }, [refresh, sessionId, runtimeAvailable]);
 
+  const editorOpen = Boolean(editorState);
+  const editorDraftId = editorState?.id;
+  useEffect(() => {
+    balanceSeqRef.current.delete("editor");
+    setCheckingBalance((prev) => {
+      if (!prev.has("editor")) return prev;
+      const next = new Set(prev);
+      next.delete("editor");
+      return next;
+    });
+    setBalanceResults((prev) => {
+      if (!("editor" in prev)) return prev;
+      const next = { ...prev };
+      delete next.editor;
+      return next;
+    });
+  }, [editorOpen, editorDraftId]);
+
   useEffect(() => {
     if (!editorState) setPendingIcon(null);
   }, [editorState]);
@@ -261,8 +284,11 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
     previewZhRef.current = zh;
     testEpochRef.current += 1;
     testSeqRef.current.clear();
+    balanceSeqRef.current.clear();
     probeSeqRef.current.clear();
     setTesting(new Set());
+    setCheckingBalance(new Set());
+    setBalanceResults({});
     setProbing(new Set());
     setTestResult(null);
     setWebSearchDirty(false);
@@ -280,7 +306,6 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
     setFallbackDraft(null);
     setRevertPolicyDraft(null);
     setCreateRoleOpen(false);
-    setOrderEdit(false);
   }, [preview, zh]);
 
   useEffect(() => {
@@ -805,6 +830,7 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
   };
 
   const deleteProvider = async (id: string) => {
+    setDeleteTarget(null);
     if (preview) {
       mutateLocal((current) => ({ ...current, providers: current.providers.filter((item) => item.id !== id) }));
       if (marks) toast(t("modelConfig.demoRemoved"));
@@ -1065,6 +1091,7 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
     setTestResult((prev) => (prev?.source === source && prev?.providerId === providerId ? null : prev));
     try {
       const result = await runTest(client, {
+        ...(source === "editor" && editor ? { headers: parseHeaders(editor.headersText) } : {}),
         ...(providerId ? { providerId } : {}),
         ...(api ? { api } : {}),
         ...(endpointUrl ? { endpointUrl } : {}),
@@ -1080,6 +1107,84 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
     } finally {
       if (epoch === testEpochRef.current && testSeqRef.current.get(key) === seq) {
         setTesting((prev) => {
+          if (!prev.has(key)) return prev;
+          const next = new Set(prev);
+          next.delete(key);
+          return next;
+        });
+      }
+    }
+  };
+
+  const balanceKey = (source: "list" | "editor", providerId?: string): string =>
+    source === "editor" ? "editor" : `list:${providerId ?? ""}`;
+
+  const onBalance = async (source: "list" | "editor", providerId?: string, endpointUrl?: string, apiKey?: string, headers?: Readonly<Record<string, string>>) => {
+    const key = balanceKey(source, providerId);
+    if (preview) {
+      setBalanceResults((prev) => ({
+        ...prev,
+        [key]: {
+          source,
+          providerId,
+          checkedAt: Date.now(),
+          ok: true,
+          supported: true,
+          latencyMs: 34,
+          detail: "HTTP 200",
+          items: [
+            { kind: "total", amount: "128.00", currency: "CNY" },
+            { kind: "granted", amount: "28.00", currency: "CNY" },
+            { kind: "toppedUp", amount: "100.00", currency: "CNY" },
+          ],
+        },
+      }));
+      return;
+    }
+    const targetEditorId = source === "editor" ? editorIdRef.current : null;
+    const epoch = testEpochRef.current;
+    const seq = (balanceSeqRef.current.get(key) ?? 0) + 1;
+    balanceSeqRef.current.set(key, seq);
+    setCheckingBalance((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+    setBalanceResults((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    try {
+      const result = await runBalance(client, {
+        ...(providerId ? { providerId } : {}),
+        ...(endpointUrl ? { endpointUrl } : {}),
+        ...(apiKey ? { apiKey } : {}),
+        ...(headers && Object.keys(headers).length > 0 ? { headers } : {}),
+      });
+      if (epoch !== testEpochRef.current || balanceSeqRef.current.get(key) !== seq) return;
+      if (source === "editor" && editorIdRef.current !== targetEditorId) return;
+      setBalanceResults((prev) => ({ ...prev, [key]: { source, providerId, checkedAt: Date.now(), ...result } }));
+    } catch (error) {
+      if (epoch !== testEpochRef.current || balanceSeqRef.current.get(key) !== seq) return;
+      if (source === "editor" && editorIdRef.current !== targetEditorId) return;
+      setBalanceResults((prev) => ({
+        ...prev,
+        [key]: {
+          source,
+          providerId,
+          checkedAt: Date.now(),
+          ok: false,
+          supported: true,
+          items: [],
+          latencyMs: 0,
+          detail: hostErrorMessage(error, t("modelConfig.balanceFailed")),
+        },
+      }));
+    } finally {
+      if (epoch === testEpochRef.current && balanceSeqRef.current.get(key) === seq) {
+        setCheckingBalance((prev) => {
           if (!prev.has(key)) return prev;
           const next = new Set(prev);
           next.delete(key);
@@ -1122,7 +1227,7 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
     try {
       const result = await runProbe(client, {
         providerId,
-        ...(editorState ? { api: providerDraftApi(editorState), transport: editorState.transport || "direct" } : {}),
+        ...(editorState ? { api: providerDraftApi(editorState), headers: parseHeaders(editorState.headersText), transport: editorState.transport || "direct" } : {}),
         ...(endpointUrl !== undefined ? { endpointUrl } : {}),
         ...(apiKey ? { apiKey } : {}),
         ...(discoveryType ? { discoveryType } : {}),
@@ -1357,26 +1462,6 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
     }
     setRoleId(null);
     setRoleDraft(null);
-  };
-
-  const saveProviderOrder = async () => {
-    if (preview) {
-      mutateLocal((current) => ({ ...current, modelProviderOrder: orderDraft.slice() }));
-      if (marks) toast(t("modelConfig.toastDemoModelProviderOrderUpdated"));
-      setOrderEdit(false);
-      return;
-    }
-    setBusy(true);
-    try {
-      const result = await runWrite(client, "models.providerOrder.set", { order: orderDraft.slice() });
-      toast(result.message ?? t("modelConfig.toastModelProviderOrderSaved"));
-      setOrderEdit(false);
-      await refresh();
-    } catch (error) {
-      toast(hostErrorMessage(error, t("modelConfig.saveFailed")));
-    } finally {
-      setBusy(false);
-    }
   };
 
   const closeProviderEditor = () => discard.guard(providerFormDirty || modelsYmlDirty || providerLimitDirty, () => setEditor(null));
@@ -1670,25 +1755,14 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                         </button>
                         {presetOpen ? (
                           <div className="preset-body">
-                            <input className="input preset-search" placeholder={t("modelConfig.searchPresetPlaceholder")} value={presetQuery} onChange={(event) => setPresetQuery(event.target.value)} />
-                            {presets.map((group) => {
-                              const items = group.items.filter((item) => !presetQuery || item.name.toLowerCase().includes(presetQuery.toLowerCase()) || item.id.includes(presetQuery.toLowerCase()));
-                              if (!items.length) return null;
-                              return (
-                                <div key={group.group}>
-                                  <div className="preset-group-label">{formatPresetGroup(group.group, resolvedLanguage === "zh")} · {items.length}</div>
-                                  <div className="preset-grid">
-                                    {items.map((item) => (
-                                      <button type="button" key={item.id} className={`preset-item${presetSel === item.id ? " sel" : ""}`} onClick={() => { setProviderBaseline(null); setEditorStart(null); setStartExpanded(false); setModelsTab("catalog"); setEditor(draftFromPreset(item)); setPresetSel(item.id); }}>
-                                        <span className="pi-name">{hasBrand(item.id) ? <Brand id={item.id} extra="sm" /> : null}{formatPresetName(item.id, item.name, resolvedLanguage === "zh")}{item.popular ? <span className="chip purple xs">{t("modelConfig.popularBadge")}</span> : null}{item.local ? <span className="chip blue xs">{t("modelConfig.localBadge")}</span> : null}</span>
-                                        <span className="pi-desc">{formatPresetDesc(item.id, item.desc, resolvedLanguage === "zh")}</span>
-                                        <span className="pi-desc">{item.auth.map((auth) => getModelAuthTypes(zh).find((entry) => entry.id === auth)?.label ?? auth).join(" · ")}</span>
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                              );
-                            })}
+                            <ProviderCatalog
+                              presets={presets}
+                              selectedPresetId={presetSel}
+                              zh={resolvedLanguage === "zh"}
+                              query={presetQuery}
+                              onQueryChange={setPresetQuery}
+                              onSelectPreset={(item) => { setProviderBaseline(null); setEditorStart(null); setStartExpanded(false); setModelsTab("catalog"); setEditor(draftFromPreset(item)); setPresetSel(item.id); }}
+                            />
                           </div>
                         ) : null}
                       </div>
@@ -2124,6 +2198,10 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                   )
                 ) : null}
                 <span className="right">
+                  {balanceResults.editor ? <BalanceResultBlock result={balanceResults.editor} variant="inline" /> : null}
+                  {providerBalanceTarget({ providerId: editor.id || undefined, endpointUrl: editor.endpointUrl }) ? (
+                    <button type="button" className="btn outline" disabled={busy || checkingBalance.has("editor")} onClick={() => void onBalance("editor", editExisting ? editor.id : undefined, editor.endpointUrl || undefined, editorTestSecret(editor), parseHeaders(editor.headersText))}>{checkingBalance.has("editor") ? t("modelConfig.checkingBalance") : t("modelConfig.checkBalance")}</button>
+                  ) : null}
                   {testResult && testResult.source === "editor" ? (
                     <span className={`test-result inline ${testResult.ok ? "ok" : "fail"}`} role="status">
                       <Icon name={testResult.ok ? "check" : "alert"} extra="sm" />
@@ -2193,7 +2271,10 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                   : ["config-error", "connection-failed", "offline"].includes(provider.status) ? "is-error"
                     : ["not-authenticated", "auth-expired"].includes(provider.status) ? "is-warn" : "";
                 const custom = SOURCE_GROUP(provider.source) !== "native";
+                const removable = provider.configured ?? (provider.source === "custom");
                 const subline = provider.endpointUrl || formatProviderStatusDetail(provider.statusDetail, t, marks, resolvedLanguage === "zh");
+                const balanceKeyForList = balanceKey("list", provider.id);
+                const balanceSupported = providerBalanceTarget({ providerId: provider.id, endpointUrl: provider.endpointUrl }) !== undefined;
                 const dragging = draggingId === provider.id;
                 const dragClass = dragging ? (dragPhase === "settling" ? " is-settling" : " is-dragging") : "";
                 return (
@@ -2229,12 +2310,23 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                         <span className="pv-count"><span className={`pv-dot dot ${st?.dot || "gray"}`} />{modelCountLabel}</span>
                         <span className="pv-tools">
                           <button type="button" className={`pv-act is-action${testing.has(provider.id) ? " is-testing" : ""}`} disabled={busy || testing.has(provider.id)} data-tip={t("common.test")} aria-label={t("modelConfig.testConnection")} onClick={() => void onTest("list", provider.id)}><Icon name="pulse" /></button>
+                          {balanceSupported ? (
+                            <button type="button" className={`pv-act is-action${checkingBalance.has(balanceKeyForList) ? " is-testing" : ""}`} disabled={busy || checkingBalance.has(balanceKeyForList)} data-tip={t("modelConfig.checkBalance")} aria-label={t("modelConfig.checkBalance")} onClick={() => void onBalance("list", provider.id)}><Icon name="wallet" /></button>
+                          ) : null}
                           <button type="button" className="pv-act is-action" disabled={busy} data-tip={t("common.refresh")} aria-label={t("modelConfig.refreshModels")} onClick={() => void refreshDiscovery()}><Icon name="refresh" /></button>
                           <button type="button" className="pv-act is-action is-edit" data-tip={t("common.edit")} aria-label={t("modelConfig.editProvider")} onClick={() => { setModelEdit(null); setEditor(draftFromProvider(provider)); setEditExisting(true); setConfirmDelete(false); setTestResult(null); }}><Icon name="pencil" /></button>
                           <button type="button" className="pv-act is-action is-copy" data-tip={t("common.copy")} aria-label={t("modelConfig.copyProviderId")} onClick={() => { void navigator.clipboard.writeText(provider.id); toast(`${t("common.copied")} ${provider.id}`); }}><Icon name="copy" /></button>
                         </span>
                       </div>
                       <div className="pv-acts">
+                        {removable && (
+                          <button type="button" className="pv-act pv-delete" disabled={busy}
+                            aria-label={t("common.delete") + " " + provider.name} data-tip={t("common.delete")}
+                            aria-expanded={deleteTarget === provider.id}
+                            onClick={() => setDeleteTarget(deleteTarget === provider.id ? null : provider.id)}>
+                            <Icon name="trash" />
+                          </button>
+                        )}
                         <span className="pv-act is-switch">
                           <button
                             type="button"
@@ -2260,8 +2352,20 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
                         </button>
                       </div>
                     </div>
+                    {removable && deleteTarget === provider.id && (
+                      <div className="pv-delete-confirm" role="group" aria-label={provider.name}>
+                        <span><strong>{provider.name}</strong> · {t("modelConfig.deleteProviderNotice")}</span>
+                        <button type="button" className="btn small outline" disabled={busy} onClick={() => setDeleteTarget(null)}>{t("common.cancel")}</button>
+                        <button type="button" className="btn small danger" disabled={busy} onClick={() => void deleteProvider(provider.id)}>{t("modelConfig.confirmDelete")}</button>
+                      </div>
+                    )}
                     {testResult && testResult.source === "list" && testResult.providerId === provider.id ? (
                       <ProviderTestRow result={testResult} />
+                    ) : null}
+                    {balanceResults[balanceKeyForList] ? (
+                      <div className="pv-test-shell open">
+                        <BalanceResultBlock result={balanceResults[balanceKeyForList]} variant="card" />
+                      </div>
                     ) : null}
                     <div className={`pv-models-shell${open ? " open" : ""}`} aria-hidden={!open}>
                       <div className="pv-models">
@@ -2307,61 +2411,14 @@ export function ModelConfigPage({ client, sessionId, workspaceId, runtimeAvailab
               </div>
               </>
               )}
-              {/* Native sign-in and authorized rosters are a secondary tool here (the Accounts tab owns sign-in), so they sit after the list, folded. */}
-              <NativeModelAccessPane context={modelContext} auth={nativeAuth} visible={shownTab === "providers"} selected={nativeProvider} onSelect={setNativeProvider} onChanged={() => { void refresh(); }} />
-              <div className="mp-sec">
-                <h3>{t("modelConfig.providerOrderTitle")} <span className="chip-code">modelProviderOrder</span></h3>
-                <p className="sec-desc">{t("modelConfig.providerOrderSubtitle")}</p>
-                {orderEdit ? (
-                  <>
-                    <div className="cycle-pool">
-                      {orderDraft.map((id, index) => (
-                        <span key={id} className="cycle-chip" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                          <span className="mono">{id}</span>
-                          <button type="button" className="icon-btn small" disabled={index === 0} aria-label={t("modelConfig.moveUp")} onClick={() => setOrderDraft((current) => {
-                            if (index === 0) return current;
-                            const next = current.slice();
-                            const prev = next[index - 1]!;
-                            next[index - 1] = next[index]!;
-                            next[index] = prev;
-                            return next;
-                          })}><Icon name="arrow-l" extra="sm" /></button>
-                          <button type="button" className="icon-btn small" disabled={index === orderDraft.length - 1} aria-label={t("modelConfig.moveDown")} onClick={() => setOrderDraft((current) => {
-                            if (index >= current.length - 1) return current;
-                            const next = current.slice();
-                            const after = next[index + 1]!;
-                            next[index + 1] = next[index]!;
-                            next[index] = after;
-                            return next;
-                          })}><Icon name="arrow-r" extra="sm" /></button>
-                          <span className="chip-remove" role="button" tabIndex={0} onClick={() => setOrderDraft((current) => current.filter((item) => item !== id))}><Icon name="x" /></span>
-                        </span>
-                      ))}
-                    </div>
-                    <div className="cycle-pool">
-                      <span className="cycle-pool-label">{t("modelConfig.availableToAdd")}</span>
-                      {providers.filter((provider) => !orderDraft.includes(provider.id)).map((provider) => (
-                        <button type="button" key={provider.id} className="btn small outline" onClick={() => setOrderDraft((current) => [...current, provider.id])}>{provider.name}</button>
-                      ))}
-                    </div>
-                    <div className="cycle-edit-actions">
-                      <button type="button" className="btn small primary" disabled={busy} onClick={() => void saveProviderOrder()}><Icon name="check" extra="sm" />{t("modelConfig.saveOrder")}</button>
-                      <button type="button" className="btn small outline" onClick={() => setOrderEdit(false)}>{t("common.cancel")}</button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="cycle-flow">
-                      {(data?.modelProviderOrder ?? []).length === 0 ? <span className="muted small">{t("modelConfig.notConfigured")}</span> : (data?.modelProviderOrder ?? []).map((id, index) => (
-                        <span key={id} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                          {index ? <span className="cycle-arrow"><Icon name="arrow-r" extra="sm" /></span> : null}
-                          <span className="cycle-chip"><span className="mono">{id}</span></span>
-                        </span>
-                      ))}
-                    </div>
-                    <div style={{ marginTop: 12 }}><button type="button" className="btn small outline" onClick={() => { setOrderEdit(true); setOrderDraft([...(data?.modelProviderOrder ?? [])]); }}><Icon name="pencil" extra="sm" />{t("modelConfig.editOrder")}</button></div>
-                  </>
-                )}
+              <div className="mc-ofm-panel">
+                <OfmAppsPanel
+                  client={client}
+                  zh={resolvedLanguage === "zh"}
+                  query=""
+                  preview={preview}
+                  onSynced={() => { void refresh(); }}
+                />
               </div>
             </>
           )}

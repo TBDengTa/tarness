@@ -64,7 +64,7 @@ export function getPreviewSkillshareStatus(): SkillshareResultMap["skillshare.st
 
 export function getPreviewSkillshareSearch(zh = isZh(), source: SkillshareSource = "dsh"): SkillshareResultMap["skillshare.search"] {
   const hits = source === "dsh" ? dshHits(zh) : [clawHit(zh)];
-  return { hits, total: hits.length, page: 0, perPage: 20 };
+  return { hits, total: hits.length, totalKind: "exact", page: 0, perPage: 20, hasMore: false };
 }
 
 export function getPreviewSkillsharePackage(zh = isZh(), source: SkillshareSource = "dsh"): SkillshareResultMap["skillshare.package"] {

@@ -11,6 +11,7 @@ import { LocalCredentialVault } from './remote/local-vault.js'
 import { connectRemoteServices } from './remote/connected-services.js'
 import { timeTravelService } from './time-travel-service.js'
 import { RuntimeInstaller } from '@tarness/runtime-installer'
+import { createOmpModelsService } from '@tarness/host-client-api/models'
 import { defaultOmpAgentDir } from '@tarness/studio-host'
 import { DesktopPrediction, registerPredictionIpc } from './prediction.js'
 import { registerSkillshareTokenIpc } from './chrome-skillshare.js'
@@ -307,9 +308,10 @@ export async function main(): Promise<void> {
     : appPngNativeIcon !== undefined && !appPngNativeIcon.isEmpty()
       ? appPngNativeIcon
       : undefined
-  const brandingIconPath = appIcon !== undefined && appNativeIcon !== undefined && !appNativeIcon.isEmpty()
-    ? appIcon
-    : appPngIcon
+  // Shell APIs (Start Menu shortcut + window app details) need a real Win32
+  // ICO path. Prefer the bundled icon.ico even if nativeImage cannot decode it
+  // for the window itself, otherwise the taskbar falls back to Electron's icon.
+  const brandingIconPath = appIcon ?? appPngIcon
   if (process.platform === 'win32') {
     void ready.then(() => {
       registerWindowsAppIdentity({ appUserId: resolveAppUserModelId(), iconPath: brandingIconPath })
@@ -545,6 +547,7 @@ export async function main(): Promise<void> {
   const storageDefaultCanvas = canvasDataDir(app.getPath('userData'))
   let canvasService: CanvasDesktopService | undefined
   const storagePolicy = new StoragePolicyService({
+    agentDir: join(desktopPaths().stateRoot, 'dsh-home'),
     userDataDir: app.getPath('userData'),
     home: app.getPath('home'),
     hooks: {
@@ -562,7 +565,14 @@ export async function main(): Promise<void> {
   try {
     if (storageStartup.downloads !== storageDefaultDownloads) app.setPath('downloads', storageStartup.downloads)
   } catch { /* 保留系统下载目录，仅使用内嵌浏览器默认目录策略 */ }
+  const canvasAgentDir = join(desktopPaths().stateRoot, 'dsh-home')
   canvasService = new CanvasDesktopService({
+    agentDir: canvasAgentDir,
+    models: createOmpModelsService({
+      agentDir: canvasAgentDir,
+      locateOmp: async () => undefined,
+      getCwd: () => hostFactory.activeWorkspaceCwd() ?? undefined,
+    }),
     dataDir: storageStartup.canvasProjects,
     home: app.getPath('home'),
     preloadPath: join(app.getAppPath(), 'dist', 'canvas-preload.cjs'),
@@ -1148,7 +1158,7 @@ export async function main(): Promise<void> {
     const disposePrediction = registerPredictionIpc({ ipcMain,isTrustedSender: isTrustedLocalSender,manager:prediction,isVisible:(sender)=>{const owner=BrowserWindow.fromWebContents(sender as WebContents);return !!owner&&owner.isVisible()&&!owner.isMinimized()} })
     const disposeBrowserObservation = registerBrowserObservationIpc({ ipcMain, isTrustedSender: isTrustedLocalSender, manager: browserObservation, isVisible: (sender) => { const owner = BrowserWindow.fromWebContents(sender as WebContents); return !!owner && owner.isVisible() && !owner.isMinimized() } })
     const disposeManagedBrowser = registerManagedBrowserIpc({ ipcMain, isTrustedSender, isLocal: () => true, manager: managedBrowser })
-    const designMode = new DesktopDesignMode({ directory: () => join(activeMediaDirectory(), 'design-captures') })
+    const designMode = new DesktopDesignMode({ directory: () => join(activeMediaDirectory(), 'design-captures'), captureSource: managedBrowser })
     const disposeDesignMode = registerDesignModeIpc({ ipcMain, isTrustedSender: isTrustedLocalSender, service: designMode })
     const disposeCanvas = registerCanvasIpc({
       ipcMain: {

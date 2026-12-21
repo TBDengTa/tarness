@@ -357,7 +357,11 @@ export async function packageDesktop() {
     rmSync(zipPath, { force: true });
     const tarArgs = ["-a", "-c", "-f", zipPath, "-C", stagingParent, packageName];
     if (platform === "win32") {
-      run("tar.exe", tarArgs, { cwd: releaseDir });
+      // Under Git Bash `tar.exe` resolves to GNU tar, which ignores `-a` for
+      // `.zip` and writes an uncompressed tar, and treats drive-letter output
+      // paths as remote hosts. Use Windows' bundled bsdtar explicitly.
+      const systemTar = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+      run(existsSync(systemTar) ? systemTar : "tar.exe", tarArgs, { cwd: releaseDir });
     } else {
       run("tar", tarArgs, { cwd: releaseDir });
     }

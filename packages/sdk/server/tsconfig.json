@@ -8,6 +8,8 @@
     "src"
   ],
   "references": [
+    { "path": "../../llm/token-meter" },
+    { "path": "../../shell/shell" },
     {
       "path": "../../fs/fs"
     },

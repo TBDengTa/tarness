@@ -348,6 +348,52 @@ export class ConversationWorkspaceStore {
   openNewWindow(owner = this.state.documents.find(doc => doc.id === this.state.activeDocumentId), options?: { noContextFiles?: boolean }) {
     return this.open({ targetId: owner?.ref.targetId ?? null, workspaceId: owner?.ref.workspaceId, previewProjectId: owner?.ref.previewProjectId, draftId: createDraftId(), ...(options?.noContextFiles ? { noContextFiles: true } : {}) }, "float", this.nextWindowRect());
   }
+  /** 打开/聚焦一个真正的独立系统对话窗口：复用同一个 view（保留正文、草稿与工具实例），不切换主窗口路由。 */
+  openNative(documentId?: string, rect?: { x: number; y: number; width: number; height: number }): string | undefined {
+    const targetDocumentId = documentId ?? this.state.activeDocumentId ?? undefined
+    if (!targetDocumentId) return undefined
+    const document = this.state.documents.find(item => item.id === targetDocumentId)
+    if (!document) return undefined
+    const size = rect ?? this.nextWindowRect({ width: 840, height: 720 })
+    return this.batch(() => {
+      const existing = this.state.views.find(view => view.documentId === targetDocumentId)
+      if (existing) {
+        if (existing.placement === 'docked') this.hosts.existing(targetDocumentId)?.tools?.store.removeConversationPanel(existing.id)
+        if (existing.placement === 'native') {
+          if (existing.pin !== 'window' && existing.pin !== 'topmost') this.manager.patch(existing.id, { pin: 'window' })
+          this.activate(existing.id)
+          this.publish()
+          return existing.id
+        }
+        this.manager.transaction(() => {
+          this.manager.float(existing.id, size, true)
+          this.manager.patch(existing.id, { pin: 'window' })
+        })
+        this.activate(existing.id)
+        this.publish()
+        return existing.id
+      }
+      const id = createDraftId()
+      this.manager.register({ id, content: { kind: 'conversation', documentId: document.id }, title: document.title, placement: 'native', pin: 'window', minimum: WINDOW_MINIMUM, rect: size, minimized: false, maximized: false })
+      this.activate(id)
+      this.publish()
+      return id
+    })
+  }
+  /** 新建草稿并直接落在独立系统窗口中；不先经过主区/应用内浮窗，避免闪现。 */
+  openNewNative(owner = this.state.documents.find(doc => doc.id === this.state.activeDocumentId), rect?: { x: number; y: number; width: number; height: number }): string {
+    const size = rect ?? this.nextWindowRect({ width: 840, height: 720 })
+    return this.batch(() => {
+      const id = this.open({ targetId: owner?.ref.targetId ?? null, workspaceId: owner?.ref.workspaceId, previewProjectId: owner?.ref.previewProjectId, draftId: createDraftId() }, 'float', size)
+      this.manager.transaction(() => {
+        this.manager.float(id, size, true)
+        this.manager.patch(id, { pin: 'window' })
+      })
+      this.activate(id)
+      this.publish()
+      return id
+    })
+  }
   /** /new changes this view's conversation, retaining its window and workspace tools. */
   startDraftInView(viewId: string, transfer?: (previousDocumentId: string, documentId: string) => void, title?: string, options?: { noContextFiles?: boolean }): string {
     return this.batch(() => {

@@ -36,11 +36,19 @@ function expectedFailure(error: ManualCompactionError): CommandResult {
         kind: 'error',
         text: 'The history selected for compaction changed before it could be replaced. The attempt is recorded in the session log.',
       }
-    case 'summary':
+    case 'summary': {
+      const cause = error.cause instanceof Error ? error.cause.message : String(error.cause)
+      if (/429|rate.limit|限流/i.test(cause)) {
+        return { kind: 'error', text: '供应商暂时限流（HTTP 429），请稍后再试。原对话已保留。' }
+      }
+      if (cause.includes('summary is not smaller')) {
+        return { kind: 'success', text: '摘要没有比原文更短，已保留原文。积累更多对话后再压缩。' }
+      }
       return {
         kind: 'error',
         text: 'Compaction could not produce a useful summary. The attempt is recorded in the session log.',
       }
+    }
     case 'commit':
       return {
         kind: 'error',

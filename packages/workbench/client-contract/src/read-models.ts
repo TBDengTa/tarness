@@ -606,6 +606,8 @@ export interface ModelCatalogEntry extends ModelExecutionMetadata, ModelRequestO
 
 /** One configured or discovered provider on the model-config page. */
 export interface ModelProviderRecord {
+  /** True for a saved models.yml row, including rows created from presets. */
+  readonly configured?: boolean;
   readonly id: string;
   readonly name: string;
   readonly source: ModelProviderSource;
@@ -1047,7 +1049,15 @@ export interface PluginMarketEntry {
   readonly family?: "code-plugin" | "bundle-plugin";
   readonly downloads?: number;
   readonly official?: boolean;
+  /** Whether the DSH index declares engines.dsh for this entry. */
+  readonly dshCompatible?: boolean;
+  /** Whether the Host can resolve an install target for this entry. */
+  readonly installable?: boolean;
+  readonly installUnavailableReason?: string;
 }
+
+/** How a plugin market total should be interpreted by the client. */
+export type PluginMarketTotalKind = "exact" | "unknown" | "capped";
 
 /** Public plugin market inventory, aggregated from built-in indexes. */
 export interface PluginMarketReadModel {
@@ -1055,7 +1065,11 @@ export interface PluginMarketReadModel {
   readonly sourceId?: PluginMarketSource;
   readonly sourceUrl: string;
   readonly plugins: ReadonlyArray<PluginMarketEntry>;
-  readonly total: number;
+  /** Present only when the source reports an authoritative count. */
+  readonly total?: number;
+  readonly totalKind: PluginMarketTotalKind;
+  readonly searchCapped?: boolean;
+  readonly categories?: ReadonlyArray<{ readonly id: string; readonly count: number }>;
   readonly page: number;
   readonly pageSize: number;
   readonly nextCursor?: string;

@@ -268,7 +268,7 @@ export function ComposerModePicker({
   const goalReady = preview || nextTurnOnly || can("goal.create");
   const vibeReady = preview || nextTurnOnly || can("mode.vibe.enter");
   const loopReady = preview || can("loop.enable");
-  const fastReady = preview || can("session.fast.set");
+  const fastReady = preview || (can("session.fast.set") && snapshot?.fast !== undefined);
   const prewalkReady = preview || can("session.prewalk.arm");
 
   useEffect(() => {

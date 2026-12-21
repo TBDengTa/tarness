@@ -1,3 +1,4 @@
+import { createHash, webcrypto } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { SessionId, StudioClient, ThreadId } from "@tarness/client-contract";
 import { ensureSelectedSessionActive } from "./sessionLifecycle";
@@ -34,6 +35,19 @@ describe("ensureSelectedSessionActive", () => {
     });
 
     expect(command).toHaveBeenCalledWith("session.resume", { threadId: selectedThreadId });
+  });
+
+  it("derives the desktop catalog thread ID for a session opened without one", async () => {
+    vi.stubGlobal("crypto", webcrypto);
+    try {
+      const selectedSessionId = "historical-session" as SessionId;
+      const { client, command } = completedResumeClient(selectedSessionId);
+      await ensureSelectedSessionActive(client, { selectedSessionId });
+      const digest = createHash("sha256").update(selectedSessionId).digest("hex");
+      expect(command).toHaveBeenCalledWith("session.resume", { threadId: `thread-${digest.slice(0, 24)}` });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("does not resume when the viewed session is already active", async () => {

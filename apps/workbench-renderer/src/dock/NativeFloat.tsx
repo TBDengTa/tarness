@@ -67,14 +67,30 @@ export function NativeWindowHost({ id, title, rect, sourceRect, minimized, maxim
   focusEvent: string; acceptsFocus: (event: Event) => boolean;
   children: (surface: { doc: Document; key: string; bounds: DockRect }) => ReactNode;
 }) {
-  const current = useRef({ title, rect, sourceRect, minimized, maximized, topmost, minimum, onSurface, onState, onClose, onRehome, onError, onFocus, acceptsFocus });
-  current.current = { title, rect, sourceRect, minimized, maximized, topmost, minimum, onSurface, onState, onClose, onRehome, onError, onFocus, acceptsFocus };
+  const current = useRef({ title, rect, sourceRect, minimized, maximized, topmost, minimum, onSurface, onState, onClose, onRehome, onError, onFocus, acceptsFocus, focusEvent });
+  current.current = { title, rect, sourceRect, minimized, maximized, topmost, minimum, onSurface, onState, onClose, onRehome, onError, onFocus, acceptsFocus, focusEvent };
   const [surface, setSurface] = useState<{ doc: Document; key: string } | null>(null);
   const [bounds, setBounds] = useState<DockRect>({ x: 0, y: 0, width: 640, height: 560 });
+  const keyRef = useRef<string | undefined>(undefined);
+  const readyRef = useRef(false);
+  const pendingFocusRef = useRef(false);
   useEffect(() => {
     const api = globalThis.ompStudioChrome;
     if (!api?.prepareFloatWindow || !api.controlFloatWindow) return;
     let disposed = false, key: string | undefined, release: (() => void) | undefined, unstyle: (() => void) | undefined, unwatch: (() => void) | undefined;
+    const focusEventName = current.current.focusEvent;
+    const requestFocus = () => {
+      if (disposed) return;
+      const currentKey = keyRef.current;
+      if (!currentKey || !readyRef.current) { pendingFocusRef.current = true; return }
+      pendingFocusRef.current = false;
+      void api.controlFloatWindow!({ key: currentKey, action: "focus" });
+    };
+    const onFocusRequest = (event: Event) => {
+      if (!current.current.acceptsFocus(event)) return;
+      requestFocus();
+    };
+    window.addEventListener(focusEventName, onFocusRequest);
     const open = async () => {
       try {
         const initial = current.current;
@@ -82,6 +98,7 @@ export function NativeWindowHost({ id, title, rect, sourceRect, minimized, maxim
           ...(initial.rect ? { rect: initial.rect } : initial.sourceRect ? { sourceRect: initial.sourceRect } : {}),
           ...(initial.minimum ? { minWidth: initial.minimum.width, minHeight: initial.minimum.height } : {}), minimized: initial.minimized, maximized: initial.maximized });
         key = ticket.key;
+        keyRef.current = key;
         if (disposed) { await api.controlFloatWindow!({ key, action: "close" }); return; }
         const child = window.open(ticket.url, ticket.key);
         if (!child) throw new Error("Desktop window could not be opened");
@@ -105,7 +122,9 @@ export function NativeWindowHost({ id, title, rect, sourceRect, minimized, maxim
     };
     void open();
     return () => {
-      disposed = true; unwatch?.(); release?.(); unstyle?.();
+      disposed = true; pendingFocusRef.current = false; readyRef.current = false; keyRef.current = undefined;
+      window.removeEventListener(focusEventName, onFocusRequest);
+      unwatch?.(); release?.(); unstyle?.();
       if (key) { const closing = key; queueMicrotask(() => { void api.controlFloatWindow!({ key: closing, action: "close" }); }); }
     };
   }, [id]);
@@ -114,17 +133,17 @@ export function NativeWindowHost({ id, title, rect, sourceRect, minimized, maxim
     const view = surface.doc.defaultView!;
     const resize = () => setBounds({ x: 0, y: 0, width: view.innerWidth, height: view.innerHeight });
     resize(); view.addEventListener("resize", resize);
-    void globalThis.ompStudioChrome!.controlFloatWindow!({ key: surface.key, action: "ready" });
+    void globalThis.ompStudioChrome!.controlFloatWindow!({ key: surface.key, action: "ready" }).then(() => {
+      readyRef.current = true;
+      if (pendingFocusRef.current) {
+        pendingFocusRef.current = false;
+        void globalThis.ompStudioChrome!.controlFloatWindow!({ key: surface.key, action: "focus" });
+      }
+    });
     return () => view.removeEventListener("resize", resize);
   }, [surface]);
   useEffect(() => { if (surface) void globalThis.ompStudioChrome!.controlFloatWindow!({ key: surface.key, action: "topmost", topmost }); }, [surface, topmost]);
   useEffect(() => { if (surface) surface.doc.title = title; }, [surface, title]);
-  useEffect(() => {
-    if (!surface) return;
-    const open = (event: Event) => { if (current.current.acceptsFocus(event)) void globalThis.ompStudioChrome!.controlFloatWindow!({ key: surface.key, action: "focus" }); };
-    window.addEventListener(focusEvent, open);
-    return () => window.removeEventListener(focusEvent, open);
-  }, [surface, focusEvent]);
   return surface ? createPortal(<SurfaceProvider document={surface.doc}>{children({ ...surface, bounds })}<TipHost /></SurfaceProvider>, surface.doc.body) : null;
 }
 

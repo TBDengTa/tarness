@@ -175,17 +175,17 @@ const terminalApi: OmpStudioTerminalApi = {
 contextBridge.exposeInMainWorld('ompStudioTerminal', Object.freeze(terminalApi))
 
 const designModeApi: DesignModeApi = {
-  open: input => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.open, input),
-  setBounds: (sessionId, bounds) => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.bounds, { sessionId, bounds }),
-  pick: sessionId => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.pick, { sessionId }),
-  close: sessionId => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.close, { sessionId }),
+  pick: input => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.pick, input),
+  cancel: input => ipcRenderer.invoke(DESIGN_MODE_CHANNELS.cancel, input),
 }
 contextBridge.exposeInMainWorld('ompStudioDesignMode', Object.freeze(designModeApi))
 contextBridge.exposeInMainWorld('ompStudioCanvas', Object.freeze({
   status: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.status),
   attach: (input: Parameters<CanvasBridgeApi['attach']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.attach, input),
-  setBounds: (bounds: Parameters<CanvasBridgeApi['setBounds']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setBounds, bounds),
-  setVisible: (visible: boolean) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setVisible, visible),
+  setBounds: (surfaceId: string, bounds: Parameters<CanvasBridgeApi['setBounds']>[1]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setBounds, { surfaceId, bounds }),
+  setVisible: (surfaceId: string, visible: boolean) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setVisible, { surfaceId, visible }),
+  detach: (surfaceId: string) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.detach, { surfaceId }),
+  park: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.park),
   navigate: (mode?: CanvasWindowOpenMode) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.navigate, mode ?? 'new'),
   reload: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.reload),
   refreshModels: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.refreshModels),

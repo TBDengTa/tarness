@@ -255,8 +255,9 @@ body.is-pv-sorting * {
 .pv-engine-chip {
   --c: var(--text-3);
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-6);
+  gap: 0 var(--sp-6);
   max-width: 100%;
   min-height: 22px;
   padding: 1px var(--sp-8) 1px var(--sp-6);
@@ -270,6 +271,8 @@ body.is-pv-sorting * {
 }
 .pv-engine-chip > .icon { flex: none; color: var(--c); }
 .pv-engine-chip > code { color: var(--c); font-family: var(--font-mono); font-weight: var(--fw-semibold); }
+.pv-engine-chip > .pv-engine-sep { flex: none; color: var(--text-faint); }
+.pv-engine-chip > .pv-engine-owner { min-width: 0; color: var(--text-2); }
 .pv-engine-chip[data-source="explicit"] { --c: var(--accent); }
 .pv-engine-chip:is([data-source="discovery"], [data-source="name"]) { --c: var(--blue); }
 .pv-engine-chip[data-source="probe-cache"] { --c: var(--green); }
@@ -340,6 +343,17 @@ body.is-pv-sorting * {
 .pv-name > span { min-width: 0; overflow-wrap: break-word; }
 /* 右侧尾栏：静止时是「● N 个模型」，悬停 / 聚焦时四个工具按钮叠在同一格里
    换上来，不再给隐藏按钮预留一段空白。 */
+.pv-delete-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  padding: var(--sp-12);
+  border-top: 1px solid var(--border);
+}
+.pv-delete-confirm span { flex: 1 1 200px; overflow-wrap: anywhere; }
+.pv-acts .pv-delete:hover, .pv-acts .pv-delete[aria-expanded="true"] { color: var(--danger, #cb3636); }
+
 .pv-tail {
   display: grid;
   justify-items: end;
@@ -719,6 +733,10 @@ body.is-pv-sorting * {
   max-width: 440px;
 }
 .test-result.inline .icon { width: 13px; height: 13px; flex: none; }
+.balance-result .balance-row { display: flex; flex-direction: column; gap: 2px; }
+.balance-result .balance-total { font-size: var(--fs-13); font-weight: 600; }
+.balance-result .balance-breakdown { font-size: var(--fs-11); opacity: 0.9; }
+.balance-result .balance-unavailable { font-weight: 600; }
 
 /* 供应商卡片内的测试结果行（pv-head 与 pv-models 之间）。
    外层 .pv-test-shell 是 0fr→1fr 的 grid 行：结果出现时卡片随之向下拉长展开；

@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-timeline",
   "description": "Replace Todo in long-running sessions with task trees, a live progress bar, and timed reports",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "icon": "./icon.svg",
   "type": "module",
   "license": "Apache-2.0",

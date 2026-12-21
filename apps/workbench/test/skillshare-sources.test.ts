@@ -107,7 +107,8 @@ test("DSH market reads bundled skills locally without calling the network", asyn
   }) as typeof fetch;
   try {
     const home = await env.bridge.skillshare.command("skillshare.home", { source: "dsh" }) as SkillshareResultMap["skillshare.home"];
-    assert.ok(home.stats.packages > 0);
+    assert.ok((home.stats?.packages ?? 0) > 0);
+    assert.equal(home.totalKind, "exact");
     assert.ok(home.recent.length > 0);
     assert.ok(home.recent.every(hit => hit.source === "dsh"));
     assert.ok(home.recent.some(hit => hit.package === "pdf-toolkit" && hit.category === "办公套件"));
@@ -117,6 +118,9 @@ test("DSH market reads bundled skills locally without calling the network", asyn
     assert.ok(search.hits.length > 0);
     assert.ok(search.hits.every(hit => hit.source === "dsh"));
     assert.ok(search.hits.some(hit => hit.package === "pdf-toolkit"));
+    assert.equal(search.totalKind, "exact");
+    assert.equal(search.total, search.hits.length);
+    assert.equal(search.hasMore, false);
 
     const categorySearch = await env.bridge.skillshare.command("skillshare.search", { source: "dsh", query: "办公套件" }) as SkillshareResultMap["skillshare.search"];
     assert.ok(categorySearch.hits.some(hit => hit.package === "pdf-toolkit"));
@@ -137,7 +141,7 @@ test("DSH market reads bundled skills locally without calling the network", asyn
   }
 });
 
-test("ClawHub market only returns remote community skills with source details", async () => {
+test("ClawHub market pages the catalog with cursors and marks search results as capped", async () => {
   const env = makeBridge();
   const originalFetch = globalThis.fetch;
   const requested: string[] = [];
@@ -150,10 +154,22 @@ test("ClawHub market only returns remote community skills with source details", 
     updatedAt: 1000,
     install: { reference: "alice/remote-pdf" },
   };
+  const secondItem = {
+    slug: "remote-notes",
+    ownerHandle: "alice",
+    summary: "Remote notes toolkit",
+    stats: { downloads: 7 },
+    latestVersion: { version: "1.0.0" },
+    updatedAt: 2000,
+    install: { reference: "alice/remote-notes" },
+  };
   globalThis.fetch = (async (input: string | URL | Request) => {
     const url = new URL(requestUrl(input));
     requested.push(url.toString());
-    if (url.pathname === "/api/v1/skills") return jsonResponse({ items: [remoteItem] });
+    if (url.pathname === "/api/v1/skills") {
+      if (url.searchParams.get("cursor") === "cursor-2") return jsonResponse({ items: [remoteItem, secondItem], nextCursor: "cursor-3" });
+      return jsonResponse({ items: [remoteItem], nextCursor: "cursor-2" });
+    }
     if (url.pathname === "/api/v1/search") return jsonResponse({ results: [remoteItem] });
     if (url.pathname === "/api/v1/skills/remote-pdf") {
       return jsonResponse({
@@ -168,19 +184,35 @@ test("ClawHub market only returns remote community skills with source details", 
     assert.equal(home.recent.length, 1);
     assert.equal(home.recent[0]?.package, "alice/remote-pdf");
     assert.equal(home.recent[0]?.source, "clawhub");
-    assert.ok([...home.recent, ...home.popular, ...home.trending].every(hit => hit.source === "clawhub"));
-    assert.ok(![...home.recent, ...home.popular, ...home.trending].some(hit => hit.package === "pdf-toolkit" || hit.package === "poster-design"));
+    assert.equal(home.totalKind, "unknown");
+    assert.equal(home.stats?.packages, undefined);
     assert.equal(requested.filter(url => url.includes("/api/v1/skills?")).length, 3);
 
     const search = await env.bridge.skillshare.command("skillshare.search", { source: "clawhub", query: "pdf" }) as SkillshareResultMap["skillshare.search"];
     assert.equal(search.hits.length, 1);
     assert.equal(search.hits[0]?.package, "alice/remote-pdf");
     assert.equal(search.hits[0]?.source, "clawhub");
-    assert.ok(search.hits.every(hit => hit.source === "clawhub"));
+    assert.equal(search.totalKind, "capped");
+    assert.equal(search.searchCapped, true);
+    assert.equal(search.hasMore, false);
+    assert.equal(search.total, undefined);
+    assert.ok(requested.some(url => url.includes("/api/v1/search?q=pdf&limit=100")));
 
-    const listing = await env.bridge.skillshare.command("skillshare.search", { source: "clawhub", query: "", sort: "downloads" }) as SkillshareResultMap["skillshare.search"];
-    assert.equal(listing.hits[0]?.package, "alice/remote-pdf");
-    assert.ok(listing.hits.every(hit => hit.source === "clawhub"));
+    const firstPage = await env.bridge.skillshare.command("skillshare.search", { source: "clawhub", query: "", sort: "downloads" }) as SkillshareResultMap["skillshare.search"];
+    assert.equal(firstPage.hits[0]?.package, "alice/remote-pdf");
+    assert.equal(firstPage.totalKind, "unknown");
+    assert.equal(firstPage.total, undefined);
+    assert.equal(firstPage.hasMore, true);
+    assert.equal(firstPage.nextCursor, "cursor-2");
+    assert.equal(firstPage.perPage, 48);
+    assert.ok(requested.some(url => url.includes("/api/v1/skills?limit=48&sort=downloads")));
+
+    const secondPage = await env.bridge.skillshare.command("skillshare.search", { source: "clawhub", query: "", sort: "downloads", cursor: firstPage.nextCursor }) as SkillshareResultMap["skillshare.search"];
+    assert.deepEqual(secondPage.hits.map(hit => hit.package), ["alice/remote-pdf", "alice/remote-notes"]);
+    assert.equal(secondPage.hasMore, true);
+    assert.equal(secondPage.nextCursor, "cursor-3");
+    assert.ok(secondPage.hits.every(hit => hit.source === "clawhub"));
+    assert.ok(requested.some(url => url.includes("cursor=cursor-2")));
 
     const detail = await env.bridge.skillshare.command("skillshare.package", { source: "clawhub", package: "alice/remote-pdf" }) as SkillshareResultMap["skillshare.package"];
     assert.equal(detail.source, "clawhub");

@@ -1,4 +1,4 @@
-import type { CommandName, ConfigWriteResult, ModelDiscoveryResult, ModelProviderProbeInput, ModelProviderTestResult, StudioClient } from "@tarness/client-contract";
+import type { CommandName, ConfigWriteResult, ModelDiscoveryResult, ModelProviderBalanceInput, ModelProviderBalanceResult, ModelProviderTestInput, ModelProviderProbeInput, ModelProviderTestResult, StudioClient } from "@tarness/client-contract";
 import { waitReceipt } from "../../hostError";
 
 export async function runWrite<T extends Extract<CommandName, `models.${string}`>>(
@@ -12,10 +12,18 @@ export async function runWrite<T extends Extract<CommandName, `models.${string}`
 
 export async function runTest(
   client: StudioClient,
-  input: { readonly providerId?: string; readonly api?: string; readonly endpointUrl?: string; readonly apiKey?: string },
+  input: ModelProviderTestInput,
 ): Promise<ModelProviderTestResult> {
   const handle = await client.command("models.provider.test", input as never);
   return waitReceipt<ModelProviderTestResult>(client, handle.requestId);
+}
+
+export async function runBalance(
+  client: StudioClient,
+  input: ModelProviderBalanceInput,
+): Promise<ModelProviderBalanceResult> {
+  const handle = await client.command("models.provider.balance", input as never);
+  return waitReceipt<ModelProviderBalanceResult>(client, handle.requestId);
 }
 
 export async function runProbe(

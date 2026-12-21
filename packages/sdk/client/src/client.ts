@@ -16,11 +16,15 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import {
   JsonRpcLineTransport,
   JsonRpcResponseError,
+  type ApprovalRequestParams,
   type CommandExecution,
   type InitializeParams,
   type InitializeResult,
   type SessionModelResult,
   type SessionModelSetParams,
+  type SessionSamplingParameterState,
+  type SessionSamplingSetParams,
+  type SessionSamplingState,
   type SessionPromptParams,
   type SessionResumeParams,
   type SessionQueryParams,
@@ -75,6 +79,21 @@ export class SdkProtocolError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'SdkProtocolError'
+  }
+}
+
+function parseSamplingParameter(value: unknown, label: string): SessionSamplingParameterState {
+  if (!isRecord(value)) throw new SdkProtocolError(`sampling state missing ${label}`)
+  const read = (key: string): number | null => value[key] === null || value[key] === undefined ? null : typeof value[key] === 'number' ? value[key] : null
+  return { authored: read('authored'), effective: read('effective'), inherited: read('inherited') }
+}
+
+function parseSamplingState(value: unknown, method: string): Omit<SessionSamplingState, 'sessionId'> {
+  if (!isRecord(value)) throw new SdkProtocolError(`${method} returned no sampling state: ${JSON.stringify(value)}`)
+  return {
+    temperature: parseSamplingParameter(value.temperature, 'temperature'),
+    topP: parseSamplingParameter(value.topP, 'topP'),
+    topK: parseSamplingParameter(value.topK, 'topK'),
   }
 }
 
@@ -211,6 +230,7 @@ export class HarnessClient {
   private closeTask: Promise<void> | undefined
   private readonly userQuestions = new Map<string, AbortController>()
   private userQuestionHandler: HarnessClientOptions['onUserQuestion']
+  private approvalHandler: HarnessClientOptions['onApprovalRequest']
   private requestHandler: ((method: string, params: Record<string, unknown>) => Promise<unknown>) | undefined
 
   /** @param options - dsh profile, patch, home, process, environment, and timeout options. */
@@ -228,6 +248,7 @@ export class HarnessClient {
     if (this.closeTask !== undefined) throw new TransportClosedError('DeepSeek Harness runtime client is closed')
     if (this.child !== undefined) return
     this.userQuestionHandler = this.options.onUserQuestion
+    this.approvalHandler = this.options.onApprovalRequest
     const child = spawn(this.runtime.command, this.runtime.args, {
       cwd: this.runtime.cwd,
       env: this.runtime.environment(),
@@ -281,6 +302,14 @@ export class HarnessClient {
     })
     const transport = new JsonRpcLineTransport(child.stdout, child.stdin)
     transport.onRequest(async (method, params) => {
+      if (method === 'approval/request' && this.approvalHandler !== undefined) {
+        const request = parseApprovalRequest(params)
+        const result = await this.approvalHandler(request)
+        if (!isRecord(result) || (result.outcome !== 'allowed-once' && result.outcome !== 'rejected' && result.outcome !== 'cancelled')) {
+          throw new SdkProtocolError('approval/request handler returned an invalid outcome')
+        }
+        return { outcome: result.outcome }
+      }
       if (method !== 'user-question/ask') {
         if (this.requestHandler !== undefined) return this.requestHandler(method, params)
         throw new SdkProtocolError(`unknown runtime request: ${method}`)
@@ -411,8 +440,48 @@ export class HarnessClient {
    */
   async setModel(sessionId: string, selection: SessionModelSelection): Promise<SessionModelResult & { sessionId: string }> {
     const result = await this.request('session/model/set', { sessionId, ...selection })
+    return this.parseModelResult('session/model/set', sessionId, result)
+  }
+
+  /**
+   * Read the provider/model route a Session currently uses.
+   * @param sessionId - target Session; an unknown id creates it.
+   * @returns the route, or null when no route is selected yet.
+   */
+  async getModel(sessionId: string): Promise<(SessionModelResult & { sessionId: string }) | null> {
+    const result = await this.request('session/model/get', { sessionId })
+    if (result === null) return null
+    return this.parseModelResult('session/model/get', sessionId, result)
+  }
+
+  /**
+   * Change reasoning effort on a Session's current model route.
+   * @param sessionId - target Session; an unknown id creates it.
+   * @param level - effort level or `auto` to clear the pinned effort.
+   * @returns the route the Session will now use.
+   */
+  async setThinking(sessionId: string, level: string): Promise<SessionModelResult & { sessionId: string }> {
+    const result = await this.request('session/thinking/set', { sessionId, level })
+    return this.parseModelResult('session/thinking/set', sessionId, result)
+  }
+
+  /** Read a Session's authored/effective/inherited sampling parameters. */
+  async getSampling(sessionId: string): Promise<SessionSamplingState> {
+    const result = await this.request('session/sampling/get', { sessionId })
+    const state = parseSamplingState(result, 'session/sampling/get')
+    return { ...state, sessionId }
+  }
+
+  /** Set or reset (null) one sampling parameter on a Session. */
+  async setSampling(sessionId: string, parameter: SessionSamplingSetParams['parameter'], value: number | null): Promise<SessionSamplingState> {
+    const result = await this.request('session/sampling/set', { sessionId, parameter, value })
+    const state = parseSamplingState(result, 'session/sampling/set')
+    return { ...state, sessionId }
+  }
+
+  private parseModelResult(method: string, sessionId: string, result: unknown): SessionModelResult & { sessionId: string } {
     if (!isRecord(result) || typeof result.provider !== 'string' || typeof result.model !== 'string') {
-      throw new SdkProtocolError(`session/model/set returned no route: ${JSON.stringify(result)}`)
+      throw new SdkProtocolError(`${method} returned no route: ${JSON.stringify(result)}`)
     }
     return {
       sessionId,
@@ -681,6 +750,21 @@ function commandExecution(value: unknown): CommandExecution {
     }
   }
   throw new SdkProtocolError(`session/query returned an invalid command result: ${JSON.stringify(value)}`)
+}
+
+/** Validate the approval envelope before handing runtime input to application code. */
+function parseApprovalRequest(value: Record<string, unknown>): ApprovalRequestParams {
+  const { sessionId, toolName, callId, reason } = value
+  if (typeof sessionId !== 'string' || sessionId.length === 0 || typeof toolName !== 'string' || toolName.length === 0
+    || (callId !== undefined && typeof callId !== 'string') || (reason !== undefined && typeof reason !== 'string')) {
+    throw new SdkProtocolError('approval/request requires sessionId, toolName, and optional string callId/reason')
+  }
+  return {
+    sessionId,
+    toolName,
+    ...(callId === undefined ? {} : { callId }),
+    ...(reason === undefined ? {} : { reason }),
+  }
 }
 
 /** Check the question envelope before handing runtime input to application code. */

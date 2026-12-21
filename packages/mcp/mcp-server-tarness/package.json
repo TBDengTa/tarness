@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-mcp-server-tarness",
   "description": "MCP stdio server exposing Tarness skills, canvases, and the Team task board to external engines under the tarness_ tool prefix",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

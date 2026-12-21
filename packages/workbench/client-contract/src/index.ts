@@ -213,6 +213,8 @@ export type { ContextViewIndex, ContextViewResultMap, ContextViewOperation, Cont
 export type { ComputerTarget, ComputerFrame, ComputerAction, ComputerControlState, ComputerWorkspaceSnapshot, ComputerActivityPage, ComputerObservationLease, ComputerStructureNode, ComputerStructureSnapshot, ComputerWorkspaceQuery, ComputerWorkspaceCommand, ComputerWorkspaceOperation, ComputerWorkspaceResultMap, ComputerWorkspaceChange } from "@tarness/studio-protocol";
 export type { UpgradeOperation, UpgradeResultMap, BtwTopicSummary, BtwHistoryTurn, ForeignSessionSummary, ForeignSource, RuntimeAuthProvider, ModelMentionInfo } from "@tarness/studio-protocol";
 export * from "./model-adaptation.js";
+export * from "./provider-balance.js";
+export * from "./provider-apps.js";
 
 export * from "./github.js";
 export * from "./forge.js";

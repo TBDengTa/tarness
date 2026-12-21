@@ -259,6 +259,15 @@ it("does not replace restored chips or close a new naming form when an old-sessi
   expect((screen.getByRole("textbox", { name: "Secret name" }) as HTMLInputElement).value).toBe("new-session-name");
 });
 
+it("pastes ordinary text in a live session without a working vault", async () => {
+  const ref = createRef<ChipComposerHandle>();
+  const query = vi.fn(async () => { throw new Error("vault unavailable"); });
+  render(<ChipComposer ref={ref} secrets={{ sessionId: "session-a", client: { query: query as unknown as StudioClient["query"] } }} />);
+  fireEvent.paste(screen.getByRole("textbox"), { clipboardData: makeClipboard("你能连接其他的画布吗") });
+  await waitFor(() => expect(ref.current!.getSnapshot().text).toBe("你能连接其他的画布吗"));
+  expect(query).not.toHaveBeenCalled();
+});
+
 it("a connected main session still fails closed when its detection request rejects", async () => {
   const ref = createRef<ChipComposerHandle>();
   const query = vi.fn(async () => { throw new Error("vault unavailable"); });

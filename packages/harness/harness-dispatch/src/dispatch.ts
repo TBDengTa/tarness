@@ -173,7 +173,7 @@ export class HarnessDispatch extends Service {
 
   /** The routing service, required here because dispatch has nothing to decide without it. */
   private routes(): HarnessRoutes {
-    const routes = this.ctx.harnessRoutes
+    const routes = this.ctx.get('harnessRoutes')
     if (routes === undefined) throw new Error('dispatch requires the harness-routes plugin')
     return routes
   }

@@ -57,10 +57,6 @@ export function installCanvasIntegration(): void {
     '[data-tarness-brand-hidden="true"]',
     '[data-tarness-upstream-agent-hidden="true"]',
     'html.tarness-agent-probing [data-radix-popper-content-wrapper]',
-    // 画布内置 Agent 的模型选择弹窗由右侧 Tarness 面板接管，探测后若上游仍残留弹窗也不展示。
-    '[data-radix-popper-content-wrapper]:has([role="listbox"][aria-label="模型列表"])',
-    '[data-radix-popper-content-wrapper]:has(input[placeholder^="搜索模型"])',
-    '[data-radix-popper-content-wrapper]:has(input[placeholder*="Search model"])',
   ].join(',\n')
   const AGENT_SEND_LABELS = ['发送消息', '重试发送']
   const AGENT_STOP_LABELS = ['停止回复', '取消发送']
@@ -200,6 +196,16 @@ export function installCanvasIntegration(): void {
     const rootBlock = declarations.join('\n  ')
     return [
       `${HIDDEN_CSS} { display: none !important; }`,
+      `.tarness-picker { width: min(346px, calc(100vw - 24px)) !important; border: 1px solid var(--border); border-radius: 14px !important; box-shadow: 0 12px 36px #1713341a !important; }
+       .tarness-picker [role=listbox] { max-height: min(38vh, 300px); overflow-y: auto; }
+       .tarness-picker [role=option] { border-radius: 8px; font-size: 13px; text-align: left; }
+       .tarness-picker [role=option]:is(:hover,[aria-selected=true]), .tarness-filters [aria-pressed=true] { background: var(--canvas-toolbar-activeBg) !important; color: var(--canvas-toolbar-activeText) !important; }
+       .tarness-filters { display: flex; gap: 5px; overflow-x: auto; padding: 6px 8px; scrollbar-width: thin; }
+       .tarness-filters button { white-space: nowrap; border: 1px solid var(--border); border-radius: 16px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+       [data-tarness-filtered] { display: none !important; }
+       .tarness-efforts { display: flex !important; gap: 6px; }
+       .tarness-efforts button { flex: 1; cursor: pointer; font-size: 13px; }
+       .tarness-efforts button:hover { background: var(--canvas-toolbar-activeBg); }`,
       `html { color-scheme: ${theme === 'dark' ? 'dark' : 'light'}; }`,
       ':root, :root.dark, :root[data-workbench-palette], :root[data-workbench-palette].dark {',
       `  ${rootBlock}`,
@@ -618,9 +624,12 @@ export function installCanvasIntegration(): void {
     const modelLabel = readAgentModelLabel(aside)
     if (state.agentModels.length > 0) {
       if (modelLabel && state.agentModels.some((item: any) => item.label === modelLabel)) {
+        // The composer only displays a label. Preserve the channel chosen in the list.
+        const active = state.agentModels.find(item => item.selected && item.label === modelLabel)
+          ?? state.agentModels.find(item => item.label === modelLabel)
         state.agentModels = state.agentModels.map((item: any) => ({
           ...item,
-          selected: item.label === modelLabel,
+          selected: item === active,
         }))
       } else {
         state.agentModels = state.agentModels.map((item: any) => {
@@ -797,7 +806,7 @@ export function installCanvasIntegration(): void {
           if (!target) {
             outcome = { ok: false, error: '未找到所选模型，请刷新模型列表后重试。' }
           } else {
-            pressAgentButton(target.option)
+            if (!pressAgentButton(target.option)) return { ok: false, error: '当前模型不可选，请刷新列表后重试。' }
             await waitAgentFor(() => !doc.querySelector('[role="listbox"][aria-label="模型列表"]'), 500, 40)
             state.agentModels = models.map((model: any) => ({
               ...model,
@@ -809,8 +818,9 @@ export function installCanvasIntegration(): void {
           }
         } else {
           const current = readAgentModelLabel(aside)
+          const active = models.find(model => model.selected) ?? models.find(model => model.label === current)
           state.agentModels = models.map((model: any) => {
-            const selected = current && model.label === current ? true : (!current && model.selected === true)
+            const selected = model === active
             const next: any = { ...model }
             if (selected) next.selected = true
             else delete next.selected
@@ -1186,12 +1196,69 @@ export function installCanvasIntegration(): void {
     }
   }
 
+  let modelEfforts: Record<string, readonly string[]> = {}
+  function decorateNodePickers(): void {
+    if (doc.documentElement.classList.contains('tarness-agent-probing')) return
+    for (const list of doc.querySelectorAll('[role=listbox][aria-label="模型列表"]')) {
+      const panel = list.closest('[data-slot=popover-content]')
+      if (!panel || panel.closest('aside')) continue
+      panel.classList.add('tarness-picker')
+      const options = Array.from(list.querySelectorAll('[role=option]')) as HTMLElement[]
+      const provider = (option: HTMLElement) => (option.querySelector('.truncate.text-xs')?.textContent || '').trim().replace(/^(.+)-\1$/, '$1')
+      const names = Array.from(new Set(options.map(provider).filter(Boolean)))
+      let filters = panel.querySelector('.tarness-filters')
+      if (!filters && names.length > 1) {
+        filters = doc.createElement('div')
+        filters.className = 'tarness-filters'
+        list.before(filters)
+      }
+      if (!filters) continue
+      const active = filters.dataset.provider || ''
+      if (names.length > 1 && filters.dataset.names !== JSON.stringify(names)) {
+        filters.dataset.names = JSON.stringify(names)
+        filters.replaceChildren(...['', ...names].map(name => {
+          const button = doc.createElement('button')
+          button.type = 'button'
+          button.textContent = name || '全部'
+          button.dataset.name = name
+          button.onclick = () => {
+            filters.dataset.provider = name
+            decorateNodePickers()
+          }
+          return button
+        }))
+      }
+      for (const button of filters.children) button.setAttribute('aria-pressed', String(button.dataset.name === active))
+      for (const option of options) option.toggleAttribute('data-tarness-filtered', !!active && provider(option) !== active)
+    }
+    for (const label of doc.querySelectorAll('div[class~="space-y-2.5"] > div:first-child')) {
+      if (label.textContent !== '推理强度') continue
+      const row = label.nextElementSibling
+      if (!row?.querySelector('button')) continue
+      row.classList.add('tarness-efforts')
+      const trigger = Array.from(doc.querySelectorAll('button[title*="（"]') as NodeListOf<HTMLButtonElement>)
+        .find(button => !button.closest('aside') && button.title.includes(' / ') && button.offsetWidth)
+      if (!trigger) continue
+      const [id, group] = trigger.title.split('（')
+      const levels = modelEfforts[group?.split(' / ')[0] + '/' + id]
+      if (!levels) continue
+      const values: Record<string, string[]> = { 低: ['low'], 中: ['medium'], 高: ['high'], 极高: ['xhigh'] }
+      for (const button of row.querySelectorAll('button')) {
+        const choices = values[button.textContent.trim()]
+        const hide = !!choices && !choices.some(level => levels.includes(level))
+        button.toggleAttribute('data-tarness-filtered', hide)
+        if (hide && button.style.borderColor.includes('--canvas-node-text')) row.querySelector('button')?.click()
+      }
+    }
+  }
+
   let chromeTimer: any
   function scheduleChromeScan(): void {
     if (chromeTimer !== undefined) return
     chromeTimer = setTimeout(() => {
       chromeTimer = undefined
       hideUpstreamChrome()
+      decorateNodePickers()
       scheduleAgentScan()
     }, 120)
   }
@@ -1213,6 +1280,7 @@ export function installCanvasIntegration(): void {
     if (host && typeof host.bootstrap === 'function') {
       void Promise.resolve(host.bootstrap()).then((payload: any) => {
         if (payload) {
+          modelEfforts = payload.modelEfforts ?? {}
           if (payload.theme) applyTheme(payload.theme)
           if (payload.workspaceDirectory) state.workspaceDirectory = String(payload.workspaceDirectory)
         }

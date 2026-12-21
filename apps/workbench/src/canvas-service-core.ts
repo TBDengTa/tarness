@@ -1,7 +1,9 @@
 /**
- * 画布内嵌视图的纯逻辑控制器（不 import electron，可单测）。
+ * 画布内嵌视图的窗口绑定与纯逻辑工具（不 import electron，可单测）。
  *
- * 负责把渲染层给的矩形夹在主窗口内容区内、处理窗口 resize、显隐与销毁。
+ * 一个画布 WebContentsView 可在主窗口与独立系统窗口之间迁移：这里只负责
+ * 把视图挂到某个窗口、按该窗口内容区夹取 bounds、处理显隐和退订。
+ * 窗口关闭/解绑只 detach，不关闭视图；视图生命周期由 CanvasDesktopService 管。
  */
 
 import type { CanvasBounds } from './canvas-service-shared.js'
@@ -41,28 +43,29 @@ export function clampCanvasBounds(
   return { x, y, width, height }
 }
 
-export class CanvasEmbedController {
+/** 单个窗口上的视图绑定；detach 只解绑，不销毁视图。 */
+export class CanvasWindowBinding {
   readonly #window: CanvasEmbedWindow
   readonly #view: CanvasEmbedView
+  readonly #onClosed: (() => void) | undefined
   readonly #unsubscribeResize: () => void
   readonly #unsubscribeClosed: () => void
   #requestedBounds: CanvasBounds | undefined
   #appliedBounds: CanvasBounds | undefined
   #visible = false
-  #destroyed = false
+  #detached = false
 
-  constructor(window: CanvasEmbedWindow, view: CanvasEmbedView) {
+  constructor(window: CanvasEmbedWindow, view: CanvasEmbedView, options: { readonly onClosed?: () => void } = {}) {
     this.#window = window
     this.#view = view
+    this.#onClosed = options.onClosed
     window.attachView(view)
     view.setVisible(false)
     this.#unsubscribeResize = window.subscribeResize(() => {
-      if (this.#destroyed || this.#requestedBounds === undefined) return
+      if (this.#detached) return
       this.#applyBounds()
     })
-    this.#unsubscribeClosed = window.subscribeClosed(() => {
-      this.destroy()
-    })
+    this.#unsubscribeClosed = window.subscribeClosed(() => this.#handleWindowClosed())
   }
 
   get appliedBounds(): CanvasBounds | undefined {
@@ -70,33 +73,35 @@ export class CanvasEmbedController {
   }
 
   get visible(): boolean {
-    return this.#visible
+    return !this.#detached && this.#visible
   }
 
-  get destroyed(): boolean {
-    return this.#destroyed
+  get detached(): boolean {
+    return this.#detached
   }
 
   #applyBounds(): void {
-    if (this.#destroyed || this.#requestedBounds === undefined) return
+    if (this.#detached || this.#requestedBounds === undefined) return
+    if (this.#window.isDestroyed() || this.#view.isDestroyed()) return
     const applied = clampCanvasBounds(this.#requestedBounds, this.#window.getContentSize())
     this.#appliedBounds = applied
     this.#view.setBounds(applied)
   }
 
   setBounds(bounds: CanvasBounds): void {
-    if (this.#destroyed) return
+    if (this.#detached) return
     this.#requestedBounds = bounds
     this.#applyBounds()
   }
 
   setVisible(visible: boolean): void {
-    if (this.#destroyed) return
+    if (this.#detached) return
     this.#visible = visible && !this.#window.isDestroyed() && !this.#view.isDestroyed()
     this.#view.setVisible(this.#visible)
   }
 
   show(bounds?: CanvasBounds): void {
+    if (this.#detached) return
     if (bounds !== undefined) this.setBounds(bounds)
     this.setVisible(true)
   }
@@ -106,45 +111,62 @@ export class CanvasEmbedController {
   }
 
   setBackgroundColor(color: string): void {
-    if (this.#destroyed) return
+    if (this.#detached) return
     this.#view.setBackgroundColor(color)
   }
 
   async loadURL(url: string): Promise<void> {
-    if (this.#destroyed) return
+    if (this.#detached) return
     await this.#view.loadURL(url)
   }
 
   reload(): void {
-    if (this.#destroyed) return
+    if (this.#detached) return
     this.#view.reload()
   }
 
   send(channel: string, ...args: unknown[]): void {
-    if (this.#destroyed || this.#view.isDestroyed()) return
+    if (this.#detached || this.#view.isDestroyed()) return
     this.#view.send(channel, ...args)
   }
 
   focusWindow(): void {
-    if (this.#destroyed || this.#window.isDestroyed()) return
+    if (this.#detached || this.#window.isDestroyed()) return
     this.#window.focus()
   }
 
-  destroy(): void {
-    if (this.#destroyed) return
-    this.#destroyed = true
+  /** 解绑窗口与视图：移除子视图并退订，不关闭视图。 */
+  detach(): void {
+    if (this.#detached) return
+    this.#detached = true
+    this.#visible = false
+    this.#unsubscribeResize()
+    this.#unsubscribeClosed()
+    try {
+      if (!this.#view.isDestroyed()) this.#view.setVisible(false)
+    } catch { /* window/view may already be gone */ }
+    try {
+      this.#window.detachView(this.#view)
+    } catch { /* window may already be closed */ }
+  }
+
+  /** 解绑并关闭视图；仅在服务销毁/重建视图时调用。 */
+  closeView(): void {
+    this.detach()
+    try {
+      if (!this.#view.isDestroyed()) this.#view.close()
+    } catch { /* view may already be destroyed */ }
+  }
+
+  #handleWindowClosed(): void {
+    if (this.#detached) return
+    this.#detached = true
     this.#visible = false
     this.#unsubscribeResize()
     this.#unsubscribeClosed()
     try {
       this.#window.detachView(this.#view)
-    } catch {
-      /* window may already be closed */
-    }
-    try {
-      this.#view.close()
-    } catch {
-      /* view may already be destroyed */
-    }
+    } catch { /* window contentView may already be disposed */ }
+    this.#onClosed?.()
   }
 }

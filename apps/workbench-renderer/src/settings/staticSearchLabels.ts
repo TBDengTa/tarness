@@ -26,11 +26,6 @@ export const STATIC_SETTINGS_LABELS = [
     ""
   ],
   [
-    "permissions",
-    "settings.permissions.forgetApprovals",
-    ""
-  ],
-  [
     "context",
     "settings.context.sectionCompaction",
     ""

@@ -1,3 +1,4 @@
+import { nativeSessionFiles, readNativeTranscript } from "@tarness/bridge";
 import { type SessionWorktreeRow, type SessionResumePreparation, type SessionWorktreeResultMap, type WorktreeRemovalPreview } from "@tarness/studio-protocol";
 import { type PortableExport, type SessionPortabilityStatus } from "@tarness/studio-protocol";
 import { type SessionExportResult, type SessionExportStatus } from "@tarness/studio-protocol";
@@ -67,6 +68,7 @@ const LIVE_TURN_OPERATION_KINDS = new Set<StudioOperation["kind"]>([
   "goal.drop",
   "loop.enable",
   "loop.disable",
+  "loop.pause",
   "session.fast.set",
   "session.prewalk.arm",
   "session.prewalk.disarm",
@@ -147,6 +149,7 @@ export function createWorkspaceSessionCatalog(
   getCwd: () => string | undefined,
   resolveWorkspaceCwd?: (workspaceId: WorkspaceId) => string | undefined | Promise<string | undefined>,
   listWorkspaces?: () => readonly StoredWorkspace[] | Promise<readonly StoredWorkspace[]>,
+  nativeRoot?: string,
 ): HostSessionCatalogProvider {
   // Bootstrap, the expanded sidebar project and title reconciliation can ask
   // for the same workspace simultaneously. One scan already walks the global
@@ -157,7 +160,17 @@ export function createWorkspaceSessionCatalog(
     const existing = scans.get(key);
     if (existing !== undefined) return existing;
     const pending = scanSessionCatalog({ includeCliSessions: true, allowedCwd: cwd })
-      .then(result => result.sessions.map(toCatalogEntry))
+      .then(async result => {
+        const entries = result.sessions.map(toCatalogEntry);
+        if (!nativeRoot) return entries;
+        for (const file of await nativeSessionFiles(nativeRoot, cwd)) {
+          const history = await readNativeTranscript(file).catch(() => undefined);
+          if (!history?.items.length || entries.some(entry => entry.sessionId === file.id)) continue;
+          entries.push({ sessionId: file.id, ...(history.title ? { title: history.title } : {}),
+            createdAt: file.createdAt, modifiedAt: file.modifiedAt, messageCount: history.items.length, status: "active", origin: "studio" });
+        }
+        return entries;
+      })
       .finally(() => {
         scans.delete(key);
       });
@@ -197,6 +210,10 @@ export function createWorkspaceSessionCatalog(
     async resolveThreadId(threadId: string): Promise<string | undefined> {
       const cwd = getCwd();
       if (!cwd) return undefined;
+      if (nativeRoot) {
+        const found = (await nativeSessionFiles(nativeRoot, cwd)).find(entry => threadIdFor(entry.id) === threadId);
+        if (found) return found.id;
+      }
       const result = await scanSessionCatalog({ allowedCwd: cwd, includeCliSessions: true, includeEmptySessions: true });
       return result.sessions.find((entry) => threadIdFor(entry.sessionId) === threadId)?.sessionId;
     },

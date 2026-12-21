@@ -593,6 +593,12 @@ export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {
   /** Session-folded tool history used for route projection; omission sends complete declarations without tool updates. */
   toolHistory?: ToolHistory
   temperature?: number
+  /** Nucleus sampling probability mass (OpenAI-compatible `top_p`). */
+  topP?: number
+  /** Top-K sampling cutoff where the protocol supports it (OpenAI-compatible `top_k`). */
+  topK?: number
+  /** Optional provider request priority, recorded with the call configuration. */
+  serviceTier?: "default" | "flex" | "priority" | "ultrafast"
   maxTokens?: number
   /**
    * Stop sequences: generation halts as soon as the model produces any one of

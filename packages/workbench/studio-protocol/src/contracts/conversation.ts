@@ -67,6 +67,7 @@ export type ConversationMessageItem = {
   createdAt: string;
   role: ConversationRole;
   content: readonly ConversationContentBlock[];
+  usage?: { readonly input: number; readonly output: number; readonly total: number };
   richText?: readonly RichTextPart[];
   atomReferences?: ConversationAtomReferences;
   excludeFromContext?: boolean;

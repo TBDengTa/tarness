@@ -27,6 +27,7 @@ export class DeepSeekHarness implements AsyncDisposable {
   private readonly model: string
   private readonly reasoningEffort: DeepSeekHarnessOptions['reasoningEffort']
   private readonly maxTokens: number | undefined
+  private readonly assistantDeltas: boolean
   private readonly approvalRequests: boolean | undefined
   private initialized: Promise<void> | undefined
   private closed = false
@@ -45,6 +46,7 @@ export class DeepSeekHarness implements AsyncDisposable {
     this.reasoningEffort = options.reasoningEffort
     this.maxTokens = options.maxTokens
     this.approvalRequests = options.approvalRequests
+    this.assistantDeltas = options.assistantDeltas === true
   }
 
   /**
@@ -74,6 +76,7 @@ export class DeepSeekHarness implements AsyncDisposable {
         this.clientInstance.start()
         await this.clientInstance.initialize({
           cwd: this.cwd,
+          ...this.assistantDeltas ? { capabilities: { assistantDeltas: true } } : {},
           provider: this.provider,
           model: this.model,
           ...this.reasoningEffort === undefined ? {} : { reasoningEffort: this.reasoningEffort },

@@ -989,7 +989,7 @@ function delay(milliseconds: number): Promise<void> {
 }
 
 function mapHandshakeFailure(
-  code: "CONNECTION_FAILED" | "HANDSHAKE_TIMEOUT" | "PROTOCOL_UNSUPPORTED" | "UNAUTHENTICATED" | "IDENTITY_CHANGED" | "MALFORMED_RESPONSE",
+  code: "CONNECTION_FAILED" | "HANDSHAKE_TIMEOUT" | "PROTOCOL_UNSUPPORTED" | "UNAUTHENTICATED" | "IDENTITY_CHANGED" | "MALFORMED_RESPONSE" | "PROVIDER_UNAVAILABLE" | "SESSION_START_FAILED",
 ): RuntimeProbeFailureCode {
   switch (code) {
     case "CONNECTION_FAILED":
@@ -1002,6 +1002,9 @@ function mapHandshakeFailure(
       return "AUTHENTICATION_FAILED";
     case "IDENTITY_CHANGED":
       return "IDENTITY_MISMATCH";
+    case "PROVIDER_UNAVAILABLE":
+    case "SESSION_START_FAILED":
+      return "SMOKE_FAILED";
     case "MALFORMED_RESPONSE":
       return "MALFORMED_HELLO";
   }

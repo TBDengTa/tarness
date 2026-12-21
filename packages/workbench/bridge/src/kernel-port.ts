@@ -12,7 +12,10 @@
  */
 
 import type {
+  ApprovalMode,
   ConversationRuntimeEvent,
+  SamplingParameter,
+  SamplingReadModel,
   SessionId,
   SessionTelemetrySnapshot,
 } from '@tarness/studio-protocol'
@@ -103,10 +106,33 @@ export type KernelEventSink = (event: ConversationRuntimeEvent) => void
  * Everything the studio protocol needs from the kernel for the P2 closed loop:
  * a session, one prompt at a time, and the conversation events it produces.
  *
- * Deliberately absent: abort, fork, rewind, model switching, tool approval. The
- * bridge advertises those as unavailable capabilities instead of faking them,
- * so the workbench degrades visibly rather than silently.
+ * The captured request and the current session surface have different sizes
+ * after a reply, a context compaction or a session restore.
  */
+export interface KernelRequestContext {
+  readonly provider: string
+  readonly model: string
+  readonly capturedAt: string
+  readonly truncated: boolean
+  readonly contextWindow?: number
+  readonly promptTokens?: number
+  readonly currentTokens?: number
+  readonly surfaceTokens?: number
+  readonly measuredFromUsage?: boolean
+  readonly rows: readonly { id: string; label: string; category: import('@tarness/studio-protocol').ContextCategoryId; text: string; tokens: number }[]
+}
+
+/** One kernel approval request forwarded to the Studio approval card. */
+export interface KernelApprovalRequest {
+  readonly sessionId: string
+  readonly toolName: string
+  readonly callId?: string
+  readonly reason?: string
+}
+
+/** One-shot answer for a kernel approval request. */
+export type KernelApprovalDecision = 'allowed-once' | 'rejected' | 'cancelled'
+
 export interface KernelPort {
   readonly identity: KernelIdentity
   /** Open or reuse a session. Omitted id means the port mints one. */
@@ -126,6 +152,25 @@ export interface KernelPort {
    * unavailable, rather than accepting a request it would drop.
    */
   setModel?(sessionId: SessionId, route: KernelModelRoute): Promise<KernelModelRoute>
+  /** Read the session's current route, when the kernel can report it. */
+  getModel?(sessionId: SessionId): Promise<KernelModelRoute | undefined>
+  /** Pin or clear (auto) the reasoning effort on the session's current route. */
+  setThinking?(sessionId: SessionId, level: string): Promise<KernelModelRoute>
+  /** Read the session's authored/effective/inherited sampling values. */
+  getSampling?(sessionId: SessionId): Promise<SamplingReadModel>
+  /** Set or reset one sampling parameter for the session. */
+  setSampling?(sessionId: SessionId, parameter: SamplingParameter, value: number | null): Promise<SamplingReadModel>
+  goal?(sessionId: string, action: string, objective?: string, budget?: number): Promise<import('@tarness/studio-protocol').GoalState>
+  setServiceTier?(sessionId: string, route: KernelModelRoute, tier: import('@tarness/studio-protocol').SessionTier): Promise<void>
+  requestContext?(sessionId: string): Promise<KernelRequestContext | null>
+  loopCondition?(sessionId: string, command: string): Promise<boolean>
+  abort?(sessionId: SessionId): Promise<void>
+  fork?(sessionId: SessionId, mode: string, index: number, role: string): Promise<string>
+  operatorCommand?(sessionId: SessionId, line: string): Promise<{ readonly ok: boolean; readonly text?: string }>
+  /** Apply a UI approval mode to the live session's kernel permission preset. */
+  setApprovalMode?(mode: ApprovalMode, sessionId?: SessionId): Promise<void>
+  /** Register the live bridge hub as the answerer for kernel approval requests. */
+  setApprovalHandler?(handler: (request: KernelApprovalRequest) => Promise<KernelApprovalDecision>): void
   /** Release kernel resources; safe to call when nothing started. */
   close?(): Promise<void>
 }

@@ -156,6 +156,8 @@ export function serialize(
     ...effort === 'off' ? {} : { output_config: { effort: effort as 'low' | 'high' | 'max' } },
     ...system.length === 0 ? {} : { system },
     ...options.temperature === undefined ? {} : { temperature: options.temperature },
+    ...options.topP === undefined ? {} : { top_p: options.topP },
+    ...options.topK === undefined ? {} : { top_k: options.topK },
     ...options.stop === undefined ? {} : { stop_sequences: options.stop },
     ...options.tools === undefined ? {} : {
       tools: options.tools.map(tool => ({

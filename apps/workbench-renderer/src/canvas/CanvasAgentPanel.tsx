@@ -10,14 +10,11 @@ import { useCallback, useEffect, useState } from 'react'
 import type { CanvasAgentPanelTab } from '../../../workbench/src/canvas-service-shared'
 import type { CanvasAgentMutation, CanvasAgentSnapshot } from '../../../workbench/src/canvas-agent-sync'
 import { Icon } from '../icons'
-import { CanvasAgentChat } from './CanvasAgentChat'
-import { syncCanvasAgentChat } from './canvasAgentChatStore'
 import './canvas.css'
 
-type TabId = CanvasAgentPanelTab
+type TabId = Exclude<CanvasAgentPanelTab, 'agent'>
 
 const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
-  { id: 'agent', label: 'Agent' },
   { id: 'mcp', label: 'MCP' },
   { id: 'plugins', label: '插件' },
   { id: 'skills', label: '技能' },
@@ -33,13 +30,11 @@ export interface CanvasAgentPanelProps {
   initialTab?: CanvasAgentPanelTab
   onClose: () => void
   onOpenModelConfig?: () => void
-  /** modal：沿用原有弹窗；side：停靠在画布右侧的常驻面板，不遮挡画布、不带模态遮罩。 */
-  variant?: 'modal' | 'side'
 }
 
-export function CanvasAgentPanel({ open, initialTab = 'agent', onClose, onOpenModelConfig, variant = 'modal' }: CanvasAgentPanelProps) {
+export function CanvasAgentPanel({ open, initialTab = 'mcp', onClose, onOpenModelConfig }: CanvasAgentPanelProps) {
   const api = globalThis.ompStudioCanvas
-  const initial: TabId = initialTab
+  const initial: TabId = initialTab === 'agent' ? 'mcp' : initialTab
   const [tab, setTab] = useState<TabId>(initial)
   const [snapshot, setSnapshot] = useState<CanvasAgentSnapshot | undefined>(undefined)
   const [loading, setLoading] = useState(false)
@@ -70,18 +65,18 @@ export function CanvasAgentPanel({ open, initialTab = 'agent', onClose, onOpenMo
   }, [api])
 
   useEffect(() => {
-    if (!open || tab === 'agent') return
+    if (!open) return
     void refresh()
   }, [open, tab, refresh])
 
   useEffect(() => {
-    if (!open || variant !== 'modal') return
+    if (!open) return
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose, variant])
+  }, [open, onClose])
 
   const mutate = useCallback(async (key: string, input: CanvasAgentMutation) => {
     if (!api?.mutateAgent || busyKey !== undefined) return
@@ -199,98 +194,67 @@ export function CanvasAgentPanel({ open, initialTab = 'agent', onClose, onOpenMo
     })
   }
 
-  const titleId = variant === 'side' ? 'canvasAgentSideTitle' : 'canvasAgentTitle'
-  const isAgentTab = tab === 'agent'
-  const content = (
-    <>
-      <div className="modal-head canvas-agent-head" id={titleId}>
-        <div className="canvas-agent-heading">
-          <strong>画布 Agent 与插件</strong>
-          <span>{isAgentTab ? '直接对话并操作当前画布 · 与能力中心共用模型配置' : '与能力中心共用同一份配置 · 改动在下一个会话生效'}</span>
-        </div>
-        <button type="button" className="icon-btn" aria-label="关闭" onClick={onClose}><Icon name="x" /></button>
-      </div>
-      <div className="canvas-agent-toolbar">
-        <div className="canvas-agent-tabs" role="tablist" aria-label="画布 Agent 与插件分类">
-          {TABS.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              className={`canvas-agent-tab${tab === item.id ? ' is-active' : ''}`}
-              onClick={() => setTab(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div className="canvas-agent-tools">
-          <button
-            type="button"
-            className="btn small outline"
-            disabled={!isAgentTab && loading}
-            onClick={() => {
-              if (isAgentTab) void syncCanvasAgentChat()
-              else void refresh()
-            }}
-          >
-            {!isAgentTab && loading ? '刷新中…' : '刷新'}
-          </button>
-          {tab === 'skills' ? (
-            <button type="button" className="btn small outline" onClick={() => { void api?.revealSkillRoot?.('user') }}>打开技能目录</button>
-          ) : null}
-          {onOpenModelConfig ? (
-            <button type="button" className="btn small outline" onClick={() => { onClose(); onOpenModelConfig() }}>模型配置</button>
-          ) : null}
-        </div>
-      </div>
-      {isAgentTab ? (
-        <div className="canvas-agent-chat-panel" role="tabpanel" aria-label="画布 Agent 对话">
-          <CanvasAgentChat onOpenModelConfig={onOpenModelConfig} />
-        </div>
-      ) : (
-        <>
-          {snapshot?.unavailableReason ? <div className="canvas-agent-note" role="note">{snapshot.unavailableReason}</div> : null}
-          {snapshot && snapshot.warnings.length > 0 ? (
-            <div className="canvas-agent-note" role="note">{snapshot.warnings.slice(0, 3).join('；')}</div>
-          ) : null}
-          {error ? <div className="canvas-agent-error" role="alert"><Icon name="alert" extra="sm" />{error}</div> : null}
-          {notice ? <div className="canvas-agent-note" role="status">{notice}</div> : null}
-          <div className="canvas-agent-list" role="tabpanel">
-            {renderRows()}
-          </div>
-          <div className="canvas-agent-foot">
-            <span>当前画布 MCP：tarness-canvas（仅在画布服务运行时登记到 Runtime）</span>
-            <button type="button" className="btn small outline" onClick={onClose}>完成</button>
-          </div>
-        </>
-      )}
-    </>
-  )
-
-  if (variant === 'side') {
-    return (
-      <aside
-        id="canvasRightPanel"
-        className="canvas-right-panel canvas-agent-side"
-        aria-labelledby={titleId}
-      >
-        {content}
-      </aside>
-    )
-  }
-
   return (
     <div className="modal-backdrop canvas-agent-backdrop" role="presentation" onMouseDown={onClose}>
       <section
         className="modal canvas-agent-panel"
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby="canvasAgentTitle"
         onMouseDown={event => event.stopPropagation()}
       >
-        {content}
+        <div className="modal-head canvas-agent-head" id="canvasAgentTitle">
+          <div className="canvas-agent-heading">
+            <strong>画布 Agent 与插件</strong>
+            <span>与能力中心共用同一份配置 · 改动在下一个会话生效</span>
+          </div>
+          <button type="button" className="icon-btn" aria-label="关闭" onClick={onClose}><Icon name="x" /></button>
+        </div>
+        <div className="canvas-agent-toolbar">
+          <div className="canvas-agent-tabs" role="tablist" aria-label="画布 Agent 与插件分类">
+            {TABS.map(item => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                className={`canvas-agent-tab${tab === item.id ? ' is-active' : ''}`}
+                onClick={() => setTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div className="canvas-agent-tools">
+            <button
+              type="button"
+              className="btn small outline"
+              disabled={loading}
+              onClick={() => void refresh()}
+            >
+              {loading ? '刷新中…' : '刷新'}
+            </button>
+            {tab === 'skills' ? (
+              <button type="button" className="btn small outline" onClick={() => { void api?.revealSkillRoot?.('user') }}>打开技能目录</button>
+            ) : null}
+            {onOpenModelConfig ? (
+              <button type="button" className="btn small outline" onClick={() => { onClose(); onOpenModelConfig() }}>模型配置</button>
+            ) : null}
+          </div>
+        </div>
+        {snapshot?.unavailableReason ? <div className="canvas-agent-note" role="note">{snapshot.unavailableReason}</div> : null}
+        {snapshot && snapshot.warnings.length > 0 ? (
+          <div className="canvas-agent-note" role="note">{snapshot.warnings.slice(0, 3).join('；')}</div>
+        ) : null}
+        {error ? <div className="canvas-agent-error" role="alert"><Icon name="alert" extra="sm" />{error}</div> : null}
+        {notice ? <div className="canvas-agent-note" role="status">{notice}</div> : null}
+        <div className="canvas-agent-list" role="tabpanel">
+          {renderRows()}
+        </div>
+        <div className="canvas-agent-foot">
+          <span>当前画布 MCP：tarness-canvas（仅在画布服务运行时登记到 Runtime）</span>
+          <button type="button" className="btn small outline" onClick={onClose}>完成</button>
+        </div>
       </section>
     </div>
   )

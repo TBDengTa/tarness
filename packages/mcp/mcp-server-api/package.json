@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-mcp-server-api",
   "description": "Built-in API debugging MCP server: OpenAPI generation, schema mocks, request snippets, and endpoint review",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

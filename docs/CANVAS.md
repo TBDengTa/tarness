@@ -31,7 +31,7 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 | `apps/workbench/src/canvas-integration.ts` | 注入画布页面：品牌与重复配置页签隐藏、主题变量与 `data-theme` 保护、模型写拦截、音频声音中文化、隐藏上游 Agent 入口/面板并通过 DOM 驱动对话 |
 | `apps/workbench/src/storage-policy.ts` | 聊天记录、下载文件、无限画布三类本地目录策略与迁移/回滚 |
 | `apps/workbench/src/storage-ipc.ts` | 本地存储 IPC 通道与 `window.ompStudioStorage` preload |
-| `apps/workbench-renderer/src/canvas/InfiniteCanvasPage.tsx` | 内嵌宿主页：bounds 同步、主题推送、浮层遮挡显隐，支持全页与对话旁 `panel` 两种形态 |
+| `apps/workbench-renderer/src/canvas/InfiniteCanvasPage.tsx` | 内嵌宿主页：surface 化（`surfaceId` + 所属文档），bounds 同步、主题推送、浮层遮挡显隐，可挂在主窗口或独立系统窗口 |
 | `apps/workbench-renderer/src/canvas/CanvasAgentPanel.tsx` | 原生右侧「画布 Agent 与插件」面板：默认 Agent 对话页 + MCP / 插件 / 技能 / Agents 配置页 |
 | `apps/workbench-renderer/src/canvas/CanvasAgentChat.tsx` | 侧栏 Agent 对话 UI：模型选择、快捷建议、消息/流式/工具状态、停止、新对话 |
 | `apps/workbench-renderer/src/canvas/canvasAgentChatStore.ts` | 模块级对话 store：与 preload 桥接、快照/模型同步、乐观发送、关闭重开侧栏保留会话 |
@@ -49,19 +49,20 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 - 画布 `WebContentsView` 在主窗口 `contentView` 内按宿主页 `.canvas-host-stage` 的
   `getBoundingClientRect()` 对齐；SPA 路由切走、主窗口隐藏或宿主打开菜单/弹窗覆盖画布时，
   原生视图调用 `setVisible(false)`，关闭后恢复显示，画布会话不销毁。
-- 画布页不再渲染独立工具条；新建画布、选择已有、最近编辑、在对话旁打开画布、画布 Agent 与
-  插件、重新载入、同步模型到画布均收进 Tarness 的「文件」菜单（对应 `omp-canvas-command` 事件）。
-- 对话旁双栏：`AppShell` 右侧 `.canvas-split-pane` 内渲染 `InfiniteCanvasPage variant="panel"`，
-  头部提供项目下拉、发送到对话、Agent 与插件、关闭；窄屏（`<900px`）退回固定浮层。WebContentsView
-  的 bounds 随面板 `.canvas-host-stage` 的实时矩形同步。
-- 渲染层通过 `window.ompStudioCanvas` 使用 `status / attach / setBounds / setVisible /
+- 画布页不再渲染独立工具条；新建画布、选择已有、最近编辑、在独立窗口打开画布、画布 Agent 与
+  插件、重新载入、同步模型到画布均收进 Tarness 的「文件」菜单（画布命令走 `canvasCommands` 总线，
+  始终作用于当前正在呈现的画布窗口）。
+- 画布不再与对话分栏：画布页只显示画布本体；从画布打开对话时，对话在**独立系统窗口**打开
+  （`ConversationWorkspaceStore.openNative/openNewNative`，复用 OMP 的 `NativeWindowHost`），
+  画布留在原窗口，不切换路由、不缩小。
+- 渲染层通过 `window.ompStudioCanvas` 使用 `status / attach / setBounds / setVisible / detach /
   navigate / reload / refreshModels / setTheme / getAgentState / mutateAgent / revealSkillRoot /
   listProjects / onAgentPanel / agentChatState / agentChatModels / sendAgentMessage /
   stopAgentMessage / resetAgentConversation / selectAgentModel / onAgentChatState`，不暴露端口、
   PID、数据目录或密钥。
 - 输入框 `@` 候选包含「画布」分组（最近画布项目与「当前画布」），choice 序列化为
-  `@canvas:<projectId>`（当前画布为 `@canvas:current`）；分栏头部「发送到对话」可直接把画布胶囊
-  插入输入框，Agent 通过画布 MCP 查看与制作当前画布。
+  `@canvas:<projectId>`（当前画布为 `@canvas:current`）；画布页「引用画布」把画布胶囊插入输入框，
+  Agent 通过画布 MCP 查看与制作当前画布。
 
 ## 模型配置共享
 
@@ -90,7 +91,7 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 - 上游画布设置弹窗里的重复配置入口（渠道、模型配置、渠道配置、Agent 配置、MCP、插件、本地代理、
   对象存储、本地存储等）在安装期由 `scripts/patch-infinite-canvas-ui.mjs` 从画布前端资源中直接移除，
   不再参与渲染，因此打开设置时不会先闪现再隐藏；注入脚本里的同名单页签隐藏逻辑仅作为兼容兜底。
-  原生「画布 Agent 与插件」面板由 Tarness 文件菜单与双栏头部按钮打开。
+  原生「画布 Agent 与插件」面板由 Tarness 文件菜单打开，只保留 MCP / 插件 / 技能 / Agents 配置。
 - 画布 MCP 使用受管名称 `tarness-canvas`（`{ type: "http", url: "<base>/mcp", instructions: true,
   managedBy: "tarness" }`）登记到 OMP `mcp.json`；启动时清理旧名称 `infinite-canvas` 的本机回环
   条目和 `disabledServers` 残留，退出画布服务时只注销托管的回环条目，其他用户配置保持不变。
@@ -152,7 +153,12 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
 
 - 画布页顶部使用 `CanvasTopbar`（`.topbar.canvas-topbar`），位于 `.canvas-page-shell` 内、舞台之外；
   从左到右是项目菜单、窗口标签栏（含当前「无限画布」标签、已打开的工作台对话/工具标签和 `+` 菜单）、
-  右侧面板开关、亮暗主题切换与主页按钮。
+  「对话窗口」按钮、「画布窗口」Pin 菜单、亮暗主题切换与主页按钮。
+- 画布可 Pin 成独立系统窗口：`canvasWindowState` 记录 `placement = main | native`、`topmost` 与窗口矩形；
+  `CanvasNativeWindowLayer` 用 `NativeWindowHost` + `WindowFrame` 承载画布，主进程把**同一个**
+  `WebContentsView` 从主窗口迁移到新窗口（`removeChildView`/`addChildView`，不重载、不丢画布状态），
+  主窗口改为显示占位卡（可聚焦或收回）。关闭独立窗口即收回主窗口；关闭前主进程先把视图停放到隐藏窗口，
+  画布页面与状态不随窗口销毁。
 - 项目菜单复用工作台项目切换（按侧栏顺序列出项目、在外部编辑器/终端/目录打开、项目主页），并追加
   「新建画布项目 / 选择已有画布 / 最近编辑画布 / 重新载入画布 / 同步模型到画布」；画布命令通过
   `window` 事件 `omp-canvas-command`（`detail.action = new | choose | recent | reload | models`）发送给画布宿主。
@@ -160,22 +166,12 @@ Tarness 复用它的本地服务，把画布作为主窗口里的 `WebContentsVi
   标签时标记关闭并切回工作台。`WorkbenchShellBinding.canvasWindow` 把状态与 `onOpen/onClose` 发布给
   `conversationWorkspace/Tabs.tsx`；窗口模式下 `WindowTabs` 追加「无限画布」标签，点击切回画布、关闭移除
   标签。画布 `WebContentsView` 只隐藏不销毁。
-- 画布顶部栏的 `+ → 新建对话窗口` 以及点击工作台对话标签时，会先把主区域中的对话浮动为窗口
-  （`ConversationWorkspaceStore.ensureWindowMode()`），使工作台进入窗口模式并在标签栏中同时显示对话与
-  「无限画布」，避免新建对话后丢失画布标签入口。
-- 右侧「右侧面板」按钮、文件菜单「画布 Agent 与插件」与分栏入口均定位到原生 `CanvasAgentPanel`
-  的 `variant="side"` 停靠模式，默认打开「Agent」页：渲染 `<aside id="canvasRightPanel">`，无遮罩、
-  无 `role=dialog`，保留 MCP / 插件 / 技能 / Agents 配置页签与模型配置入口；`AppShell` 用
-  `canvasRightPanelOpen` 控制显隐，面板宽度由 `canvas.css` 的 `clamp(320px, 32vw, 420px)` 决定
-  （窄屏 `min(340px, 46vw)`）。stage 随面板收缩，现有 ResizeObserver 重新上报 WebContentsView
-  bounds，面板不覆盖原生视图。
-- 侧栏 Agent 页直接复用上游隐藏面板里的对话运行时：`canvas-integration.ts` 给上游工具条
-  「Agent」按钮、`aside[data-canvas-shortcuts-ignore]` 面板及其 wrapper 打上
-  `data-tarness-upstream-agent-hidden="true"` 并只在视觉上 `display:none`（不卸载 React 状态），
-  通过原生 DOM 事件驱动 textarea、发送/停止/新对话/模型选择器，并把消息、thinking、工具执行状态
-  解析为快照经 `canvas-preload.ts` → IPC 送到 `CanvasAgentChatAdapter` 与渲染层 store。
-  模型列表来自画布已同步的 OMP 渠道；若面板先于画布项目挂载，画布就绪后会自动补拉模型并清除
-  「尚未就绪」提示。关闭侧栏不中断回复，消息与同步状态保存在模块级 store 中。
+- 画布顶部栏的 `+ → 新建对话窗口` 与「对话窗口」按钮都走 `openNewNative` / `openNative`：
+  对话作为独立系统窗口打开并聚焦；已存在的原生窗口只聚焦、不重复创建，路由与画布位置不变。
+  标签栏中标记为 `native` 的标签只聚焦对应系统窗口，不再调用 `ensureWindowMode()`。
+- 画布右侧不再有对话面板：`CanvasAgentPanel` 收敛为模态配置面板（文件菜单 →「画布 Agent 与插件」），
+  只保留 MCP / 插件 / 技能 / Agents 页签与模型配置入口。
+- 上游画布自带的 Agent 入口仍按原方式在视觉上隐藏（`canvas-integration.ts`），对话统一由 OMP 对话窗口承担。
 - 顶部栏样式追加在 `src/canvas/canvas.css`，全部使用主题 token；弹层依赖 `InfiniteCanvasPage` 的
   `OVERLAY_SELECTOR` 在覆盖舞台时自动隐藏原生视图，关闭后恢复。
 

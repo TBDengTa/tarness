@@ -32,25 +32,28 @@ export function approvalPickerDisabled(input: {
   return input.selectedSessionId === undefined || input.selectedThreadId === undefined;
 }
 
-/** Permission pill options (plan §5.1): Review → always-ask, Remember → always-ask-cached, Workspace → write, Full Access → yolo. */
+/** Remember (always-ask-cached) has no kernel grant cache; legacy values display and behave as Review. */
+export function normalizeApprovalMode(mode: ApprovalMode): ApprovalMode {
+  return mode === "always-ask-cached" ? "always-ask" : mode;
+}
+
+/** Permission pill options: Review → always-ask, Workspace → write, Full Access → yolo. */
 export const APPROVAL_MODE_OPTIONS: ReadonlyArray<{
   readonly mode: ApprovalMode;
   readonly label: string;
   readonly descriptionKey:
     | "composer.permissionReviewDesc"
-    | "composer.permissionRememberDesc"
     | "composer.permissionWorkspaceDesc"
     | "composer.permissionFullAccessDesc";
 }> = [
   { mode: "always-ask", label: "Review", descriptionKey: "composer.permissionReviewDesc" },
-  { mode: "always-ask-cached", label: "Remember", descriptionKey: "composer.permissionRememberDesc" },
   { mode: "write", label: "Workspace", descriptionKey: "composer.permissionWorkspaceDesc" },
   { mode: "yolo", label: "Full Access", descriptionKey: "composer.permissionFullAccessDesc" },
 ];
 
 export const APPROVAL_MODE_LABELS: Readonly<Record<ApprovalMode, string>> = {
   "always-ask": "Review",
-  "always-ask-cached": "Remember",
+  "always-ask-cached": "Review",
   write: "Workspace",
   yolo: "Full Access",
 };
@@ -85,12 +88,13 @@ export function ComposerApprovalPicker({
   const { t, resolvedLanguage } = useI18n();
   const { marks } = usePreviewMode();
   const [open, setOpen] = useState(false);
-  const label = APPROVAL_MODE_LABELS[mode];
+  const shownMode = normalizeApprovalMode(mode);
+  const label = APPROVAL_MODE_LABELS[shownMode];
 
   const select = (next: ApprovalMode) => {
     onInteract?.();
     setOpen(false);
-    if (!indeterminate && next === mode) return;
+    if (!indeterminate && next === shownMode) return;
     onChange(next);
   };
 
@@ -98,7 +102,7 @@ export function ComposerApprovalPicker({
     <span className="approval-pill-wrap">
       <button
         type="button"
-        className={`pill-btn cmp-responsive-pill${mode === "yolo" ? " danger" : ""}`}
+        className={`pill-btn cmp-responsive-pill${shownMode === "yolo" ? " danger" : ""}`}
         disabled={disabled}
         onClick={() => {
           onInteract?.();
@@ -132,8 +136,8 @@ export function ComposerApprovalPicker({
                 type="button"
                 key={option.mode}
                 role="menuitemradio"
-                aria-checked={indeterminate ? false : mode === option.mode}
-                className={`approval-menu-item${!indeterminate && mode === option.mode ? " selected" : ""}${option.mode === "yolo" ? " danger" : ""}`}
+                aria-checked={indeterminate ? false : shownMode === option.mode}
+                className={`approval-menu-item${!indeterminate && shownMode === option.mode ? " selected" : ""}${option.mode === "yolo" ? " danger" : ""}`}
                 onClick={() => select(option.mode)}
               >
                 <span className="am-label">{option.label}</span>

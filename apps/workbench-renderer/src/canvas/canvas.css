@@ -3379,76 +3379,6 @@ button.cnv-crumb:hover {
   }
 }
 
-/* 对话与画布双栏：画布贴在对话右侧，不占用独立页面。 */
-.main-col.has-canvas-split {
-  position: relative;
-  padding-right: min(46%, 760px);
-  box-sizing: border-box;
-}
-
-.canvas-split-pane {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(46%, 760px);
-  min-width: 360px;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--bg);
-  border-left: 1px solid var(--border);
-  box-shadow: var(--shadow-2);
-  z-index: 4;
-}
-
-.canvas-split-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-6);
-  min-height: 40px;
-  padding: 0 var(--sp-8);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  font-family: var(--font-ui);
-}
-
-.canvas-split-title {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-4);
-  color: var(--text);
-  font-size: var(--fs-12);
-  font-weight: var(--fw-semibold);
-  white-space: nowrap;
-}
-
-.canvas-split-project {
-  flex: 1;
-  min-width: 80px;
-  height: 28px;
-  padding: 0 var(--sp-6);
-  border: 1px solid var(--border);
-  border-radius: var(--r-6);
-  background: var(--bg);
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--fs-12);
-}
-
-.canvas-split-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.canvas-split-body .canvas-host {
-  width: 100%;
-}
-
 /* Tarness 原生画布 Agent 与插件面板（OMP 同步） */
 .canvas-agent-backdrop {
   z-index: 210;
@@ -3753,18 +3683,91 @@ button.cnv-crumb:hover {
   color: var(--red);
 }
 
-@media (max-width: 900px) {
-  .main-col.has-canvas-split {
-    padding-right: 0;
-  }
+/* 画布独立系统窗口与主窗口占位 */
+.canvas-topbar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+}
 
-  .canvas-split-pane {
-    position: fixed;
-    inset: 64px 12px 12px;
-    width: auto;
-    min-width: 0;
-    z-index: 40;
-    border: 1px solid var(--border);
-    border-radius: var(--r-12);
-  }
+.canvas-pin-menu {
+  min-width: 210px;
+}
+
+.canvas-native-surface {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.canvas-native-stage {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.canvas-native-stage > .canvas-host {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.canvas-parked-pane {
+  display: grid;
+  flex: 1 1 0;
+  min-height: 0;
+  place-items: center;
+  padding: var(--sp-24);
+  background: var(--bg-inset);
+}
+
+.canvas-parked-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-8);
+  max-width: 440px;
+  padding: var(--sp-24);
+  border: 1px solid var(--border);
+  border-radius: var(--r-12);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  text-align: center;
+}
+
+.canvas-parked-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-12);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.canvas-parked-card strong {
+  color: var(--text);
+  font-size: var(--fs-14);
+}
+
+.canvas-parked-card p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  line-height: 1.6;
+}
+
+.canvas-parked-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-8);
+  margin-top: var(--sp-4);
 }

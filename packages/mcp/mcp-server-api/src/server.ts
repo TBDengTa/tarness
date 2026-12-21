@@ -68,7 +68,7 @@ function guarded(work: () => unknown): CallToolResult {
  */
 export function createApiMcpServer(): McpServer {
   const server = new McpServer(
-    { name: 'tarness-api', version: '0.2.3-alpha.4' },
+    { name: 'tarness-api', version: '0.2.5' },
     { capabilities: { tools: { listChanged: false } } },
   )
 

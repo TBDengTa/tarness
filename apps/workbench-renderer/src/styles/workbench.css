@@ -8195,7 +8195,11 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 .cmp-model-search input::placeholder { color: var(--text-faint); }
 .cmp-model-clear { display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--r-full); background: var(--surface-3); color: var(--text-2); cursor: pointer; }
 .cmp-model-clear:hover { color: var(--text); }
-.cmp-model-scopes { display: flex; gap: var(--sp-4); margin: 0 calc(-1 * var(--sp-8)); padding: 0 var(--sp-8); overflow-x: auto; scrollbar-width: none; }
+.cmp-model-scopes { display: flex; gap: var(--sp-4); margin: 0 calc(-1 * var(--sp-8)); padding: 0 var(--sp-8); overflow-x: auto; scrollbar-width: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.cmp-model-scopes::-webkit-scrollbar { display: none; }
+.cmp-model-scopes.is-dragging { cursor: grabbing; }
+.cmp-model-scopes.is-dragging button { cursor: grabbing; }
+.cmp-model-scopes img { -webkit-user-drag: none; pointer-events: none; }
 .cmp-model-scopes button {
   display: inline-flex;
   align-items: center;
@@ -8221,3 +8225,5 @@ button.compact-rule.is-open .compact-rule-chev { transform: rotate(180deg); }
 .cmp-model-effort-head > .icon { color: var(--accent); }
 .cmp-model-effort-head > b { margin-inline-start: auto; padding: 0 var(--sp-6); border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent); font-weight: var(--fw-semibold); }
 .cmp-model-effort-head > b.is-keep { background: var(--surface-2); color: var(--text-3); font-weight: var(--fw-medium); }
+
+.ev-token-usage { align-self: center; color: var(--text-3); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }

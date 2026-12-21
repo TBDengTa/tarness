@@ -51,7 +51,7 @@ async function guarded<T>(work: () => Promise<T> | T): Promise<CallToolResult> {
  */
 export function createTarnessMcpServer(sources: TarnessMcpSources): McpServer {
   const server = new McpServer(
-    { name: 'tarness', version: '0.2.3-alpha.4' },
+    { name: 'tarness', version: '0.2.5' },
     { capabilities: { tools: { listChanged: false } } },
   )
 

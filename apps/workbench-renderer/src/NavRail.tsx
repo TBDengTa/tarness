@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { Icon, type IconName } from "./icons";
 import { INSTANT_MS, MOTION_MS, MOTION_SLACK_MS, transitionMs } from "./motion";
 import { useI18n } from "./i18n";
-import { avatarInitial } from "./settings/operatorProfile";
+import { OperatorAvatar } from "./settings/OperatorAvatar";
 import { usePreviewMode } from "./preview/PreviewContext";
 
 /** Top-level destinations owned by the collapsible rail. The page-head tab row
@@ -274,9 +274,7 @@ export function AppNavRail({
                 onToggleMenu(event.currentTarget);
               }}
             >
-              {profile.avatarSrc
-                ? <img ref={(node) => { if (avatarRef) avatarRef.current = node; }} src={profile.avatarSrc} alt="" draggable={false} />
-                : <span ref={(node) => { if (avatarRef) avatarRef.current = node; }} aria-hidden="true">{avatarInitial(profile.displayName)}</span>}
+              <OperatorAvatar src={profile.avatarSrc} avatarRef={avatarRef} />
             </button>
           </div>
         </nav>

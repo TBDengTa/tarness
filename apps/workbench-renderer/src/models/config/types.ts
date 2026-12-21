@@ -1,5 +1,5 @@
 import { type ModelParameterDraft } from "../modelParameterDraft";
-import type { ModelAuthType, ModelCatalogEntry, ModelKind, ModelOverridePatch, ModelProviderTestResult, ModelRoleRecord } from "@tarness/client-contract";
+import type { ModelAuthType, ModelCatalogEntry, ModelKind, ModelOverridePatch, ModelProviderBalanceResult, ModelProviderTestResult, ModelRoleRecord } from "@tarness/client-contract";
 import { useI18n } from "../../i18n";
 
 export type I18nT = ReturnType<typeof useI18n>["t"];
@@ -8,6 +8,13 @@ export type I18nT = ReturnType<typeof useI18n>["t"];
 export type TestResultView = ModelProviderTestResult & {
   readonly source: "list" | "editor";
   readonly providerId: string | undefined;
+};
+
+/** On-demand balance result bound to the surface that triggered it. */
+export type BalanceResultView = ModelProviderBalanceResult & {
+  readonly source: "list" | "editor";
+  readonly providerId: string | undefined;
+  readonly checkedAt: number;
 };
 
 export type DraftOverride = { -readonly [K in keyof ModelOverridePatch]?: ModelOverridePatch[K] };

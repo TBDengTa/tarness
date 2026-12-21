@@ -42,6 +42,7 @@ import { PlanExecutionPicker, useNativePlanReview } from '../deck/PlanExecutionP
 import { WorktreeLaunchGate } from '../workspaces/SessionWorktreesPane'
 import { BrowserPane } from '../browser/BrowserPane'
 import { BrowserDockInstances } from '../browser/BrowserDockInstances'
+import type { BrowserDesignInsert } from '../browser/ManagedBrowserPane'
 import { ComputerLinkProvider } from '../computer/links'
 import type { ComputerFrameIntent } from '../computer/types'
 import { TokenCounterPane } from '../usage/TokenCounterPane'
@@ -653,15 +654,31 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
   const runtimeConnected = runtime?.status === 'connected'
   // The viewed chat owns the browser pages, matching the dock layout's scope.
   const browserChatId = preview ? previewThreadId : selectedSessionId ?? snapshot?.sessionId
+  const revealThisConversationWindow = useCallback(() => {
+    try {
+      const key = new URL(window.location.href).searchParams.get('dockHost')
+      if (key && globalThis.ompStudioChrome?.controlFloatWindow) { void globalThis.ompStudioChrome.controlFloatWindow({ key, action: 'focus' }); return }
+    } catch { /* fall through to main window */ }
+    revealMainWindow()
+  }, [window])
   const insertBrowserReferences = useCallback((references: BrowserElementReference[]) => {
-    revealMainWindow(); onRoute('workbench'); setComposerExpanded(true)
+    revealThisConversationWindow(); onRoute('workbench'); setComposerExpanded(true)
     for (const element of references) {
       const reference = browserReferenceSnapshot(element)
       composerInputRef.current?.insertChip({ kind: 'browser', label: reference.title, reference })
       if (element.screenshot) composerInputRef.current?.insertChip({ kind: 'image', label: element.tagName, image: { type: 'image', mimeType: element.screenshot.mimeType, data: element.screenshot.data } })
     }
     composerInputRef.current?.focus()
-  }, [onRoute])
+  }, [onRoute, revealThisConversationWindow])
+  const insertBrowserDesignResult = useCallback((result: BrowserDesignInsert) => {
+    revealThisConversationWindow(); onRoute('workbench'); setComposerExpanded(true)
+    composerInputRef.current?.insertText(result.prompt + '\n')
+    if (result.screenshot) {
+      const match = /^data:image\/png;base64,(.+)$/su.exec(result.screenshot.dataUrl)
+      if (match?.[1]) composerInputRef.current?.insertChip({ kind: 'image', label: result.screenshot.name, image: { type: 'image', mimeType: 'image/png', data: match[1] } })
+    }
+    composerInputRef.current?.focus()
+  }, [onRoute, revealThisConversationWindow])
   const agentRosterSource = preview ? 'live' : selectedSessionId !== undefined && snapshot?.sessionId !== undefined && selectedSessionId !== snapshot.sessionId ? 'history' : !runtimeConnected || connection?.resyncRequired ? 'offline' : 'live'
   const openAgentFromCatalog = useCallback((agentId: string) => {
     const agent = dockAgents.find(item => item.agentId === agentId)
@@ -3356,7 +3373,7 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
                       <div className="cb-group">
                         <PromptHistoryButton client={client} sessionId={composerOwner ?? snapshot?.sessionId} ownSession={composerOwner !== undefined}
                           available={can('history.prompts.list') && can('history.prompts.read') && runtimeConnected && !worktreeGated}
-                          canDelete={can('history.prompts.delete')} composerRef={composerInputRef} />
+                          sessionOnly={capabilityById.get('history.prompts.list')?.grade === 'limited'} canDelete={can('history.prompts.delete')} composerRef={composerInputRef} />
                         <DictationControl client={client} sessionId={composerOwner} draftId="composer" label={zh ? '工作台 / Composer' : 'Workbench / Composer'} available={can('dictation.inspect') && runtimeConnected && !worktreeGated} visible={workbenchVisible} composerRef={composerInputRef} ensureSession={prepareDictationSession} onSubmit={() => { if (queueEdit !== undefined) commitQueuedEdit(); else void sendPrompt() }} onSettings={() => { setSettingsIntent('voice', 'dictation'); onRoute('settings') }} onModels={() => { setModelConfigIntent({ tab: 'roles', role: 'dictation' }); onRoute('model-config') }} />
                         {/* 运行中且没有草稿时，发送位变停止；上一轮停在没有最终汇报的尾巴上时
                       变播放键（空输入也能点，点了继续）；有草稿时保持"加入排队栏"，
@@ -3582,7 +3599,7 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
                 onRevealSource={target => target.toolCallId === undefined ? Promise.resolve(false) : revealConversationTarget(convoScrollerRef.current, { toolCallId: target.toolCallId })} />}</DockPanel>)}
             <FileDockInstances client={client} workspaceId={workspaceId ? String(workspaceId) : undefined} targetId={executionTarget.id} onSettings={() => { setSettingsIntent('maintenance', 'office-preview'); onRoute('settings') }} actions={fileViewerActions} />
             <FileBrowserDock workspaceId={workspaceId ? String(workspaceId) : undefined} targetId={executionTarget.id} targetName={executionTarget.name} actions={fileViewerActions} />
-            <BrowserDockInstances client={client} sessionId={browserChatId} available={runtimeConnected && executionMatches && !connection?.resyncRequired} capabilities={capabilities} remote={!!executionTarget.id} watching={sessionStreaming} onReferences={insertBrowserReferences} />
+            <BrowserDockInstances client={client} sessionId={browserChatId} available={runtimeConnected && executionMatches && !connection?.resyncRequired} capabilities={capabilities} remote={!!executionTarget.id} watching={sessionStreaming} onReferences={insertBrowserReferences} onDesignInsert={insertBrowserDesignResult} />
             <ToastHost message={statusToast} icon="info" onDismiss={() => setStatusToast(null)} />
             <DiagramDockInstances />
             <ToastHost message={terminalBindingError ? hostErrorMessage(terminalBindingError, zh ? '无法更新终端所属会话，原进程仍保留' : "Could not update the terminal's conversation; its process is preserved") : null} icon="terminal" onDismiss={() => setTerminalBindingError(undefined)} />

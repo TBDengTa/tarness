@@ -34,7 +34,7 @@ function baseName(path: string): string {
  * Bodies are read on demand and live only while the panel is open; choosing
  * one edits the Composer and never sends.
  */
-export function PromptHistoryButton({ client, sessionId, ownSession, available, canDelete, composerRef, disabled }: {
+export function PromptHistoryButton({ client, sessionId, ownSession, available, canDelete, sessionOnly, composerRef, disabled }: {
   client: StudioClient | null;
   /** Runtime session used to reach the native store. */
   sessionId: string | undefined;
@@ -42,6 +42,7 @@ export function PromptHistoryButton({ client, sessionId, ownSession, available, 
   ownSession: boolean;
   available: boolean;
   canDelete: boolean;
+  sessionOnly?: boolean;
   composerRef: RefObject<ChipComposerHandle | null>;
   disabled?: boolean;
 }) {
@@ -75,7 +76,7 @@ export function PromptHistoryButton({ client, sessionId, ownSession, available, 
   const search = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const generation = useRef(0);
-  const effectiveScope: PromptHistoryScope = scope === "session" && !ownSession && !preview ? "workspace" : scope;
+  const effectiveScope: PromptHistoryScope = sessionOnly && !preview ? "session" : scope === "session" && !ownSession && !preview ? "workspace" : scope;
   const keyOf = (item: PromptHistoryItem) => `${effectiveScope}:${item.id}:${item.revision}`;
 
   const close = useCallback(() => {
@@ -233,7 +234,7 @@ export function PromptHistoryButton({ client, sessionId, ownSession, available, 
         <Icon name="history" extra="sm" /><b>{label}</b>{preview && marks ? <span className="chip gray xs">{tr("演示", "Demo")}</span> : null}
         <span className="spacer" />
         <span className="seg ph-scopes" role="tablist" aria-label={tr("范围", "Scope")}>
-          {scopes.filter(entry => !entry.hidden).map(entry => <button key={entry.id} type="button" role="tab" aria-selected={effectiveScope === entry.id} className={effectiveScope === entry.id ? "active" : undefined} data-tip={entry.tip}
+          {scopes.filter(entry => !entry.hidden && (!sessionOnly || preview || entry.id === "session")).map(entry => <button key={entry.id} type="button" role="tab" aria-selected={effectiveScope === entry.id} className={effectiveScope === entry.id ? "active" : undefined} data-tip={entry.tip}
             onClick={() => { if (entry.id === effectiveScope) return; setScope(entry.id); setLimit(PAGE); }}>{entry.label}</button>)}
         </span>
       </header>

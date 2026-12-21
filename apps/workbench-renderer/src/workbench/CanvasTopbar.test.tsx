@@ -31,12 +31,13 @@ function makeProps(overrides: Partial<CanvasTopbarProps> = {}): CanvasTopbarProp
     state,
     chrome,
     onRoute: vi.fn(),
-    sideOpen: false,
-    onToggleSide: vi.fn(),
     onCanvasCommand: vi.fn(),
+    onOpenConversation: vi.fn(),
     onNewConversation: vi.fn(),
     onOpenWorkbench: vi.fn(),
     onCloseCanvas: vi.fn(),
+    canFloat: true,
+    onPinMode: vi.fn(),
     ...overrides,
   }
 }
@@ -57,22 +58,43 @@ afterEach(() => {
 })
 
 describe('CanvasTopbar', () => {
-  it('显示当前画布窗口标签及右侧面板、主题、主页按钮', () => {
+  it('显示当前画布标签、对话窗口按钮与主题/主页按钮', () => {
     const { props } = renderTopbar()
     expect(screen.getByRole('tab', { name: /无限画布/ }).getAttribute('aria-selected')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: '右侧面板' }))
-    expect(props.onToggleSide).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: '对话窗口' }))
+    expect(props.onOpenConversation).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: '切换主题' }))
     expect(props.chrome.onToggleTheme).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: '首页' }))
     expect(props.onRoute).toHaveBeenCalledWith('home')
   })
 
-  it('右侧面板打开时反映 aria-expanded 并提供关闭画布窗口', () => {
-    const { props } = renderTopbar({ sideOpen: true })
-    expect(screen.getByRole('button', { name: '右侧面板' }).getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: '关闭 无限画布' }))
-    expect(props.onCloseCanvas).toHaveBeenCalledTimes(1)
+  it('提供画布窗口 Pin 菜单并在主窗口/独立窗口/置顶之间选择', () => {
+    const { props } = renderTopbar()
+    fireEvent.click(screen.getByRole('button', { name: '画布窗口' }))
+    expect(screen.getByRole('menuitem', { name: '主窗口' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: '独立窗口' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('menuitem', { name: '独立窗口' }))
+    expect(props.onPinMode).toHaveBeenCalledWith('window')
+
+    fireEvent.click(screen.getByRole('button', { name: '画布窗口' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '独立窗口并置顶' }))
+    expect(props.onPinMode).toHaveBeenLastCalledWith('topmost')
+  })
+
+  it('桌面桥不可用时禁用独立窗口 Pin 项', () => {
+    renderTopbar({ canFloat: false })
+    fireEvent.click(screen.getByRole('button', { name: '画布窗口' }))
+    expect((screen.getByRole('menuitem', { name: '独立窗口' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('menuitem', { name: '独立窗口并置顶' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('menuitem', { name: '主窗口' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('独立窗口变体不再渲染窗口标签条，但仍保留对话/项目入口', () => {
+    renderTopbar({ variant: 'native', placement: 'native', topmost: true })
+    expect(screen.queryByRole('tab', { name: /无限画布/ })).toBeNull()
+    expect(screen.getByRole('button', { name: '对话窗口' })).toBeTruthy()
+    expect(document.querySelector('.canvas-topbar-crumb button')).toBeTruthy()
   })
 
   it('项目菜单可切换工作区项目并触发画布项目操作', () => {
@@ -87,7 +109,7 @@ describe('CanvasTopbar', () => {
     expect(props.onCanvasCommand).toHaveBeenCalledWith('choose')
   })
 
-  it('新建标签菜单可新建对话窗口和画布项目', () => {
+  it('新建标签菜单可新建独立对话窗口和画布项目', () => {
     const { props } = renderTopbar()
     const add = screen.getByRole('button', { name: '新建标签' })
     fireEvent.click(add)

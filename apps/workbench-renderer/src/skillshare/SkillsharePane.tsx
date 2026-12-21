@@ -56,8 +56,8 @@ function readInitialSource(): SkillshareSource {
 }
 
 function sourceLabel(source: SkillshareSource, zh: boolean): string {
-  if (source === "dsh") return zh ? "DSH 市场" : "DSH Market";
-  return "ClawHub";
+  if (source === "dsh") return zh ? "内置精选" : "Built-in picks";
+  return zh ? "ClawHub 社区" : "ClawHub community";
 }
 
 function categoryLabel(category: SkillCategory, zh: boolean): string {
@@ -91,18 +91,13 @@ function skillOwnerHandle(pkg: string): string | undefined {
   return pkg.includes("/") ? pkg.slice(0, pkg.indexOf("/")) : undefined;
 }
 
-function homeSearch(home: SkillshareResultMap["skillshare.home"]): SkillshareResultMap["skillshare.search"] {
-  const hits = [
-    ...new Map(
-      [...home.trending, ...home.popular, ...home.recent].map((hit) => [hit.package, hit]),
-    ).values(),
-  ];
-  return {
-    hits,
-    total: home.stats.packages,
-    page: 0,
-    perPage: 150,
-  };
+function mergeHits(current: ReadonlyArray<SkillshareHit>, incoming: ReadonlyArray<SkillshareHit>): SkillshareHit[] {
+  const byPackage = new Map<string, SkillshareHit>();
+  for (const hit of current) byPackage.set(hit.package, hit);
+  for (const hit of incoming) {
+    if (!byPackage.has(hit.package)) byPackage.set(hit.package, hit);
+  }
+  return [...byPackage.values()];
 }
 
 const ACTION_LABELS: Record<SkillshareAction["type"], readonly [string, string]> = {
@@ -200,6 +195,7 @@ export function SkillsharePane({
   const [detail, setDetail] = useState<SkillshareResultMap["skillshare.package"]>();
   const [installed, setInstalled] = useState<SkillshareResultMap["skillshare.installed"]>();
   const [query, setQuery] = useState("");
+  const [appliedQuery, setAppliedQuery] = useState("");
   const [sort, setSort] = useState<"relevance" | "downloads" | "recent">("relevance");
   const [marketPage, setMarketPage] = useState(1);
   const [category, setCategory] = useState("all");
@@ -212,6 +208,8 @@ export function SkillsharePane({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const epoch = useRef(0);
+  const sortRef = useRef(sort);
+  sortRef.current = sort;
   const lock = useRef(false);
   const confirm = useRef<HTMLButtonElement>(null);
   const enabled = preview || (available && !!sessionId);
@@ -246,19 +244,27 @@ export function SkillsharePane({
     if (preview) {
       setStatus(PREVIEW_SKILLSHARE_STATUS);
       setSearch(getPreviewSkillshareSearch(zh, source));
+      setAppliedQuery("");
+      setQuery("");
+      setCategory("all");
+      setMarketPage(1);
       setInstalled(PREVIEW_SKILLSHARE_INSTALLED);
       return;
     }
     if (!available || !sessionId || !visible) return;
-    const [state, inventory, home] = await Promise.all([
+    const [state, inventory, page] = await Promise.all([
       invoke("skillshare.status", { sessionId }),
       invoke("skillshare.installed", { sessionId }),
-      invoke("skillshare.home", { sessionId, source }),
+      invoke("skillshare.search", { sessionId, query: "", sort: sortRef.current, source }),
     ]);
     if (generation === epoch.current) {
       setStatus(state);
       setInstalled(inventory);
-      setSearch((current) => current ?? homeSearch(home));
+      setSearch(page);
+      setAppliedQuery("");
+      setQuery("");
+      setCategory("all");
+      setMarketPage(1);
     }
   }, [preview, available, sessionId, invoke, visible, zh, source]);
 
@@ -280,6 +286,7 @@ export function SkillsharePane({
 
   useEffect(() => {
     setQuery("");
+    setAppliedQuery("");
     setCategory("all");
     setMarketPage(1);
   }, [source]);
@@ -434,31 +441,71 @@ export function SkillsharePane({
       if (generation === epoch.current) setDetail(value);
     });
 
-  const find = (page = 0) =>
+  const requestSearch = (
+    queryText: string,
+    nextSort: typeof sort,
+    options: { readonly append?: boolean; readonly cursor?: string; readonly applied?: string } = {},
+  ) =>
     void run(async (generation) => {
       if (preview) {
-        setSearch(getPreviewSkillshareSearch(zh, source));
+        const previewResult = getPreviewSkillshareSearch(zh, source);
+        if (generation === epoch.current) {
+          setSearch(previewResult);
+          if (options.append !== true) setAppliedQuery(options.applied ?? queryText.trim());
+        }
         return;
       }
       const value = await invoke("skillshare.search", {
         sessionId: sessionId!,
-        query,
-        sort,
-        page,
+        query: queryText.trim(),
+        sort: nextSort,
         source,
+        ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
       });
-      if (generation === epoch.current) setSearch(value);
-    });
-
-  const browseHome = () =>
-    void run(async (generation) => {
-      if (preview) {
-        setSearch(getPreviewSkillshareSearch(zh, source));
+      if (generation !== epoch.current) return;
+      if (options.append === true) {
+        setSearch((current) => {
+          if (current === undefined) return value;
+          const { nextCursor: _previousCursor, ...rest } = current;
+          return {
+            ...rest,
+            hits: mergeHits(current.hits, value.hits),
+            hasMore: value.hasMore,
+            ...(value.nextCursor === undefined ? {} : { nextCursor: value.nextCursor }),
+          };
+        });
         return;
       }
-      const home = await invoke("skillshare.home", { sessionId: sessionId!, source });
-      if (generation === epoch.current) setSearch(homeSearch(home));
+      setSearch(value);
+      setAppliedQuery(options.applied ?? queryText.trim());
     });
+
+  const find = () => {
+    const nextQuery = query.trim();
+    setCategory("all");
+    setMarketPage(1);
+    requestSearch(nextQuery, sortRef.current, { applied: nextQuery });
+  };
+
+  const browseAll = () => {
+    setQuery("");
+    setCategory("all");
+    setMarketPage(1);
+    requestSearch("", sortRef.current, { applied: "" });
+  };
+
+  const loadMore = () => {
+    if (search?.nextCursor === undefined || !search.hasMore) return;
+    requestSearch(appliedQuery, sortRef.current, { append: true, cursor: search.nextCursor });
+  };
+
+  const changeSort = (nextSort: typeof sort) => {
+    setSort(nextSort);
+    sortRef.current = nextSort;
+    setCategory("all");
+    setMarketPage(1);
+    requestSearch(appliedQuery, nextSort, { applied: appliedQuery });
+  };
 
   const actionLabel = (type: SkillshareAction["type"]) => ACTION_LABELS[type][zh ? 0 : 1];
   const stateLabel = (state: SkillshareActionState["state"]) => ACTION_STATES[state][zh ? 0 : 1];
@@ -489,15 +536,22 @@ export function SkillsharePane({
   const detailCategory = detail
     ? SKILL_CATEGORIES.find((item) => item.id === (detail.category ? DSH_CATEGORY_IDS[detail.category] : undefined))
     : undefined;
+  const loadedCount = allHits.length;
+  const searchMode = appliedQuery.length > 0;
+  const countSummary = source === "dsh"
+    ? t(`内置精选 · 共 ${search?.total ?? loadedCount} 个技能`, `Built-in picks · ${search?.total ?? loadedCount} skills`)
+    : searchMode
+      ? t(`显示前 ${loadedCount} 条匹配结果`, `Showing top ${loadedCount} matches`)
+      : t(`已加载 ${loadedCount} 个技能${search?.hasMore ? " · 还有更多" : ""}`, `Loaded ${loadedCount} skills${search?.hasMore ? " · more available" : ""}`);
   const heroDescription =
     source === "dsh"
       ? t(
-          "浏览随客户端内置的 DSH 精选技能，无需联网即可查看详情并安装到当前技能目录。",
-          "Browse curated skills bundled with DSH. No network is needed to inspect and install them into your skills directory.",
+          "浏览随客户端内置的 30 个精选技能，无需联网即可查看详情并安装到当前技能目录。",
+          "Browse the 30 curated skills bundled with the client. No network is needed to inspect and install them into your skills directory.",
         )
       : t(
-          "搜索并安装 ClawHub 开源社区技能，安装过程不会执行技能包内的脚本。",
-          "Search and install community skills from ClawHub. Downloaded scripts are never executed during installation.",
+          "浏览 ClawHub 社区技能目录，按游标分批加载；安装过程不会执行技能包内的脚本。",
+          "Browse the ClawHub community skill catalog in cursor-paged batches. Downloaded scripts are never executed during installation.",
         );
 
   return (
@@ -519,8 +573,8 @@ export function SkillsharePane({
             className={`skillshare-source-option${source === "dsh" ? " active" : ""}`}
             onClick={() => switchSource("dsh")}
           >
-            <span className="skillshare-source-title">DSH 市场</span>
-            <span className="skillshare-source-hint">{t("内置精选", "Built in")}</span>
+            <span className="skillshare-source-title">{t("内置精选", "Built-in picks")}</span>
+            <span className="skillshare-source-hint">{t("随包内置 · 30 个", "Bundled · 30")}</span>
           </button>
           <button
             type="button"
@@ -529,8 +583,8 @@ export function SkillsharePane({
             className={`skillshare-source-option${source === "clawhub" ? " active" : ""}`}
             onClick={() => switchSource("clawhub")}
           >
-            <span className="skillshare-source-title">ClawHub</span>
-            <span className="skillshare-source-hint">{t("社区技能", "Community")}</span>
+            <span className="skillshare-source-title">{t("ClawHub 社区", "ClawHub community")}</span>
+            <span className="skillshare-source-hint">{t("社区技能目录", "Community catalog")}</span>
           </button>
         </div>
         <div className="skillshare-hero-status">
@@ -586,7 +640,7 @@ export function SkillsharePane({
           <div className="skillshare-searchbar">
             <input
               className="input skillshare-search-input"
-              aria-label={source === "dsh" ? t("搜索 DSH 市场技能", "Search DSH market skills") : t("搜索 ClawHub 技能", "Search ClawHub skills")}
+              aria-label={source === "dsh" ? t("搜索内置精选技能", "Search built-in skills") : t("搜索 ClawHub 技能", "Search ClawHub skills")}
               placeholder={t("搜索技能名称、分类或关键词…", "Search skills, categories or keywords…")}
               value={query}
               onChange={(event) => {
@@ -605,8 +659,7 @@ export function SkillsharePane({
               aria-label={t("搜索排序", "Search order")}
               value={sort}
               onChange={(event) => {
-                setSort(event.target.value as typeof sort);
-                setMarketPage(1);
+                changeSort(event.target.value as typeof sort);
               }}
             >
               <option value="relevance">{t("相关性", "Relevance")}</option>
@@ -617,10 +670,7 @@ export function SkillsharePane({
               type="button"
               className="btn small primary"
               disabled={busy || !enabled}
-              onClick={() => {
-                setMarketPage(1);
-                find();
-              }}
+              onClick={() => find()}
             >
               {t("搜索", "Search")}
             </button>
@@ -628,11 +678,7 @@ export function SkillsharePane({
               type="button"
               className="btn small outline"
               disabled={busy || !enabled}
-              onClick={() => {
-                setMarketPage(1);
-                setCategory("all");
-                browseHome();
-              }}
+              onClick={() => browseAll()}
             >
               {t("浏览全部", "Browse all")}
             </button>
@@ -662,8 +708,13 @@ export function SkillsharePane({
           {search ? (
             <div className="skillshare-result-head">
               <span className="skillshare-result-count">
-                {t("共", "Total")} {sorted.length} {t("个技能", "skills")} · {t("第", "Page")} {safeMarketPage}/{marketTotalPages} {t("页", "")}
+                {countSummary} · {t(`第 ${safeMarketPage}/${marketTotalPages} 页`, `Page ${safeMarketPage}/${marketTotalPages}`)}
               </span>
+              {source === "clawhub" && searchMode && search.searchCapped ? (
+                <span className="skillshare-result-note">
+                  {t("ClawHub 搜索最多返回 100 条，可换更具体关键词", "ClawHub search returns at most 100 results; try a more specific keyword")}
+                </span>
+              ) : null}
             </div>
           ) : null}
 
@@ -671,7 +722,7 @@ export function SkillsharePane({
             !error ? (
               <div className="skillshare-loading" role="status">
                 <span className="skillshare-spinner" aria-hidden="true" />
-                <span>{source === "dsh" ? t("正在加载 DSH 市场…", "Loading DSH market…") : t("正在加载 ClawHub…", "Loading ClawHub…")}</span>
+                <span>{source === "dsh" ? t("正在加载内置精选…", "Loading built-in picks…") : t("正在加载 ClawHub…", "Loading ClawHub…")}</span>
               </div>
             ) : null
           ) : allHits.length === 0 ? (
@@ -682,11 +733,7 @@ export function SkillsharePane({
                 <button
                   type="button"
                   className="btn small outline"
-                  onClick={() => {
-                    setQuery("");
-                    setCategory("all");
-                    setMarketPage(1);
-                  }}
+                  onClick={() => browseAll()}
                 >
                   {t("清空搜索", "Clear search")}
                 </button>
@@ -752,24 +799,33 @@ export function SkillsharePane({
             </div>
           )}
 
-          {marketTotalPages > 1 ? (
+          {marketTotalPages > 1 || search?.hasMore === true ? (
             <div className="skillshare-pagination">
-              <button type="button" className="skillshare-page-btn" disabled={safeMarketPage <= 1} onClick={() => setMarketPage(safeMarketPage - 1)}>
-                {t("上一页", "Previous")}
-              </button>
-              {marketPageNumbers(safeMarketPage, marketTotalPages).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className={`skillshare-page-btn${n === safeMarketPage ? " active" : ""}`}
-                  onClick={() => setMarketPage(n)}
-                >
-                  {n}
+              {marketTotalPages > 1 ? (
+                <>
+                  <button type="button" className="skillshare-page-btn" disabled={safeMarketPage <= 1} onClick={() => setMarketPage(safeMarketPage - 1)}>
+                    {t("上一页", "Previous")}
+                  </button>
+                  {marketPageNumbers(safeMarketPage, marketTotalPages).map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={`skillshare-page-btn${n === safeMarketPage ? " active" : ""}`}
+                      onClick={() => setMarketPage(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                  <button type="button" className="skillshare-page-btn" disabled={safeMarketPage >= marketTotalPages} onClick={() => setMarketPage(safeMarketPage + 1)}>
+                    {t("下一页", "Next")}
+                  </button>
+                </>
+              ) : null}
+              {search?.hasMore === true ? (
+                <button type="button" className="btn small outline" disabled={busy || !enabled} onClick={() => loadMore()}>
+                  {busy ? t("加载更多中…", "Loading more…") : t("加载更多", "Load more")}
                 </button>
-              ))}
-              <button type="button" className="skillshare-page-btn" disabled={safeMarketPage >= marketTotalPages} onClick={() => setMarketPage(safeMarketPage + 1)}>
-                {t("下一页", "Next")}
-              </button>
+              ) : null}
             </div>
           ) : null}
 
@@ -803,7 +859,7 @@ export function SkillsharePane({
             </div>
             <p className="skillshare-hint">
               {source === "dsh"
-                ? t("输入 DSH 市场中的技能名称，例如 pdf-toolkit。", "Enter a DSH market skill name, for example pdf-toolkit.")
+                ? t("输入内置精选中的技能名称，例如 pdf-toolkit。", "Enter a built-in pick name, for example pdf-toolkit.")
                 : t("输入 ClawHub 的 owner/slug，可附加 @版本号。", "Enter a ClawHub owner/slug, optionally followed by @version.")}
             </p>
           </details>

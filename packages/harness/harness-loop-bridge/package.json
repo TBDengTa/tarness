@@ -1,7 +1,7 @@
 {
   "name": "@tarness/dsh-harness-loop-bridge",
   "description": "Serve a model selection from its engine by short-circuiting the llm/stream waterfall, so one conversation runs inside Kimi or Claude instead of the native loop",
-  "version": "0.2.3-alpha.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },

@@ -107,16 +107,18 @@ function mergeModelsResult(result: CanvasAgentCommandResult): void {
     setState({ modelError: result.error })
     return
   }
-  const nextModels = result.models && result.models.length > 0 ? result.models : state.models
+  const nextModels = result.models ?? result.state?.models ?? state.models
   let snapshot = state.snapshot
   if (result.state) {
     applyIncomingSnapshot(result.state)
     snapshot = state.snapshot
   }
   if (snapshot && (result.models || result.model)) {
+    const active = nextModels.find(model => model.selected && model.label === result.model)
+      ?? nextModels.find(model => model.label === result.model)
     const models = nextModels.map((model) => {
       if (!result.model) return model
-      if (model.label === result.model) return { ...model, selected: true }
+      if (model === active) return { ...model, selected: true }
       const { selected: _selected, ...rest } = model
       return rest
     })

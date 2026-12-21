@@ -1,3 +1,4 @@
+import type { OpaqueCursor } from "@tarness/studio-protocol";
 import { createTimeTravelPort } from "./time-travel-port.js";
 import { ProjectReadServices } from "./project-read-services.js";
 import { evaluationsFor, closeEvaluations } from "./evaluation-workspace.js";
@@ -95,6 +96,7 @@ import { createOmpAgentDefinitionsService } from "@tarness/host-client-api/agent
 import { createOmpExtensibilityService } from "@tarness/host-client-api/extensibility";
 import { createOmpMcpService } from "@tarness/host-client-api/mcp";
 import { createOmpModelsService } from "@tarness/host-client-api/models";
+import { createOfmAppsService, withOfmApps } from "@tarness/host-client-api/ofm";
 import { createOmpUsageService, defaultLocateOmp } from "@tarness/host-client-api/usage";
 import type { PlatformPort, PrivateEndpoint } from "@tarness/platform";
 import type { RuntimeInstaller } from "@tarness/runtime-installer";
@@ -154,6 +156,7 @@ import {
   seedManagedRuntimeFromArtifact,
   type DesktopManagedInstallOptions,
 } from "./runtime-install.js";
+import { nativeSessionFiles, readNativeTranscript } from "@tarness/bridge";
 import { createDesktopSemanticCommands, createWorkspaceSessionCatalog } from "./session-commands.js";
 import { createBotService, type BotRunLauncher, type TarnessBotService } from "./bot-service.js";
 import type { HostBotService } from "@tarness/host-client-api";
@@ -829,19 +832,25 @@ function projectAdapterFactories(
   backend: HostBackend,
   { openUrl, revealDirectory, managedSkillSources }: DesktopFacadeSeams,
   dshRuntimeActive: boolean,
-  profileDirectory?: string,
+  profileDirectory: string | undefined,
+  ofmApps: ReturnType<typeof createOfmAppsService>,
 ) {
   return {
-    models: (cwd: string | undefined) => createOmpModelsService({
-      ...(profileDirectory === undefined ? {} : { agentDir: join(profileDirectory, "dsh-home") }),
-      ...(dshRuntimeActive
-        ? { locateOmp: async () => undefined }
-        : {
-            locateOmp: async () =>
-              (await backend.installer.currentManifest())?.entrypointPath ?? (await defaultLocateOmp()),
-          }),
-      getCwd: () => cwd, ...(openUrl ? { openUrl } : {}),
-    }),
+    models: (cwd: string | undefined) => {
+      const agentDir = profileDirectory === undefined ? undefined : join(profileDirectory, "dsh-home");
+      return withOfmApps(createOmpModelsService({
+        ...(agentDir === undefined ? {} : { agentDir }),
+        ...(dshRuntimeActive
+          ? { locateOmp: async () => undefined }
+          : {
+              locateOmp: async () =>
+                (await backend.installer.currentManifest())?.entrypointPath ?? (await defaultLocateOmp()),
+            }),
+        getCwd: () => cwd, ...(openUrl ? { openUrl } : {}),
+      }), ofmApps, agentDir === undefined ? {} : {
+        ensureConfigDir: async () => { await mkdir(agentDir, { recursive: true }); },
+      });
+    },
     skills: (cwd: string | undefined) => createOmpExtensibilityService({
       getCwd: () => cwd,
       ...(revealDirectory ? { revealDirectory } : {}),
@@ -854,7 +863,8 @@ function projectAdapterFactories(
 
 function buildFacade(context: FacadeContext): { readonly facade: StudioHostClientFacade; readonly commands: HostSemanticCommandService } {
   const seams = context.seams;
-  const projectAdapters = projectAdapterFactories(context.backend, seams, context.dshRuntime !== undefined, context.profileDirectory);
+  const ofmApps = createOfmAppsService();
+  const projectAdapters = projectAdapterFactories(context.backend, seams, context.dshRuntime !== undefined, context.profileDirectory, ofmApps);
   const dshCapabilities = context.dshRuntime === undefined
     ? undefined
     : createDshCapabilityAdapters({
@@ -871,7 +881,8 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
         capabilities: dshCapabilities,
       });
   const sessionRef = context.sessionRef;
-  const catalog = seams.catalog ?? createWorkspaceSessionCatalog(() => context.workspaceCwd.current);
+  const nativeRoot = context.dshRuntime === undefined ? undefined : join(context.profileDirectory, "dsh-home", "sessions");
+  const catalog = seams.catalog ?? createWorkspaceSessionCatalog(() => context.workspaceCwd.current, undefined, undefined, nativeRoot);
   const residents: HostResidentsService = seams.residents ?? {
     list: () =>
       context.runtimeSession?.listResidents?.() ?? {
@@ -908,6 +919,8 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
   };
   const makeDeleteService = (cwd: string): StudioSessionDeleteService => {
     return new StudioSessionDeleteService({
+      ...(nativeRoot ? { findNative: async (sessionId: string) =>
+        (await nativeSessionFiles(nativeRoot, cwd, sessionId)).map(file => file.path) } : {}),
       allowedCwd: cwd,
       purgeRows: input => context.sessionPurge.run(input),
       timeTravel: timeTravelService(context.profileDirectory),
@@ -942,6 +955,26 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
       readonly cursor?: string;
       readonly limit?: number;
     }, signal?: AbortSignal) => {
+      const cwd = context.workspaceCwd.current;
+      if (nativeRoot && cwd && !input.agentId) {
+        const [file] = await nativeSessionFiles(nativeRoot, cwd, input.sessionId);
+        if (file) {
+          const { items } = await readNativeTranscript(file, signal);
+          const revision = "dsh-" + file.modifiedAt + "-" + file.size;
+          const offset = input.cursor ? Number(input.cursor.split(":").at(-1)) : 0;
+          if (!Number.isSafeInteger(offset) || offset < 0 || offset > items.length) throw new Error("Invalid transcript cursor");
+          const end = items.length - offset;
+          let start = Math.max(0, end - Math.max(1, Math.min(input.limit ?? 50, 100)));
+          while (start < end && Buffer.byteLength(JSON.stringify(items.slice(start, end))) > 512 * 1024) start++;
+          const page = items.slice(start, end);
+          return {
+            sessionId: input.sessionId as SessionId, transcriptRevision: revision,
+            branchLeafId: items.at(-1)?.itemId ?? null, items: page,
+            headCursor: "dsh:0" as OpaqueCursor, hasMoreBefore: start > 0 && page.length > 0,
+            ...(start > 0 && page.length > 0 ? { olderCursor: ("dsh:" + (items.length - start)) as OpaqueCursor } : {}),
+          };
+        }
+      }
       const page = await currentArchiveReader().readPage(input as unknown as SessionArchiveReadInput, signal);
       return page as unknown as ConversationTranscriptReadPage;
     },
@@ -1375,7 +1408,7 @@ async function openSessionContext(root: FacadeContext, scope?: import("@tarness/
       getActiveWorkspace: () => workspace.current,
       getWorkspaceCwd: () => workspace.current?.cwd,
       catalog: {
-        ...createWorkspaceSessionCatalog(() => workspace.current?.cwd, async id => (await resolveWorkspace(id)).cwd),
+        ...createWorkspaceSessionCatalog(() => workspace.current?.cwd, async id => (await resolveWorkspace(id)).cwd, undefined, root.dshRuntime === undefined ? undefined : join(root.profileDirectory, "dsh-home", "sessions")),
         ...(root.seams.catalog?.locate ? { locate: root.seams.catalog.locate.bind(root.seams.catalog) } : {}),
       },
       ...(root.seams.workspaces ? { workspaces: {

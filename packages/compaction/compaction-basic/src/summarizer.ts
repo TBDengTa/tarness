@@ -50,7 +50,7 @@ const COMPACTION_INSTRUCTION = [
 
 /** Framing that makes the replacement user message established context. */
 const CHECKPOINT_PREAMBLE =
-  'This is an automatically generated checkpoint condensing an earlier span of the conversation to free up context. Treat the captured context as established background and build on it without restating it. Continue the task directly from the messages that follow, without acknowledging this checkpoint.'
+  'Prior context. Continue from the following messages without repeating this checkpoint.'
 
 /**
  * The replayed conversation surface the summarizer condenses. Reproducing the
@@ -59,6 +59,7 @@ const CHECKPOINT_PREAMBLE =
  * compaction instruction is then the only novel input.
  */
 export interface SummarizationInput {
+  readonly targetTokens?: number
   /** The conversation's tool schemas, reused for prefix-cache alignment; absent when the request carried none. */
   readonly tools?: readonly ToolSchema[]
   /** The derived system head, when present, followed by the shadowed region in surface order. */
@@ -123,7 +124,7 @@ export async function summarizeWithLlm(
     ...input.messages,
     deepFreeze({
       role: 'user',
-      content: [{ type: 'text', text: COMPACTION_INSTRUCTION }],
+      content: [{ type: 'text', text: input.targetTokens ? COMPACTION_INSTRUCTION + '\nStrict length limit: ' + input.targetTokens + ' tokens. Retain only essential facts and unfinished actions. No headings.' : COMPACTION_INSTRUCTION }],
     }),
   ]
   const options: GenerateOptions = {

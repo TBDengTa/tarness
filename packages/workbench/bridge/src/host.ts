@@ -30,6 +30,7 @@ export interface ServeStudioBridgeOptions {
   readonly instanceId?: string
   /** Session adopted on the first connection; omitted lets the kernel mint one. */
   readonly sessionId?: SessionId
+  readonly history?: readonly import('@tarness/studio-protocol').ConversationItem[]
   /** Runtime epoch advertised on the bridge; defaults to 1. */
   readonly runtimeEpoch?: RuntimeEpoch
   readonly now?: () => Date
@@ -60,6 +61,7 @@ export async function serveStudioBridge(options: ServeStudioBridgeOptions): Prom
     const hub = new BridgeSessionHub({
       kernel: options.kernel,
       instanceId,
+      ...(options.history === undefined ? {} : { history: options.history }),
       ...(options.sessionId === undefined ? {} : { sessionId: options.sessionId }),
       ...(options.runtimeEpoch === undefined ? {} : { runtimeEpoch: options.runtimeEpoch }),
       ...(options.now === undefined ? {} : { now: options.now }),
@@ -70,6 +72,7 @@ export async function serveStudioBridge(options: ServeStudioBridgeOptions): Prom
       hub,
       identity,
       instanceId,
+      ...(options.history === undefined ? {} : { history: options.history }),
       token: options.token,
       ...(options.runtimeEpoch === undefined ? {} : { runtimeEpoch: options.runtimeEpoch }),
       ...(options.now === undefined ? {} : { now: options.now }),
