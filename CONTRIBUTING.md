@@ -1,25 +1,27 @@
-# 贡献指南
+# Contributing
 
-感谢关注 Tarness！本项目由唐博科技维护，遵循 Apache-2.0 协议开源（上游衍生部分继续依 MIT 授权，见 NOTICE 与 THIRD-PARTY-NOTICES）。
+English | [中文](CONTRIBUTING.zh.md)
 
-## 基本约定
+Thanks for your interest in Tarness! The project is maintained by Tangbo Technology and released under Apache-2.0 (upstream-derived parts remain under the MIT license; see NOTICE and THIRD-PARTY-NOTICES).
 
-- 提交信息格式：`<type>: <summary>`，type 取 `feat` / `fix` / `docs` / `refactor` / `chore` / `bridge`；
-- 所有变更需通过 `pnpm typecheck` 与 `pnpm lint`；
-- 涉及 `packages/workbench/bridge` 的改动必须在 `docs/bridge.md` 同步更新契约映射表。
+## Basics
 
-## 上游同步策略
+- Commit messages follow `<type>: <summary>`, where type is `feat`, `fix`, `docs`, `refactor`, `chore` or `bridge`.
+- All changes must pass `pnpm typecheck` and `pnpm lint`.
+- Changes to `packages/workbench/bridge` must update the contract mapping table in `docs/BRIDGE.md` in the same change.
 
-Tarness 内核 fork 自 deepseek-harness（remote 名 `upstream`）。同步上游时：
+## Upstream sync
+
+Tarness's kernel is forked from deepseek-harness (remote `upstream`). To sync:
 
 ```sh
 git fetch upstream
 git checkout tarness/main
-git merge upstream/main   # 冲突集中在品牌化文件与 packages/workbench/
+git merge upstream/master   # conflicts concentrate in branding files and packages/workbench/
 ```
 
-品牌红线：不得在 README、包名、CLI 命令中重新引入 "DeepSeek" / "OMP Studio" 商标；外部依赖 `@deepseek-ai/libreoffice-kit*` 保持原名。
+Brand rule: never reintroduce the "DeepSeek" or "OMP Studio" trademarks into the README, package names or CLI commands; external dependencies such as `@deepseek-ai/libreoffice-kit*` keep their original names.
 
-## 行为准则
+## Code of conduct
 
-保持友善、尊重社区。上游社区行为准则同样适用于本项目。
+Be friendly and respectful. The upstream community code of conduct also applies to this project.
