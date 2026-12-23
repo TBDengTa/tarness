@@ -76,7 +76,7 @@
     "@tarness/dsh-working-directory": "workspace:*",
     "@tarness/schemastery": "workspace:~",
     "@modelcontextprotocol/server": "2.2.0",
-    "commander": "^15.0.0"
+    "commander": "^15.1.0"
   },
   "optionalDependencies": {
     "@tarness/dsh-cua-macos": "workspace:*",
