@@ -469,7 +469,7 @@ for (const manifestOutcome of ["disconnect", "process-exit", "rejected"] as cons
       assert.ok(session.hello(), "a rejected optional manifest must preserve the live connection");
       assert.equal(session.commandManifest(), undefined);
     } else {
-      await assert.rejects(start, /Studio Bridge.*(disconnected|exited)/u);
+      await assert.rejects(start, /(?:Studio|Tarness) Bridge.*(disconnected|exited)/u);
       assert.equal(port.listResidents?.().residents.length, 0);
       assert.equal(port.lastUnavailable?.()?.code, "launch-failed");
       assert.equal(lines.some(line => line.startsWith("runtime.launch.ready")), false);

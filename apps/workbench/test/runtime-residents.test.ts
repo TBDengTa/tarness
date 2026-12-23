@@ -317,3 +317,21 @@ test("native PTY demand notifies once per wait and respects the runtime notifica
     assert.deepEqual(notifications, ["console-input", "console-input"]);
   } finally { await harness.port.stop(); }
 });
+
+test("releasing an evaluation surface keeps a Worker that still owns background subagent jobs", async () => {
+  const harness = createHarness();
+  const { port } = harness;
+  try {
+    await port.start(context);
+    const evaluation = await port.openEvaluation!(WORKSPACE_B);
+    const id = evaluation!.controller.publication()!.snapshot.sessionId;
+    harness.publish(id, { awaitingAsyncWork: true, jobs: [{ jobId: "job-1", status: "running" } as never] });
+    await port.releaseEvaluation!(id);
+    assert.equal(harness.stopped.includes(id), false);
+    assert.equal(port.isResident!(id), true);
+    harness.publish(id, { awaitingAsyncWork: false, jobs: [] });
+    await port.releaseEvaluation!(id);
+    assert.equal(harness.stopped.includes(id), true);
+    assert.equal(port.isResident!(id), false);
+  } finally { await port.stop(); }
+});

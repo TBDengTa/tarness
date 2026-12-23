@@ -1,5 +1,5 @@
 import { pickLocale } from "../i18n";
-import { isDiagramPanelId, type DiagramPanelId } from "./types";
+import { isBotPanelId, isDiagramPanelId, type DiagramPanelId } from "./types";
 import { isFilePanelId, isFocusWindowPanel, isRepeatablePanelId, isScopedPanelId, panelBaseId, scopedPanelId, type FilePanelId, type FilePanelDescriptor, PANEL_IDS, agentPanelId, browserPagePanelId, isAgentPanelId, isBrowserPagePanelId, isConversationPanelId, type AgentPanelId, type AgentPanelTarget, type BrowserPagePanelId, type DockAction, type DockFloat, type DockGroup, type DockLayout, type DockLocation, type DockPreset, type DockRect, type DockTarget, type PanelId, type ScopedPanelId } from "./types";
 
 const FLOAT_RECT: DockRect = { x: 80, y: 60, width: 560, height: 400 };
@@ -426,6 +426,29 @@ export function dockReducer(layout: DockLayout, action: DockAction, locked = fal
       clean(next);
       break;
     }
+    case "bot-open": {
+      next.cards[action.panel] = { collapsed: false, height: null };
+      if (locatePanel(next, action.panel)) {
+        const location = locatePanel(next, action.panel)!;
+        reveal(next, location, action.panel);
+        break;
+      }
+      const previous = next.hidden[action.panel];
+      if (previous) {
+        placeAt(next, action.panel, previous);
+        delete next.hidden[action.panel];
+      } else {
+        next.floats.push({ id: `float-${action.panel}`, panels: [action.panel], active: action.panel, rect: action.rect ?? { x: 120, y: 80, width: 460, height: 640 }, minimized: false, maximized: false });
+      }
+      clean(next);
+      break;
+    }
+    case "bot-close": {
+      remove(next, action.panels);
+      for (const id of action.panels) { delete next.cards[id]; delete next.hidden[id]; }
+      clean(next);
+      break;
+    }
     case "file-state": {
       if (next.fileViews[action.panel]) next.fileViews[action.panel] = { ...next.fileViews[action.panel]!, ...action.patch };
       break;
@@ -501,6 +524,7 @@ export function dockReducer(layout: DockLayout, action: DockAction, locked = fal
         location = locatePanel(next, action.panel);
       }
       if (location) reveal(next, location, action.panel);
+      next.cards[action.panel] ??= { collapsed: false, height: null };
       next.cards[action.panel]!.collapsed = false;
       break;
     }
@@ -763,7 +787,7 @@ export function normalizeLayout(value: unknown): DockLayout {
     const descriptor = record(value);
     if (isDiagramPanelId(id) && typeof descriptor.code === "string") layout.diagramViews[id] = { code: descriptor.code };
   }
-  const validPanel = (id: unknown): id is PanelId => isPanel(id) || typeof id === "string" && (isAgentPanelId(id) && !!layout.agentPanels[id] || isBrowserPagePanelId(id) && !!layout.browserPages[id] || isConversationPanelId(id) || isFilePanelId(id) && !!layout.fileViews[id] || isDiagramPanelId(id) && !!layout.diagramViews[id] || isScopedPanelId(id));
+  const validPanel = (id: unknown): id is PanelId => isPanel(id) || typeof id === "string" && (isAgentPanelId(id) && !!layout.agentPanels[id] || isBrowserPagePanelId(id) && !!layout.browserPages[id] || isConversationPanelId(id) || isFilePanelId(id) && !!layout.fileViews[id] || isDiagramPanelId(id) && !!layout.diagramViews[id] || isBotPanelId(id) || isScopedPanelId(id));
   const seen = new Set<PanelId>();
   const ids = new Set<string>();
   const panels = (value: unknown): PanelId[] => Array.isArray(value) ? value.map(id => id === "ida" ? "disassembler" : id).filter((id): id is PanelId => {
@@ -894,6 +918,7 @@ export function normalizeLayout(value: unknown): DockLayout {
     layout.cards[id] = { collapsed: false, height: null };
     if (!locatePanel(layout, id)) layout.hidden[id] = { region: "float", groupId: `float-${id}` };
   }
+  for (const id of seen) if (isBotPanelId(id)) layout.cards[id] = { collapsed: false, height: null };
   for (const [id, preference] of Object.entries(layout.cards)) {
     const share = record(record(raw.cards)[id]).leftShare;
     if (typeof share === "number" && Number.isFinite(share) && share > 0) preference.leftShare = share;

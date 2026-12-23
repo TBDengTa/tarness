@@ -19,6 +19,7 @@ import {
 } from './canvas-service-shared.js'
 
 const hostBridge: CanvasHostBridge = {
+  identity: (client, project, title) => ipcRenderer.invoke(CANVAS_INTERNAL_IPC_CHANNELS.identity, [client, project, title]),
   bootstrap(): Promise<CanvasBootstrap> {
     return ipcRenderer.invoke(CANVAS_INTERNAL_IPC_CHANNELS.bootstrap) as Promise<CanvasBootstrap>
   },

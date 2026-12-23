@@ -14,7 +14,7 @@
 
 Tarness 是河北唐博科技开源的一体化 AI Agent 桌面工作台：以「一切皆插件」的 Cordis 内核为底座，把模型、多引擎、智能体团队、无限画布、设计模式、技能插件和工程工具，全部装进同一个 Electron 多窗口桌面应用。
 
-> **Preview 0.1.0 · 功能完备** ｜ 2026-12-21 发布 ｜ [发布说明](https://github.com/TBDengTa/tarness/releases/tag/v0.1.0) ｜ Apache-2.0 开源 ｜ Windows · macOS · Linux
+> **v0.1.1 正式版** ｜ 2026-12-23 发布 ｜ [发布说明](https://github.com/TBDengTa/tarness/releases/tag/v0.1.1) ｜ [下载 Windows 安装包](https://github.com/TBDengTa/tarness/releases/download/v0.1.1/Tarness-Setup-0.1.1.exe) ｜ Apache-2.0 开源 ｜ Windows · macOS · Linux
 
 ![Tarness 无限画布：节点式创作工作流](docs/assets/screenshots/canvas.png)
 
@@ -23,6 +23,7 @@ Tarness 是河北唐博科技开源的一体化 AI Agent 桌面工作台：以�
 - **模型一步接入。** DeepSeek、OpenAI、Anthropic、Google、Kimi、MiniMax、通义千问、OpenRouter 等主流供应商随选，支持 API Key 与自定义中转站；内置 OFM（Our Free Model）模型网关，账号、渠道、应用与模型统一管理，一键同步、余额可查。
 - **写模型，引擎就位。** 原生引擎与 Codex、Kimi、MiniMax、OpenCode、Claude Code 等外部引擎共存；选定模型自动路由到对应引擎，端点能力自动探测、不可用自动降级，同一会话换引擎上下文自动交接。
 - **一个人，一支 Agent 团队。** 子 Agent 独立上下文、隔离运行；Agent Team 与 Workflow 把任务拆给不同引擎的成员并行推进，并发、Token 消耗与产出全程可观测。
+- **Bots，常驻的智能体同事。** 从 24 套内置模板创建常驻 Bot，由 GitHub Issue、PR、CI 失败、Linear 任务、Slack @提及、Webhook 或定时计划自动派单；每个 Bot 都有自己的模型、连接器、对话、文件与独立窗口，也可以随时手动对话。
 - **无限画布，从提示词到成片。** 节点式创作工作流，文生图、图生视频、配乐一站完成；内置 1,278 条精选提示词；画布可 Pin 成独立系统窗口并置顶，Agent 通过 MCP 直接操作。
 - **设计模式，所见即所改。** 在内置浏览器的页面上直接拾取元素、调整样式，把 HTML、CSS 与截图变成提示词写回对话。
 - **工程闭环，从第一行代码到交付。** 多窗口对话、终端、沙箱、LSP、Git / Worktree（本地与 SSH 远端）、Diff 逐行审查与批注回灌、内置浏览器、电脑操作，以及 GitHub、GitLab、Linear 集成。
@@ -32,13 +33,15 @@ Tarness 是河北唐博科技开源的一体化 AI Agent 桌面工作台：以�
 
 ![Tarness 能力中心：技能、插件、MCP 与提示词](docs/assets/screenshots/capability-center.jpg)
 
-## 当前状态：Preview 0.1.0
+## 当前状态：v0.1.1 正式版
 
-**功能已经做完。** 规划中的核心能力已全部落地，0.1.0 是 Tarness 首个功能完备的公开预览版。版本号仍在 1.0 之前——界面细节、接口与安装包会继续打磨，但工作台已经能跑通完整的日常流程：接入模型 → 对话协作 → 多 Agent 并行 → 画布创作 → 代码交付。
+**功能已经做完，进入正式发布。** 规划中的核心能力已全部落地；0.1.1 在 0.1.0 预览版的基础上补齐了 Windows 安装包与自动更新，新增 Bots 常驻智能体，并带来画布与多窗口体验升级。
 
-预览期间，遇到问题或有建议，欢迎到 [Issues](https://github.com/TBDengTa/tarness/issues) 反馈。
+遇到问题或有建议，欢迎到 [Issues](https://github.com/TBDengTa/tarness/issues) 反馈。
 
 ## 快速开始
+
+**直接安装**：前往 [Releases](https://github.com/TBDengTa/tarness/releases) 下载 Windows 安装包（`Tarness-Setup-0.1.1.exe`），双击即可安装，安装后可在应用内接收自动更新。
 
 **环境要求**：Node.js `^24.22.3` 或 `>=26.13.1`，pnpm 11（执行 `corepack enable` 可自动启用）。
 
@@ -80,25 +83,27 @@ tarness/
 
 ## 路线图
 
-**0.1.x 功能已全部完成。** 下面的路线图只回答一个问题：如何把功能完备的预览版，打磨成稳定可靠的正式版。
+**v0.1.1 正式版已经发布。** 下面的路线图只回答一个问题：如何把稳定好用的 0.1.x，打磨成更完整的 1.0。
 
 | 阶段 | 状态 | 重点 |
 | --- | --- | --- |
 | 0.1.0 Preview | 已发布 · 2026-12-21 | 核心功能全部落地：模型与多引擎、智能体团队、无限画布、设计模式、能力中心、工程与自动化 |
-| 0.2.x Preview | 下一阶段 | 预览期打磨：三平台安装包与自动更新、SSH 远端与外部事件源真机验收、稳定性与性能、界面细节 |
-| 1.0 正式版 | 规划中 | 首个稳定版：稳定的插件接口与兼容承诺、完整文档、社区生态 |
+| 0.1.1 正式版 | 已发布 · 2026-12-23 | 首个正式版：Windows 安装包与自动更新、Bots 常驻智能体、画布与多窗口体验升级 |
+| 0.2.x Preview | 下一阶段 | 预览期打磨：macOS 与 Linux 安装包、SSH 远端与外部事件源真机验收、稳定性与性能、界面细节 |
+| 1.0 LTS | 规划中 | 长期支持版：稳定的插件接口与兼容承诺、完整文档、社区生态 |
 
 **明确不做**：独立 Web 版与移动端 App——Tarness 只专注桌面端。
 
 ## 上游与许可
 
-Tarness 基于以下三个 MIT 协议开源项目融合衍生，感谢上游作者：
+Tarness 基于以下 MIT 协议开源项目融合衍生，感谢上游作者：
 
 | 上游项目 | 角色 |
 | --- | --- |
 | [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | Agent 运行时内核（Cordis 插件内核） |
 | [the-snowpear/omp-studio](https://github.com/the-snowpear/omp-studio) | Electron 多窗口工作台 |
 | [basketikun/infinite-canvas](https://github.com/basketikun/infinite-canvas) | 无限画布 |
+| [stablyai/orca](https://github.com/stablyai/orca) | Bots 模板与技能（`apps/workbench-renderer/src/bots/orca`） |
 
 - Tarness 新增部分以 [Apache-2.0](LICENSE) 开源，© 2026 河北唐博科技有限公司。
 - 上游原始代码继续依 MIT 授权，完整许可文本与版权声明见 [NOTICE](NOTICE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

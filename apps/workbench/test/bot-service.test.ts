@@ -216,4 +216,144 @@ describe("tarness bot service", () => {
       assert.deepEqual(await service.list(), { bots: [], runs: [], diagnostics: [] });
     });
   });
+
+  it("saves, edits and removes bot definitions on disk", async () => {
+    await withDirectory(async (directory) => {
+      const service = createBotService({ directory, workspaceId: () => WORKSPACE });
+      const saved = await service.save({
+        id: "reviewer",
+        name: "PR Reviewer",
+        purpose: "Reviews incoming pull requests",
+        mascot: "B1",
+        projectId: "pIkC3OZlPfItMY7FEtQ8Cg",
+        model: "anthropic/claude-sonnet-4-5",
+        thinking: "high",
+        triggers: ["github.pull_request", "github.pull_request"],
+        labels: ["ready, review"],
+        agent: "claude-code",
+        baseBranch: "main",
+        worktreeRoot: ".worktrees",
+        soul: "Read the diff before commenting.",
+        memory: "",
+      });
+      assert.equal(saved.bot.id, "reviewer");
+      assert.equal(saved.bot.mascot, "B1");
+      assert.equal(saved.bot.projectId, "pIkC3OZlPfItMY7FEtQ8Cg");
+      assert.equal(saved.bot.model, "anthropic/claude-sonnet-4-5");
+      assert.equal(saved.bot.thinking, "high");
+      assert.deepEqual(saved.bot.triggers, ["github.pull_request"]);
+      assert.deepEqual(saved.bot.labels, ["ready review"]);
+      const file = await readFile(join(directory, "reviewer.md"), "utf8");
+      assert.match(file, /id: reviewer/);
+      assert.match(file, /^mascot: B1$/m);
+      assert.match(file, /^projectId: pIkC3OZlPfItMY7FEtQ8Cg$/m);
+      assert.match(file, /^model: anthropic\/claude-sonnet-4-5$/m);
+      assert.match(file, /^thinking: high$/m);
+      assert.match(file, /## Soul\n\nRead the diff before commenting\./);
+
+      const edited = await service.save({
+        ...saved.bot,
+        mascot: "tarness:orange",
+        purpose: "Reviews every pull request",
+        triggers: [...saved.bot.triggers],
+        labels: [...saved.bot.labels],
+      });
+      assert.equal(edited.bot.purpose, "Reviews every pull request");
+      assert.equal(edited.bot.mascot, "tarness:orange");
+      assert.equal(edited.bot.projectId, "pIkC3OZlPfItMY7FEtQ8Cg");
+      assert.match(await readFile(join(directory, "reviewer.md"), "utf8"), /^mascot: tarness:orange$/m);
+      const listed = await service.list();
+      assert.equal(listed.bots.length, 1);
+      assert.equal(listed.bots[0]!.soul, "Read the diff before commenting.");
+      assert.deepEqual(await service.remove({ id: "reviewer" }), { deleted: true, id: "reviewer" });
+      assert.deepEqual((await service.list()).bots, []);
+      assert.deepEqual(await service.remove({ id: "reviewer" }), { deleted: false, id: "reviewer" });
+    });
+  });
+
+  it("rejects invalid bot editor input", async () => {
+    await withDirectory(async (directory) => {
+      const service = createBotService({ directory, workspaceId: () => WORKSPACE });
+      const base = {
+        id: "Bad Id", name: "N", purpose: "P", triggers: [], labels: [],
+        agent: "", baseBranch: "", worktreeRoot: "", soul: "", memory: "",
+      };
+      await assert.rejects(() => service.save(base), /Bot id/);
+      await assert.rejects(() => service.save({ ...base, id: "ok", name: " " }), /name is required/);
+      await assert.rejects(() => service.save({ ...base, id: "ok", triggers: ["carrier.pigeon"] }), /unknown trigger/);
+      await assert.rejects(() => service.save({ ...base, id: "ok", name: "N", purpose: "P", mascot: "not-a-mascot" }), /unknown mascot/);
+      await assert.rejects(() => service.save({ ...base, id: "ok", name: "N", purpose: "P", projectId: "has space" }), /invalid projectId/);
+      await assert.rejects(() => service.save({ ...base, id: "ok", name: "N", purpose: "P", model: "no-slash" }), /provider\/model/);
+      await assert.rejects(() => service.save({ ...base, id: "ok", name: "N", purpose: "P", thinking: "turbo" }), /unknown thinking level/);
+    });
+  });
+
+  it("rejects binding a bot to a project the Host does not know", async () => {
+    await withDirectory(async (directory) => {
+      const service = createBotService({ directory, workspaceId: () => WORKSPACE, hasProject: (id) => id === WORKSPACE });
+      const base = {
+        id: "ok", name: "N", purpose: "P", triggers: [], labels: [],
+        agent: "", baseBranch: "", worktreeRoot: "", soul: "", memory: "",
+      };
+      await assert.rejects(() => service.save({ ...base, projectId: "missing-project" }), /unknown project/);
+      const saved = await service.save({ ...base, projectId: WORKSPACE });
+      assert.equal(saved.bot.projectId, WORKSPACE);
+    });
+  });
+
+  it("runs a project-bound bot in its project with its chosen model and thinking", async () => {
+    await withDirectory(async (directory) => {
+      await writeFile(join(directory, "triage.md"), botFile({
+        projectId: "pIkC3OZlPfItMY7FEtQ8Cg",
+        model: "anthropic/claude-sonnet-4-5",
+        thinking: "high",
+      }));
+      const { launcher, worktrees, sessions } = recordingLauncher();
+      const service = createBotService({ directory, workspaceId: () => WORKSPACE, launcher });
+      const { run } = await service.run({ id: "triage", title: "Pinned project run" });
+      assert.equal(run.status, "started");
+      assert.equal((worktrees[0] as { workspaceId: string }).workspaceId, "pIkC3OZlPfItMY7FEtQ8Cg");
+      const session = sessions[0] as { model?: string; thinking?: string };
+      assert.equal(session.model, "anthropic/claude-sonnet-4-5");
+      assert.equal(session.thinking, "high");
+    });
+  });
+
+  it("runs a bot manually, remembers it and restores run history after restart", async () => {
+    await withDirectory(async (directory) => {
+      await writeFile(join(directory, "triage.md"), botFile({ triggers: "github.issue", labels: "bug" }));
+      const { launcher, worktrees, sessions } = recordingLauncher();
+      const service = createBotService({
+        directory,
+        workspaceId: () => WORKSPACE,
+        launcher,
+        now: () => new Date("2026-12-16T08:00:00.000Z"),
+      });
+      const { run } = await service.run({ id: "triage", title: "Fix login crash", body: "Repro steps attached" });
+      assert.equal(run.status, "started");
+      assert.equal(run.eventKind, "manual");
+      assert.equal(run.title, "Fix login crash");
+      assert.match(run.branch, /^bot\/triage\/fix-login-crash-/);
+      assert.match(run.worktreePath, /^\.\.\/wt\/triage\/manual-fix-login-crash-/);
+      assert.equal(worktrees.length, 1);
+      assert.equal(sessions.length, 1);
+      const session = sessions[0] as { prompt: string; title: string; agent: string };
+      assert.equal(session.title, "Triage Bot: Fix login crash");
+      assert.equal(session.agent, "codex");
+      assert.match(session.prompt, /## Incoming request/);
+      assert.match(session.prompt, /Repro steps attached/);
+      const memory = await readFile(join(directory, "triage.md"), "utf8");
+      assert.match(memory, /- 2026-12-16 manual fix-login-crash-/);
+
+      const restored = createBotService({ directory, workspaceId: () => WORKSPACE });
+      const listed = await restored.list();
+      assert.equal(listed.runs.length, 1);
+      assert.equal(listed.runs[0]!.id, run.id);
+      assert.equal(listed.runs[0]!.eventKind, "manual");
+      assert.equal(listed.runs[0]!.title, "Fix login crash");
+
+      await assert.rejects(() => service.run({ id: "missing", title: "x" }), /does not exist/);
+      await assert.rejects(() => service.run({ id: "triage", title: "   " }), /Describe the task/);
+    });
+  });
 });

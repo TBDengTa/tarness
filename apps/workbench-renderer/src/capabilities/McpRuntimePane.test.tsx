@@ -55,6 +55,31 @@ it("mounts, reconnects and unmounts a process-scoped server and localizes scope 
   expect(command).toHaveBeenCalledWith("mcp.runtime.unmount", { sessionId: "s", name: "temporary" });
 });
 
+it("one-click connects the infinite-canvas MCP into the current session", async () => {
+  let servers = [...status.servers];
+  const receipts: Record<string, unknown> = {};
+  const command = vi.fn(async (operation: string, input: { name?: string }) => {
+    if (operation === "mcp.runtime.mount") servers.push({ name: input.name!, scope: "dynamic", state: "ready", availability: "connected", transport: "http", tools: 4 });
+    const requestId = String(Object.keys(receipts).length);
+    receipts[requestId] = { status: "completed", result: { result: { ...status, servers: [...servers], total: servers.length } } };
+    return { requestId };
+  });
+  const client = { command, getState: () => ({ commands: receipts }), subscribe: () => () => {} } as unknown as StudioClient;
+  const prevCanvas = globalThis.ompStudioCanvas;
+  globalThis.ompStudioCanvas = { mcpEndpoint: async () => ({ running: true, url: "http://127.0.0.1:63864/mcp" }) } as unknown as typeof globalThis.ompStudioCanvas;
+  try {
+    render(<I18nProvider forcedLanguage="zh"><McpRuntimePane client={client} sessionId="s" available dynamicAvailable restartAvailable /></I18nProvider>);
+    const connect = await screen.findByRole("button", { name: "连接无限画布" });
+    await waitFor(() => expect((connect as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(connect);
+    await waitFor(() => expect(command).toHaveBeenCalledWith("mcp.runtime.mount", { sessionId: "s", name: "tarness-canvas", config: { type: "http", url: "http://127.0.0.1:63864/mcp" } }));
+    const connected = await screen.findByRole("button", { name: "画布已连接" });
+    expect((connected as HTMLButtonElement).disabled).toBe(true);
+  } finally {
+    globalThis.ompStudioCanvas = prevCanvas;
+  }
+});
+
 it("mounts and removes preview servers without Host commands or demo marks when marks are off", async () => {
   history.replaceState(null, "", "/?preview=1&marks=off");
   const command = vi.fn();

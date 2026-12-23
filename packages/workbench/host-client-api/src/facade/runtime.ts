@@ -275,6 +275,12 @@ export class RuntimeFacade {
       case "mcp.runtime.unmount":
       case "mcp.runtime.restart":
         return this.#commandExtensionBridge(request, this.#context.options.mcpRuntime);
+      case "browser.managed.prepare":
+      case "browser.tabs.get":
+      case "browser.observe.prepare":
+      case "browser.native.open":
+      case "browser.native.close":
+        return this.#commandExtensionBridge(request, this.#context.options.browserObservation);
       case "session.skills.list":
       case "skills.managed.list": {
         const extensibility = this.#context.options.extensibility;

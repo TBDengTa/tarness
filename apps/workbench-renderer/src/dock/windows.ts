@@ -2,7 +2,7 @@ import type { DockPinMode, DockRect } from "./types";
 import { WindowFocusStore } from "./windowOrder";
 import { snapCells, snapCellCount, snapSurfaceSize, snapTree, WINDOW_MINIMUM, type WindowSnapLayout, type WindowSnapTarget, type SnapNode, type WindowMinimums } from "./snap";
 
-export type WindowContent = { kind: "conversation"; documentId: string } | { kind: "tools"; documentId: string; groupId: string };
+export type WindowContent = { kind: "canvas"; documentId: string; shown: boolean } | { kind: "conversation"; documentId: string } | { kind: "tools"; documentId: string; groupId: string };
 export type WorkbenchWindow = {
   id: string; content: WindowContent; placement: "main" | "float" | "native" | "docked";
   rect: DockRect; nativeRect?: DockRect; minimized: boolean; maximized: boolean; pin: DockPinMode;
@@ -56,7 +56,7 @@ export class WorkbenchWindows {
         this.patch(id, { minimized: false, restoreSnap: undefined });
       });
     }
-    this.focus.activate(focusWindowId(record), record.content.documentId);
+    this.focus.activate(focusWindowId(record), record.content.kind === "canvas" ? null : record.content.documentId);
   }
   float(id: string, rect?: DockRect, native = false) {
     this.transaction(() => {

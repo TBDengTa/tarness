@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Icon } from "../icons";
 import { AgentAvatar, avatarTone } from "../agents/AgentAvatar";
 import type { DockStore } from "./store";
-import { isAgentPanelId, isBrowserPagePanelId, type PanelDefinition, type PanelId } from "./types";
+import { isAgentPanelId, isBotPanelId, isBrowserPagePanelId, type PanelDefinition, type PanelId } from "./types";
 
 /** Instance panels can disappear mid-gesture (a page closed by the Agent); chrome never crashes on them. */
 export const definitionFor = (definitions: readonly PanelDefinition[], id: PanelId): PanelDefinition =>
-  definitions.find(item => item.id === id) ?? (isBrowserPagePanelId(id) ? { id, title: "Browser", icon: "globe" } : { id, title: id, icon: "box" });
+  definitions.find(item => item.id === id) ?? (isBrowserPagePanelId(id) ? { id, title: "Browser", icon: "globe" } : isBotPanelId(id) ? { id, title: "Bot", icon: "bot" } : { id, title: id, icon: "box" });
 
 function SiteIcon({ definition, size }: { definition: PanelDefinition; size: string }) {
   const [failed, setFailed] = useState<string>();

@@ -111,6 +111,7 @@ import { macSwapMarkers } from './mac-app-swap.js'
 import { registerUnifiedUpdatesIpc } from './unified-updates-ipc.js'
 import { CHROME_UPDATES_CHANNELS } from './chrome-updates-shared.js'
 import { createUpdatePrefsStore } from './update-prefs-store.js'
+import { seedUpdatePrefsFromInstaller } from './installer-defaults.js'
 import {
   defaultRuntimeKeysDirectory,
   loadInstallerTrustedKeys,
@@ -189,7 +190,7 @@ protocol.registerSchemesAsPrivileged([
 /** Developer-only override for the renderer entry (Vite dev server). */
 const RENDERER_DEV_URL = rendererDevServerUrl(app.isPackaged, process.env.OMP_RENDERER_DEV_URL)
 const NODE_PTY_VERSION = (createRequire(import.meta.url)('node-pty/package.json') as { version: string }).version
-const PROJECT_REPOSITORY_URL = 'https://github.com/tangbo-tech/tarness'
+const PROJECT_REPOSITORY_URL = 'https://github.com/TBDengTa/tarness'
 
 /**
  * macOS: a packaged app run from the disk image or Downloads cannot update
@@ -416,14 +417,18 @@ export async function main(): Promise<void> {
   const updatesInitialized = updatesConfigured.then(() => updateCoordinator?.initialize())
   async function configureUpdates(): Promise<void> {
     if (!app.isPackaged || !runtimeInstallLayout || !(process.platform === 'win32' || macBundle !== undefined || process.platform === 'linux' && process.arch === 'x64')) return
+    const updateAppDataDirectory = join(app.getPath('appData'), 'tarness')
+    // 首次启动：读取定制安装壳写入 HKCU\Software\Tarness 的“自动更新 / 预览版通道”选项作为 update-prefs.json 初值
+    await seedUpdatePrefsFromInstaller({ appDataDirectory: updateAppDataDirectory })
+    // 安装器选择的本地存储根目录（HKCU\Software\Tarness\StorageRoot）已在安装时写入 storage-policy.json，这里不重复处理
     const trustedKeys = await keysReady
     const { PreparedNsisUpdater, electronDifferentialDownload } = await import('./electron-update-adapter.js')
     const shared = {
       root: desktopPaths().updatesV2Root,
       runtimeRoot: runtimeInstallLayout.installDirectory,
       bundledRuntimeRoot: runtimeInstallLayout.artifactRoot,
-      repo: 'tangbo-tech/tarness', platform: `${process.platform}-${process.arch}`, appVersion: app.getVersion(), keys: trustedKeys,
-      prefs: createUpdatePrefsStore({ appDataDirectory: join(app.getPath('appData'), 'tarness') }),
+      repo: 'TBDengTa/tarness', platform: `${process.platform}-${process.arch}`, appVersion: app.getVersion(), keys: trustedKeys,
+      prefs: createUpdatePrefsStore({ appDataDirectory: updateAppDataDirectory }),
       snapshotChanged: (snapshot: UnifiedUpdateSnapshot) => { for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send(CHROME_UPDATES_CHANNELS.changed, snapshot) },
       isBusy: () => hostFactory.isBusy(), getRestartBlocker: () => fileViewerIpc?.hasDirty() ? desktopText('请先保存或关闭有未保存修改的文件，再重启更新。', 'Save or close files with unsaved changes before restarting to update.') : hostFactory.updateRestartBlocker(),
       scheduledPromptsCount: () => hostFactory.scheduledPromptsCount(),
@@ -503,7 +508,7 @@ export async function main(): Promise<void> {
   }
   const remoteBundle = join(app.getAppPath(), 'dist', 'remote-host')
   const remoteHelpers = app.isPackaged ? join(process.resourcesPath, 'ssh-askpass') : join(app.getAppPath(), 'dist', 'ssh-askpass')
-  const remoteInstaller = keysReady.then(keys => new RemoteEnvironmentInstaller({ logEnvironmentFallback: () => hostFactory.log?.write('warn', 'wsl.login_environment', 'Login shell environment unavailable; using the distribution environment'), cache: join(desktopPaths().stateRoot, 'remote-packages'), repo: 'tangbo-tech/tarness', appVersion: app.getVersion(), keys, fetcher: net.fetch.bind(net) as typeof fetch,
+  const remoteInstaller = keysReady.then(keys => new RemoteEnvironmentInstaller({ logEnvironmentFallback: () => hostFactory.log?.write('warn', 'wsl.login_environment', 'Login shell environment unavailable; using the distribution environment'), cache: join(desktopPaths().stateRoot, 'remote-packages'), repo: 'TBDengTa/tarness', appVersion: app.getVersion(), keys, fetcher: net.fetch.bind(net) as typeof fetch,
     mirror: async () => (await createUpdatePrefsStore({ appDataDirectory: desktopPaths().stateRoot }).read()).mirrorPrefix }))
   let remoteVaultInstaller: RuntimeInstaller | undefined
   const remoteVault = new LocalCredentialVault({
@@ -566,6 +571,8 @@ export async function main(): Promise<void> {
     if (storageStartup.downloads !== storageDefaultDownloads) app.setPath('downloads', storageStartup.downloads)
   } catch { /* 保留系统下载目录，仅使用内嵌浏览器默认目录策略 */ }
   const canvasAgentDir = join(desktopPaths().stateRoot, 'dsh-home')
+  /** 独立画布窗口注册表（registerFloatingWindows 在主窗口创建后才就绪）。 */
+  let canvasFloatWindowFor: ((key: string) => BrowserWindow | undefined) | undefined
   canvasService = new CanvasDesktopService({
     agentDir: canvasAgentDir,
     models: createOmpModelsService({
@@ -577,6 +584,7 @@ export async function main(): Promise<void> {
     home: app.getPath('home'),
     preloadPath: join(app.getAppPath(), 'dist', 'canvas-preload.cjs'),
     getWorkspaceDirectory: () => hostFactory.activeWorkspaceCwd() ?? undefined,
+    windowForKey: key => canvasFloatWindowFor?.(key),
     language: () => getDesktopLanguage(),
     log: line => console.log(`[tarness] ${line}`),
   })
@@ -877,6 +885,7 @@ export async function main(): Promise<void> {
       onClosed: contents => browserObservation.disposeWindow(contents.id),
       onWillClose: child => managedBrowser?.detachWindow(child),
     })
+    canvasFloatWindowFor = key => floatingWindows.windowFor(key)
     const onDisplayRemoved = () => floatingWindows.rehomeOffscreen()
     screen.on('display-removed', onDisplayRemoved)
     managedBrowser = new DesktopManagedBrowser({

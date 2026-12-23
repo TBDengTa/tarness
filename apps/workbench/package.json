@@ -2,7 +2,7 @@
   "name": "@tarness/workbench",
   "license": "Apache-2.0",
   "productName": "Tarness",
-  "version": "0.2.15",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "main": "./dist/src/main.js",

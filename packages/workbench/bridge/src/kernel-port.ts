@@ -14,6 +14,7 @@
 import type {
   ApprovalMode,
   ConversationRuntimeEvent,
+  GenerationSpeedTelemetry,
   SamplingParameter,
   SamplingReadModel,
   SessionId,
@@ -85,8 +86,16 @@ export interface KernelPromptRequest {
 /** How one prompted turn ended. */
 export type KernelTurnOutcome = 'completed' | 'aborted' | 'failed'
 
+/** Per-turn measurements a kernel adapter collected from the raw event stream. */
+export interface KernelTurnTelemetry {
+  /** Generation-speed turns observed so far (newest last). */
+  readonly generationSpeed?: GenerationSpeedTelemetry
+  /** Usage of the last assistant response that carried usage. */
+  readonly lastCompletedTurn?: NonNullable<SessionTelemetrySnapshot['lastCompletedTurn']>
+}
+
 /** Terminal state of one prompted turn. */
-export interface KernelPromptResult {
+export interface KernelPromptResult extends KernelTurnTelemetry {
   readonly turnEnded: KernelTurnOutcome
   /** Text the assistant produced for the turn; empty when it produced none. */
   readonly finalText: string

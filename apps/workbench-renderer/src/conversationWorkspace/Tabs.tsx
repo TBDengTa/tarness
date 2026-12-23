@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { CanvasProjectMenu } from "../canvas/CanvasProjectMenu";
+import { canvasWindowState } from "../workbench/canvasWindowState";
 import { SessionTitleMark } from "../history/SessionTitleMark";
 import { useI18n } from "../i18n";
 import { Icon } from "../icons";
@@ -16,6 +18,20 @@ import type { ConversationWorkspaceStore } from "./store";
 
 /** A tool picked from the tab bar's + opens at the dock's usual floating size. */
 const TOOL_WINDOW = { width: 560, height: 400 };
+
+/** 拖拽松手点换算成独立系统窗口矩形：以指针为中心、夹取到屏幕可用区内。 */
+export function dragOutNativeRect(point: { x: number; y: number }, size: { width: number; height: number } = { width: 840, height: 720 }): { x: number; y: number; width: number; height: number } {
+  const availWidth = globalThis.screen?.availWidth ?? globalThis.innerWidth;
+  const availHeight = globalThis.screen?.availHeight ?? globalThis.innerHeight;
+  const maxX = Math.max(0, availWidth - size.width);
+  const maxY = Math.max(0, availHeight - size.height);
+  return {
+    x: Math.min(Math.max(0, Math.round(point.x - size.width / 2)), maxX),
+    y: Math.min(Math.max(0, Math.round(point.y - 24)), maxY),
+    width: size.width,
+    height: size.height,
+  };
+}
 
 function escapeAttrValue(value: string): string {
   return typeof CSS !== "undefined" && typeof CSS.escape === "function"
@@ -54,6 +70,17 @@ export function useWindowTabs(store: ConversationWorkspaceStore | undefined): Wi
         focus: () => store.focus(record.id), close: () => store.close(record.id),
       }];
     }
+    if (record.content.kind === "canvas") {
+      if (!record.content.shown) return [];
+      const { id, title, minimized } = record;
+      return [{
+        key: id, title, minimized, tint: "orange", label: [title, where].filter(Boolean).join(" · "),
+        mark: <Icon name="canvas" extra="sm" />, extra: null,
+        closeLabel: text(`关闭 ${title}`, `Close ${title}`), closeTip: text("关闭画布窗口", "Close canvas window"),
+        focus: () => store.manager.activate(id),
+        close: () => id === "canvas:main" ? canvasWindowState.close() : canvasWindowState.closeWindow(id),
+      }];
+    }
     const info = store.hosts.toolTab(record.id);
     if (!info) return [];
     const tools = info.count > 1 ? text(`${info.count} 个工具`, `${info.count} tools`) : undefined;
@@ -68,15 +95,57 @@ export function useWindowTabs(store: ConversationWorkspaceStore | undefined): Wi
 }
 
 /** 窗口标签条的共用呈现与键盘交互：工作台窗口模式、画布顶部栏使用同一套行为。 */
-export function WindowTabStrip({ tabs, activeKey, focusableKey, label, addSlot, className }: {
+export function WindowTabStrip({ tabs, activeKey, focusableKey, label, addSlot, className, onDragOut }: {
   tabs: WindowTab[];
   activeKey: string | undefined;
   focusableKey: string | undefined;
   label: string;
   addSlot: ((node: HTMLElement | null) => void) | undefined;
   className?: string | undefined;
+  /** 把标签拖出主窗口客户区时回调（用于转成独立系统窗口）；窗口内拖拽不改变布局。 */
+  onDragOut?: (tab: WindowTab, point: { x: number; y: number }) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
+  const suppressClickRef = useRef(false);
+  /** 标签拖拽手势：超过阈值进入拖拽，指针离开窗口客户区后松手即 drag-out。 */
+  const startDrag = (event: ReactPointerEvent<HTMLButtonElement>, tab: WindowTab) => {
+    if (!onDragOut || event.button !== 0) return;
+    const button = event.currentTarget;
+    const start = { x: event.clientX, y: event.clientY };
+    const state = { moved: false, out: false };
+    try { button.setPointerCapture(event.pointerId); } catch { /* capture is best-effort */ }
+    const move = (e: PointerEvent) => {
+      if (!state.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
+        state.moved = true;
+        document.body.classList.add("cw-tab-dragging");
+      }
+      if (state.moved) {
+        state.out = e.clientX < 0 || e.clientY < 0 || e.clientX > window.innerWidth || e.clientY > window.innerHeight;
+        button.setAttribute("data-drag-out", state.out ? "1" : "0");
+      }
+    };
+    const finish = (e: PointerEvent, commit: boolean) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", key, true);
+      document.body.classList.remove("cw-tab-dragging");
+      button.removeAttribute("data-drag-out");
+      try { button.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+      if (state.moved) {
+        suppressClickRef.current = true;
+        setTimeout(() => { suppressClickRef.current = false; }, 0);
+      }
+      if (commit && state.moved && state.out) onDragOut(tab, { x: e.clientX, y: e.clientY });
+    };
+    const up = (e: PointerEvent) => finish(e, true);
+    const cancel = (e: PointerEvent) => finish(e, false);
+    const key = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") finish(e as unknown as PointerEvent, false); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", key, true);
+  };
   useLayoutEffect(() => {
     if (activeKey) list.current?.querySelector<HTMLElement>(`[data-window-tab="${escapeAttrValue(activeKey)}"]`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [activeKey]);
@@ -108,7 +177,9 @@ export function WindowTabStrip({ tabs, activeKey, focusableKey, label, addSlot, 
         const active = tab.key === activeKey, focusable = tab.key === focusableKey ? 0 : -1;
         return <div key={tab.key} role="presentation" data-window-tab={tab.key} data-window-tint={tab.tint} className={`cw-tab${active ? " is-active" : ""}${tab.minimized ? " is-minimized" : ""}`}>
           <button type="button" role="tab" className="cw-tab-label" aria-selected={active} tabIndex={focusable} aria-label={tab.label} data-tip={tab.label}
-            onClick={tab.focus} onKeyDown={event => keys(event, index)}>
+            onPointerDown={event => startDrag(event, tab)}
+            onClick={event => { if (suppressClickRef.current) { event.preventDefault(); event.stopPropagation(); return; } tab.focus(); }}
+            onKeyDown={event => keys(event, index)}>
             {tab.mark}<span className="cw-tab-title">{tab.title}</span>{tab.extra}
           </button>
           <button type="button" className="cw-tab-close" tabIndex={focusable} aria-label={tab.closeLabel} data-tip={tab.closeTip}
@@ -122,14 +193,14 @@ export function WindowTabStrip({ tabs, activeKey, focusableKey, label, addSlot, 
 
 /** Window mode: one tab per window, conversations and tools alike (minimized and desktop windows included), in the order they opened.
     A tab focuses its window where it is; × closes it like the window's own ×. The active conversation's dock fills the + slot. */
-export function WindowTabs({ store, addSlot }: { store: ConversationWorkspaceStore; addSlot: (node: HTMLElement | null) => void }) {
+export function WindowTabs({ store, addSlot, onDragOut }: { store: ConversationWorkspaceStore; addSlot: (node: HTMLElement | null) => void; onDragOut?: (tab: WindowTab, point: { x: number; y: number }) => void }) {
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const focused = useSyncExternalStore(store.windows.subscribe, () => store.windows.getSnapshot().activeId);
   const binding = useSyncExternalStore(store.shellBridge.subscribe, store.shellBridge.getSnapshot);
   const text = useText();
   const tabs = useWindowTabs(store);
   // 无限画布是工作台里的另一个窗口：窗口模式下与对话/工具标签并排，点击可切回画布。
-  if (binding && binding.route !== "canvas" && binding.canvasWindow.open) {
+  if (binding && binding.route !== "canvas" && binding.canvasWindow.open && !store.manager.get("canvas:main")) {
     const { title, onOpen, onClose } = binding.canvasWindow;
     tabs.push({
       key: "canvas:window", tint: "orange", minimized: false, title,
@@ -145,7 +216,7 @@ export function WindowTabs({ store, addSlot }: { store: ConversationWorkspaceSto
   const focusedKey = focused ?? undefined;
   const activeKey = focusedKey !== undefined && tabs.some(tab => tab.key === focusedKey) ? focusedKey : owner ? `conversation:${owner.id}` : undefined;
   const focusableKey = (activeKey !== undefined && tabs.some(tab => tab.key === activeKey) ? activeKey : tabs[0]?.key) ?? undefined;
-  return <WindowTabStrip tabs={tabs} activeKey={activeKey} focusableKey={focusableKey} label={text("窗口标签", "Window tabs")} addSlot={addSlot} />;
+  return <WindowTabStrip tabs={tabs} activeKey={activeKey} focusableKey={focusableKey} label={text("窗口标签", "Window tabs")} addSlot={addSlot} onDragOut={onDragOut} />;
 }
 
 /** Inside a conversation's dock: publishes its tool windows to the window tab bar. */
@@ -180,5 +251,8 @@ export function WindowTabAdd({ workspace }: { workspace: ConversationWorkspaceSt
     store.dispatch({ type: "open", panel });
   };
   return <DockToolsButton className="cw-tab-add" label={text("新建标签", "New tab")} exclude={windowed} onPick={pick}
-    leading={close => <><MenuItem icon="message" kbd={formatShortcut(SHORTCUTS.newChat)} onClick={() => { close(); workspace.openNewWindow(); }}>{text("新建对话", "New conversation")}</MenuItem><div className="menu-sep" /></>} />;
+    leading={close => <><MenuItem icon="message" kbd={formatShortcut(SHORTCUTS.newChat)} onClick={() => { close(); workspace.openNewWindow(); }}>{text("新建对话", "New conversation")}</MenuItem>
+      <MenuItem icon="canvas" onClick={() => { close(); canvasWindowState.openWorkspaceCanvas(); }}>{text("新建画布", "New canvas")}</MenuItem>
+      <CanvasProjectMenu onPick={mode => { close(); canvasWindowState.openWorkspaceCanvas(mode) }} />
+      <div className="menu-sep" /></>} />;
 }

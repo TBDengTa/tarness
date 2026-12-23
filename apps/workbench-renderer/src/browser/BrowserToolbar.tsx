@@ -84,16 +84,9 @@ export function BrowserControlToggle({ session, snap, copy, compact, native }: {
   </div>;
 }
 
-export interface BrowserDesignControl {
-  available: boolean;
-  reason?: string | undefined;
-  active: boolean;
-  onToggle: () => void;
-}
-
-export function BrowserMoreMenu({ session, snap, page, human, compact, copy, onFind, onView, onPick, design, native }: {
+export function BrowserMoreMenu({ session, snap, page, human, compact, copy, onFind, onView, onPick, native }: {
   session: BrowserSession; snap: BrowserSessionSnapshot; page: ManagedBrowserPage; human: boolean; compact: boolean; copy: Copy;
-  onFind: () => void; onView: (view: BrowserView | "webmcp") => void; onPick: () => void; design?: BrowserDesignControl | undefined; native?: BrowserControlPresentation | undefined;
+  onFind: () => void; onView: (view: BrowserView | "webmcp") => void; onPick: () => void; native?: BrowserControlPresentation | undefined;
 }) {
   const document = useSurfaceDocument(), state = snap.state!;
   const embedded = !page.descriptor || page.descriptor.transport === "embedded";
@@ -107,7 +100,6 @@ export function BrowserMoreMenu({ session, snap, page, human, compact, copy, onF
       <MenuItem icon="plus" kbd={formatShortcut({ key: "T" })} disabled={!canCreate} title={canCreate ? undefined : humanOnly} onClick={() => { void session.create("about:blank", { openerPageId: page.id, spaceId: page.spaceId, ...(embedded && session.nativeAvailable ? { app: "embedded" } : {}) }); close(); }}>{copy("新建标签页", "New tab")}</MenuItem>
       <MenuItem icon="search" kbd={formatShortcut({ key: "F" })} disabled={!human || !supports("find")} title={reason("find")} onClick={() => { onFind(); close(); }}>{copy("在页面中查找", "Find in page")}</MenuItem>
       {compact ? <>
-        {design ? <MenuItem icon="wand" disabled={!design.available && !design.active} title={design.active ? undefined : design.reason} onClick={() => { design.onToggle(); close(); }}>{design.active ? copy("取消设计模式", "Cancel design mode") : copy("设计模式", "Design mode")}</MenuItem> : null}
         <MenuItem icon="cursor" disabled={page.devtools || !supports("pick")} title={reason("pick")} onClick={() => { onPick(); close(); }}>{snap.picking === page.id ? copy("停止选择元素", "Stop picking") : copy("选择页面元素", "Pick an element")}</MenuItem>
         <MenuItem icon="code" disabled={!supports("devtools")} title={reason("devtools")} onClick={() => { void session.execute({ action: "devtools", pageId: page.id }); close(); }}>{page.devtools ? copy("关闭开发者工具", "Close DevTools") : copy("开发者工具", "DevTools")}</MenuItem>
       </> : null}
@@ -137,9 +129,9 @@ export function BrowserMoreMenu({ session, snap, page, human, compact, copy, onF
   </DockPopupButton>;
 }
 
-export function BrowserToolbar({ session, snap, page, human, compact, copy, addressRef, demo = false, onFind, onView, design, native }: {
+export function BrowserToolbar({ session, snap, page, human, compact, copy, addressRef, demo = false, onFind, onView, native }: {
   session: BrowserSession; snap: BrowserSessionSnapshot; page: ManagedBrowserPage; human: boolean; compact: boolean; copy: Copy;
-  addressRef: RefObject<HTMLInputElement | null>; demo?: boolean; onFind: () => void; onView: (view: BrowserView | "webmcp") => void; design?: BrowserDesignControl | undefined; native?: BrowserControlPresentation | undefined;
+  addressRef: RefObject<HTMLInputElement | null>; demo?: boolean; onFind: () => void; onView: (view: BrowserView | "webmcp") => void; native?: BrowserControlPresentation | undefined;
 }) {
   const busy = snap.busy.includes(page.id), loading = page.status === "loading", picking = snap.picking === page.id;
   const pick = () => { if (picking) void session.stopPicking(); else void session.startPicking(page.id); };
@@ -166,11 +158,10 @@ export function BrowserToolbar({ session, snap, page, human, compact, copy, addr
       {page.descriptor && !compact ? <span className="chip gray xs mb-engine" data-tip={`${page.descriptor.engine} · ${page.descriptor.transport}\n${page.descriptor.targetId}\n${page.descriptor.ownership} · ${page.descriptor.ownerSessionId}`}>{page.descriptor.engine === "webkit" ? "WebKit" : page.descriptor.engine === "chromium" ? "Chromium" : copy("未知引擎", "Unknown engine")}</span> : null}
       {compact ? null : <>
         <button type="button" className={`icon-btn${picking ? " active" : ""}`} {...tool(picking ? copy("停止选择元素", "Stop picking elements") : copy("选择页面元素", "Pick a page element"))} aria-pressed={picking} disabled={page.devtools || page.status === "released" || cap?.pick === false} title={cap?.reasons.pick} onClick={pick}><Icon name="cursor" extra="sm" /></button>
-        {design ? <button type="button" className={`icon-btn${design.active ? " active" : ""}`} {...tool(design.active ? copy("取消设计模式", "Cancel design mode") : copy("设计模式", "Design mode"))} aria-pressed={design.active} disabled={!design.available && !design.active} title={design.active ? undefined : design.reason} onClick={design.onToggle}><Icon name="wand" extra="sm" /></button> : null}
         <button type="button" className={`icon-btn${page.devtools ? " active" : ""}`} {...tool(page.devtools ? copy("关闭开发者工具", "Close DevTools") : copy("开发者工具", "DevTools"))} aria-pressed={page.devtools} disabled={cap?.devtools === false} title={cap?.reasons.devtools} onClick={() => void session.execute({ action: "devtools", pageId: page.id })}><Icon name="code" extra="sm" /></button>
       </>}
       <BrowserControlToggle session={session} snap={snap} copy={copy} compact={compact} native={native} />
-      <BrowserMoreMenu session={session} snap={snap} page={page} human={human} compact={compact} copy={copy} onFind={onFind} onView={onView} onPick={pick} design={design} native={native} />
+      <BrowserMoreMenu session={session} snap={snap} page={page} human={human} compact={compact} copy={copy} onFind={onFind} onView={onView} onPick={pick} native={native} />
     </div>
     <span className={`mb-loadbar${loading ? " is-loading" : settled ? " is-done" : ""}`} aria-hidden="true" />
   </div>;

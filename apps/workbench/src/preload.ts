@@ -181,13 +181,15 @@ const designModeApi: DesignModeApi = {
 contextBridge.exposeInMainWorld('ompStudioDesignMode', Object.freeze(designModeApi))
 contextBridge.exposeInMainWorld('ompStudioCanvas', Object.freeze({
   status: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.status),
+  mcpEndpoint: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.mcpEndpoint),
   attach: (input: Parameters<CanvasBridgeApi['attach']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.attach, input),
   setBounds: (surfaceId: string, bounds: Parameters<CanvasBridgeApi['setBounds']>[1]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setBounds, { surfaceId, bounds }),
   setVisible: (surfaceId: string, visible: boolean) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setVisible, { surfaceId, visible }),
   detach: (surfaceId: string) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.detach, { surfaceId }),
-  park: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.park),
-  navigate: (mode?: CanvasWindowOpenMode) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.navigate, mode ?? 'new'),
+  park: (surfaceId?: string) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.park, surfaceId),
+  navigate: (mode: CanvasWindowOpenMode = 'new', surfaceId?: string) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.navigate, surfaceId ? { mode, surfaceId } : mode),
   reload: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.reload),
+  targets: (session: string, surface?: string) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.targets, [session, surface]),
   refreshModels: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.refreshModels),
   setTheme: (theme: Parameters<CanvasBridgeApi['setTheme']>[0]) => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.setTheme, theme),
   getAgentState: () => ipcRenderer.invoke(CANVAS_IPC_CHANNELS.getAgentState),

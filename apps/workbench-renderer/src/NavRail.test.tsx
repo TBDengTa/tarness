@@ -80,12 +80,13 @@ function renderRail(options: {
 }
 
 describe("AppNavRail", () => {
-  it("renders the seven primary destinations and marks the active route", () => {
+  it("renders the eight primary destinations and marks the active route", () => {
     const { nav } = renderRail({ activeRoute: "home" });
     const buttons = Array.from(nav.querySelectorAll<HTMLButtonElement>(".app-rail-top .app-rail-btn"));
     expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
       "Chat",
       "Canvas",
+      "Bots",
       "Home",
       "History",
       "Capabilities",
@@ -94,13 +95,30 @@ describe("AppNavRail", () => {
     ]);
     expect(within(nav).getByRole("button", { name: "Home" }).getAttribute("aria-current")).toBe("page");
     expect(within(nav).getByRole("button", { name: "Chat" }).getAttribute("aria-current")).toBeNull();
-    expect(nav.querySelector<HTMLElement>(".app-rail-window")?.style.getPropertyValue("--rail-active-index")).toBe("2");
+    expect(nav.querySelector<HTMLElement>(".app-rail-window")?.style.getPropertyValue("--rail-active-index")).toBe("3");
+  });
+
+  it("keeps Chat, Canvas and Bots together in the top workbench well", () => {
+    /* Orca puts bots one click from chat: Bots belongs in the same well as the
+       two workbench modes, not in the page list below the divider. */
+    const { nav } = renderRail({ activeRoute: "bots" });
+    const well = within(nav).getByRole("group", { name: "Workbench" });
+    expect(within(well).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Chat",
+      "Canvas",
+      "Bots",
+    ]);
+    expect(well.getAttribute("data-active")).toBe("true");
+    expect(nav.querySelector<HTMLElement>(".app-rail-window")?.classList.contains("is-mode")).toBe(true);
+    expect(within(nav).getByRole("button", { name: "Bots" }).getAttribute("data-tip")).toBe("Bots");
+    expect(within(nav).getByRole("button", { name: "Canvas" }).getAttribute("data-tip")).toBe("Workbench · Canvas");
   });
 
   it("gives the workbench its own icon instead of the sidebar-region glyph", () => {
     /* `layout` is the titlebar's "toggle the left region" mark; a destination
-       reusing it would read as the same command twice in one window. The
-       workbench glyph keeps the outer frame but adds a second divider. */
+       reusing it would read as the same command twice in one window. Chat now
+       uses a speech bubble, and Canvas a framed node graph instead of the
+       share-like three blocks. */
     const svgInner = (html: string) => {
       const host = document.createElement("div");
       host.innerHTML = html;
@@ -110,6 +128,10 @@ describe("AppNavRail", () => {
     const glyph = within(nav).getByRole("button", { name: "Chat" }).querySelector("svg")?.innerHTML ?? "";
     expect(glyph).toBe(svgInner(iconSvg("workbench")));
     expect(glyph).not.toBe(svgInner(iconSvg("layout")));
+    expect(glyph).toContain("<circle");
+    const canvasGlyph = within(nav).getByRole("button", { name: "Canvas" }).querySelector("svg")?.innerHTML ?? "";
+    expect(canvasGlyph).toBe(svgInner(iconSvg("canvas")));
+    expect(canvasGlyph).toContain("<rect");
   });
 
   it("navigates when a destination is clicked", () => {

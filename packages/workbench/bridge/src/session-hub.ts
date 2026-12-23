@@ -27,6 +27,9 @@ import type {
   ConversationRuntimeEvent,
   ConversationTranscriptPage,
   EventSeq,
+  GenerationSpeedTelemetry,
+  GenerationSpeedTrace,
+  GenerationSpeedTurn,
   InteractionId,
   JsonValue,
   OpaqueCursor,
@@ -64,7 +67,7 @@ import {
   conversationRedactKey,
 } from '@tarness/studio-protocol'
 import { buildCommandManifest, buildCapabilityManifest } from './capabilities.js'
-import type { KernelApprovalDecision, KernelApprovalRequest, KernelModelRoute, KernelPort, KernelPromptResult, KernelSubagentEvent } from './kernel-port.js'
+import type { KernelApprovalDecision, KernelApprovalRequest, KernelModelRoute, KernelPort, KernelPromptResult, KernelSubagentEvent, KernelTurnTelemetry } from './kernel-port.js'
 
 /** Frames the hub may write back to the workbench. */
 export interface BridgeSink {
@@ -99,6 +102,8 @@ export interface BridgeSessionHubOptions {
   /** Session to adopt; omitted means the kernel mints one on first use. */
   readonly sessionId?: SessionId
   readonly history?: readonly ConversationItem[]
+  /** Turn timing and last-response usage replayed from a resumed session log. */
+  readonly telemetry?: KernelTurnTelemetry
   /** Runtime epoch advertised by the bridge; defaults to 1. */
   readonly runtimeEpoch?: RuntimeEpoch
   /** Injectable clock so tests can pin `occurredAt`. */
@@ -114,6 +119,9 @@ const TERMINAL_RECEIPT_LIMIT = 32
 
 /** Subagent rows kept for the read-only roster. */
 const SUBAGENT_ROSTER_LIMIT = 100
+
+/** Generation-speed turns kept for the usage panel; older turns roll off first. */
+const GENERATION_TURN_LIMIT = 200
 
 /** Operations the P2 bridge implements. */
 const SUPPORTED_OPERATIONS = new Set<string>([
@@ -245,6 +253,8 @@ export class BridgeSessionHub {
   #pendingMessages = 0
   #sessionTitle: string | undefined
   #telemetry: SessionTelemetrySnapshot | undefined
+  #generationSpeed: GenerationSpeedTelemetry | undefined
+  #lastCompletedTurn: SessionTelemetrySnapshot['lastCompletedTurn'] | undefined
   #items: ConversationItem[] = []
   #model: SessionModelState | undefined
   #activeCommands = new Set<CommandId>()
@@ -271,6 +281,8 @@ export class BridgeSessionHub {
     this.#instanceId = options.instanceId
     this.#runtimeEpoch = options.runtimeEpoch ?? (1 as RuntimeEpoch)
     if (options.history) this.#items.push(...options.history)
+    if (options.telemetry?.generationSpeed !== undefined) this.#generationSpeed = options.telemetry.generationSpeed
+    if (options.telemetry?.lastCompletedTurn !== undefined) this.#lastCompletedTurn = options.telemetry.lastCompletedTurn
     this.#sessionId = options.sessionId ?? ('' as SessionId)
     this.#kernel.setApprovalHandler?.(request => this.#onKernelApproval(request))
   }
@@ -1200,6 +1212,7 @@ export class BridgeSessionHub {
     }
 
     if (this.#kernel.goal) this.#goal = await this.#kernel.goal(this.#sessionId, 'get').catch(() => this.#goal)
+    this.#mergeTurnTelemetry(result)
     const telemetry = result.telemetry ?? await this.#measureContext()
     if (telemetry !== undefined) {
       this.#telemetry = telemetry
@@ -1231,18 +1244,59 @@ export class BridgeSessionHub {
     }))
   }
 
+  /** Fold turn timing the kernel adapter reported into the session-wide speed history. */
+  #mergeTurnTelemetry(telemetry: KernelTurnTelemetry | undefined): void {
+    if (telemetry?.lastCompletedTurn !== undefined) this.#lastCompletedTurn = telemetry.lastCompletedTurn
+    const incoming = telemetry?.generationSpeed
+    if (incoming === undefined) return
+    const byId = new Map<string, GenerationSpeedTurn>()
+    for (const turn of this.#generationSpeed?.turns ?? []) byId.set(turn.id, turn)
+    for (const turn of incoming.turns) byId.set(turn.id, turn)
+    let turns = [...byId.values()]
+    let historyTruncated = this.#generationSpeed?.historyTruncated === true || incoming.historyTruncated === true
+    while (turns.length > GENERATION_TURN_LIMIT) {
+      turns = turns.slice(1)
+      historyTruncated = true
+    }
+    const latestTurn: GenerationSpeedTrace | undefined = incoming.latestTurn ?? this.#generationSpeed?.latestTurn
+    this.#generationSpeed = {
+      turns,
+      ...(latestTurn === undefined ? {} : { latestTurn }),
+      ...(historyTruncated ? { historyTruncated: true } : {}),
+    }
+  }
+
   async #measureContext(): Promise<SessionTelemetrySnapshot | undefined> {
     const request = await this.#kernel.requestContext?.(this.#sessionId).catch(() => null)
     const tokens = { input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0, total: 0, cost: 0 }
     let latest = 0
+    let lastUsage: ConversationMessageItem['usage'] | undefined
+    let lastUsageAt: string | undefined
     for (const item of this.#items) {
       if (item.kind !== 'message' || !item.usage) continue
       tokens.input += item.usage.input ?? 0
       tokens.output += item.usage.output ?? 0
+      tokens.reasoning += item.usage.reasoning ?? 0
+      tokens.cacheRead += item.usage.cacheRead ?? 0
+      tokens.cacheWrite += item.usage.cacheWrite ?? 0
       tokens.total += item.usage.total ?? 0
       latest = item.usage.total ?? 0
+      lastUsage = item.usage
+      lastUsageAt = item.createdAt
     }
     if (!request && !latest) return undefined
+    // Prefer the kernel-measured timing; fall back to the last transcript row when only usage survived.
+    const lastCompletedTurn: SessionTelemetrySnapshot['lastCompletedTurn'] | undefined =
+      this.#lastCompletedTurn ?? (lastUsage === undefined ? undefined : {
+        input: lastUsage.input,
+        output: lastUsage.output,
+        reasoning: lastUsage.reasoning ?? 0,
+        cacheRead: lastUsage.cacheRead ?? 0,
+        cacheWrite: lastUsage.cacheWrite ?? 0,
+        total: lastUsage.total,
+        cost: 0,
+        completedAt: lastUsageAt ?? this.#now().toISOString(),
+      })
     const rows = request?.rows ?? []
     const sum = (category?: string) => rows.reduce((n, row) => n + (!category || row.category === category ? row.tokens : 0), 0)
     const contextWindow = request?.contextWindow ?? 0
@@ -1255,6 +1309,8 @@ export class BridgeSessionHub {
     const systemToolsTokens = weights ? envelope - systemPromptTokens : 0
     return {
       sessionId: this.#sessionId, capturedAt: new Date().toISOString(), tokens,
+      ...(lastCompletedTurn === undefined ? {} : { lastCompletedTurn }),
+      ...(this.#generationSpeed === undefined ? {} : { generationSpeed: this.#generationSpeed }),
       context: {
         contextWindow, usedTokens, percent: contextWindow ? usedTokens * 100 / contextWindow : 0,
         anchored: request?.measuredFromUsage ?? Boolean(request?.promptTokens), systemPromptTokens, systemToolsTokens,

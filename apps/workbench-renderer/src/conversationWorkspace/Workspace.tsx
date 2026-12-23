@@ -32,7 +32,9 @@ import { dragConversation } from "./drag";
 import { createConversationClient, initializeConversationClient } from "./client";
 import { acquireProjectReads, bindConnectionReads, cachedProjectReads } from "./projectReads";
 import { WorkspaceEmpty } from "./WorkspaceEmpty";
-import { ToolWindowTabs, WindowTabAdd, WindowTabs } from "./Tabs";
+import { ToolWindowTabs, WindowTabAdd, WindowTabs, dragOutNativeRect } from "./Tabs";
+import { CanvasWorkspaceLayer } from "../canvas/CanvasWorkspaceLayer";
+import { canvasWindowState } from "../workbench/canvasWindowState";
 import { ConversationLayoutPreview } from "./LayoutPreview";
 import { WorkspaceShellProvider, WorkbenchShellRegion } from "./PersistentWorkbenchShell";
 import { ToastHost } from "../ToastHost";
@@ -102,7 +104,16 @@ export function ConversationWorkspace({ client, renderDocument }: { client: Stud
         <div className="cw-sidebar-slot" ref={slotRefs.sidebar} hidden={pageVisible} inert={pageVisible}><WorkbenchShellRegion region="sidebar" /></div>
         <div className="cw-shell-main">
           <div className={`cw-conversation-title-row${windowed ? " is-windowed" : ""}`} ref={setTitleRow} hidden={pageVisible} inert={pageVisible}>
-            {windowed ? <WindowTabs store={store} addSlot={setTabAdd} /> : null}
+            {windowed ? <WindowTabs store={store} addSlot={setTabAdd} onDragOut={(tab, point) => {
+              if (typeof globalThis.ompStudioChrome?.prepareFloatWindow !== "function") return;
+              const rect = dragOutNativeRect(point);
+              if (tab.key.startsWith("canvas:w") && tab.key !== "canvas:window") { canvasWindowState.setWindowTopmost(tab.key, false); return; }
+              if (tab.key === "canvas:window" || tab.key === "canvas:main") { canvasWindowState.pinNative(rect); return; }
+              if (tab.key.startsWith("conversation:")) {
+                const opened = store.openNative(tab.key.slice("conversation:".length), rect);
+                if (opened) store.focus(opened);
+              }
+            }} /> : null}
             <div className="cw-conversation-title-slot" ref={slotRefs.conversationTitle} />
           </div>
           <div className="cw-workbench">
@@ -123,6 +134,9 @@ export function ConversationWorkspace({ client, renderDocument }: { client: Stud
       </div>
     </div>
     {createPortal(<div className="dock-floating-layer">{state.views.filter(view => view.placement === "float" || view.placement === "native").map((view, order) => <ConversationWindow key={view.id} view={view} store={store} hosts={hosts} bounds={bounds} order={order} snapLayer={snapLayer} />)}</div>, document.body)}
+    <CanvasWorkspaceLayer manager={store.manager} snapLayer={snapLayer} locked={layoutLocked}
+      workspace={activeDocument?.ref.workspaceId} page={activeDocument?.page ? activeDocument.route : undefined}
+      session={preview || activeDocument?.ref.targetId ? undefined : activeDocument?.ref.sessionId} />
     <ConversationLayoutPreview store={store} />
     {!pageVisible && !windowed && state.views.some(view => view.minimized && view.placement !== "native") ? <div className="dock-pinned-capsules" role="group" aria-label={zh ? "最小化的对话" : "Minimized conversations"}>{state.views.filter(view => view.minimized && view.placement !== "native").map(view => <MinimizedConversationCapsule key={view.id} view={view} store={store} hosts={hosts} locked={layoutLocked} />)}</div> : null}
     {visited.current.real && real.mountedDocuments().map(record => <PreviewSurface key={`real:${record.id}`} preview={false}><ConversationDocumentHost enabled={!preview} record={record} client={client} store={real} hosts={real.hosts} dock={dock} tabAdd={windowed ? tabAdd : null} renderDocument={renderDocument} /></PreviewSurface>)}

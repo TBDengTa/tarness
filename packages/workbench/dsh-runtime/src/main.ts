@@ -399,6 +399,7 @@ async function main(): Promise<void> {
     runtimeEpoch: args.runtimeEpoch as RuntimeEpoch,
     runtimeSettings: runtimeProvider,
     ...(history === undefined ? {} : { history: history.items }),
+    ...(history?.telemetry === undefined ? {} : { telemetry: history.telemetry }),
     ...(adoptedSession === undefined ? {} : { sessionId: adoptedSession }),
     onShutdown: () => {
       void shutdown(host, 0)

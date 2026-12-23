@@ -58,10 +58,39 @@ describe('parseBotFile', () => {
     assert.match(bot.memory, /failing test first/)
   })
 
-  it('round-trips through renderBotFile', () => {
+  it("round-trips through renderBotFile", () => {
     const once = parseBotFile(FILE)
     const twice = parseBotFile(renderBotFile(once))
     assert.deepEqual(twice, once)
+  })
+
+  it("reads and writes an Orca mascot without touching older files", () => {
+    assert.equal(parseBotFile(FILE).mascot, undefined)
+    const withMascot = parseBotFile(FILE.replace("purpose: keeps the issue queue honest\n", "purpose: keeps the issue queue honest\nmascot: B1\n"))
+    assert.equal(withMascot.mascot, "B1")
+    assert.match(renderBotFile(withMascot), /^mascot: B1$/m)
+    assert.deepEqual(parseBotFile(renderBotFile(withMascot)), withMascot)
+  })
+
+  it("reads and writes the bound project, model and thinking without touching older files", () => {
+    const plain = parseBotFile(FILE)
+    assert.equal(plain.projectId, undefined)
+    assert.equal(plain.model, undefined)
+    assert.equal(plain.thinking, undefined)
+    const wired = parseBotFile(FILE.replace(
+      "purpose: keeps the issue queue honest\n",
+      "purpose: keeps the issue queue honest\nmascot: tarness:orange\nprojectId: pIkC3OZlPfItMY7FEtQ8Cg\nmodel: anthropic/claude-sonnet-4-5\nthinking: high\n",
+    ))
+    assert.equal(wired.mascot, "tarness:orange")
+    assert.equal(wired.projectId, "pIkC3OZlPfItMY7FEtQ8Cg")
+    assert.equal(wired.model, "anthropic/claude-sonnet-4-5")
+    assert.equal(wired.thinking, "high")
+    const rendered = renderBotFile(wired)
+    assert.match(rendered, /^projectId: pIkC3OZlPfItMY7FEtQ8Cg$/m)
+    assert.match(rendered, /^model: anthropic\/claude-sonnet-4-5$/m)
+    assert.match(rendered, /^thinking: high$/m)
+    assert.deepEqual(parseBotFile(rendered), wired)
+    assert.doesNotMatch(renderBotFile(plain), /projectId:|model:|thinking:/)
   })
 
   it('rejects a file without front matter', () => {
@@ -98,6 +127,29 @@ describe('matches', () => {
 
   it('rejects an unsubscribed kind even with the label', () => {
     assert.equal(matches(bot, { ...ISSUE, kind: 'github.pull_request' }), false)
+  })
+})
+
+describe('manual asks', () => {
+  const bot = parseBotFile(FILE)
+  const ASK: BotEvent = {
+    kind: 'manual',
+    id: 'fix-adder-m3x9k2',
+    author: 'you',
+    title: 'Fix adder',
+    body: 'add(2, 3) returns -1',
+  }
+
+  it('reach the bot regardless of triggers and labels', () => {
+    assert.equal(matches(bot, ASK), true)
+  })
+
+  it('plan a request branch, worktree and prompt', () => {
+    const plan = planRun(bot, ASK)
+    assert.equal(plan.branch, 'bot/triage-bot/fix-adder-m3x9k2')
+    assert.equal(plan.worktreePath, '.worktrees/triage-bot/manual-fix-adder-m3x9k2')
+    assert.match(plan.prompt, /## Incoming request/)
+    assert.match(plan.prompt, /add\(2, 3\) returns -1/)
   })
 })
 

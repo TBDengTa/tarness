@@ -10,6 +10,7 @@ export {
   TRIGGER_KINDS,
   type BotDefinition,
   type BotEvent,
+  type BotEventKind,
   type BotRunPlan,
   type TriggerKind,
 } from './bot.js'

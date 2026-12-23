@@ -115,6 +115,8 @@ export interface StudioHostClientFacadeOptions {
   readonly skillshare?: { command(kind: string, input: unknown): Promise<unknown> };
   /** Host-side MCP runtime catalogue commands for the built-in dsh Runtime. */
   readonly mcpRuntime?: { command(kind: string, input: unknown): Promise<unknown> };
+  /** Host-side browser observation executor (Desktop native windows + private socket). */
+  readonly browserObservation?: { command(kind: string, input: unknown): Promise<unknown> };
   /**
    * Optional local-artifact version probe. When set, `environment.get`
    * uses it instead of the last `runtime.install` receipt so a later

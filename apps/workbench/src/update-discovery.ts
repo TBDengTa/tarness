@@ -115,8 +115,8 @@ export async function discoverUpdates(input: {
           for (const kind of ["app", "runtime"] as UpdateComponent[]) {
             if (input.linuxDesktopFormat === "deb" && (kind === "app" ? !deb : deb)) continue;
             const candidate = envelope.manifest[kind];
-            const wanted = kind === "app" ? "stable" : input.channel;
-            if (!candidate || candidate.channel !== wanted || (kind === "app" && row.prerelease)) continue;
+            const wanted = input.channel;
+            if (!candidate || candidate.channel !== wanted) continue;
             if (candidate.version === input.currentVersions?.[kind]) (result.baselines ??= {})[kind] = envelope;
             const sequence = result[kind]?.manifest[kind]?.sequence ?? 0;
             const selected = result[kind]?.manifest[kind];

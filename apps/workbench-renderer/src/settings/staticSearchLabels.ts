@@ -259,5 +259,10 @@ export const STATIC_SETTINGS_LABELS = [
     "maintenance",
     "updates.autoDownload",
     ""
+  ],
+  [
+    "maintenance",
+    "updates.previewChannel",
+    ""
   ]
 ] as const;

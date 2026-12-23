@@ -67,7 +67,18 @@ export type ConversationMessageItem = {
   createdAt: string;
   role: ConversationRole;
   content: readonly ConversationContentBlock[];
-  usage?: { readonly input: number; readonly output: number; readonly total: number };
+  usage?: {
+    /** Uncached prompt tokens. */
+    readonly input: number;
+    readonly output: number;
+    readonly total: number;
+    /** Prompt tokens served from the provider's prompt cache. */
+    readonly cacheRead?: number;
+    /** Prompt tokens written into the provider's prompt cache. */
+    readonly cacheWrite?: number;
+    /** Provider-reported reasoning tokens (already counted in `output`). */
+    readonly reasoning?: number;
+  };
   richText?: readonly RichTextPart[];
   atomReferences?: ConversationAtomReferences;
   excludeFromContext?: boolean;

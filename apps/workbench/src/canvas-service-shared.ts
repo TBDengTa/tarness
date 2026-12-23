@@ -9,6 +9,7 @@ import type { CanvasAgentMutation, CanvasAgentSnapshot } from './canvas-agent-sy
 
 export const CANVAS_IPC_CHANNELS = Object.freeze({
   status: 'tarness:canvas:status',
+  mcpEndpoint: 'tarness:canvas:mcp-endpoint',
   attach: 'tarness:canvas:attach',
   setBounds: 'tarness:canvas:set-bounds',
   setVisible: 'tarness:canvas:set-visible',
@@ -16,6 +17,7 @@ export const CANVAS_IPC_CHANNELS = Object.freeze({
   park: 'tarness:canvas:park',
   navigate: 'tarness:canvas:navigate',
   reload: 'tarness:canvas:reload',
+  targets: 'tarness:canvas:targets',
   refreshModels: 'tarness:canvas:refresh-models',
   setTheme: 'tarness:canvas:set-theme',
   getAgentState: 'tarness:canvas:get-agent-state',
@@ -34,6 +36,7 @@ export const CANVAS_IPC_CHANNELS = Object.freeze({
 
 /** 仅画布 preload / 主进程使用的内部通道（渲染层 preload 不暴露）。 */
 export const CANVAS_INTERNAL_IPC_CHANNELS = Object.freeze({
+  identity: 'tarness:canvas-internal:identity',
   bootstrap: 'tarness:canvas-internal:bootstrap',
   pickDirectory: 'tarness:canvas-internal:pick-directory',
   pickFiles: 'tarness:canvas-internal:pick-files',
@@ -46,7 +49,7 @@ export const CANVAS_INTERNAL_IPC_CHANNELS = Object.freeze({
 })
 
 /** 打开方式，与上游 `?mode=` 取值一致。 */
-export type CanvasWindowOpenMode = 'new' | 'recent' | 'choose'
+export type CanvasWindowOpenMode = 'new' | 'recent' | 'choose' | `project:${string}`
 
 export interface CanvasBounds {
   readonly x: number
@@ -117,6 +120,8 @@ export interface CanvasAttachPayload {
   readonly bounds: CanvasBounds
   readonly mode?: CanvasWindowOpenMode
   readonly theme?: CanvasThemePayload
+  /** 独立浮动窗口的主机 key（子窗口 URL 的 `dockHost`）；缺省挂到发送者所在窗口。 */
+  readonly windowKey?: string
 }
 
 export interface CanvasSetBoundsPayload {
@@ -170,6 +175,7 @@ export interface CanvasBootstrap {
 
 /** 只接受三种已知打开方式，其余一律忽略。 */
 export function parseCanvasWindowOpenMode(value: unknown): CanvasWindowOpenMode | undefined {
+  if (typeof value === 'string' && /^project:[a-zA-Z0-9_-]{1,160}$/.test(value)) return value as CanvasWindowOpenMode
   if (value === 'new' || value === 'recent' || value === 'choose') return value
   return undefined
 }
@@ -225,6 +231,8 @@ export function parseCanvasAttachPayload(value: unknown): CanvasAttachPayload | 
     ...(typeof candidate.chatSessionId === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(candidate.chatSessionId)
       ? { chatSessionId: candidate.chatSessionId } : {}),
     ...(mode === undefined ? {} : { mode }),
+    ...(typeof candidate.windowKey === 'string' && /^[a-zA-Z0-9-]{1,128}$/.test(candidate.windowKey)
+      ? { windowKey: candidate.windowKey } : {}),
     ...(theme === undefined ? {} : { theme }),
   }
 }
@@ -356,14 +364,17 @@ export type CanvasAgentCommandResult = CanvasAgentCommandSuccess | CanvasAgentCo
 /** preload 暴露给渲染层的画布接口（`window.ompStudioCanvas`）。 */
 export interface CanvasBridgeApi {
   status(): Promise<CanvasWindowStatus | undefined>
+  /** 当前画布 MCP 端点（服务未运行时 running=false 且无 url），供对话窗口一键连接。 */
+  mcpEndpoint(): Promise<{ running: boolean; url?: string } | undefined>
   attach(input: CanvasAttachPayload): Promise<CanvasWindowStatus | undefined>
   setBounds(surfaceId: string, bounds: CanvasBounds): Promise<void>
   setVisible(surfaceId: string, visible: boolean): Promise<void>
   detach(surfaceId: string): Promise<void>
   /** Hands the canvas view to the hidden parking window so a closing host cannot destroy it. */
-  park(): Promise<void>
-  navigate(mode?: CanvasWindowOpenMode): Promise<CanvasWindowStatus | undefined>
+  park(surfaceId?: string): Promise<void>
+  navigate(mode?: CanvasWindowOpenMode, surfaceId?: string): Promise<CanvasWindowStatus | undefined>
   reload(): Promise<CanvasWindowStatus | undefined>
+  targets?(session: string, surface?: string): Promise<{ selected: string; rows: { id: string; title: string }[] }>
   refreshModels(): Promise<CanvasWindowStatus | undefined>
   setTheme(theme: CanvasThemePayload): Promise<void>
   getAgentState(): Promise<CanvasAgentSnapshot | undefined>
@@ -385,6 +396,7 @@ export type CanvasAgentPanelTab = CanvasAgentPanelKind | 'mcp' | 'skills' | 'age
 
 /** 画布 preload 暴露给画布页面主世界的桥（只在画布 WebContentsView 内存在）。 */
 export interface CanvasHostBridge {
+  identity?(client: string, project: string, title: string): Promise<void>
   bootstrap(): Promise<CanvasBootstrap>
   pickDirectory(input?: CanvasPickDirectoryRequest): Promise<CanvasPickDirectoryResult>
   pickFiles(input?: CanvasPickFilesRequest): Promise<CanvasPickFilesResult>

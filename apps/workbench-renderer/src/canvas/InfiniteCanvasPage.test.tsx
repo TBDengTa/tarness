@@ -1,9 +1,21 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { useSyncExternalStore } from 'react'
+import { ConversationWorkspaceStore } from '../conversationWorkspace/store'
+import { CanvasLink } from './CanvasLink'
+import { DockProvider } from '../dock/DockContext'
+import { WORKBENCH_PANELS } from '../panels/registry'
+import { WindowTabAdd, useWindowTabs } from '../conversationWorkspace/Tabs'
+import { SnapAssist } from '../dock/SnapLayout'
+import { CanvasWorkspaceLayer } from './CanvasWorkspaceLayer'
+import { WorkbenchWindows } from '../dock/windows'
+import { snapTree, snapCells } from '../dock/snap'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CanvasAttachPayload, CanvasWindowStatus } from '../../../workbench/src/canvas-service-shared'
 import { setCanvasIntent, takeCanvasIntent } from '../pageIntents'
 import InfiniteCanvasPage from './InfiniteCanvasPage'
+import { CanvasNativeWindowLayer, type CanvasNativeTopbarProps } from './CanvasNativeWindow'
+import { canvasWindowState } from '../workbench/canvasWindowState'
 
 const runningStatus: CanvasWindowStatus = {
   state: 'running',
@@ -74,6 +86,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  canvasWindowState.reset()
   delete (globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas
   document.documentElement.removeAttribute('data-theme')
   document.documentElement.removeAttribute('style')
@@ -83,6 +96,158 @@ afterEach(() => {
 })
 
 describe('InfiniteCanvasPage', () => {
+  it('creates separate in-app canvas projects from the OMP add menu without recreating them on snap', async () => {
+    const api = { ...createApi(), park: vi.fn(async () => undefined) }
+    vi.stubGlobal('ompStudioCanvas', api)
+    const store = new ConversationWorkspaceStore(null)
+    const layer = document.createElement('div')
+    document.body.append(layer)
+    render(<DockProvider definitions={WORKBENCH_PANELS}>
+      <WindowTabAdd workspace={store} />
+      <CanvasWorkspaceLayer manager={store.manager} snapLayer={layer} workspace="A" session="chat" page={undefined} />
+    </DockProvider>)
+    for (const count of [1, 2]) {
+      fireEvent.click(document.querySelector('.cw-tab-add')!)
+      fireEvent.click(await screen.findByText(/新建画布|New canvas/))
+      await waitFor(() => expect(document.querySelectorAll('.canvas-app-float')).toHaveLength(count))
+    }
+    const ids = canvasWindowState.getSnapshot().windows.map(w => w.id)
+    expect(new Set(ids).size).toBe(2)
+    act(() => store.manager.snap(ids[1]!, { template: 'halves', cell: 1 }))
+    await waitFor(() => expect(api.attach.mock.calls.length).toBeGreaterThan(2))
+    expect(api.attach.mock.calls.filter(([p]) => p.mode === 'new').map(([p]) => p.surfaceId)).toEqual(ids)
+    expect(api.attach.mock.calls.every(([p]) => !p.windowKey)).toBe(true)
+  })
+
+  it('switches and disconnects the current chat using the OMP canvas selector', async () => {
+    const targets = vi.fn(async (_session: string, selected = 'a') => ({
+      selected, rows: [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }]
+    }))
+    vi.stubGlobal('ompStudioCanvas', { targets })
+    render(<CanvasLink session="chat" zh />)
+    const picker = await screen.findByRole('combobox')
+    expect(picker.classList.contains('app-select')).toBe(true)
+    fireEvent.click(picker)
+    fireEvent.click(await screen.findByRole('option', { name: 'Beta' }))
+    await waitFor(() => expect(picker.textContent).toContain('Beta'))
+    expect(targets).toHaveBeenCalledWith('chat', 'b')
+    fireEvent.click(picker)
+    fireEvent.click(await screen.findByRole('option', { name: '断开画布' }))
+    await waitFor(() => expect(picker.textContent).toContain('连接画布 MCP'))
+    expect(targets).toHaveBeenCalledWith('chat', '')
+  })
+
+  it('keeps the upper-left canvas and its tab when focus moves between projects in a three-pane layout', async () => {
+    const api = createApi()
+    vi.stubGlobal('ompStudioCanvas', api)
+    const store = new ConversationWorkspaceStore(null)
+    const { manager } = store
+    const right = store.open({ targetId: null, workspaceId: 'website', sessionId: 'right' })
+    const bottom = store.open({ targetId: null, workspaceId: 'default', sessionId: 'bottom' }, 'float')
+    const layer = document.createElement('div')
+    document.body.append(layer)
+    const id = 'canvas:main'
+    canvasWindowState.float(id, 'workspace', 'website')
+    function Layout() {
+      const state = useSyncExternalStore(store.subscribe, store.getSnapshot)
+      const ref = store.documentFor(state.activeViewId)?.ref
+      const tabs = useWindowTabs(store)
+      return <>
+        <output>{tabs.map(tab => tab.key).join(',')}</output>
+        <CanvasWorkspaceLayer manager={manager} snapLayer={layer} workspace={ref?.workspaceId}
+          session={ref?.sessionId} page={undefined} />
+      </>
+    }
+    store.focus(right)
+    render(<Layout />)
+    act(() => {
+      manager.snap(id, { template: 'stack-left', cell: 0 })
+      manager.snap(bottom, { template: 'stack-left', cell: 1 })
+      manager.snap(right, { template: 'stack-left', cell: 2 })
+    })
+    const frame = layer.querySelector<HTMLElement>('.canvas-app-float')!
+    await waitFor(() => expect(api.attach).toHaveBeenCalled())
+    api.detach.mockClear()
+    for (const view of [bottom, right, bottom]) {
+      act(() => store.focus(view))
+      expect(store.getSnapshot().activeViewId).toBe(view)
+      expect(frame.style.display).toBe('flex')
+      expect(layer.querySelector('.canvas-app-float')).toBe(frame)
+      expect(document.querySelector('output')?.textContent).toContain(id)
+      expect(manager.cell(id)).toBe(0)
+    }
+    expect(api.detach).not.toHaveBeenCalled()
+    act(() => manager.minimize(id))
+    expect(document.querySelector('output')?.textContent).toContain(id)
+    act(() => manager.activate(id))
+    expect(manager.cell(id)).toBe(0)
+    expect(layer.querySelector<HTMLElement>('.canvas-app-float')?.style.display).toBe('flex')
+  })
+
+  it('tiles a canvas alongside a conversation using the OMP picker and shared divider geometry', async () => {
+    vi.stubGlobal('ompStudioCanvas', createApi())
+    const manager = new WorkbenchWindows()
+    manager.geometry.canvas.width = 1800
+    manager.register({ id: 'chat', content: { kind: 'conversation', documentId: 'chat-doc' },
+      placement: 'main', rect: rect(0, 0, 640, 500), minimized: false, maximized: false, pin: 'none',
+      minimum: { width: 320, height: 200 }, title: 'Chat' })
+    const layer = document.createElement('div')
+    layer.className = 'cw-snap-surface'
+    document.body.append(layer)
+    canvasWindowState.float('canvas:main', 'workspace', 'A')
+    render(<CanvasWorkspaceLayer manager={manager} snapLayer={layer} workspace="A" page={undefined} session="chat-a" />)
+    expect(document.querySelector('.canvas-app-float .dock-pin-button')).toBeTruthy()
+    fireEvent.mouseEnter(document.querySelector('.canvas-app-float .cw-snap-button')!)
+    await waitFor(() => expect(document.querySelectorAll('.cw-snap-template')).toHaveLength(6))
+    fireEvent.click(document.querySelectorAll('.cw-snap-cell')[1]!)
+    expect(manager.cell('canvas:main')).toBe(1)
+    expect(manager.cell('chat')).toBe(0)
+    const frame = layer.querySelector<HTMLElement>('.canvas-app-float.is-snapped')!
+    const tree = snapTree('halves', { columns: [0.6], row: 0.5 })
+    act(() => manager.resize(tree))
+    const cell = snapCells('halves', tree, manager.size())[1]!
+    expect(frame.style.left).toBe(cell.x + 'px')
+    expect(frame.style.width).toBe(cell.width + 'px')
+    act(() => {
+      manager.float('canvas:main')
+      manager.snap('chat', { template: 'halves', cell: 1 })
+    })
+    const { snap, assist } = manager.getSnapshot()
+    expect(assist).toBe(0)
+    render(<SnapAssist manager={manager} layout={snap!} cell={assist} size={manager.size()} />)
+    fireEvent.click(document.querySelector('.cw-snap-candidate')!)
+    expect(manager.cell('canvas:main')).toBe(0)
+    expect(manager.cell('chat')).toBe(1)
+    act(() => canvasWindowState.close())
+    expect(manager.get('canvas:main')).toBeUndefined()
+    expect(manager.get('chat')).toBeTruthy()
+  })
+
+  it('hosts pins over the conversation without creating a desktop window and links the selected session', async () => {
+    const targets = vi.fn(async (_session: string, id?: string) => ({ selected: id ?? '', rows: [{ id: 'canvas:main', title: 'Project' }] }))
+    const api = { ...createApi(), targets }
+    vi.stubGlobal('ompStudioCanvas', api)
+    const prepareFloatWindow = vi.fn()
+    vi.stubGlobal('ompStudioChrome', { prepareFloatWindow, controlFloatWindow: vi.fn() })
+    const view = (project: string) => <><textarea aria-label="chat" /><CanvasNativeWindowLayer topbar={{
+      state: { route: 'workbench' }, chrome: { selectedProject: { id: project } }, chatId: 'chat-a'
+    } as unknown as CanvasNativeTopbarProps} /></>
+    canvasWindowState.float('canvas:main', 'workspace', 'A')
+    const root = render(view('A'))
+    await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
+    expect(api.attach.mock.calls[0]![0].windowKey).toBeUndefined()
+    const frame = document.querySelector<HTMLElement>('.canvas-app-float')!
+    expect(frame.style.display).toBe('flex')
+    expect(screen.getByLabelText('chat')).toBeTruthy()
+    const button = await screen.findByRole('button', { name: /连接 MCP|Connect/ })
+    await act(async () => button.click())
+    expect(targets).toHaveBeenCalledWith('chat-a', 'canvas:main')
+    root.rerender(view('B'))
+    expect(frame.style.display).toBe('none')
+    act(() => canvasWindowState.float('canvas:main', 'app', 'A'))
+    expect(frame.style.display).toBe('flex')
+    expect(prepareFloatWindow).not.toHaveBeenCalled()
+  })
   it('attaches the embedded canvas with stage bounds and pushes theme tokens', async () => {
     const api = createApi();
     (globalThis as { ompStudioCanvas?: unknown }).ompStudioCanvas = api
@@ -92,7 +257,7 @@ describe('InfiniteCanvasPage', () => {
     await waitFor(() => expect(api.attach).toHaveBeenCalledTimes(1))
     const payload = api.attach.mock.calls[0]![0]
     const surfaceId = payload.surfaceId
-    expect(surfaceId).toMatch(/^[0-9a-f-]{8,}$/i)
+    expect(surfaceId).toBe('canvas:main')
     expect(payload.bounds).toEqual({ x: 0, y: 0, width: 800, height: 600 })
     expect(payload.mode).toBeUndefined()
     expect(payload.theme?.theme).toBe('light')
@@ -105,15 +270,15 @@ describe('InfiniteCanvasPage', () => {
     act(() => {
       window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'new' } }))
     })
-    await waitFor(() => expect(api.navigate).toHaveBeenLastCalledWith('new'))
+    await waitFor(() => expect(api.navigate).toHaveBeenLastCalledWith('new', 'canvas:main'))
     act(() => {
       window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'choose' } }))
     })
-    await waitFor(() => expect(api.navigate).toHaveBeenLastCalledWith('choose'))
+    await waitFor(() => expect(api.navigate).toHaveBeenLastCalledWith('choose', 'canvas:main'))
     act(() => {
       window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'recent' } }))
     })
-    await waitFor(() => expect(api.navigate).toHaveBeenLastCalledWith('recent'))
+    await waitFor(() => expect(api.navigate).toHaveBeenLastCalledWith('recent', 'canvas:main'))
     act(() => {
       window.dispatchEvent(new CustomEvent('omp-canvas-command', { detail: { action: 'reload' } }))
     })
@@ -184,7 +349,7 @@ describe('InfiniteCanvasPage', () => {
     await waitFor(() => expect(api.setVisible.mock.calls.at(-1)?.[1]).toBe(true))
 
     act(() => setCanvasIntent({ newProject: true }))
-    await waitFor(() => expect(api.navigate).toHaveBeenCalledWith('new'))
+    await waitFor(() => expect(api.navigate).toHaveBeenCalledWith('new', 'canvas:main'))
   })
 
   it('hides the embedded view while menus overlap the stage and restores it afterwards', async () => {

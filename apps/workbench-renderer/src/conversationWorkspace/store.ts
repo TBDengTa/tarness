@@ -107,7 +107,7 @@ export class ConversationWorkspaceStore {
       } catch {}
     }
     this.state = this.snapshot();
-    this.manager.visible = record => conversationVisible({ ...asView(record), documentId: record.content.documentId }, this.state);
+    this.manager.visible = record => record.content.kind === "canvas" ? record.content.shown && !record.minimized : conversationVisible({ ...asView(record), documentId: record.content.documentId }, this.state);
     this.windows.resolveOwner = (id, ownerId) => {
       const record = this.manager.get(id);
       if (record?.content.kind !== "tools") return ownerId;

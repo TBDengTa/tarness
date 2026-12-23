@@ -72,6 +72,7 @@ const COMMAND_NAMES: ReadonlySet<CommandName> = new Set([
   "mcp.setInstructions", "mcp.setEnabled", "mcp.install", "mcp.create", "mcp.refresh", "mcp.test",
   "agents.definition.upsert", "agents.definition.delete", "agents.definition.configure",
   "git.execute", "github.execute",
+  "bot.save", "bot.delete", "bot.run",
 ]);
 
 /** Host workspace resources, files, source control and extensibility. */
@@ -422,6 +423,24 @@ export class WorkspaceFacade {
       }
       case "git.execute": return this.#commandGit(request as ClientCommandRequest<"git.execute">);
       case "github.execute": return this.#commandGithub(request as ClientCommandRequest<"github.execute">);
+      case "bot.save":
+      case "bot.delete":
+      case "bot.run": {
+        const service = this.#context.options.bot;
+        if (!service) throw clientError("CAPABILITY_UNAVAILABLE", hostText("此 Host 未提供 Bot 管理", "Bots are unavailable on this Host"));
+        return this.#context.commandLocalTask(request, () => {
+          if (request.commandName === "bot.save") {
+            if (!service.save) throw clientError("CAPABILITY_UNAVAILABLE", hostText("此 Host 不支持编辑 Bot", "Bot editing is unavailable on this Host"));
+            return service.save(request.input as CommandInput<"bot.save">);
+          }
+          if (request.commandName === "bot.delete") {
+            if (!service.remove) throw clientError("CAPABILITY_UNAVAILABLE", hostText("此 Host 不支持删除 Bot", "Bot deletion is unavailable on this Host"));
+            return service.remove(request.input as CommandInput<"bot.delete">);
+          }
+          if (!service.run) throw clientError("CAPABILITY_UNAVAILABLE", hostText("此 Host 不支持手动运行 Bot", "Manual bot runs are unavailable on this Host"));
+          return service.run(request.input as CommandInput<"bot.run">);
+        });
+      }
     }
   }
 

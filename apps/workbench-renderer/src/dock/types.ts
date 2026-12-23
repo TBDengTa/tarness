@@ -26,16 +26,20 @@ export const isConversationPanelId = (id: string): id is ConversationPanelId => 
 export type DiagramPanelId = `diagram-view:${string}`;
 export type DiagramPanelDescriptor = { code: string };
 export const isDiagramPanelId = (id: string): id is DiagramPanelId => id.startsWith("diagram-view:");
+/** One Bot profile's chat window — a dock instance panel so the OMP window system owns its pin, geometry and focus. */
+export type BotPanelId = `bot:${string}`;
+export const botPanelId = (botId: string): BotPanelId => `bot:${botId}`;
+export const isBotPanelId = (id: string): id is BotPanelId => /^bot:[a-z0-9][a-z0-9-]*$/.test(id);
 export type FilePanelId = `file-view:${string}`;
 export const isFilePanelId = (id: string): id is FilePanelId => id.startsWith("file-view:");
 export type FilePanelDescriptor = { source?: "system"; targetId: string | null; workspaceId: string; path: string; fileId: string; title: string; scope: "conversation" | "workspace"; line?: number; column?: number; fragment?: string; jump?: number; page?: number; scroll?: number; mode?: FileViewMode; time?: number };
 /** `preview` renders Markdown or the CSV grid; `split` is Markdown source beside its preview; `diff` is the working-tree patch. */
 export type FileViewMode = "preview" | "source" | "split" | "diff";
-export type PanelId = FixedPanelId | ScopedPanelId | AgentPanelId | BrowserPagePanelId | ConversationPanelId | FilePanelId | DiagramPanelId;
+export type PanelId = FixedPanelId | ScopedPanelId | AgentPanelId | BrowserPagePanelId | ConversationPanelId | FilePanelId | DiagramPanelId | BotPanelId;
 export const isAgentPanelId = (id: string): id is AgentPanelId => id.startsWith("agent-detail:");
 export const isBrowserPagePanelId = (id: string): id is BrowserPagePanelId => id.startsWith("browser-page:");
-/** Panels created per Agent or per web page rather than registered once. */
-export const isInstancePanelId = (id: string): id is AgentPanelId | BrowserPagePanelId | ConversationPanelId | FilePanelId | DiagramPanelId => isAgentPanelId(id) || isBrowserPagePanelId(id) || isConversationPanelId(id) || isFilePanelId(id) || isDiagramPanelId(id);
+/** Panels created per Agent, web page or Bot rather than registered once. */
+export const isInstancePanelId = (id: string): id is AgentPanelId | BrowserPagePanelId | ConversationPanelId | FilePanelId | DiagramPanelId | BotPanelId => isAgentPanelId(id) || isBrowserPagePanelId(id) || isConversationPanelId(id) || isFilePanelId(id) || isDiagramPanelId(id) || isBotPanelId(id);
 /** These windows keep the conversation whose content they display during /new. */
 export const isSessionWindowPanel = (id: PanelId): boolean => isFocusWindowPanel(id) || id === "agent-detail" || isAgentPanelId(id) || isBrowserPagePanelId(id) || isConversationPanelId(id) || isDiagramPanelId(id);
 export type AgentPanelTarget = {
@@ -100,6 +104,10 @@ export type DockAction =
   | { type: "diagram-close"; panels: DiagramPanelId[] }
   | { type: "file-open"; panel: FilePanelId; descriptor: FilePanelDescriptor; rect?: DockRect; region?: "right" | "float" }
   | { type: "file-close"; panels: FilePanelId[] }
+  /** A Bot chat opens as a floating group; the caller pins it (window/topmost) right after. */
+  | { type: "bot-open"; panel: BotPanelId; rect?: DockRect }
+  /** Closing a Bot window removes the panel and any pin; unlike tools it has no hidden return address. */
+  | { type: "bot-close"; panels: BotPanelId[] }
   | { type: "file-state"; panel: FilePanelId; patch: Partial<FilePanelDescriptor> }
   | { type: "move"; panels: PanelId[]; target: DockTarget }
   | { type: "open"; panel: PanelId }

@@ -80,12 +80,13 @@ const PATHS = {
   more: '<circle cx="3.5" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="12.5" cy="8" r="1.1" fill="currentColor" stroke="none"/>',
   filter: '<path d="M2 3.5h12l-4.5 5v4l-3 1.5v-5.5z"/>',
   layout: '<rect x="2" y="2.5" width="12" height="11" rx="1.2"/><path d="M6 2.5v11"/>',
-  /* 工作台：外框里一条左栏 + 右侧上下两行，取自 Agent 画布原型 rail 的 `bench`
-     （ui_reference/agent-canvas/canvas.js）。`layout` / `panel` / `columns` / `rows`
-     各只有一条分割线，这块是唯一同时给出「一栏 + 两行」的，所以四者不重影；
-     18px 描边 1.6 下左栏净宽约 2.7、右侧每行约 3.4，都不糊。 */
-  canvas: '<rect x="1.5" y="6" width="4" height="4" rx="1"/><rect x="10.5" y="1.5" width="4" height="4" rx="1"/><rect x="10.5" y="10.5" width="4" height="4" rx="1"/><path d="M5.5 8C8.5 8 7 3.5 10.5 3.5M5.5 8c3 0 1.5 4.5 5 4.5"/>',
-  workbench: '<path d="M2 3h12v10H2zM6 3v10M6 8h8"/>',
+  /* 无限画布：画板外框里两颗节点由一条 S 形连线串起，右下角一个「＋」。
+     外框把「画布」和「分享」（三个散点方块，旧图标）区分开；节点 + 连线对应
+     画布上的节点/连线工作流，18px 下外框 12.4、节点 2.4、加号臂长 2.2 都不糊。 */
+  canvas: '<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><circle cx="5.1" cy="10.3" r="1.2" fill="currentColor" stroke="none"/><circle cx="10.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><path d="M5.1 10.3c2.4 0 2.6-3.8 5.4-3.8"/><path d="M11.6 9.5v2.2M10.5 10.6h2.2"/>',
+  /* 对话：带尖角的圆角气泡 + 三个实心点，是最通用的聊天符号；不再借用
+     「左栏布局」形状，避免和侧栏开关撞脸。 */
+  workbench: '<path d="M4.6 2.4h6.8a2.8 2.8 0 0 1 2.8 2.8v3.4a2.8 2.8 0 0 1-2.8 2.8H8.4L4.8 14v-2.6h-.2a2.8 2.8 0 0 1-2.8-2.8V5.2a2.8 2.8 0 0 1 2.8-2.8z"/><circle cx="5.1" cy="6.9" r=".9" fill="currentColor" stroke="none"/><circle cx="8" cy="6.9" r=".9" fill="currentColor" stroke="none"/><circle cx="10.9" cy="6.9" r=".9" fill="currentColor" stroke="none"/>',
   columns: '<rect x="2" y="2.5" width="12" height="11" rx="1.2"/><path d="M8 2.5v11"/>',
   /* 对话工具区：两行「圆钮 + 条目」，读作一列可展开的工具卡片，而不是
      「切换某一栏」的矩形+分割线（panel / columns 那族），避免和右侧栏开关撞脸。 */

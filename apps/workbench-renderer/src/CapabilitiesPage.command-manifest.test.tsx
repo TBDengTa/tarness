@@ -105,7 +105,8 @@ function renderPage(preview: boolean, client: StudioClient, onRunSlash?: (comman
 }
 
 async function runRow(name: string) {
-  fireEvent.click(screen.getByRole("tab", { name: /Slash Commands/ }));
+  fireEvent.click(screen.getByRole("tab", { name: /指令与提示词|Commands & prompts/ }));
+  fireEvent.click(screen.getByRole("tab", { name: /^(指令|Commands)$/ }));
   const row = await waitFor(() => {
     const row = document.querySelector<HTMLElement>(`[data-name="/${name}"]`);
     expect(row).not.toBeNull();

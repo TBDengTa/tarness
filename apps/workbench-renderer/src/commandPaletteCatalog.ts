@@ -140,6 +140,7 @@ function staticGroups(preview: boolean): PaletteGroup[] {
         { id: "page-canvas", icon: "canvas", label: "canvas.open", keywords: "canvas 画布", action: { kind: "route", route: "canvas" } },
         { id: "page-workbench", icon: "workbench", label: "nav.workbench", keywords: "workbench 工作台", action: { kind: "route", route: "workbench" } },
         { id: "page-home", icon: "home", label: "nav.home", keywords: "home 首页 项目主页", action: { kind: "route", route: "home" } },
+        { id: "page-bots", icon: "bot", label: "nav.bots", keywords: "bots bot 机器人 自动化 值守", action: { kind: "route", route: "bots" } },
         { id: "page-hub", icon: "bot", label: "nav.agentHub", keywords: "agent hub 代理", action: { kind: "route", route: "agent-hub" } },
         { id: "page-cap", icon: "package", label: "nav.capabilities", keywords: "capabilities 能力中心", action: { kind: "route", route: "capabilities" } },
         { id: "page-mc", icon: "server", label: "nav.modelConfig", keywords: "model config 模型配置", action: { kind: "route", route: "model-config" } },

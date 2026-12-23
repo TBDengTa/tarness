@@ -13,7 +13,7 @@ import {
 } from "../settings/desktopNotice";
 import { type Action, type Route, type SecondaryRoute, type ViewState } from "./types";
 
-const KNOWN_ROUTES: ReadonlyArray<Route> = ["home", "workbench", "canvas", "history", "agent-hub", "capabilities", "model-config", "settings", "diagnostics", "evaluation", "statistics"];
+const KNOWN_ROUTES: ReadonlyArray<Route> = ["home", "workbench", "canvas", "bots", "history", "agent-hub", "capabilities", "model-config", "settings", "diagnostics", "evaluation", "statistics"];
 
 export function parseRoute(value: string | undefined): Route | undefined {
   return value !== undefined && (KNOWN_ROUTES as readonly string[]).includes(value) ? (value as Route) : undefined;
@@ -26,6 +26,15 @@ export function initialRouteFromSettings(): Route {
   if (settings.startupPage === "home") return "home";
   if (settings.startupPage === "last") return parseRoute(readLastRoute()) ?? "workbench";
   return "workbench";
+}
+
+/**
+ * 连接类失败（Runtime 重启/换端口窗口期的 ECONNREFUSED、管道关闭等）属于可自动恢复的
+ * 瞬态状态：Composer 上方已有内联“重连中”状态条，不再弹 critical 系统通知吓用户。
+ */
+export function isConnectionClassMessage(message: string | undefined): boolean {
+  if (!message) return false;
+  return /ECONNREFUSED|ECONNRESET|EPIPE|ENOTSOCK|socket hang up|Connection error|connect ECONN|pipe closed|Bridge.*closed|connection lost|runtime lost|Runtime.*disconnected|disconnected or Runtime exited/i.test(message);
 }
 
 /** App 级系统通知：由 ClientEvent 流触发，偏好开关与去重在 desktopNotice 内判断。 */
@@ -54,6 +63,8 @@ export function notifyFromEvent(
     return;
   }
   if (event.kind === "command.receipt" && event.receipt.status === "failed") {
+    // 瞬态连接失败由内联重连状态条呈现，避免重启窗口期刷 critical 通知。
+    if (isConnectionClassMessage(event.receipt.error.message)) return;
     const head = context.workspaceName ? `${t("shell.commandFailed")} · ${context.workspaceName}` : t("shell.commandFailed");
     desktopNotice("error", head, event.receipt.error.message, {
       dedupeKey: `receipt:${context.targetId ?? "local"}:${event.receipt.requestId}`,
@@ -71,6 +82,7 @@ export function notifyFromEvent(
     return;
   }
   if (event.kind === "resync.required") {
+    if (isConnectionClassMessage(event.reason)) return;
     const head = context.workspaceName ? `${t("shell.resyncRequired")} · ${context.workspaceName}` : t("shell.resyncRequired");
     desktopNotice("error", head, event.reason, {
       dedupeKey: `resync:${context.targetId ?? "local"}:${event.reason}`,
@@ -87,11 +99,12 @@ export function notifyFromEvent(
 }
 
 export function isSecondary(route: Route): route is SecondaryRoute {
-  return route === "canvas" || route === "home" || route === "history" || route === "agent-hub" || route === "capabilities" || route === "model-config" || route === "settings" || route === "diagnostics" || route === "evaluation" || route === "statistics";
+  return route === "canvas" || route === "bots" || route === "home" || route === "history" || route === "agent-hub" || route === "capabilities" || route === "model-config" || route === "settings" || route === "diagnostics" || route === "evaluation" || route === "statistics";
 }
 
 export const SECONDARY_META: Record<SecondaryRoute, { titleKey: string; icon: IconName }> = {
   canvas: { titleKey: "nav.canvas", icon: "canvas" },
+  bots: { titleKey: "nav.bots", icon: "bot" },
   statistics: {titleKey:"nav.statistics",icon:"pulse"},
   home: { titleKey: "nav.home", icon: "home" },
   history: { titleKey: "nav.history", icon: "history" },

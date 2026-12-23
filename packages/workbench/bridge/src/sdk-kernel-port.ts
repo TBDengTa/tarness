@@ -37,6 +37,7 @@ import type {
   KernelSessionHandle,
   KernelTurnOutcome,
 } from './kernel-port.js'
+import { DshTurnTelemetry } from './dsh-telemetry.js'
 
 /** One JSON-RPC notification from the kernel client. */
 export interface HarnessNotificationLike {
@@ -151,7 +152,15 @@ export class SdkKernelPort implements KernelPort {
         if (event === undefined) continue
         outcome = mapper.handle(event, sink)
       }
-      return { turnEnded: outcome.turnEnded, finalText: outcome.finalText, ...(outcome.error === undefined ? {} : { error: outcome.error }) }
+      const generationSpeed = mapper.telemetry.snapshot()
+      const lastCompletedTurn = mapper.telemetry.lastCompletedTurn
+      return {
+        turnEnded: outcome.turnEnded,
+        finalText: outcome.finalText,
+        ...(outcome.error === undefined ? {} : { error: outcome.error }),
+        ...(generationSpeed === undefined ? {} : { generationSpeed }),
+        ...(lastCompletedTurn === undefined ? {} : { lastCompletedTurn }),
+      }
     } finally {
       subscription.close()
     }
@@ -384,10 +393,17 @@ export class SessionEventMapper {
   #liveId: string | undefined
   #attempt: string | undefined
   readonly #liveBlocks = new Map<string, 'text' | 'thinking'>()
+  readonly #telemetry: DshTurnTelemetry
 
   constructor(sessionId: SessionId, now: () => Date = () => new Date()) {
     this.#sessionId = sessionId
     this.#now = now
+    this.#telemetry = new DshTurnTelemetry(now)
+  }
+
+  /** Per-turn metrics collected from the raw events this mapper has seen. */
+  get telemetry(): DshTurnTelemetry {
+    return this.#telemetry
   }
 
   /** Publish one transient delta, retaining its row until the committed message arrives. */
@@ -397,6 +413,7 @@ export class SessionEventMapper {
     const attempt = str(params['attemptId'])
     const index = num(params['index'])
     if (!text || !attempt || index === undefined || (type !== 'text-delta' && type !== 'reasoning-delta')) return
+    this.#telemetry.noteDelta(params)
     if (this.#liveId === undefined) {
       this.#liveId = 'live-' + attempt
       this.#assistantMessageId = this.#liveId
@@ -428,6 +445,7 @@ export class SessionEventMapper {
     const type = str(event['type'])
     const data = asRecord(event['data']) ?? {}
     if (type === undefined) return undefined
+    this.#telemetry.ingest(event)
     const at = isoTime(event['time'], this.#now)
 
     switch (type) {
@@ -584,8 +602,21 @@ function messageUsage(value: unknown): Pick<ConversationMessageItem, 'usage'> {
   const input = num(usage?.['inputTokens'])
   const output = num(usage?.['outputTokens'])
   if (input === undefined || output === undefined) return {}
-  const prompt = input + (num(usage?.['cacheReadTokens']) ?? 0) + (num(usage?.['cacheWriteTokens']) ?? 0)
-  return { usage: { input: prompt, output, total: num(usage?.['totalTokens']) ?? prompt + output } }
+  const cacheRead = num(usage?.['cacheReadTokens'])
+  const cacheWrite = num(usage?.['cacheWriteTokens'])
+  const reasoning = num(usage?.['reasoningTokens'])
+  // `input` stays the uncached prompt tokens: cached reads/writes travel as their own
+  // fields so the usage panel can report cache hit rate instead of folding them into input.
+  return {
+    usage: {
+      input,
+      output,
+      total: num(usage?.['totalTokens']) ?? input + output + (cacheRead ?? 0) + (cacheWrite ?? 0),
+      ...(cacheRead !== undefined && cacheRead > 0 ? { cacheRead } : {}),
+      ...(cacheWrite !== undefined && cacheWrite > 0 ? { cacheWrite } : {}),
+      ...(reasoning !== undefined && reasoning > 0 ? { reasoning } : {}),
+    },
+  }
 }
 
 /** Map kernel content blocks onto the studio conversation vocabulary. */

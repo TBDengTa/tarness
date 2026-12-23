@@ -56,6 +56,23 @@ for (const format of ["app", "firstInstall"] as const) test(`Linux ${format} ins
   assert.equal(requests.some(url => /\.(AppImage|deb)(\.blockmap)?$/u.test(url)), false);
 });
 
+test("Canary desktops discover signed prerelease app updates that Stable ignores", async () => {
+  const prerel = signed({ app: { ...component(), channel: "canary" } });
+  const source = (async (url: string | URL | Request) => {
+    const u = String(url);
+    if (u.includes("api.github.com")) {
+      return new Response(JSON.stringify([{ prerelease: true, assets: [{ name: "updates-win32-x64.json", browser_download_url: "https://github.com/owner/repo/releases/download/v2/updates-win32-x64.json" }] }]));
+    }
+    return new Response(JSON.stringify(prerel));
+  }) as typeof fetch;
+  const base = { repo: "owner/repo", platform: "win32-x64", mirror: "", keys, signal: new AbortController().signal, watermarks: {}, currentVersions: { app: "1.0.0" }, fetcher: source };
+  const canary = await discoverUpdates({ ...base, channel: "canary" });
+  assert.equal(canary.app?.manifest.app?.version, "2.0.0");
+  assert.equal(canary.app?.manifest.app?.channel, "canary");
+  const stable = await discoverUpdates({ ...base, channel: "stable" });
+  assert.equal(stable.app, undefined);
+});
+
 test("update restart warns about scheduled prompts in the current language but permits a confirmed update", async t => {
   const root = await mkdtemp(join(tmpdir(), "omp-update-scheduled-"));
   const language = getDesktopLanguage();

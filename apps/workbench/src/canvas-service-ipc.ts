@@ -13,6 +13,7 @@ import {
   parseCanvasPickFilesRequest,
   parseCanvasSetBoundsPayload,
   parseCanvasSetVisiblePayload,
+  parseCanvasSurfaceId,
   parseCanvasThemePayload,
   parseCanvasWindowOpenMode,
   type CanvasAttachPayload,
@@ -40,13 +41,16 @@ export interface CanvasIpcMain {
 
 export interface CanvasIpcService {
   status(): CanvasWindowStatus
+  mcpEndpoint?(): { running: boolean; url?: string }
   attach(sender: CanvasIpcSender, payload: CanvasAttachPayload): Promise<CanvasWindowStatus>
   setBounds(sender: CanvasIpcSender, surfaceId: string, bounds: CanvasBounds): Promise<void>
   setVisible(sender: CanvasIpcSender, surfaceId: string, visible: boolean): Promise<void>
   detach(sender: CanvasIpcSender, surfaceId: string): Promise<void>
-  park(sender: CanvasIpcSender): Promise<void>
-  navigate(sender: CanvasIpcSender, mode: CanvasWindowOpenMode): Promise<CanvasWindowStatus>
+  park(sender: CanvasIpcSender, surfaceId?: string): Promise<void>
+  navigate(sender: CanvasIpcSender, mode: CanvasWindowOpenMode, surfaceId?: string): Promise<CanvasWindowStatus>
   reload(sender: CanvasIpcSender): Promise<CanvasWindowStatus>
+  targets?(session: string, surface?: string): Promise<unknown>
+  identity?(sender: CanvasIpcSender, client: string, project: string, title: string): void
   refreshModels(sender: CanvasIpcSender): Promise<CanvasWindowStatus>
   setTheme(sender: CanvasIpcSender, theme: CanvasThemePayload): Promise<void>
   getAgentState?(): Promise<import('./canvas-agent-sync.js').CanvasAgentSnapshot>
@@ -93,6 +97,7 @@ function parseAgentMutation(value: unknown): import('./canvas-agent-sync.js').Ca
 
 const PUBLIC_CHANNELS = Object.values(CANVAS_IPC_CHANNELS)
 const INTERNAL_CHANNELS = [
+  CANVAS_INTERNAL_IPC_CHANNELS.identity,
   CANVAS_INTERNAL_IPC_CHANNELS.bootstrap,
   CANVAS_INTERNAL_IPC_CHANNELS.pickDirectory,
   CANVAS_INTERNAL_IPC_CHANNELS.pickFiles,
@@ -116,6 +121,11 @@ export function registerCanvasIpc(options: CanvasIpcOptions): CanvasIpcHandle {
   ipcMain.handle(CANVAS_IPC_CHANNELS.status, (event) => {
     if (!trusted(event.sender)) return undefined
     return service.status()
+  })
+
+  ipcMain.handle(CANVAS_IPC_CHANNELS.mcpEndpoint, (event) => {
+    if (!trusted(event.sender)) return undefined
+    return service.mcpEndpoint?.() ?? { running: false }
   })
 
   ipcMain.handle(CANVAS_IPC_CHANNELS.attach, async (event, payload) => {
@@ -146,13 +156,21 @@ export function registerCanvasIpc(options: CanvasIpcOptions): CanvasIpcHandle {
     await service.detach(event.sender, parsed.surfaceId)
   })
 
-  ipcMain.handle(CANVAS_IPC_CHANNELS.park, async (event) => {
+  ipcMain.handle(CANVAS_IPC_CHANNELS.park, async (event, payload) => {
     if (!trusted(event.sender)) return
-    await service.park(event.sender)
+    const surfaceId = typeof payload === 'string' && /^[a-zA-Z0-9:_-]{1,128}$/.test(payload) ? payload : undefined
+    await service.park(event.sender, surfaceId)
   })
 
   ipcMain.handle(CANVAS_IPC_CHANNELS.navigate, async (event, payload) => {
     if (!trusted(event.sender)) return undefined
+    if (payload && typeof payload === 'object') {
+      const request = payload as Record<string, unknown>
+      const id = parseCanvasSurfaceId(request.surfaceId)
+      const mode = parseCanvasWindowOpenMode(request.mode)
+      if (!id || !mode) return undefined
+      return service.navigate(event.sender, mode, id)
+    }
     const mode = parseCanvasWindowOpenMode(payload) ?? 'new'
     return await service.navigate(event.sender, mode)
   })
@@ -162,6 +180,20 @@ export function registerCanvasIpc(options: CanvasIpcOptions): CanvasIpcHandle {
     return await service.reload(event.sender)
   })
 
+  ipcMain.handle(CANVAS_IPC_CHANNELS.targets, (event, payload) => {
+    if (!Array.isArray(payload)) return
+    const [session, surface] = payload
+    if (!trusted(event.sender) || typeof session !== 'string' || !/^[a-zA-Z0-9_-]{1,160}$/.test(session)) return
+    if (surface !== undefined && typeof surface !== 'string') return
+    return service.targets?.(session, surface)
+  })
+  ipcMain.handle(CANVAS_INTERNAL_IPC_CHANNELS.identity, (event, payload) => {
+    if (!Array.isArray(payload)) return
+    const [client, project, title] = payload
+    if (!owns(event.sender) || typeof title !== 'string') return
+    if (![client, ...(project === '' ? [] : [project])].every(id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(id))) return
+    service.identity?.(event.sender, client, project, title.slice(0, 90))
+  })
   ipcMain.handle(CANVAS_IPC_CHANNELS.refreshModels, async (event) => {
     if (!trusted(event.sender)) return undefined
     return await service.refreshModels(event.sender)

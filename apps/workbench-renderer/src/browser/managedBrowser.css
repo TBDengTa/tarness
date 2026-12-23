@@ -136,15 +136,6 @@ button.mb-omnibox-chip:hover:not(:disabled) { border-color: var(--border-strong)
 .mb-ref-note { width: 100%; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r-4); background: var(--surface); color: var(--text); font: inherit; outline: 0; }
 .mb-ref-note::placeholder { color: var(--text-faint); }
 .mb-ref-note:focus { border-color: var(--accent-border); }
-.mb-bar.is-design { background: var(--accent-softer); color: var(--text); }
-.mb-bar.is-design > .icon { color: var(--accent); }
-.mb-design-tray { display: flex; flex: none; flex-direction: column; gap: 8px; max-height: clamp(140px, 42%, 320px); padding: 8px 10px 10px; overflow: auto; border-top: 1px solid var(--border); background: var(--bg-inset); }
-.mb-design-tray-head { display: flex; flex: none; align-items: center; gap: 6px; }
-.mb-design-tray-title { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; color: var(--text); font-size: var(--fs-12); }
-.mb-design-tray-title .icon { color: var(--accent); }
-.mb-design-shot { align-self: flex-start; max-width: min(100%, 260px); max-height: 120px; object-fit: contain; border: 1px solid var(--border); border-radius: var(--r-6); background: var(--surface); }
-.mb-design-prompt { margin: 0; max-height: 132px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-6); background: var(--surface); color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-11); line-height: 1.5; }
-.mb-design-note { margin: 0; color: var(--text-3); font-size: var(--fs-11); }
 
 /* ---- Downloads and settings ---------------------------------------------- */
 .mb-view { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg-inset); }

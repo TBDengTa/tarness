@@ -66,3 +66,6 @@ native/system/test/bin/
 /vendor/schemastery/src/*.js.map
 /vendor/schemastery/src/*.d.ts
 /vendor/schemastery/src/*.d.ts.map
+
+# 自动更新签名私钥（绝不能提交）
+/keys/

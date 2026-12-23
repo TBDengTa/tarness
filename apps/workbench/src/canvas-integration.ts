@@ -1032,6 +1032,7 @@ export function installCanvasIntegration(): void {
   function installFetchGuard(): void {
     const originalFetch = win.fetch
     if (typeof originalFetch !== 'function' || originalFetch.__tarnessGuarded === true) return
+    let lastIdentity = ''
     const guarded = function (input: any, init?: any): any {
       try {
         const rawUrl = typeof input === 'string'
@@ -1041,6 +1042,16 @@ export function installCanvasIntegration(): void {
             : String(input)
         const base = (win.location && typeof win.location.href === 'string') ? win.location.href : 'http://127.0.0.1/'
         const url = new win.URL(rawUrl, base)
+        if (url.pathname === '/canvas/state' && typeof init?.body === 'string' && host?.identity) {
+          const data = JSON.parse(init.body)?.snapshot
+          const client = url.searchParams.get('clientId')
+          const title = String(data?.projectTitle || data?.title || data?.projectName || '')
+          const key = JSON.stringify([client, data?.projectId, title])
+          if (client && key !== lastIdentity) {
+            lastIdentity = key
+            void Promise.resolve(host.identity(client, data?.projectId || '', title)).catch(() => { lastIdentity = '' })
+          }
+        }
         const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase()
         if (/^\/api\/channels(?:\/|$)/.test(url.pathname) && method !== 'GET' && method !== 'HEAD') {
           const blockedBody = JSON.stringify({ error: 'channels_managed_by_tarness', message: '模型配置由 Tarness 统一管理' })

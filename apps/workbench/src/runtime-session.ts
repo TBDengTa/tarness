@@ -514,9 +514,26 @@ export function createDesktopRuntimeSessionPort(
     return port;
   };
 
+  /** True while the Worker still owns live turns or background subagent jobs. */
+  const residentHasLiveWork = (resident: ResidentRuntime): boolean => {
+    const snapshot = resident.session.controller.publication()?.snapshot;
+    if (snapshot === undefined) return false;
+    return snapshot.isStreaming === true
+      || snapshot.awaitingAsyncWork === true
+      || snapshot.jobs.some(job => job.status === "running" || job.status === "queued");
+  };
+
   const stopResident = async (resident: ResidentRuntime): Promise<void> => {
     discardForkSecretTransfer(resident.sessionId);
     resident.stopping = true;
+    // Background subagents live inside this Worker: stopping it kills them and
+    // fails the parent turn. Record who asked so a silent stop is diagnosable.
+    const caller = (new Error().stack ?? "").split("\n").slice(2, 5).map(line => line.trim()).join(" <- ");
+    options.log?.write(
+      "info",
+      "runtime.worker.stop",
+      `session=${resident.sessionId} active=${activeSessionId === resident.sessionId} residents=${residents.size} caller=${caller}`,
+    );
     try {
       await resident.port.stop();
     } catch (error) {
@@ -923,7 +940,15 @@ export function createDesktopRuntimeSessionPort(
     releaseEvaluation(sessionId) {
       return coordinator.runScoped(`session:${sessionId}`, async () => {
         const resident = residents.get(sessionId);
-        if (resident && evaluationSessions.has(sessionId)) await stopResident(resident);
+        if (resident && evaluationSessions.has(sessionId)) {
+          // Releasing a surface must not kill background subagents still running
+          // inside the Worker; keep the resident parked for later reuse.
+          if (residentHasLiveWork(resident)) {
+            options.log?.write("info", "runtime.eval.release-deferred", `session=${sessionId} live background work`);
+            return;
+          }
+          await stopResident(resident);
+        }
       });
     },
     start(launchContext): Promise<DesktopRuntimeSession | undefined> {

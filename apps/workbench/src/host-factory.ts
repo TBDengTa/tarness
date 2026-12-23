@@ -47,9 +47,11 @@ import { Win32PlatformPort, Win32AuthorityLock, Win32PrivateEndpoint } from "@ta
 import type { DarwinPlatformServices, DarwinEndpointProviders } from "@tarness/platform-darwin";
 import { DarwinPlatformPort, DarwinPrivateEndpoint } from "@tarness/platform-darwin";
 import { CanvasProjectStore, WorkspaceRegistry, createProcessProbe, ensurePrivateSocketDirectory, resolveCurrentWindowsUserSid, scanSessionCatalog, type RuntimeResolverEnvironment } from "@tarness/studio-host";
-import { artifactLibraryForProfile } from "./artifact-library.js";
+import { artifactLibraryForProfile, activeMediaDirectory, activeProfileDirectory } from "./artifact-library.js";
 import { runtimeMediaFilesForLibrary } from "./runtime-media-files.js";
 import { startCanvasMedia } from "./canvas-media.js";
+import { DesktopBrowserExecutor, type DesktopBrowserWindow } from "./desktop-browser-executor.js";
+import { runtimeSocketDirectory } from "./runtime-session.js";
 import { createSmokeTestRunner } from "@tarness/runtime-installer";
 import type { PlatformPort } from "@tarness/platform";
 
@@ -702,6 +704,43 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
       return model;
     },
   };
+  // Desktop executor for the browser.* observation family: the built-in Runtime
+  // kernel has no browser port, so native Desktop windows serve these commands
+  // and the private observation socket the renderer already consumes.
+  let browserExecutor: DesktopBrowserExecutor | undefined;
+  const getBrowserExecutor = (): DesktopBrowserExecutor => browserExecutor ??= new DesktopBrowserExecutor({
+    directory: activeMediaDirectory,
+    socketDirectory: () => runtimeSocketDirectory(activeProfileDirectory()),
+    log: (level, code, detail) => hostLog.write(level, code, detail),
+    openWindow: async (_sessionId, url): Promise<DesktopBrowserWindow> => {
+      const { BrowserWindow } = await import("electron");
+      const window = new BrowserWindow({
+        show: true,
+        width: 1100,
+        height: 760,
+        title: "Tarness Browser",
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+      });
+      void window.loadURL(url).catch(() => undefined);
+      const contents = window.webContents;
+      return {
+        contents: {
+          getURL: () => contents.getURL(),
+          getTitle: () => contents.getTitle(),
+          loadURL: next => contents.loadURL(next),
+          goBack: () => contents.goBack(),
+          goForward: () => contents.goForward(),
+          reload: () => contents.reload(),
+          stop: () => contents.stop(),
+          capturePage: () => contents.capturePage(),
+          sendInputEvent: event => contents.sendInputEvent(event as unknown as Parameters<typeof contents.sendInputEvent>[0]),
+          on: (event, listener) => { contents.on(event as "did-start-loading", listener as () => void); },
+        },
+        close: () => window.close(),
+        onClose: listener => { window.once("closed", listener); },
+      };
+    },
+  });
   const facade: DesktopFacadeSeams = {
     canvas: {
       list: async () => ({ projects: await canvas.list() }),
@@ -726,6 +765,12 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
     resolveImportWorkspace: async (workspaceId) => { await ensureRegistry(); return registry.get(workspaceId)?.canonicalPath; },
     registerImportedWorkspace: async (cwd) => { await ensureRegistry(); return (await registry.upsertByPath(cwd, new Date().toISOString(), undefined, false)).workspaceId; },
     hostLog,
+    browserObservation: {
+      command: (kind, input) => getBrowserExecutor().command(
+        kind as Parameters<DesktopBrowserExecutor["command"]>[0],
+        input as Parameters<DesktopBrowserExecutor["command"]>[1],
+      ),
+    },
     managedSkillSources: async sessionIds => {
       await ensureRegistry();
       const workspaces = registry.list().filter(entry => !entry.managed);
@@ -764,6 +809,7 @@ export function createProductionHostFactory(options: ProductionHostOptions = {})
       stopPerformance?.(); stopPerformance = undefined;
       gitProcessRunner.cancelAll();
       git.dispose();
+      browserExecutor?.dispose();
     },
     getWorkspaceCwd: () => workspaceCwd.current,
     onRuntimeWorkspaceChanged: workspace => { workspaceCwd.current = workspace.cwd; },

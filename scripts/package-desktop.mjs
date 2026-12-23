@@ -214,10 +214,11 @@ export async function packageDesktop() {
 
   const workbenchPackage = JSON.parse(readFileSync(join(repoRoot, "apps/workbench/package.json"), "utf8"));
   const version = workbenchPackage.version;
+  const releaseLabel = `Preview ${version}`;
   const platform = process.platform;
   const arch = process.arch;
   const targetName = `${platform === "win32" ? "win32" : platform}-${arch}`;
-  const packageName = `Tarness-${version}-${targetName}`;
+  const packageName = `Tarness-${releaseLabel.replace(/\s+/g, "-")}-${targetName}`;
 
   const electronDist = join(repoRoot, "apps/workbench/node_modules/electron/dist");
   if (!existsSync(electronDist)) {
@@ -262,12 +263,13 @@ export async function packageDesktop() {
         exePath,
         "--set-icon", iconPath,
         "--set-file-version", `${version}.0`,
-        "--set-product-version", version,
+        "--set-product-version", `${version}.0`,
         "--set-version-string", "ProductName", "Tarness",
         "--set-version-string", "FileDescription", "Tarness",
         "--set-version-string", "OriginalFilename", "Tarness.exe",
         "--set-version-string", "CompanyName", "河北唐博科技有限公司",
         "--set-version-string", "LegalCopyright", "Copyright © 河北唐博科技有限公司",
+        "--set-version-string", "ProductVersion", releaseLabel,
       ], { cwd: repoRoot });
     } else if (platform !== "darwin") {
       renameSync(join(appDir, "electron"), join(appDir, "Tarness"));
@@ -348,7 +350,7 @@ export async function packageDesktop() {
         "",
         "本压缩包为免安装便携版，不会写入系统级安装信息；删除整个文件夹即可卸载。",
         "",
-        `版本：${version}`,
+        `版本：${releaseLabel}`,
         "开发与维护：河北唐博科技有限公司",
       ].join("\r\n"),
       "utf8",

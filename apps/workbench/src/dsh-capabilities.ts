@@ -250,6 +250,24 @@ async function writeDshCapabilityPrefs(profileDirectory: string, prefs: DshCapab
   await rename(temp, path);
 }
 
+/** Name used by the canvas MCP server (streamable-http, registered by the canvas service). */
+export const CANVAS_MCP_NAME = "tarness-canvas";
+
+/** Session-level mount registry consumed by the Runtime kernel (see packages/sdk/server `syncCanvas`). */
+export function canvasMcpMountFile(profileDirectory: string): string {
+  return join(dshHomeDirectory(profileDirectory), "canvas-mcp.sessions.json");
+}
+
+/** MCP endpoint URL currently written by the canvas service, if its local server is up. */
+export function readCanvasMcpUrl(profileDirectory: string): string | undefined {
+  try {
+    const raw = readFileSync(join(dshHomeDirectory(profileDirectory), "canvas-mcp.url"), "utf8").trim();
+    return /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}\/mcp$/u.test(raw) ? raw : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 interface ResolvedBuiltinMcp {
   readonly name: string;
   readonly script: string;
@@ -1024,6 +1042,71 @@ export interface DshCapabilityAdapters {
   };
 }
 
+function parseMcpHttpText(raw: string): { result?: Record<string, unknown>; error?: { message?: string } } | undefined {
+  for (const line of raw.split(/\r?\n/u)) {
+    const trimmed = line.trim().replace(/^data:\s*/u, "");
+    if (!trimmed.startsWith("{")) continue;
+    try {
+      const parsed = JSON.parse(trimmed) as { result?: Record<string, unknown>; error?: { message?: string } };
+      if (parsed.result !== undefined || parsed.error !== undefined) return parsed;
+    } catch {
+      // Ignore keep-alive comments and non-JSON fragments.
+    }
+  }
+  return undefined;
+}
+
+/** Probe a streamable-http MCP endpoint (the canvas server): initialize + best-effort tools/list. */
+async function probeHttpMcp(url: string): Promise<McpTestResult> {
+  const startedAt = Date.now();
+  const baseHeaders = {
+    "content-type": "application/json",
+    accept: "application/json, text/event-stream",
+  };
+  const post = async (payload: unknown, sessionId?: string): Promise<{ response: Response; text: string }> => {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: sessionId === undefined ? baseHeaders : { ...baseHeaders, "mcp-session-id": sessionId },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
+    });
+    return { response, text: await response.text() };
+  };
+  try {
+    const init = await post({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "tarness", version: "1.0" } },
+    });
+    if (!init.response.ok) {
+      return { ok: false, latencyMs: Math.max(0, Date.now() - startedAt), detail: `画布 MCP 返回 HTTP ${init.response.status}` };
+    }
+    const initialized = parseMcpHttpText(init.text);
+    if (initialized?.result === undefined) {
+      return { ok: false, latencyMs: Math.max(0, Date.now() - startedAt), detail: initialized?.error?.message ?? "画布 MCP 未返回初始化结果" };
+    }
+    const sessionId = init.response.headers.get("mcp-session-id") ?? undefined;
+    let toolCount: number | undefined;
+    try {
+      await post({ jsonrpc: "2.0", method: "notifications/initialized" }, sessionId);
+      const list = await post({ jsonrpc: "2.0", id: 2, method: "tools/list" }, sessionId);
+      const tools = parseMcpHttpText(list.text)?.result?.tools;
+      if (Array.isArray(tools)) toolCount = tools.length;
+    } catch {
+      // Tool listing is best-effort; a completed initialize already proves the endpoint is alive.
+    }
+    return {
+      ok: true,
+      latencyMs: Math.max(0, Date.now() - startedAt),
+      detail: toolCount === undefined ? "画布 MCP 已连接" : `已发现 ${toolCount} 个画布工具`,
+      ...(toolCount === undefined ? {} : { toolCount }),
+    };
+  } catch (error) {
+    return { ok: false, latencyMs: Math.max(0, Date.now() - startedAt), detail: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions): DshCapabilityAdapters {
   const { profileDirectory, getCwd, nodeExecutable, revealDirectory } = options;
   const installMcpPackage = options.installMcpPackage ?? defaultInstallMcpPackage;
@@ -1716,6 +1799,21 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
           ...(lastProbe === undefined ? {} : { lastProbe }),
         });
       }
+      // 无限画布 MCP（streamable-http）：画布服务运行时会写入 canvas-mcp.url。
+      if (readCanvasMcpUrl(profileDirectory) !== undefined) {
+        const enabled = !disabled.has(CANVAS_MCP_NAME);
+        const lastProbe = lastProbes.get(CANVAS_MCP_NAME);
+        servers.push({
+          name: CANVAS_MCP_NAME,
+          description: "无限画布 MCP 服务（在本对话中操作无限画布）",
+          transport: "http",
+          enabled,
+          status: enabled ? "enabled" : "disabled",
+          sourceLabel: "无限画布",
+          scope: "user",
+          ...(lastProbe === undefined ? {} : { lastProbe }),
+        });
+      }
       return {
         servers,
         catalog: MCP_CATALOG.map(entry => catalogEntryToPublic(entry, custom)),
@@ -1831,8 +1929,10 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
     },
     async setEnabled(input) {
       const prefs = await readDshCapabilityPrefs(profileDirectory);
+      const canvasKnown = input.name === CANVAS_MCP_NAME && readCanvasMcpUrl(profileDirectory) !== undefined;
       const known = BUILTIN_MCP_PACKAGES.some(entry => entry.name === input.name)
-        || prefs.customMcp?.[input.name] !== undefined;
+        || prefs.customMcp?.[input.name] !== undefined
+        || canvasKnown;
       if (!known) {
         return { applied: false, runtimeEffect: "new-session", message: `未找到 MCP 服务：${input.name}` };
       }
@@ -1840,6 +1940,15 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
       if (input.enabled) set.delete(input.name);
       else set.add(input.name);
       await writeDshCapabilityPrefs(profileDirectory, { ...prefs, disabledMcp: [...set] });
+      if (input.name === CANVAS_MCP_NAME) {
+        return {
+          applied: true,
+          runtimeEffect: "immediate",
+          message: input.enabled
+            ? "已连接无限画布 MCP，本对话下一次发送消息时生效"
+            : "已断开无限画布 MCP，本对话下一次发送消息时生效",
+        };
+      }
       return {
         applied: true,
         runtimeEffect: "restart-process",
@@ -1852,6 +1961,20 @@ export function createDshCapabilityAdapters(options: DshCapabilityAdapterOptions
     async test(input) {
       const prefs = await readDshCapabilityPrefs(profileDirectory);
       let server: ResolvedMcpProcess | undefined;
+      if (input.name === CANVAS_MCP_NAME) {
+        const url = readCanvasMcpUrl(profileDirectory);
+        if (url === undefined) {
+          return { ok: false, latencyMs: 0, detail: "无限画布服务未运行" };
+        }
+        const result = await probeHttpMcp(url);
+        lastProbes.set(input.name, {
+          ok: result.ok,
+          at: new Date().toISOString(),
+          detail: result.detail,
+          ...(result.toolCount === undefined ? {} : { toolCount: result.toolCount }),
+        });
+        return result;
+      }
       const builtin = resolveBuiltinMcpServers().find(entry => entry.name === input.name);
       if (builtin !== undefined) {
         server = { name: builtin.name, command: nodeExecutable, args: [builtin.script], env: builtin.env };

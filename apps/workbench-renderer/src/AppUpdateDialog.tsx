@@ -200,7 +200,7 @@ export function AppUpdateDialog({
 
   const openGithub = useCallback((event: ReactMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    const url = update.htmlUrl ?? "https://github.com/tangbo-tech/tarness/releases";
+    const url = update.htmlUrl ?? "https://github.com/TBDengTa/tarness/releases";
     const openUrl = globalThis.ompStudioChrome?.openUrl;
     if (openUrl !== undefined) {
       void openUrl({ url });

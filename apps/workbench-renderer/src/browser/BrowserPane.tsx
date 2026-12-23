@@ -29,15 +29,15 @@ export function supportsNativeBrowser(available: boolean, capabilities: ClientBo
 }
 export function useManagedBrowserAvailable(available: boolean, capabilities: ClientBootstrap["capabilityManifest"] | undefined): boolean {
   const { preview } = usePreviewMode();
-  const api = useSurfaceChrome()?.managedBrowser;
+  const api = useSurfaceChrome()?.managedBrowser ?? globalThis.ompStudioChrome?.managedBrowser;
   const [native, setNative] = useState(false);
-  const managed = !available || capabilities?.capabilities.some(item => item.id === "browser.managed.prepare" && item.grade !== "unavailable") === true;
+  // Electron can host local pages even when the runtime has no native browser adapter.
   useEffect(() => {
     let current = true;
-    if (!api || preview || !managed) { setNative(false); return; }
+    if (!api || preview) { setNative(false); return; }
     void api.available().then(value => { if (current) setNative(value); }, () => { if (current) setNative(false); });
     return () => { current = false; };
-  }, [api, managed, preview]);
+  }, [api, preview]);
   return preview || supportsNativeBrowser(available, capabilities) || native;
 }
 

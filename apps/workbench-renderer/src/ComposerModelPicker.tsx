@@ -36,6 +36,7 @@ import { providerIconStore } from "./models/providerIcon/providerIconStore";
 import { ThinkingSliderPopover } from "./composer/ThinkingSlider";
 import { AdvancedSampling } from "./composer/AdvancedSampling";
 import { resolveModelSelector } from "./models/modelSelector";
+import { surfaceWindow, useSurfaceDocument } from "./dock/SurfaceContext";
 
 type MenuKind = "none" | "model" | "thinking";
 
@@ -124,6 +125,7 @@ function ModelMenuFlyout({ open, side, onHover, onOpen, onLeave, icon, label, ba
 /** 横向标签栏：支持鼠标按住拖动，也把纵向滚轮转成横向滚动。 */
 function useHorizontalDragScroll() {
   const ref = useRef<HTMLDivElement>(null);
+  const win = surfaceWindow(useSurfaceDocument());
   const state = useRef({ down: false, startX: 0, scrollLeft: 0, moved: false });
   const [dragging, setDragging] = useState(false);
   const finish = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -133,7 +135,7 @@ function useHorizontalDragScroll() {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     if (current.moved) {
       setDragging(false);
-      window.setTimeout(() => { current.moved = false; }, 0);
+      win.setTimeout(() => { current.moved = false; }, 0);
     }
   };
   const bind = {
@@ -229,8 +231,9 @@ export function ComposerModelMenu({
   const flyoutTimer = useRef<number | undefined>(undefined);
   const scopeScroll = useHorizontalDragScroll();
   const menuRef = useRef<HTMLDivElement>(null);
+  const win = surfaceWindow(useSurfaceDocument());
 
-  useEffect(() => () => window.clearTimeout(flyoutTimer.current), []);
+  useEffect(() => () => win.clearTimeout(flyoutTimer.current), [win]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -238,9 +241,9 @@ export function ComposerModelMenu({
       event.preventDefault();
       onClose();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    win.addEventListener("keydown", onKey);
+    return () => win.removeEventListener("keydown", onKey);
+  }, [onClose, win]);
 
   const models = useMemo(() => pickableModels(data, allowConfigured), [data, allowConfigured]);
   const bySelector = useMemo(() => new Map(models.map(model => [model.selector, model])), [models]);
@@ -275,18 +278,18 @@ export function ComposerModelMenu({
     open: flyout === kind,
     side: flyoutSide,
     onHover: () => {
-      window.clearTimeout(flyoutTimer.current);
+      win.clearTimeout(flyoutTimer.current);
       // A diagonal path to the open panel may briefly cross the other trigger.
-      if (flyout && flyout !== kind) flyoutTimer.current = window.setTimeout(() => setFlyout(kind), FLYOUT_GRACE_MS);
+      if (flyout && flyout !== kind) flyoutTimer.current = win.setTimeout(() => setFlyout(kind), FLYOUT_GRACE_MS);
       else setFlyout(kind);
     },
     onOpen: () => {
-      window.clearTimeout(flyoutTimer.current);
+      win.clearTimeout(flyoutTimer.current);
       setFlyout(kind);
     },
     onLeave: () => {
-      window.clearTimeout(flyoutTimer.current);
-      flyoutTimer.current = window.setTimeout(() => {
+      win.clearTimeout(flyoutTimer.current);
+      flyoutTimer.current = win.setTimeout(() => {
         // Keep the form open while typing, even if the pointer is elsewhere.
         if (!menuRef.current?.querySelector(".cmp-flyout:focus-within")) setFlyout(null);
       }, FLYOUT_GRACE_MS);
@@ -297,12 +300,12 @@ export function ComposerModelMenu({
     if (!flyout) return;
     const place = () => {
       const rect = menuRef.current?.getBoundingClientRect();
-      if (rect) setFlyoutSide(rect.right + 8 + FLYOUT_WIDTH <= window.innerWidth - 8 ? "right" : "left");
+      if (rect) setFlyoutSide(rect.right + 8 + FLYOUT_WIDTH <= win.innerWidth - 8 ? "right" : "left");
     };
     place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [flyout]);
+    win.addEventListener("resize", place);
+    return () => win.removeEventListener("resize", place);
+  }, [flyout, win]);
 
   return (
     <>
@@ -632,6 +635,7 @@ export function ComposerModelPicker({
   const modelSpeed = preview ? previewSpeed : snapshot?.model?.speed;
   const thinkingLabel = selectedModel?.thinkingConfig?.unverified ? (resolvedLanguage === "zh" ? "待探测" : "Awaiting probe") : thinking.items.find((item) => item.id === thinking.value)?.label ?? "—";
 
+  const win = surfaceWindow(useSurfaceDocument());
   const closeAll = () => {
     setMenu("none");
     setTaskPicking(false);
@@ -645,8 +649,8 @@ export function ComposerModelPicker({
         closeAll();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    win.addEventListener("keydown", onKey);
+    return () => win.removeEventListener("keydown", onKey);
   }, [menu]);
 
   /** 失败由父级 onRun 报错；pill 始终跟 snapshot，不做乐观回填。 */

@@ -389,6 +389,8 @@ export interface DesktopFacadeSeams {
   readonly extensibility?: HostExtensibilityService;
   readonly managedSkillSources?: HostManagedSkillSources;
   readonly mcp?: HostMcpService;
+  /** Desktop executor for browser.* observation commands (native windows + private socket). */
+  readonly browserObservation?: { command(kind: string, input: unknown): Promise<unknown> };
   readonly agentDefinitions?: HostAgentDefinitionsService;
   readonly getWorkspaceCwd?: () => string | undefined;
   /** Main chrome follows only workspace bindings accepted by this composition. */
@@ -1135,6 +1137,8 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
     const launcher: BotRunLauncher = {
       async createWorktree({ workspaceId, branch, worktreePath, baseBranch }) {
         if (!seams.git) throw new Error("Git worktree creation is unavailable on this Host");
+        // A bot bound to a project makes that project the active one, the way Orca runs a bot inside its project.
+        if (seams.workspaces) await seams.workspaces.open({ workspaceId });
         const result = await seams.git.execute({
           workspaceId,
           operation: { kind: "worktree.create", branch, createBranch: true, startPoint: baseBranch, directoryName: worktreePath },
@@ -1143,10 +1147,13 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
         const cwd = await seams.resolveImportWorkspace?.(result.createdWorkspaceId);
         return { workspaceId: result.createdWorkspaceId, ...(cwd === undefined ? {} : { cwd }) };
       },
-      async startSession({ workspaceId, prompt }) {
+      async startSession({ workspaceId, prompt, model, thinking }) {
         if (!seams.workspaces || !runtimeCommandService.create) throw new Error("Fresh Runtime sessions are unavailable on this Host");
         await seams.workspaces.open({ workspaceId });
-        const snapshot = await runtimeCommandService.create({});
+        const snapshot = await runtimeCommandService.create({
+          ...(model === undefined ? {} : { model }),
+          ...(thinking === undefined ? {} : { thinking: thinking as import("@tarness/studio-protocol").SessionThinkingSelector }),
+        });
         const controller = sessionRef.current?.controller;
         if (controller === undefined) throw new Error("Runtime session is not available after create");
         const receipt = await controller.invoke({
@@ -1164,6 +1171,11 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
     const service = createBotService({
       directory: seams.botsDirectory ?? join(context.profileDirectory, "bots"),
       workspaceId: () => seams.getActiveWorkspace?.()?.workspaceId as WorkspaceId | undefined,
+      hasProject: async (projectId) => {
+        if (!seams.workspaces) return true;
+        const model = await seams.workspaces.list();
+        return model.workspaces.some((row) => row.workspaceId === projectId);
+      },
       launcher,
     });
     if (seams.githubEvents !== undefined) service.attachGithubEvents(seams.githubEvents);
@@ -1196,6 +1208,7 @@ function buildFacade(context: FacadeContext): { readonly facade: StudioHostClien
     }),
     ...(context.dshRuntime !== undefined ? { bundledRuntime: context.dshRuntime.bundledRuntime } : {}),
     ...(dshExtensions === undefined ? {} : { skillshare: dshExtensions.skillshare, mcpRuntime: dshExtensions.mcpRuntime }),
+    ...(seams.browserObservation === undefined ? {} : { browserObservation: seams.browserObservation }),
     ...(context.dshRuntime !== undefined
       ? {}
       : seams.installProbe !== undefined

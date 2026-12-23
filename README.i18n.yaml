@@ -3,26 +3,26 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /tarness:
-  en: 24f6aa997dee7605
-  zh: 017eb34b79f01c19
+  en: 5be49008ad0d69d2
+  zh: f55f0f2338138e31
 /tarness/highlights:
-  en: ecc034b627c7716e
-  zh: 0e7f5779598eda8a
-/tarness/status-preview-0-1-0:
-  en: bd44078fa00367fc
-  zh: 1a9405664396fee7
+  en: 3c57aad2f82a5365
+  zh: 4049231a4b4a0b08
+/tarness/status-v0-1-1-stable:
+  en: 198c0594e401c506
+  zh: b42fd823b27469e9
 /tarness/quick-start:
-  en: 6d2a60cb10d55f1a
-  zh: ca042368efda6937
+  en: 5c8620bb038bdee4
+  zh: 04c94b5885ce71d4
 /tarness/repository-layout:
   en: e0b878e218330b9f
   zh: f1bc240d5c7423f2
 /tarness/roadmap:
-  en: a77e79719830c28f
-  zh: 92bbc85ccae2c311
+  en: 006bca19a3f074fa
+  zh: 92de3510f947daba
 /tarness/upstream-license:
-  en: 4c50e7d643fad52a
-  zh: 70aa9c8a4131ef38
+  en: c9913469928aa486
+  zh: 36c8e8c344811883
 /tarness/contributing:
   en: b916f67e4484028e
   zh: 4d65ed274eb22144

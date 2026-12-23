@@ -117,7 +117,7 @@ export function SnapDividers({ manager, layout, size, locked, onMeasure }: { man
 export function SnapAssist({ manager, layout, cell, size }: { manager: WorkbenchWindows; layout: WindowSnapLayout; cell: number | null; size: Pick<Rect, "width" | "height"> }) {
   const { resolvedLanguage } = useI18n();
   const recent = manager.focus.recentIds();
-  const candidates = manager.getSnapshot().records.filter(view => view.placement !== "native" && !Object.values(layout.members).includes(view.id)).sort((a, b) => {
+  const candidates = manager.getSnapshot().records.filter(view => (view.content.kind !== "canvas" || view.content.shown) && view.placement !== "native" && !Object.values(layout.members).includes(view.id)).sort((a, b) => {
     const index = (id: string) => { const position = recent.indexOf(id); return position < 0 ? recent.length : position; };
     return index(focusWindowId(a)) - index(focusWindowId(b));
   });
@@ -138,7 +138,7 @@ export function SnapAssist({ manager, layout, cell, size }: { manager: Workbench
     <header><span>{text("选择窗口填入此处", "Choose a window for this position")}</span><button type="button" className="dock-icon-button" aria-label={text("关闭布局补齐", "Dismiss snap assist")} onClick={() => manager.dismissAssist()}><Icon name="x" extra="sm" /></button></header>
     <div className="cw-snap-candidates">{candidates.map(view => {
       return <button type="button" className="cw-snap-candidate" key={view.id} onClick={() => manager.snap(view.id, { template: layout.template, cell })}>
-        <Icon name={view.content.kind === "conversation" ? "message" : "layout"} extra="sm" /><span><strong>{view.title}</strong><small>{view.placement === "main" ? text("主区", "Main area") : view.minimized ? text("已最小化", "Minimized") : ""}</small></span><Icon name="arrow-r" extra="sm" />
+        <Icon name={view.content.kind === "conversation" ? "message" : view.content.kind === "canvas" ? "canvas" : "layout"} extra="sm" /><span><strong>{view.title}</strong><small>{view.placement === "main" ? text("主区", "Main area") : view.minimized ? text("已最小化", "Minimized") : ""}</small></span><Icon name="arrow-r" extra="sm" />
       </button>;
     })}</div>
   </section>;

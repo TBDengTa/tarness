@@ -24,6 +24,13 @@ export type TriggerKind =
   | 'webhook'
   | 'schedule'
 
+/**
+ * Event kinds the dispatcher accepts. `manual` is not a subscription trigger:
+ * it is a person asking a bot to do a task right now (the Orca Bots "ask it in
+ * chat" path), so it bypasses both the trigger list and the label filter.
+ */
+export type BotEventKind = TriggerKind | 'manual'
+
 export const TRIGGER_KINDS: readonly TriggerKind[] = [
   'slack.mention',
   'github.issue',
@@ -41,6 +48,14 @@ export interface BotDefinition {
   readonly name: string
   /** One line describing what the bot is for. */
   readonly purpose: string
+  /** Orca mascot id (e.g. `B1`) or a Tarness avatar id (e.g. `tarness:orange`) used as the bot's picture. */
+  readonly mascot?: string
+  /** Workspace (project) the bot is bound to, like Orca's bot `projectId`; absent = the active project at run time. */
+  readonly projectId?: string
+  /** Model selector (`provider/model`) the bot's sessions start with; absent = the chat default. */
+  readonly model?: string
+  /** Thinking level for the bot's sessions (`off` … `max` / `auto`); absent = the model's default. */
+  readonly thinking?: string
   readonly triggers: readonly TriggerKind[]
   /** Labels a GitHub or Linear issue must carry before the bot picks it up. */
   readonly labels: readonly string[]
@@ -58,7 +73,7 @@ export interface BotDefinition {
 
 /** An inbound event, already normalised by whatever connector received it. */
 export interface BotEvent {
-  readonly kind: TriggerKind
+  readonly kind: BotEventKind
   /** Event identity, used to make worktree and branch names reproducible. */
   readonly id: string
   /** Who or what caused it; shown to the agent so it can address a reply. */
@@ -147,18 +162,25 @@ export function parseBotFile(text: string): BotDefinition {
   const body = lines.slice(end + 1).join('\n')
   const soulAt = body.indexOf(SOUL_HEADING)
   const memoryAt = body.indexOf(MEMORY_HEADING)
-  const soul = soulAt < 0
-    ? body.trim()
-    : body.slice(soulAt + SOUL_HEADING.length, memoryAt < 0 ? undefined : memoryAt).trim()
+  const soulEnd = memoryAt < 0 ? body.length : memoryAt
+  const soul = soulAt < 0 ? body.trim() : body.slice(soulAt + SOUL_HEADING.length, soulEnd).trim()
   const memory = memoryAt < 0 ? '' : body.slice(memoryAt + MEMORY_HEADING.length).trim()
+  const mascot = fields.get('mascot') ?? ''
+  const projectId = fields.get('projectId') ?? ''
+  const model = fields.get('model') ?? ''
+  const thinking = fields.get('thinking') ?? ''
 
   return {
     id: slug(require('id')),
     name: require('name'),
     purpose: require('purpose'),
+    ...(mascot === '' ? {} : { mascot }),
+    ...(projectId === '' ? {} : { projectId }),
+    ...(model === '' ? {} : { model }),
+    ...(thinking === '' ? {} : { thinking }),
     triggers,
     labels: fields.has('labels') ? parseList(require('labels')) : [],
-    agent: fields.get('agent') ?? 'claude-code',
+    agent: fields.get('agent') ?? 'claude',
     baseBranch: fields.get('baseBranch') ?? 'main',
     worktreeRoot: fields.get('worktreeRoot') ?? '.worktrees',
     soul,
@@ -173,6 +195,10 @@ export function renderBotFile(bot: BotDefinition): string {
     `id: ${bot.id}`,
     `name: ${bot.name}`,
     `purpose: ${bot.purpose}`,
+    ...(bot.mascot === undefined || bot.mascot === '' ? [] : [`mascot: ${bot.mascot}`]),
+    ...(bot.projectId === undefined || bot.projectId === '' ? [] : [`projectId: ${bot.projectId}`]),
+    ...(bot.model === undefined || bot.model === '' ? [] : [`model: ${bot.model}`]),
+    ...(bot.thinking === undefined || bot.thinking === '' ? [] : [`thinking: ${bot.thinking}`]),
     `triggers: [${bot.triggers.join(', ')}]`,
     `labels: [${bot.labels.join(', ')}]`,
     `agent: ${bot.agent}`,
@@ -203,11 +229,14 @@ export function remember(bot: BotDefinition, note: string, at: string): BotDefin
 /**
  * Decide whether an event is for this bot.
  *
- * Trigger kind must match. When the bot declares labels, the event must carry
- * at least one of them; an event without labels never matches a labelled bot,
- * because "no labels" is not consent.
+ * A manual ask always goes through: a person picked the bot and typed the task,
+ * which is stronger consent than any trigger subscription. Otherwise trigger
+ * kind must match. When the bot declares labels, the event must carry at least
+ * one of them; an event without labels never matches a labelled bot, because
+ * "no labels" is not consent.
  */
 export function matches(bot: BotDefinition, event: BotEvent): boolean {
+  if (event.kind === 'manual') return true
   if (!bot.triggers.includes(event.kind)) return false
   if (bot.labels.length === 0) return true
   const labels = event.labels ?? []
@@ -236,7 +265,7 @@ export function planRun(bot: BotDefinition, event: BotEvent): BotRunPlan {
   lines.push(`You are ${bot.name}, a bot that ${bot.purpose.replace(/\.$/, '')}.`)
   if (bot.soul !== '') lines.push('', bot.soul)
   if (bot.memory !== '') lines.push('', 'What you remember:', '', bot.memory)
-  lines.push('', `## Incoming ${event.kind}`, '')
+  lines.push('', `## Incoming ${event.kind === 'manual' ? 'request' : event.kind}`, '')
   lines.push(`Title: ${event.title}`)
   lines.push(`From: ${event.author}`)
   if (event.repository !== undefined) lines.push(`Repository: ${event.repository}`)

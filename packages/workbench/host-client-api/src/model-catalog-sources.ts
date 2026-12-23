@@ -11,8 +11,8 @@ import {
   type ModelThinkingConfig,
 } from "@tarness/client-contract";
 
-export const STUDIO_CATALOG_GITHUB_URL = "https://raw.githubusercontent.com/tangbo-tech/tarness/main/catalog/model-catalog-v1.json";
-export const STUDIO_CATALOG_CDN_URL = "https://cdn.jsdelivr.net/gh/tangbo-tech/tarness@main/catalog/model-catalog-v1.json";
+export const STUDIO_CATALOG_GITHUB_URL = "https://raw.githubusercontent.com/TBDengTa/tarness/main/catalog/model-catalog-v1.json";
+export const STUDIO_CATALOG_CDN_URL = "https://cdn.jsdelivr.net/gh/TBDengTa/tarness@main/catalog/model-catalog-v1.json";
 export const MODELS_DEV_CATALOG_URL = "https://models.dev/api.json";
 export const OPENROUTER_CATALOG_URL = "https://openrouter.ai/api/v1/models";
 

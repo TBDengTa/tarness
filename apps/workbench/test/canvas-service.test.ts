@@ -234,6 +234,15 @@ test('shared parsers validate canvas payloads and strip unsafe theme values', ()
   assert.equal(parseCanvasAttachPayload({ bounds: { x: 0, y: 44, width: 800, height: 600 } }), undefined)
   assert.equal(parseCanvasAttachPayload({ surfaceId: 'bad id', bounds: { x: 0, y: 44, width: 800, height: 600 } }), undefined)
   assert.equal(parseCanvasAttachPayload({ surfaceId: 'surface-1', bounds: { x: 0, y: 44, width: 0, height: 600 } }), undefined)
+  assert.deepEqual(parseCanvasAttachPayload({ surfaceId: 'surface-1', bounds: { x: 0, y: 0, width: 10, height: 10 }, windowKey: '6f1c2a9e-4b7d-4c2e-9a51-8f0e3d2b1c44' }), {
+    surfaceId: 'surface-1',
+    bounds: { x: 0, y: 0, width: 10, height: 10 },
+    windowKey: '6f1c2a9e-4b7d-4c2e-9a51-8f0e3d2b1c44',
+  })
+  assert.deepEqual(parseCanvasAttachPayload({ surfaceId: 'surface-1', bounds: { x: 0, y: 0, width: 10, height: 10 }, windowKey: 'bad key!' }), {
+    surfaceId: 'surface-1',
+    bounds: { x: 0, y: 0, width: 10, height: 10 },
+  })
   assert.deepEqual(parseCanvasSetBoundsPayload({ surfaceId: 'surface-1', bounds: { x: 0, y: 1, width: 20, height: 30 } }), { surfaceId: 'surface-1', bounds: { x: 0, y: 1, width: 20, height: 30 } })
   assert.equal(parseCanvasSetBoundsPayload({ bounds: { x: 0, y: 1, width: 20, height: 30 } }), undefined)
   assert.deepEqual(parseCanvasSetVisiblePayload({ surfaceId: 'surface-1', visible: true }), { surfaceId: 'surface-1', visible: true })

@@ -52,6 +52,19 @@ export function UpdateAutomationSettings({ preview }: { preview: boolean }) {
           onChange={autoDownload => void save({ autoDownload })}
         />
       </SettingRow>
+      <SettingRow
+        label={t("updates.previewChannel")}
+        desc={t("updates.previewChannelHint")}
+        source={!available ? "unavailable" : prefs?.runtimeChannel === "canary" ? "user" : "default"}
+        {...(!available ? { reason: t("common.unavailable") } : {})}
+      >
+        <Switch
+          label={t("updates.previewChannel")}
+          checked={prefs?.runtimeChannel === "canary"}
+          disabled={!available}
+          onChange={receivePreview => void save({ runtimeChannel: receivePreview ? "canary" : "stable" })}
+        />
+      </SettingRow>
       {saveError ? <p role="alert">{saveError}</p> : null}
     </SettingSection>
   );

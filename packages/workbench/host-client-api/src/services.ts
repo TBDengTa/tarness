@@ -775,6 +775,12 @@ export interface GitRemoteWorktreeInput {
 /** Host-owned inbound bot registry and run history. */
 export interface HostBotService {
   list(): Promise<QueryResult<"bot.list">>;
+  /** Create or update one bot definition. Optional so older hosts fail closed. */
+  save?(input: CommandInput<"bot.save">): Promise<CommandResult<"bot.save">>;
+  /** Remove one bot definition. */
+  remove?(input: CommandInput<"bot.delete">): Promise<CommandResult<"bot.delete">>;
+  /** Dispatch a manual ask to one bot. */
+  run?(input: CommandInput<"bot.run">): Promise<CommandResult<"bot.run">>;
 }
 
 /** Host-owned Linear read-only adapter. The API key never crosses this port. */

@@ -1,0 +1,37 @@
+# electron-builder 配置：把已打好的桌面目录（--prepackaged）包成亮色定制壳的 NSIS 安装包
+# 推荐用法（仓库根目录）：pnpm run package:installer
+#   （等价于在 apps/workbench 目录执行：pnpm exec electron-builder --win nsis --x64 --prepackaged ../../../release/Tarness-Preview-<版本>-win32-x64）
+# 产出：../release/installer/Tarness-Setup-<version>.exe + .blockmap
+appId: com.tangbo.tarness
+productName: Tarness
+directories:
+  output: ../../../release/installer
+  buildResources: build
+win:
+  icon: resources/icon.ico
+  # 预打包目录里的 Tarness.exe 已由 scripts/package-desktop.mjs 用 rcedit 写过图标和版本号
+  signAndEditExecutable: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: Tarness-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  # 目录选择放在自定义“安装设置”页里，不用内置的 MUI 目录页
+  allowToChangeInstallationDirectory: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Tarness
+  uninstallDisplayName: Tarness ${version}
+  include: build/installer.nsh
+  installerIcon: build/installerIcon.ico
+  uninstallerIcon: build/uninstallerIcon.ico
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/uninstallerSidebar.bmp
+  installerHeader: build/installerHeader.bmp
+  deleteAppDataOnUninstall: false
+  # 完成页由 build/installer.nsh 的 customFinishPage 自定义（含“立即启动 Tarness”）
+  runAfterFinish: false

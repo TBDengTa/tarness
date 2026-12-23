@@ -267,6 +267,26 @@ export function McpRuntimePane(props: RuntimeCatalogProps & { authAvailable?: bo
   const ready = servers.filter((server) => server.state === "ready").length;
   const pending = servers.filter((server) => server.state === "pending").length;
   const attention = servers.length - ready - pending;
+  // 一键连接无限画布 MCP：画布服务运行时会登记 tarness-canvas，这里把同一端点挂进当前会话，
+  // 使任何对话窗口（含独立系统窗口）都能直接操作画布，而不必手填地址。
+  const [canvasUrl, setCanvasUrl] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (preview || !visible) return;
+    let active = true;
+    const read = () => {
+      void Promise.resolve(globalThis.ompStudioCanvas?.mcpEndpoint?.())
+        .then(value => { if (active) setCanvasUrl(value?.running && value.url ? value.url : undefined); })
+        .catch(() => { if (active) setCanvasUrl(undefined); });
+    };
+    read();
+    const timer = setInterval(read, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, [preview, visible, refreshRevision]);
+  const canvasMounted = servers.some(server => server.name === "tarness-canvas");
+  const connectCanvas = () => {
+    if (!canvasUrl) return;
+    void mount("tarness-canvas", { type: "http", url: canvasUrl });
+  };
   const toolCount = servers.reduce((sum, server) => sum + server.tools, 0);
   const filtered = servers.filter((server) => {
     const matchesState = filter === "all" || (filter === "attention" ? server.state === "failed" || server.state === "disconnected" : server.state === filter);
@@ -280,7 +300,7 @@ export function McpRuntimePane(props: RuntimeCatalogProps & { authAvailable?: bo
       <CatalogHeading title={zh ? "会话连接" : "Session connections"} scope={zh ? "MCP · 当前 Runtime" : "MCP · Current Runtime"}
         demo={preview && marks ? (zh ? "演示" : "Demo") : undefined}
         description={zh ? "查看当前会话的实际连接、工具就绪状态与授权。" : "Live connections, tool readiness, and authorization in this session."}
-        actions={<><button type="button" className="btn small primary" disabled={!canMount} onClick={() => { setMountError(""); setMountOpen(true); }}>{t("mcpRuntime.openMount")}</button><button type="button" className="btn small outline" disabled={!canRead || refreshing} onClick={() => preview ? setStatus((current) => current ?? getPreviewMcpRuntime(zh)) : setRefreshRevision((value) => value + 1)}><Icon name="refresh" extra="xs" />{refreshing ? (zh ? "刷新中…" : "Refreshing…") : (zh ? "刷新连接状态" : "Refresh connections")}</button></>} />
+        actions={<><button type="button" className="btn small outline" disabled={!canMount || !canvasUrl || canvasMounted || mounting} title={canvasMounted ? (zh ? "当前会话已连接无限画布 MCP" : "Canvas MCP already connected in this session") : canvasUrl ? (zh ? "把无限画布 MCP 挂进当前会话" : "Mount the infinite-canvas MCP into this session") : (zh ? "无限画布服务未运行" : "The infinite canvas service is not running")} onClick={connectCanvas}><Icon name="canvas" extra="xs" />{canvasMounted ? (zh ? "画布已连接" : "Canvas connected") : (zh ? "连接无限画布" : "Connect canvas")}</button><button type="button" className="btn small primary" disabled={!canMount} onClick={() => { setMountError(""); setMountOpen(true); }}>{t("mcpRuntime.openMount")}</button><button type="button" className="btn small outline" disabled={!canRead || refreshing} onClick={() => preview ? setStatus((current) => current ?? getPreviewMcpRuntime(zh)) : setRefreshRevision((value) => value + 1)}><Icon name="refresh" extra="xs" />{refreshing ? (zh ? "刷新中…" : "Refreshing…") : (zh ? "刷新连接状态" : "Refresh connections")}</button></>} />
       {mountOpen ? <McpMountForm busy={mounting} error={typeof mountError === "string" ? mountError : t(mountError.key, mountError.params)} demo={preview && marks} onMount={mount} onCancel={() => setMountOpen(false)} /> : null}
       {error ? <p className="runtime-catalog-notice error" role="alert"><Icon name="alert-c" extra="xs" /><span>{error}{status ? (zh ? " · 下方保留上次读取的状态。" : " · The last observed status is shown below.") : ""}</span></p> : null}
       {status?.available ? <>

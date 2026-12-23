@@ -9,6 +9,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { inflateRawSync } from "node:zlib";
+import type { ConfigWriteResult } from "@tarness/client-contract";
 import type {
   SkillshareAction,
   SkillshareActionState,
@@ -21,6 +22,8 @@ import type {
   SkillshareVersion,
 } from "@tarness/studio-protocol";
 import {
+  CANVAS_MCP_NAME,
+  canvasMcpMountFile,
   dshHomeDirectory,
   type DshCapabilityAdapters,
 } from "./dsh-capabilities.js";
@@ -892,17 +895,65 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
     },
   };
 
-  const mcpSummary = async () => {
+  /** 记录/移除请求挂载无限画布 MCP 的会话；Runtime 内核（syncCanvas）会在该会话下一次提问时注册画布端点。 */
+  const setCanvasSessionMounted = (sessionId: string, mounted: boolean): void => {
+    const id = sessionId.trim();
+    if (id.length === 0) return;
+    const file = canvasMcpMountFile(profileDirectory);
+    let sessions: string[] = [];
+    try {
+      const raw = JSON.parse(readFileSync(file, "utf8")) as { sessions?: unknown };
+      if (Array.isArray(raw.sessions)) sessions = raw.sessions.filter((entry): entry is string => typeof entry === "string");
+    } catch {
+      // 尚无挂载记录。
+    }
+    const next = mounted ? [...new Set([...sessions, id])] : sessions.filter(entry => entry !== id);
+    try {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify({ sessions: next.slice(-64) }), { encoding: "utf8", mode: 0o600 });
+    } catch {
+      // 写挂载记录失败时仍返回配置结果，由 Runtime 侧自然降级（不挂载画布）。
+    }
+  };
+
+  /** 当前会话是否已连接无限画布 MCP（画布页联动会话，或在能力中心一键连接过的会话）。 */
+  const canvasSessionLinked = (sessionId: string | undefined): boolean => {
+    if (sessionId === undefined || sessionId.length === 0) return true;
+    const directory = dshHomeDirectory(profileDirectory);
+    try {
+      const targets = JSON.parse(readFileSync(join(directory, "canvas-targets.json"), "utf8"));
+      if (targets.pid === process.pid && Object.hasOwn(targets.sessions, sessionId)) return !!targets.sessions[sessionId];
+    } catch { /* no window-specific selection */ }
+    try {
+      const mounted = JSON.parse(readFileSync(join(directory, "canvas-mcp.sessions.json"), "utf8")) as { sessions?: unknown };
+      if (Array.isArray(mounted.sessions) && mounted.sessions.includes(sessionId)) return true;
+    } catch {
+      // 尚未写入会话挂载记录。
+    }
+    try {
+      const chat = JSON.parse(readFileSync(join(directory, "canvas-chat.json"), "utf8")) as { id?: unknown };
+      if (chat.id === sessionId) return true;
+    } catch {
+      // 画布未打开或不在此会话。
+    }
+    return false;
+  };
+
+  const mcpSummary = async (sessionId?: string) => {
     const model = await capabilities.mcp.get();
     return model.servers.map(server => {
-      const connected = server.enabled;
+      // 画布 MCP 按会话动态挂载：配置启用不代表当前会话已连接。
+      const connected = server.name === CANVAS_MCP_NAME && sessionId !== undefined && sessionId.length > 0
+        ? server.enabled && canvasSessionLinked(sessionId)
+        : server.enabled;
+      const disabledReason = server.name === CANVAS_MCP_NAME && server.enabled ? "当前会话未连接画布" : "已停用";
       return {
         name: server.name,
         scope: "configured" as const,
         transport: server.transport,
         status: connected ? "connected" as const : "disconnected" as const,
         tools: [] as string[],
-        ...(connected ? {} : { error: "已停用" }),
+        ...(connected ? {} : { error: disabledReason }),
         _lastProbe: server.lastProbe,
       };
     });
@@ -911,8 +962,9 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
   const mcpRuntime = {
     async command(kind: string, rawInput: unknown): Promise<unknown> {
       const input = (rawInput ?? {}) as Record<string, unknown>;
+      const sessionId = typeof input.sessionId === "string" ? input.sessionId : undefined;
       if (kind === "mcp.runtime.status") {
-        const summaries = await mcpSummary();
+        const summaries = await mcpSummary(sessionId);
         return {
           available: true,
           startupTimeoutMs: 5000,
@@ -934,24 +986,32 @@ export function createDshExtensionBridge(options: DshSkillshareBridgeOptions & {
         };
       }
       if (kind === "mcp.runtime.list") {
-        const summaries = await mcpSummary();
+        const summaries = await mcpSummary(sessionId);
         return { servers: summaries.map(({ _lastProbe: _probe, ...server }) => server) };
       }
       if (kind === "mcp.runtime.describe") {
         const name = typeof input.name === "string" ? input.name : "";
-        const server = (await mcpSummary()).find(entry => entry.name === name);
+        const server = (await mcpSummary(sessionId)).find(entry => entry.name === name);
         if (server === undefined) return { server: undefined };
         const { _lastProbe: _probe, ...summary } = server;
         return { server: { ...summary, resources: 0, resourceTemplates: 0, prompts: 0 } };
       }
       if (kind === "mcp.runtime.mount" || kind === "mcp.runtime.unmount" || kind === "mcp.runtime.restart") {
         const name = typeof input.name === "string" ? input.name : "";
-        if (kind === "mcp.runtime.mount") await capabilities.mcp.setEnabled({ name, enabled: true });
-        if (kind === "mcp.runtime.unmount") await capabilities.mcp.setEnabled({ name, enabled: false });
+        const sessionId = typeof input.sessionId === "string" ? input.sessionId : "";
+        let write: ConfigWriteResult | undefined;
+        if (kind === "mcp.runtime.mount") write = await capabilities.mcp.setEnabled({ name, enabled: true });
+        if (kind === "mcp.runtime.unmount") write = await capabilities.mcp.setEnabled({ name, enabled: false });
         if (kind === "mcp.runtime.restart") await capabilities.mcp.test({ name });
-        const server = (await mcpSummary()).find(entry => entry.name === name);
+        if (write !== undefined && !write.applied) {
+          throw new Error(write.message || `无法操作 MCP 服务：${name}`);
+        }
+        if (name === CANVAS_MCP_NAME && kind !== "mcp.runtime.restart") {
+          setCanvasSessionMounted(sessionId, kind === "mcp.runtime.mount");
+        }
+        const server = (await mcpSummary(sessionId)).find(entry => entry.name === name);
         if (kind === "mcp.runtime.unmount") return { name, unmounted: true };
-        return { server: server === undefined ? { name, scope: "configured", transport: "stdio", status: "disconnected", tools: [] } : (({ _lastProbe: _probe, ...rest }) => rest)(server) };
+        return { server: server === undefined ? { name, scope: "configured", transport: name === CANVAS_MCP_NAME ? "http" : "stdio", status: "disconnected", tools: [] } : (({ _lastProbe: _probe, ...rest }) => rest)(server) };
       }
       throw new Error(`Unknown MCP runtime command: ${kind}`);
     },

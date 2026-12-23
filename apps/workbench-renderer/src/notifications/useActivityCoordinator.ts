@@ -190,7 +190,8 @@ export function useActivityCoordinator(input: ActivityCoordinatorInput): void {
         const elapsed = Date.now() - prev.since;
         streamingSinceRef.current = { on: false, since: 0 };
         if (snapshot?.lastTurnError === true) notifyTurnError(ctx);
-        else notifyTaskCompleted(ctx, elapsed);
+        else if (!runtimeDisconnected) notifyTaskCompleted(ctx, elapsed);
+        // 回合结束但 Runtime 正断开/重连时不报“已完成”，避免误导（内联重连条会呈现真实状态）。
       }
 
       const fallbackSessions: ActivitySessionEntry[] = [];
@@ -249,7 +250,8 @@ export function useActivityCoordinator(input: ActivityCoordinatorInput): void {
 
       if (wasActive && resident.phase === "idle") {
         if (resident.lastTurnError === true) notifyTurnError(ctx);
-        else notifyTaskCompleted(ctx, elapsed);
+        else if (!runtimeDisconnected) notifyTaskCompleted(ctx, elapsed);
+        // 断开/重连期间不把缓存的 idle 行当作“已完成”，避免误报（内联重连条呈现真实状态）。
       }
 
       if (resident.phase === "waiting" && (prior?.phase !== "waiting" || prior?.waitKind !== resident.waitKind)) {

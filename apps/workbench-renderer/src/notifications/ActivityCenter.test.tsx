@@ -187,6 +187,113 @@ describe("ActivityCenter & unified notification hub", () => {
     }
   });
 
+  it("demotes connection-class command failures to the inline reconnect strip (no critical system notification)", () => {
+    const notifyMock = vi.fn(async () => true);
+    const prevChrome = globalThis.ompStudioChrome;
+    globalThis.ompStudioChrome = {
+      ...(prevChrome ?? {}),
+      notify: notifyMock,
+      syncAttention: vi.fn(async () => undefined),
+    } as typeof globalThis.ompStudioChrome;
+
+    try {
+      const connReceipt = {
+        kind: "command.receipt",
+        receipt: {
+          requestId: "req-conn",
+          commandName: "prompt.send",
+          status: "failed",
+          error: { code: "INTERNAL", message: "Connection error.: connect ECONNREFUSED 127.0.0.1:54253" },
+          observedAt: new Date().toISOString(),
+        },
+      } as unknown as ClientEvent;
+      notifyFromEvent(connReceipt, (k) => k, { zh: true, targetId: null, workspaceId: "ws-1", sessionId: "s-1" });
+      expect(activityHub.getSnapshot().inbox.length).toBe(0);
+      expect(notifyMock).not.toHaveBeenCalled();
+
+      // A genuine (non-connection) failure still raises the critical notification.
+      const realReceipt = {
+        kind: "command.receipt",
+        receipt: {
+          requestId: "req-real",
+          commandName: "prompt.send",
+          status: "failed",
+          error: { code: "INTERNAL", message: "boom" },
+          observedAt: new Date().toISOString(),
+        },
+      } as unknown as ClientEvent;
+      notifyFromEvent(realReceipt, (k) => k, { zh: true, targetId: null, workspaceId: "ws-1", sessionId: "s-1" });
+      expect(activityHub.getSnapshot().inbox.length).toBe(1);
+      expect(notifyMock).toHaveBeenCalledTimes(1);
+    } finally {
+      globalThis.ompStudioChrome = prevChrome;
+    }
+  });
+
+  it("does not report task completion while the runtime connection is down", () => {
+    const notifyMock = vi.fn(async () => true);
+    const prevChrome = globalThis.ompStudioChrome;
+    globalThis.ompStudioChrome = {
+      ...(prevChrome ?? {}),
+      notify: notifyMock,
+      syncAttention: vi.fn(async () => undefined),
+    } as typeof globalThis.ompStudioChrome;
+
+    function CoordinatorHarness(props: ActivityCoordinatorInput) {
+      useActivityCoordinator(props);
+      return null;
+    }
+
+    try {
+      const running = {
+        sessionId: "s-1",
+        workspaceId: "ws-1",
+        title: "Build",
+        phase: "running",
+        lastActivityAt: new Date().toISOString(),
+      } as unknown as ActivityCoordinatorInput["residentRows"][number];
+      const baseProps: ActivityCoordinatorInput = {
+        isFocusedWindow: true,
+        isTargetOwner: true,
+        ownerId: "doc-1",
+        route: "workbench",
+        preview: false,
+        zh: true,
+        targetId: null,
+        runtimeStatus: "connected",
+        snapshot: { sessionId: "s-1", sessionTitle: "Build" } as ActivityCoordinatorInput["snapshot"],
+        residentModel: { generatedAt: new Date().toISOString(), residents: [running] } as unknown as ActivityCoordinatorInput["residentModel"],
+        residentRows: [running],
+        workspaces: undefined,
+        selectedWorkspaceId: "ws-1",
+        focusedSessionId: "s-1",
+        projectHistories: {},
+        notifyLongTasks: false,
+        notifyLongTaskMinutes: 5,
+      };
+
+      const view = render(<CoordinatorHarness {...baseProps} />);
+      // Connection drops while the turn is still "running" in the cached resident row.
+      view.rerender(<CoordinatorHarness {...baseProps} runtimeStatus="disconnected" />);
+      const idle = { ...running, phase: "idle" } as unknown as ActivityCoordinatorInput["residentRows"][number];
+      view.rerender(
+        <CoordinatorHarness
+          {...baseProps}
+          runtimeStatus="disconnected"
+          residentModel={{ generatedAt: new Date().toISOString(), residents: [idle] } as unknown as ActivityCoordinatorInput["residentModel"]}
+          residentRows={[idle]}
+        />,
+      );
+      expect(notifyMock).not.toHaveBeenCalledWith(expect.objectContaining({ kind: "taskDone" }));
+
+      // Reconnect with an already-idle row must not retro-fire a completion either.
+      view.rerender(<CoordinatorHarness {...baseProps} runtimeStatus="connected" residentRows={[idle]} />);
+      expect(notifyMock).not.toHaveBeenCalledWith(expect.objectContaining({ kind: "taskDone" }));
+    } finally {
+      globalThis.ompStudioChrome = prevChrome;
+    }
+  });
+
   it("keeps background target scopes intact across owner handoff", () => {
     activityHub.setSessionScope("target:local", [
       { key: "target:local:s-1", sessionId: "s-1", workspaceId: "ws-1", targetId: null, title: "Local", phase: "running" },

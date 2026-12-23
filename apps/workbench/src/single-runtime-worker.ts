@@ -34,6 +34,7 @@ import { startMemoryCredentialBroker } from "./memory-credentials.js";
 import { getDesktopLanguage, onDesktopLanguageChange } from "./desktop-language-shared.js";
 import type { RuntimeSessionLaunchOptions, SingleRuntimeWorkerPort, DesktopRuntimeSessionPortOptions } from "./runtime-session-types.js";
 import { helloView, isUsableWorkspaceDirectory, selectVerifiedCommandManifest, runtimeSocketDirectory, waitForStartup, errorDetail, unavailableFacts, classifyLaunchFailure } from "./runtime-session-shared.js";
+import { withDesktopCapabilities } from "./desktop-capabilities.js";
 
 /** P1 fallback containment: tree-aware force-kill fallback. */
 const KILL_BASED_CONTAINMENT: RuntimeContainmentPort = {
@@ -551,7 +552,7 @@ export function createSingleDesktopRuntimeSessionPort({
       if (hello === undefined) {
         throw new Error("Runtime Bridge handshake completed without a hello response");
       }
-      const capability = hello.capabilityManifest;
+      const capability = withDesktopCapabilities(hello.capabilityManifest);
       let command: OperatorCommandManifest | undefined;
       try {
         command = selectVerifiedCommandManifest(hello, await waitForStartup(client.requestCommandManifest(), signal));
@@ -608,6 +609,15 @@ export function createSingleDesktopRuntimeSessionPort({
       const signal = AbortSignal.any([parentSignal, workerLifetime.signal]);
       return serialized(async () => {
         signal.throwIfAborted();
+        // 同一 Worker 已 ready 时复用现有会话，避免重复 start 触发第二次 spawn/换端口
+        // （重启窗口期正是 ECONNREFUSED 的来源）。仅当未 alive 或上下文变化才真正 launch。
+        if (alive && bundle !== undefined && bridge?.state === "ready" && !stopping && !draining) {
+          const sameWorkspace = launchContext.workspace === undefined || launchContext.workspace === workspace;
+          if (sameWorkspace) {
+            log?.write("info", "runtime.start.reuse", `generation=${generation}`);
+            return bundle;
+          }
+        }
         stopping = false;
         autoRespawns = 0;
         cancelAutoRespawn();

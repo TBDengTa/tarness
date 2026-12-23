@@ -11,7 +11,7 @@ import type {} from '@tarness/dsh-shell'
 import { isAgentLoopRequest } from '@tarness/dsh-llm'
 import { FiberState, type Context, type Fiber } from '@tarness/cordis'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { QueryActivity } from './query-activity.ts'
 import { SdkUserQuestionBridge } from './user-questions.ts'
 import { queryCommand } from './query-input.ts'
@@ -177,27 +177,69 @@ export class HarnessSdkJsonRpcServer {
     const path = process.env.TARNESS_CANVAS_LINK
     const manager = this.ctx.get('mcpManager')
     if (!path || !manager) return
+    const directory = dirname(path)
+    const targets = join(directory, 'canvas-targets.json')
+    const urlFile = join(directory, 'canvas-mcp.url')
+    const mountFile = join(directory, 'canvas-mcp.sessions.json')
+    const localUrl = (raw: string | undefined): string | undefined => {
+      const url = raw?.trim()
+      return url !== undefined && /^http:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}\/mcp$/.test(url) ? url : undefined
+    }
     const read = () => {
       try {
-        const data = JSON.parse(readFileSync(path, 'utf8'))
-        if (data.id !== id || !Number.isSafeInteger(data.pid) || data.pid <= 0 ||
-          typeof data.url !== 'string' || !/^http:\/\/127\.0\.0\.1:\d{1,5}\/mcp$/.test(data.url)) return
-        process.kill(data.pid, 0)
-        return data.url as string
-      } catch { return }
+        // 1) 画布页自身联动的对话会话（画布可见时写入 canvas-chat.json）。
+        try {
+          const data = JSON.parse(readFileSync(path, 'utf8'))
+          if (data.id === id && Number.isSafeInteger(data.pid) && data.pid > 0 &&
+            typeof data.url === 'string' && /^http:\/\/127\.0\.0\.1:\d{1,5}\/mcp$/.test(data.url)) {
+            process.kill(data.pid, 0)
+            return data.url as string
+          }
+        } catch { /* fall through to the explicit session mount registry */ }
+        // 2) 用户在任意对话里主动连接无限画布 MCP（能力中心一键连接写入的会话清单）。
+        try {
+          const mounted = JSON.parse(readFileSync(mountFile, 'utf8')) as { sessions?: unknown }
+          if (!Array.isArray(mounted.sessions) || !mounted.sessions.includes(id)) return undefined
+          return localUrl(readFileSync(urlFile, 'utf8'))
+        } catch { return undefined }
+      } catch { return undefined }
     }
-    const url = read()
+    const resolveTarget = () => {
+      try {
+        const config = JSON.parse(readFileSync(targets, 'utf8'))
+        if (Object.hasOwn(config.sessions, id)) {
+          if (!Number.isSafeInteger(config.pid) || config.pid < 1) return
+          process.kill(config.pid, 0)
+          const row = config.sessions[id]
+          if (!row || ![row.client, row.project].every(v => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(v))) return
+          const endpoint = localUrl(new URL('/mcp', row.url).href)
+          return endpoint && [endpoint, row.client, row.project].join('|')
+        }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return
+      }
+      return read()
+    }
+    const url = resolveTarget()
     if (this.canvasLink && (this.canvasLink.url !== url || this.canvasLink.id !== id)) this.canvasLink.close()
     if (!url || this.canvasLink) return
-    const dispose = manager.register('tarness-canvas', { transport: 'streamable-http', url, toolLoading: 'eager' })
-    const check = () => { if (read() !== url) close() }
+    const [endpoint, client, project] = url.split('|')
+    const dispose = manager.register('tarness-canvas', { transport: 'streamable-http', url: endpoint!, toolLoading: 'eager',
+      ...(client && project ? { headers: { 'x-canvas-client-id': client, 'x-canvas-project-id': project } } : {}) })
+    const check = () => { if (resolveTarget() !== url) close() }
     const close = () => {
+      unwatchFile(targets, check)
       unwatchFile(path, check)
+      unwatchFile(mountFile, check)
+      unwatchFile(urlFile, check)
       dispose()
       delete this.canvasLink
     }
     this.canvasLink = { id, url, close }
+    watchFile(targets, { persistent: false, interval: 250 }, check)
     watchFile(path, { persistent: false, interval: 250 }, check)
+    watchFile(mountFile, { persistent: false, interval: 250 }, check)
+    watchFile(urlFile, { persistent: false, interval: 250 }, check)
     await manager.whenSettled(AbortSignal.timeout(5000))
   }
 

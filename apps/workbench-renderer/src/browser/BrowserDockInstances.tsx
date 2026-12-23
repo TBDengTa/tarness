@@ -12,7 +12,7 @@ import { planBrowserDockSync, type BrowserDockMemory } from "./browserDockSync";
 import { browserHub, useBrowserSession, type BrowserSession, type BrowserSessionSnapshot } from "./browserSessions";
 import { supportsNativeBrowser, useManagedBrowserAvailable } from "./BrowserPane";
 import { splitAddress } from "./BrowserToolbar";
-import { ManagedBrowserPane, useBrowserCopy, type BrowserDesignInsert } from "./ManagedBrowserPane";
+import { ManagedBrowserPane, useBrowserCopy } from "./ManagedBrowserPane";
 import { useBrowserWatch } from "./useNativeBrowserObservation";
 
 function useSessionSnapshots(sessions: readonly BrowserSession[]): readonly BrowserSessionSnapshot[] {
@@ -32,10 +32,9 @@ function useSessionSnapshots(sessions: readonly BrowserSession[]): readonly Brow
  * the browser, describes them (title, site icon, state, close) and hosts each
  * page's pane. Message and terminal links for this chat open here as well.
  */
-export function BrowserDockInstances({ client, sessionId, available, capabilities, remote, watching = false, onReferences, onDesignInsert }: {
+export function BrowserDockInstances({ client, sessionId, available, capabilities, remote, watching = false, onReferences }: {
   client?: StudioClient | undefined; sessionId: string | undefined; available: boolean; capabilities: ClientBootstrap["capabilityManifest"] | undefined; remote: boolean; watching?: boolean | undefined;
   onReferences: (references: BrowserElementReference[]) => void;
-  onDesignInsert?: ((result: BrowserDesignInsert) => void) | undefined;
 }) {
   const { preview } = usePreviewMode();
   const { resolvedLanguage } = useI18n();
@@ -186,5 +185,5 @@ export function BrowserDockInstances({ client, sessionId, available, capabilitie
 
   return <>{tabs.map(([id, descriptor]) => <DockPanel key={id} id={id as PanelId}>{visibility =>
     <ManagedBrowserPane nativeClient={nativeClient} client={available && descriptor.sessionId === sessionId && capabilities?.capabilities.some(item => item.id === "browser.webmcp.list" && item.grade !== "unavailable") ? client : undefined} sessionId={descriptor.sessionId} pageId={descriptor.pageId} visible={visibility.visible} width={visibility.width} foreign={descriptor.sessionId !== sessionId}
-      onReferences={onReferences} onDesignInsert={onDesignInsert} onActivate={() => { if (store.getSnapshot().layout.lastBrowserPage !== id) store.dispatch({ type: "browser-page-focus", panel: id }); }} />}</DockPanel>)}</>;
+      onReferences={onReferences} onActivate={() => { if (store.getSnapshot().layout.lastBrowserPage !== id) store.dispatch({ type: "browser-page-focus", panel: id }); }} />}</DockPanel>)}</>;
 }

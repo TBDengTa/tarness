@@ -22,6 +22,7 @@ import {
   canvasThemeSignature,
   readCanvasThemePayload,
 } from './canvasTheme'
+import { canvasWindowState } from '../workbench/canvasWindowState'
 import { registerCanvasCommandHandler } from './canvasCommands'
 import './canvas.css'
 
@@ -40,6 +41,7 @@ const OVERLAY_SELECTOR = [
   '.modal-backdrop',
   "[role='dialog']",
   '[data-overlay]',
+  '.dock-float:not(.dock-native-float)',
 ].join(', ')
 
 interface Rectangle {
@@ -65,6 +67,10 @@ function overlayCovers(stage: HTMLElement, stageRect: Rectangle, doc: Document):
   if (!view) return false
   for (const overlay of doc.querySelectorAll(OVERLAY_SELECTOR)) {
     if (overlay.contains(stage) || stage.contains(overlay)) continue
+    if (overlay.classList.contains('dock-float')) {
+      const own = stage.closest('.dock-float')
+      if (own && Number(view.getComputedStyle(own).zIndex) >= Number(view.getComputedStyle(overlay).zIndex)) continue
+    }
     const style = view.getComputedStyle(overlay)
     const isAppearing = typeof style.animationName === 'string'
       && style.animationName.length > 0
@@ -93,6 +99,8 @@ function computeLayout(stage: HTMLElement, doc: Document, uiVisible: boolean): {
   const visible = uiVisible
     && stage.isConnected
     && !doc.hidden
+    && !doc.body.classList.contains('dock-resizing')
+    && !doc.body.classList.contains('dock-dragging')
     && clip.width >= 1
     && clip.height >= 1
     && !overlayCovers(stage, clip, doc)
@@ -108,13 +116,17 @@ export interface InfiniteCanvasPageProps {
   onOpenModelConfig?: () => void
   /** 兼容旧样式：page 铺满宿主，panel 铺满所在容器。 */
   variant?: 'page' | 'panel'
+  /** 独立画布窗口携带的初始模式（新建项目 / 最近编辑 / 选择已有）。 */
+  initialMode?: CanvasWindowOpenMode | undefined
+  /** 多画布窗口时用于把顶部栏菜单命令精确派发到本窗口的画布。 */
+  commandTarget?: string | undefined
 }
 
-export default function InfiniteCanvasPage({ variant = 'page', chatSessionId }: InfiniteCanvasPageProps) {
+export default function InfiniteCanvasPage({ variant = 'page', chatSessionId, initialMode: initialModeProp, commandTarget }: InfiniteCanvasPageProps) {
   const api = globalThis.ompStudioCanvas as CanvasApi | undefined
   const surfaceDocument = useSurfaceDocument()
   const surfaceIdRef = useRef<string | undefined>(undefined)
-  if (surfaceIdRef.current === undefined) surfaceIdRef.current = crypto.randomUUID()
+  if (surfaceIdRef.current === undefined) surfaceIdRef.current = commandTarget ?? 'canvas:main'
   const surfaceId = surfaceIdRef.current
   const stageRef = useRef<HTMLDivElement | null>(null)
   const themeRef = useRef<CanvasThemePayload>(readCanvasThemePayload(surfaceDocument))
@@ -196,6 +208,7 @@ export default function InfiniteCanvasPage({ variant = 'page', chatSessionId }: 
       const relevant = records.some((record) => {
         if (record.type === 'attributes') {
           const target = record.target as Element
+          if (target === doc.body || target === stage.closest(".canvas-app-float")) return true
           return target.matches?.(OVERLAY_SELECTOR + ', .dock-drag-preview') ?? false
         }
         return [...record.addedNodes, ...record.removedNodes].some((node) => {
@@ -233,6 +246,7 @@ export default function InfiniteCanvasPage({ variant = 'page', chatSessionId }: 
     doc.addEventListener('visibilitychange', onVisibilityChange)
     view.addEventListener('focus', onFocus)
     view.addEventListener('resize', onResize)
+    doc.addEventListener('scroll', schedule, true)
 
     const themeObserver = new view.MutationObserver(() => {
       pushTheme(readCanvasThemePayload(doc))
@@ -243,18 +257,28 @@ export default function InfiniteCanvasPage({ variant = 'page', chatSessionId }: 
       attributeFilter: [...CANVAS_THEME_OBSERVED_ATTRIBUTES],
     })
 
-    const intent = takeCanvasIntent()
-    const initialMode: CanvasWindowOpenMode | undefined = intent?.mode ?? (intent?.newProject ? 'new' : undefined)
+    // 新开的独立画布窗口自带模式，不消费主窗口的一次性 intent，避免抢走主窗口要打开的画布。
+    const intent = !commandTarget && initialModeProp === undefined ? takeCanvasIntent() : undefined
+    const initialMode: CanvasWindowOpenMode | undefined = initialModeProp ?? (commandTarget ? canvasWindowState.takeWorkspaceMode(commandTarget) : undefined) ?? intent?.mode ?? (intent?.newProject ? 'new' : undefined)
     const initialLayout = computeLayout(stage, doc, visibilityRef.current)
     const initialTheme = readCanvasThemePayload(doc)
     themeRef.current = initialTheme
     themeSignatureRef.current = canvasThemeSignature(initialTheme)
+    // A floating surface renders inside a child window (portal), but its IPC comes from
+    // the main window's preload, so name the host window explicitly.
+    let windowKey: string | undefined
+    try {
+      windowKey = new URL(doc.URL).searchParams.get('dockHost') ?? undefined
+    } catch {
+      windowKey = undefined
+    }
 
     void api.attach({
       surfaceId,
       bounds: initialLayout.bounds,
       ...(chatSessionId ? { chatSessionId } : {}),
       ...(initialMode === undefined ? {} : { mode: initialMode }),
+      ...(windowKey === undefined ? {} : { windowKey }),
       theme: initialTheme,
     }).then((next) => {
       // Cleanup already detached this surface. A later surface may now own the view.
@@ -273,7 +297,7 @@ export default function InfiniteCanvasPage({ variant = 'page', chatSessionId }: 
       setBusy(mode)
       setError(undefined)
       try {
-        const next = await api.navigate(mode)
+        const next = await api.navigate(mode, surfaceId)
         if (next) setStatus(next)
       } catch (cause) {
         setError(describeError(cause))
@@ -289,6 +313,7 @@ export default function InfiniteCanvasPage({ variant = 'page', chatSessionId }: 
     }
     const handleAction = (action: string | undefined): void => {
       if (action === 'new' || action === 'choose' || action === 'recent') void runMode(action)
+      else if (action?.startsWith('project:')) void runMode(action as CanvasWindowOpenMode)
       else if (action === 'reload') void api.reload().then(next => { if (next && !disposed) setStatus(next) }).catch((cause) => { if (!disposed) setError(describeError(cause)) })
       else if (action === 'models') void api.refreshModels().then(next => { if (next && !disposed) setStatus(next) }).catch((cause) => { if (!disposed) setError(describeError(cause)) })
     }
@@ -296,7 +321,7 @@ export default function InfiniteCanvasPage({ variant = 'page', chatSessionId }: 
       const detail = (event as CustomEvent<{ action?: string }>).detail
       handleAction(detail?.action)
     }
-    const unregisterCommands = registerCanvasCommandHandler(surfaceId, handleAction)
+    const unregisterCommands = registerCanvasCommandHandler(surfaceId, handleAction, commandTarget)
     view.addEventListener('omp-canvas-intent', onIntent)
     view.addEventListener('omp-canvas-command', onCommand)
 
@@ -313,11 +338,15 @@ export default function InfiniteCanvasPage({ variant = 'page', chatSessionId }: 
       doc.removeEventListener('visibilitychange', onVisibilityChange)
       view.removeEventListener('focus', onFocus)
       view.removeEventListener('resize', onResize)
+      doc.removeEventListener('scroll', schedule, true)
       view.removeEventListener('omp-canvas-intent', onIntent)
       view.removeEventListener('omp-canvas-command', onCommand)
-      void api.detach(surfaceId).catch(() => undefined)
+      // Keep a live page when its host moves between an app frame and a desktop window.
+      const moving = canvasWindowState.getSnapshot().windows.some(entry => entry.id === surfaceId)
+      if (moving && api.park) void api.park(surfaceId).catch(() => undefined)
+      else void api.detach(surfaceId).catch(() => undefined)
     }
-  }, [api, chatSessionId, surfaceDocument, surfaceId])
+  }, [api, chatSessionId, commandTarget, initialModeProp, surfaceDocument, surfaceId])
 
   useEffect(() => {
     if (!api) return

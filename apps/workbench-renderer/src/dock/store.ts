@@ -5,7 +5,7 @@ import { projectConversationPanel } from "./conversationPanels";
 import { workbenchBounds } from "./workbenchGeometry";
 import { pinWorkspace, pinsForScope, putPin, readPins, subtractPinPanels, withPins } from "./pins";
 import type { DockFloat, DockPinMode, DockRect } from "./types";
-import { isDiagramPanelId } from "./types";
+import { isBotPanelId, isDiagramPanelId } from "./types";
 import { WorkbenchWindows, toolWindowId, type WorkbenchWindow } from "./windows";
 import { WINDOW_MINIMUM } from "./snap";
 import { WORKBENCH_PANELS, localizePanelDefinition } from "../panels/registry";
@@ -349,7 +349,7 @@ export class DockStore {
         const definition = rawDefinition ? localizePanelDefinition(rawDefinition, zh) : undefined;
         const conversationActive = isConversationPanelId(group.active);
         const minimum = toolWindowMinimum(group.active, group.panels.length);
-        const title = conversationActive ? this.conversationTitle : `${definition?.title ?? this.snapshot?.layout.agentPanels[group.active]?.target.displayName ?? (isDiagramPanelId(group.active) ? zh ? "Mermaid 图表" : "Mermaid diagram" : isFilePanelId(group.active) ? this.snapshot?.layout.fileViews[group.active]?.title || "File" : isBrowserPagePanelId(group.active) ? this.snapshot?.layout.browserPages[group.active]?.title || "Browser" : group.active)}${this.conversationTitle ? ` · ${this.conversationTitle}` : ""}`;
+        const title = conversationActive ? this.conversationTitle : `${definition?.title ?? this.snapshot?.layout.agentPanels[group.active]?.target.displayName ?? (isDiagramPanelId(group.active) ? zh ? "Mermaid 图表" : "Mermaid diagram" : isFilePanelId(group.active) ? this.snapshot?.layout.fileViews[group.active]?.title || "File" : isBrowserPagePanelId(group.active) ? this.snapshot?.layout.browserPages[group.active]?.title || "Browser" : isBotPanelId(group.active) ? (zh ? "Bot 窗口" : "Bot window") : group.active)}${this.conversationTitle ? ` · ${this.conversationTitle}` : ""}`;
         if (!manager.get(id)) {
           if (group.pin ? group.pin.coordinateVersion !== 1 : this.layout.floatCoordinateVersion !== 1) this.unmigratedWindows.add(id);
           manager.register({ id, content: { kind: "tools", documentId: this.documentId!, groupId: group.id }, title, minimum, placement: pin === "window" || pin === "topmost" ? "native" : "float", pin, rect: group.rect, minimized: group.minimized, maximized: group.maximized, ...(group.pin?.windowRect ? { nativeRect: group.pin.windowRect } : {}) });
@@ -625,9 +625,9 @@ export class DockStore {
       } finally { this.reconcilingWindows = false; }
     }
     // Page tabs follow the browser's own state, so undo must never restore a closed page or drop an open one.
-    if (base !== this.layout) this.commit(base, action.type !== "activate" && action.type !== "reveal" && action.type !== "raise" && action.type !== "agent-focus" && !action.type.startsWith("browser-page-") && !action.type.startsWith("file-") && !action.type.startsWith("diagram-"), conversation);
+    if (base !== this.layout) this.commit(base, action.type !== "activate" && action.type !== "reveal" && action.type !== "raise" && action.type !== "agent-focus" && !action.type.startsWith("browser-page-") && !action.type.startsWith("file-") && !action.type.startsWith("diagram-") && !action.type.startsWith("bot-"), conversation);
     else if (pinsChanged) { this.queue(); this.publish(); }
-    if (action.type === "file-close" || action.type === "diagram-close") this.closeDynamicViews(action);
+    if (action.type === "file-close" || action.type === "diagram-close" || action.type === "bot-close") this.closeDynamicViews(action);
     // One contract for every region switch, whichever menu or button caused it.
     if (action.type === "region" && typeof window !== "undefined") {
       (this.eventWindow ?? window).dispatchEvent(new CustomEvent("omp:dock-region", { detail: { documentId: this.documentId, region: action.region, visible: action.visible } }));
@@ -638,7 +638,7 @@ export class DockStore {
   }
 
   /** Closing a subject invalidates every remembered copy in this namespace, not just its visible owner. */
-  private closeDynamicViews(action: Extract<DockAction, { type: "file-close" | "diagram-close" }>): void {
+  private closeDynamicViews(action: Extract<DockAction, { type: "file-close" | "diagram-close" | "bot-close" }>): void {
     this.state.pins = subtractPinPanels(this.state.pins, action.panels);
     const reduced = new Set<string>();
     for (const [key, layout] of this.state.layouts) {

@@ -33,12 +33,13 @@ function createHarness() {
   };
   const service: CanvasIpcService = {
     status: () => runningStatus,
+    mcpEndpoint: () => ({ running: true, url: "http://127.0.0.1:63864/mcp" }),
     attach: async (_sender, payload) => { calls.push(["attach", payload]); return runningStatus },
     setBounds: async (_sender, surfaceId, bounds) => { calls.push(["setBounds", surfaceId, bounds]) },
     setVisible: async (_sender, surfaceId, visible) => { calls.push(["setVisible", surfaceId, visible]) },
     detach: async (_sender, surfaceId) => { calls.push(["detach", surfaceId]) },
     park: async () => { calls.push(["park"]) },
-    navigate: async (_sender, mode) => { calls.push(["navigate", mode]); return runningStatus },
+    navigate: async (_sender, mode, id) => { calls.push(id ? ["navigate", mode, id] : ["navigate", mode]); return runningStatus },
     reload: async () => { calls.push(["reload"]); return runningStatus },
     refreshModels: async () => { calls.push(["refreshModels"]); return runningStatus },
     setTheme: async (_sender, theme) => { calls.push(["setTheme", theme]) },
@@ -72,6 +73,7 @@ test("registerCanvasIpc rejects untrusted renderer senders on every public chann
   const harness = createHarness()
   const untrusted = createSender(2)
   assert.equal(await harness.invoke(CANVAS_IPC_CHANNELS.status, untrusted), undefined)
+  assert.equal(await harness.invoke(CANVAS_IPC_CHANNELS.mcpEndpoint, untrusted), undefined)
   assert.equal(await harness.invoke(CANVAS_IPC_CHANNELS.attach, untrusted, { surfaceId: "s1", bounds: { x: 0, y: 0, width: 100, height: 100 } }), undefined)
   await harness.invoke(CANVAS_IPC_CHANNELS.setBounds, untrusted, { surfaceId: "s1", bounds: { x: 0, y: 0, width: 100, height: 100 } })
   await harness.invoke(CANVAS_IPC_CHANNELS.setVisible, untrusted, { surfaceId: "s1", visible: true })
@@ -91,6 +93,7 @@ test("public canvas IPC validates payloads before reaching the service", async (
   const harness = createHarness()
   const sender = createSender(1)
   assert.deepEqual(await harness.invoke(CANVAS_IPC_CHANNELS.status, sender), runningStatus)
+  assert.deepEqual(await harness.invoke(CANVAS_IPC_CHANNELS.mcpEndpoint, sender), { running: true, url: "http://127.0.0.1:63864/mcp" })
   assert.deepEqual(await harness.invoke(CANVAS_IPC_CHANNELS.attach, sender, { bounds: { x: 0, y: 0, width: 0, height: 10 } }), runningStatus)
   assert.equal(harness.calls.some(([name]) => name === "attach"), false)
   await harness.invoke(CANVAS_IPC_CHANNELS.attach, sender, { surfaceId: "s1", bounds: { x: 0, y: 0, width: 0, height: 10 } })
@@ -136,6 +139,11 @@ test("public canvas IPC validates payloads before reaching the service", async (
   assert.deepEqual(harness.calls.at(-1), ["navigate", "new"])
   await harness.invoke(CANVAS_IPC_CHANNELS.navigate, sender, "choose")
   assert.deepEqual(harness.calls.at(-1), ["navigate", "choose"])
+  await harness.invoke(CANVAS_IPC_CHANNELS.navigate, sender, { mode: "project:demo-1", surfaceId: "canvas:w2" })
+  assert.deepEqual(harness.calls.at(-1), ["navigate", "project:demo-1", "canvas:w2"])
+  const count = harness.calls.length
+  await harness.invoke(CANVAS_IPC_CHANNELS.navigate, sender, { mode: "project:../outside", surfaceId: "canvas:w2" })
+  assert.equal(harness.calls.length, count)
 
   await harness.invoke(CANVAS_IPC_CHANNELS.setTheme, sender, { theme: "dark", tokens: { bg: "not allowed {" } })
   assert.deepEqual(harness.calls.at(-1), ["setTheme", { theme: "dark", tokens: {} }])

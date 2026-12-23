@@ -180,6 +180,23 @@ export function TipHost() {
     if (top < zone.height && (overRight || overLeft)) {
       top = anchor.bottom + GAP;
     }
+    // The infinite-canvas stage is a native WebContentsView and always paints over the DOM.
+    // A bubble that would hang below the topbar gets clipped there, so keep it on the bar row.
+    const bar = tip.el.closest(".topbar") as HTMLElement | null;
+    if (bar) {
+      const barRect = bar.getBoundingClientRect();
+      if (top + bubble.height > barRect.bottom - 1) {
+        const centered = barRect.top + (barRect.height - bubble.height) / 2;
+        top = Math.max(barRect.top + 2, Math.min(centered, barRect.bottom - bubble.height - 2));
+        const besideLeft = anchor.left - GAP - bubble.width;
+        const besideRight = anchor.right + GAP;
+        left = besideLeft >= PAD
+          ? besideLeft
+          : besideRight + bubble.width <= window.innerWidth - PAD
+            ? besideRight
+            : Math.max(PAD, besideLeft);
+      }
+    }
     setBox({ top, left });
     setReady(true);
   }, [tip]);

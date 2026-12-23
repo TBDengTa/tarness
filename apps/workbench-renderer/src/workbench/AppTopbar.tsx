@@ -1,3 +1,4 @@
+import { CanvasLink } from '../canvas/CanvasLink'
 import { dragConversation } from "../conversationWorkspace/drag";
 import { useAllWindowed, useConversationWorkspace, useConversationView, useConversationDom } from "../conversationWorkspace/Context";
 import { ConversationFloatingHeader, type ConversationHeaderStatus } from "../conversationWorkspace/Header";
@@ -372,6 +373,7 @@ export function AppTopbar({ state, client, chrome, onRoute, threadTitle, sideOpe
       <button className="icon-btn lg" data-tip={t("nav.agentHub")} aria-label="Agent Hub" onClick={() => onRoute("agent-hub")}><Icon name="bot" extra="lg" /></button>
       <button className="icon-btn" data-tip={t("nav.history")} aria-label={t("nav.history")} onClick={() => onRoute("history")}><Icon name="history" /></button>
       <div className="tb-right">
+        {!executionTarget.id && titleTarget && <CanvasLink key={titleTarget} session={titleTarget} zh={zh} />}
         <div className="tb-overflow" onMouseDown={event => event.stopPropagation()}>
           <button type="button" className="icon-btn" aria-label={t("common.more")} data-tip={t("common.more")} aria-haspopup="menu" aria-expanded={openMenu === "overflow" || openMenu === "overflow-tokens" || openMenu === "overflow-context"} onClick={() => setOpenMenu(openMenu?.startsWith("overflow") ? null : "overflow")}><Icon name="more" /></button>
           {openMenu?.startsWith("overflow") ? createPortal(
@@ -498,7 +500,7 @@ export function AppTopbar({ state, client, chrome, onRoute, threadTitle, sideOpe
       </div>
     </header>
     <ConversationFloatingHeader title={crumbThread} titleRow={titleRow}
-      timeTravel={<TimeTravelEntry client={client ?? undefined} onOpen={() => { revealMainWindow(); onRoute("history"); }} />}
+      timeTravel={<>{!executionTarget.id && titleTarget && <CanvasLink key={titleTarget} session={titleTarget} zh={zh} />}<TimeTravelEntry client={client ?? undefined} onOpen={() => { revealMainWindow(); onRoute("history"); }} /></>}
       source={{ project: crumbProject, branch: crumbBranch, path: preview ? previewProject?.path : realActiveWorkspace?.root, connection: executionTarget.id === null ? undefined : executionTarget.name }}
       status={floatingStatus} onDetailsChange={setFloatingDetails}
       windowed={windowed} projectMenu={close => projectMenu(action => { close(); run(action); }, true)} branchMenu={close => branchMenu(action => { close(); run(action); }, true)}

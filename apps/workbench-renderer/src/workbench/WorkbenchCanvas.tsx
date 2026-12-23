@@ -42,7 +42,6 @@ import { PlanExecutionPicker, useNativePlanReview } from '../deck/PlanExecutionP
 import { WorktreeLaunchGate } from '../workspaces/SessionWorktreesPane'
 import { BrowserPane } from '../browser/BrowserPane'
 import { BrowserDockInstances } from '../browser/BrowserDockInstances'
-import type { BrowserDesignInsert } from '../browser/ManagedBrowserPane'
 import { ComputerLinkProvider } from '../computer/links'
 import type { ComputerFrameIntent } from '../computer/types'
 import { TokenCounterPane } from '../usage/TokenCounterPane'
@@ -667,15 +666,6 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
       const reference = browserReferenceSnapshot(element)
       composerInputRef.current?.insertChip({ kind: 'browser', label: reference.title, reference })
       if (element.screenshot) composerInputRef.current?.insertChip({ kind: 'image', label: element.tagName, image: { type: 'image', mimeType: element.screenshot.mimeType, data: element.screenshot.data } })
-    }
-    composerInputRef.current?.focus()
-  }, [onRoute, revealThisConversationWindow])
-  const insertBrowserDesignResult = useCallback((result: BrowserDesignInsert) => {
-    revealThisConversationWindow(); onRoute('workbench'); setComposerExpanded(true)
-    composerInputRef.current?.insertText(result.prompt + '\n')
-    if (result.screenshot) {
-      const match = /^data:image\/png;base64,(.+)$/su.exec(result.screenshot.dataUrl)
-      if (match?.[1]) composerInputRef.current?.insertChip({ kind: 'image', label: result.screenshot.name, image: { type: 'image', mimeType: 'image/png', data: match[1] } })
     }
     composerInputRef.current?.focus()
   }, [onRoute, revealThisConversationWindow])
@@ -2893,6 +2883,12 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
                       </button>
                     ) : null}
                     <div className="composer-tray">
+                      {!preview && (!runtimeConnected || connection?.resyncRequired) && <div className="composer-hint-progress" role="status" data-conn="lost">
+                        <span className="dot red pulse" aria-hidden />
+                        <span className="composer-hint-title">{connection?.resyncRequired
+                          ? (zh ? '会话事件存在缺口，正在重新同步…' : 'Conversation gap detected; resynchronizing…')
+                          : (zh ? 'Runtime 连接中断，正在自动重连…恢复后命令会自动继续' : 'Runtime connection lost; reconnecting automatically… commands resume once ready')}</span>
+                      </div>}
                       {hintCompression && (hintCompression.skills > 0 || hintCompression.mcp > 0) && <div className="composer-hint-progress" role="status">
                         <span className="dot purple pulse" aria-hidden />
                         <span className="composer-hint-title">{zh ? '正在后台整理工具提示' : 'Preparing tool hints in the background'}</span>
@@ -3599,7 +3595,7 @@ export function WorkbenchCanvas({ workbenchVisible, railMode, layoutOverlayDismi
                 onRevealSource={target => target.toolCallId === undefined ? Promise.resolve(false) : revealConversationTarget(convoScrollerRef.current, { toolCallId: target.toolCallId })} />}</DockPanel>)}
             <FileDockInstances client={client} workspaceId={workspaceId ? String(workspaceId) : undefined} targetId={executionTarget.id} onSettings={() => { setSettingsIntent('maintenance', 'office-preview'); onRoute('settings') }} actions={fileViewerActions} />
             <FileBrowserDock workspaceId={workspaceId ? String(workspaceId) : undefined} targetId={executionTarget.id} targetName={executionTarget.name} actions={fileViewerActions} />
-            <BrowserDockInstances client={client} sessionId={browserChatId} available={runtimeConnected && executionMatches && !connection?.resyncRequired} capabilities={capabilities} remote={!!executionTarget.id} watching={sessionStreaming} onReferences={insertBrowserReferences} onDesignInsert={insertBrowserDesignResult} />
+            <BrowserDockInstances client={client} sessionId={browserChatId} available={runtimeConnected && executionMatches && !connection?.resyncRequired} capabilities={capabilities} remote={!!executionTarget.id} watching={sessionStreaming} onReferences={insertBrowserReferences} />
             <ToastHost message={statusToast} icon="info" onDismiss={() => setStatusToast(null)} />
             <DiagramDockInstances />
             <ToastHost message={terminalBindingError ? hostErrorMessage(terminalBindingError, zh ? '无法更新终端所属会话，原进程仍保留' : "Could not update the terminal's conversation; its process is preserved") : null} icon="terminal" onDismiss={() => setTerminalBindingError(undefined)} />

@@ -23,6 +23,9 @@ export default defineConfig(({ env }) => {
   const packages = workspacePackageGlobs(globSync(['vendor/*/package.json', 'vendor/im/*/package.json', 'packages/*/*/package.json'], { cwd: import.meta.dirname }))
     // The vendored OFM sidecar is plain JavaScript copied into desktop resources, not a TS workspace bundle.
     .filter(dir => dir !== 'vendor/our-free-model')
+    // The desktop-only Infinite Canvas runtime and the Tarness workbench packages are built by
+    // scripts/build-desktop.mjs with their own layouts, not by the DSH host/client bundle faces.
+    .filter(dir => !dir.startsWith('packages/workbench/') && dir !== 'packages/canvas/canvas')
   return {
     workspace: [...packages, 'apps/cli'],
     entry: client ? '' : ['lib/types/{index,startup,stdio,plugin}.js'],

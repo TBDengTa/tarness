@@ -13,7 +13,7 @@
 import { randomUUID } from 'node:crypto'
 import { createServer, type Server, type Socket } from 'node:net'
 import { unlink } from 'node:fs/promises'
-import type { KernelIdentity, KernelPort } from './kernel-port.js'
+import type { KernelIdentity, KernelPort, KernelTurnTelemetry } from './kernel-port.js'
 import type { RuntimeEpoch, SessionId } from '@tarness/studio-protocol'
 import { BridgeSessionHub, type BridgeRuntimeSettingsProvider } from './session-hub.js'
 import { attachStudioBridge, type StudioBridgeServer } from './studio-server.js'
@@ -31,6 +31,8 @@ export interface ServeStudioBridgeOptions {
   /** Session adopted on the first connection; omitted lets the kernel mint one. */
   readonly sessionId?: SessionId
   readonly history?: readonly import('@tarness/studio-protocol').ConversationItem[]
+  /** Turn timing and last-response usage replayed from a resumed session log. */
+  readonly telemetry?: KernelTurnTelemetry
   /** Runtime epoch advertised on the bridge; defaults to 1. */
   readonly runtimeEpoch?: RuntimeEpoch
   readonly now?: () => Date
@@ -62,6 +64,7 @@ export async function serveStudioBridge(options: ServeStudioBridgeOptions): Prom
       kernel: options.kernel,
       instanceId,
       ...(options.history === undefined ? {} : { history: options.history }),
+      ...(options.telemetry === undefined ? {} : { telemetry: options.telemetry }),
       ...(options.sessionId === undefined ? {} : { sessionId: options.sessionId }),
       ...(options.runtimeEpoch === undefined ? {} : { runtimeEpoch: options.runtimeEpoch }),
       ...(options.now === undefined ? {} : { now: options.now }),

@@ -485,3 +485,53 @@ test('ClawHub plugin install keeps the DSH bundle check and reports OpenClaw inc
     rmSync(profile, { recursive: true, force: true })
   }
 })
+
+test('canvas MCP (streamable-http) is listed, toggled and probed from canvas-mcp.url', async () => {
+  const { createServer } = await import('node:http')
+  const root = mkdtempSync(join(tmpdir(), 'tarness-canvas-mcp-'))
+  const server = createServer((req, res) => {
+    let body = ''
+    req.on('data', chunk => { body += String(chunk) })
+    req.on('end', () => {
+      const message = JSON.parse(body) as { id?: number; method?: string }
+      res.setHeader('content-type', 'application/json')
+      res.setHeader('mcp-session-id', 'canvas-session')
+      if (message.method === 'initialize') {
+        res.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: '2025-03-26', capabilities: {}, serverInfo: { name: 'tarness-canvas', version: '1' } } }))
+      } else if (message.method === 'tools/list') {
+        res.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: 'canvas_list_nodes' }, { name: 'canvas_add_node' }] } }))
+      } else {
+        res.statusCode = 202
+        res.end()
+      }
+    })
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', () => resolve()))
+  try {
+    const address = server.address()
+    if (address === null || typeof address === 'string') throw new Error('missing port')
+    mkdirSync(join(root, 'dsh-home'), { recursive: true })
+    writeFileSync(join(root, 'dsh-home', 'canvas-mcp.url'), `http://127.0.0.1:${address.port}/mcp`)
+    const adapters = createDshCapabilityAdapters({ profileDirectory: root, getCwd: () => root, nodeExecutable: process.execPath })
+
+    const listed = await adapters.mcp.get()
+    assert.ok(listed.servers.some(entry => entry.name === 'tarness-canvas' && entry.transport === 'http' && entry.enabled === true))
+
+    const probe = await adapters.mcp.test({ name: 'tarness-canvas' })
+    assert.equal(probe.ok, true)
+    assert.equal(probe.toolCount, 2)
+
+    const disabled = await adapters.mcp.setEnabled({ name: 'tarness-canvas', enabled: false })
+    assert.equal(disabled.applied, true)
+    const afterDisable = await adapters.mcp.get()
+    assert.equal(afterDisable.servers.find(entry => entry.name === 'tarness-canvas')?.enabled, false)
+
+    const enabled = await adapters.mcp.setEnabled({ name: 'tarness-canvas', enabled: true })
+    assert.equal(enabled.applied, true)
+    const afterEnable = await adapters.mcp.get()
+    assert.equal(afterEnable.servers.find(entry => entry.name === 'tarness-canvas')?.enabled, true)
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()))
+    rmSync(root, { recursive: true, force: true })
+  }
+})

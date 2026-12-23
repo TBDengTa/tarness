@@ -316,7 +316,9 @@ describe("CapabilitiesPage", () => {
     });
     renderPage({ preview: false, client, onRunSlash });
     await waitFor(() => expect(client.query).toHaveBeenCalledWith("skills.get", {}));
-    fireEvent.click(screen.getByRole("tab", { name: /Slash Commands/ }));
+    expect(screen.queryByRole("tab", { name: /设计模式|Design mode/i })).toBeNull()
+    fireEvent.click(screen.getByRole("tab", { name: /指令与提示词|Commands & prompts/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^(指令|Commands)$/ }));
     expect(screen.getByText("/compact")).toBeTruthy();
     expect(screen.getByText("/pause")).toBeTruthy();
 
@@ -427,7 +429,8 @@ describe("CapabilitiesPage", () => {
     expect(await screen.findByRole("dialog", { name: "filesystem 日志" })).toBeTruthy();
 
     fireEvent.click(within(screen.getByRole("dialog", { name: "filesystem 日志" })).getByText("关闭"));
-    fireEvent.click(screen.getByRole("tab", { name: /Slash Commands/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /指令与提示词|Commands & prompts/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^(指令|Commands)$/ }));
     const compactRow = document.querySelector('[data-name="/compact"]');
     fireEvent.click(within(compactRow as HTMLElement).getByRole("button", { name: "执行" }));
     expect(await screen.findByText("演示：已执行 /compact")).toBeTruthy();

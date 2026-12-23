@@ -1,6 +1,7 @@
 const root = document.documentElement;
 async function loadWorkbench() {
   try {
+    void import("./desktopClient").catch(() => undefined);
     await import("./main");
   } catch (error) {
     if (root.dataset.bootSplash) {

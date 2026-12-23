@@ -61,6 +61,38 @@ function findUiAssets(packageDir) {
   return assetsDir
 }
 
+// The upstream storage adapter serializes writes per collection. A pending
+// request otherwise blocks all later deletes (including retries) in this view.
+function patchProjectDeletion(assetsDir, bundles) {
+  const patches = [
+    {
+      file: 'index-', before: 'async function De(t,e,r=!1){try{const n=await fetch(t,e);',
+      after: 'async function De(t,e,r=!1){try{const n=await fetch(t,t.startsWith("/api/storage/")&&!e?.signal?{...e,signal:AbortSignal.timeout(20000)}:e);',
+    },
+    {
+      file: 'mermaid-', before: 'await i([e]),await a.getState().flush(e),await a.getState().deleteProjectThreads([e]),await n.deleteProjects([e])',
+      // Time out each prerequisite separately. Never resume the destructive
+      // sequence after a timed-out prerequisite resolves in the background.
+      after: 'const waitForCanvas=async task=>{let timer;try{return await Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Canvas operation timed out")),25000)})])}finally{clearTimeout(timer)}};await waitForCanvas(i([e])),await waitForCanvas(a.getState().flush(e)),await waitForCanvas(a.getState().deleteProjectThreads([e])),await n.deleteProjects([e])',
+    },
+    {
+      file: 'runtime-', before: 'for(;r.has(M)||i.has(M);)await Promise.allSettled([r.get(M)?.promise,i.get(M)?.promise]);',
+      after: 'for(;r.has(M)||i.has(M);){const writes=[r.get(M)?.promise,i.get(M)?.promise].filter(Boolean);if(!writes.length)throw new Ze("STORAGE_UNAVAILABLE");let timer;try{await Promise.race([Promise.allSettled(writes),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Ze("STORAGE_UNAVAILABLE")),25000)})])}finally{clearTimeout(timer)}}',
+    },
+  ]
+  for (const { file, before, after } of patches) {
+    const found = bundles.filter(name => name.startsWith(file)).some(name => {
+      const path = join(assetsDir, name)
+      const source = readFileSync(path, 'utf8')
+      if (source.includes(after)) return true
+      if (!source.includes(before)) return false
+      writeFileSync(path, source.replace(before, () => after), 'utf8')
+      return true
+    })
+    if (!found) throw new Error('画布删除流程版本不匹配 ' + file)
+  }
+}
+
 let checked = 0
 let patched = 0
 const seen = new Set()
@@ -74,6 +106,7 @@ for (const configuredDir of packageDirs) {
     throw new Error(`未找到画布 UI 资源目录：${packageDir}`)
   }
   const bundles = readdirSync(assetsDir).filter((name) => name.endsWith('.js'))
+  patchProjectDeletion(assetsDir, bundles)
   let matched = false
   for (const name of bundles) {
     const file = join(assetsDir, name)

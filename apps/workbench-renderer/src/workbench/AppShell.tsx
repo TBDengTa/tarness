@@ -11,7 +11,7 @@ import { useDock, useDockEngine } from '../dock/DockContext'
 import { useDockMeters } from '../dock/panelMeters'
 import { DockViewMenu } from '../dock/DockMenus'
 import { locatePanel } from '../dock/model'
-import { browserPagePanelId, type DockScope, type PanelId } from '../dock/types'
+import { type DockScope, type PanelId } from '../dock/types'
 import { DeferredPanel, lazyPanel } from '../DeferredPanel'
 import { useModelConnection } from '../models/useModelConnection'
 import { useExecutionTarget, useExecutionTargets, useTargetMemory } from '../workspaces/ExecutionTargets'
@@ -22,7 +22,7 @@ import { BrowserRevealProvider, useLiveBrowserReopen } from '../browser/browserR
 import { setCanvasIntent, setCapIntent, setModelConfigIntent, setSettingsIntent, setDiagnosticsIntent } from '../pageIntents'
 import { modelConfigHasUnsavedChanges } from '../models/modelConfigState'
 import { WorkbenchHealth } from '../WorkbenchHealth'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import { RemoveProjectDialog } from './RemoveProjectDialog'
 import { MoveProjectDialog } from './MoveProjectDialog'
 import { applyTypography } from '../settings/typography'
@@ -136,6 +136,9 @@ const CanvasAgentPanel = lazyPanel(() => import('../canvas/CanvasAgentPanel').th
 const AgentHubPage = lazyPanel(() => import('../AgentHub').then(module => ({ default: module.AgentHubPage })))
 
 const CapabilitiesPage = lazyPanel(() => import('../CapabilitiesPage').then(module => ({ default: module.CapabilitiesPage })))
+
+const BotsPage = lazyPanel(() => import('../bots/BotsPage').then(module => ({ default: module.BotsPage })))
+const BotsNativeWindowLayer = lazy(() => import('../bots/BotsNativeWindow').then(module => ({ default: module.BotsNativeWindowLayer })))
 
 const ModelConfigPage = lazyPanel(() => import('../ModelConfigPage').then(module => ({ default: module.ModelConfigPage })))
 
@@ -1437,6 +1440,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     return true
   }, [onRoute, trail, trailAt, state.model.workspaces])
   const openCanvasWindow = useCallback(() => {
+    if (canvasWindowState.getSnapshot().placement === 'floating') canvasWindowState.pinMain()
     canvasWindowState.open()
     go('canvas')
     if (canvasWindowState.getSnapshot().placement === 'native') {
@@ -1468,7 +1472,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
   const pinCanvasMode = useCallback((mode: CanvasPinMode) => {
     if (!canUseNativeWindows) return
     const current = canvasWindowState.getSnapshot()
-    if (mode === 'main') { canvasWindowState.pinMain(); return }
+    if (mode === 'main') { canvasWindowState.pinMain(); go('canvas'); return }
     if (mode === 'topmost') {
       if (current.placement !== 'native') canvasWindowState.pinNative(current.nativeRect ?? nativeCanvasRect())
       canvasWindowState.setTopmost(true)
@@ -1480,25 +1484,31 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     } else {
       canvasWindowState.setTopmost(false)
     }
-  }, [canUseNativeWindows, nativeCanvasRect])
+  }, [canUseNativeWindows, nativeCanvasRect, go])
   const openCanvasInNativeWindow = useCallback(() => {
     if (!canUseNativeWindows) return
     canvasWindowState.open()
     if (canvasWindowState.getSnapshot().placement === 'native') canvasWindowState.focusNative()
     else { canvasWindowState.pinNative(canvasWindowState.getSnapshot().nativeRect ?? nativeCanvasRect()); canvasWindowState.setTopmost(false) }
   }, [canUseNativeWindows, nativeCanvasRect])
+  /** 再开一个独立画布窗口（可同时打开多个窗口/项目，各自持有独立画布视图）。 */
+  const openNewCanvasWindow = useCallback((mode: import('../../../workbench/src/canvas-service-shared').CanvasWindowOpenMode) => {
+    if (!canUseNativeWindows) {
+      runCanvasCommand(mode)
+      return
+    }
+    const slot = canvasWindowState.getSnapshot().windows.length + 1
+    const base = nativeCanvasRect()
+    const offset = (slot % 6) * 42
+    const id = canvasWindowState.openNativeWindow(mode, { ...base, x: base.x + offset, y: base.y + offset })
+    window.requestAnimationFrame(() => canvasWindowState.focusNative(id))
+  }, [canUseNativeWindows, nativeCanvasRect, runCanvasCommand, window])
   const openCanvasConversation = useCallback(() => {
     const store = mdi?.store
     const document = mdi?.document
     if (!store || !document || !canUseNativeWindows) return
-    const rect = store.nextWindowRect({ width: 840, height: 720 })
-    // The canvas lives in this document, so a separate native chat keeps the canvas on screen.
-    if (document.route === 'canvas') {
-      const created = store.openNewNative(document, rect)
-      store.focus(created)
-      return
-    }
-    const id = store.openNative(document.id, rect)
+    // 复用当前对话的同一个 view：已在独立系统窗口就聚焦，在主区/应用内浮窗就转成系统窗口，不新建重复窗口。
+    const id = store.openNative(document.id, store.nextWindowRect({ width: 840, height: 720 }))
     if (id) store.focus(id)
   }, [mdi, canUseNativeWindows])
   const openNewCanvasConversation = useCallback(() => {
@@ -3731,12 +3741,6 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     capabilities,
     agentBusy: snapshot?.isStreaming === true,
   })
-  const revealBrowserPageForDesign = useCallback((sessionId: string, pageId: string) => {
-    const panel = browserPagePanelId(sessionId, pageId)
-    dock.store.dispatch({ type: 'browser-page-open', panel, descriptor: { sessionId, pageId }, reveal: true })
-    dock.store.dispatch({ type: 'browser-page-focus', panel })
-  }, [dock.store])
-  const openBrowserForDesign = useCallback(() => { browserReveal.open() }, [browserReveal])
 
   const titlebarProps: ComponentProps<typeof Titlebar> = {
     showActivity: true,
@@ -3880,9 +3884,11 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
     return () => mdi.store.shellBridge.release(mdi.document.id)
   }, [mdi?.store, mdi?.document.id])
   const canvasNativeTopbar = {
+    chatId: executionTarget.id || previewMode.preview ? undefined : viewedSessionId,
     state, chrome, onRoute: go, onCanvasCommand: runCanvasCommand,
     onOpenConversation: canOpenCanvasConversation ? openCanvasConversation : undefined,
     onNewConversation: canOpenCanvasConversation ? openNewCanvasConversation : undefined,
+    onNewCanvasWindow: canUseNativeWindows ? openNewCanvasWindow : undefined,
     onOpenWorkbench: () => go('workbench'),
     onCloseCanvas: closeCanvasWindow,
     onPinMode: pinCanvasMode,
@@ -4035,6 +4041,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                               onCanvasCommand={runCanvasCommand}
                               onOpenConversation={canOpenCanvasConversation ? openCanvasConversation : undefined}
                               onNewConversation={canOpenCanvasConversation ? openNewCanvasConversation : undefined}
+                              onNewCanvasWindow={canUseNativeWindows ? openNewCanvasWindow : undefined}
                               onOpenWorkbench={() => go('workbench')}
                               onCloseCanvas={closeCanvasWindow}
                               placement={canvasWindow.placement}
@@ -4053,6 +4060,15 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                               )}
                             </div>
                           </div>
+                        ) : pageRoute === 'bots' ? (
+                          <BotsPage
+                            client={client}
+                            workspaces={state.model.workspaces}
+                            theme={theme}
+                            onToggleTheme={chrome.onToggleTheme}
+                            onHome={() => go('home')}
+                            onOpenGit={() => go('workbench')}
+                          />
                         ) : pageRoute === 'evaluation' ? (
                           <EvaluationPage intent={evaluationIntent} onOpenModels={() => go('model-config')} onOpenDiagnostics={() => go('diagnostics')} client={client} sessionId={snapshot?.sessionId} workspaceId={hubWorkspaceId} available={hubRuntimeConnected} capabilities={capabilities} />
                         ) : pageRoute === 'model-config' ? (
@@ -4089,7 +4105,7 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                             {...(environment ? { environment } : {})}
                           />
                         ) : (
-                          <CapabilitiesPage capabilities={capabilities} key={capNonce} client={client} sessionId={snapshot?.sessionId} browserSessionId={browserChatId} runtimeAvailable={hubRuntimeConnected} onInsertPrompt={insertPreparedPrompt} onRunSlash={runSlashFromShell} onRevealBrowserPage={revealBrowserPageForDesign} onOpenBrowser={openBrowserForDesign} />
+                          <CapabilitiesPage capabilities={capabilities} key={capNonce} client={client} sessionId={snapshot?.sessionId} runtimeAvailable={hubRuntimeConnected} onInsertPrompt={insertPreparedPrompt} onRunSlash={runSlashFromShell} />
                         )}
                         {healthReady ? <WorkbenchHealth /> : null}
                       </DeferredPanel>
@@ -4364,6 +4380,11 @@ export function AppShell({ state, client, healthReady, onRoute, selectedHistoryI
                 onOpenModelConfig={() => go('model-config')}
               />
               {isMainSurfaceWindow ? <CanvasNativeWindowLayer topbar={canvasNativeTopbar} /> : null}
+              {isMainSurfaceWindow ? (
+                <Suspense fallback={null}>
+                  <BotsNativeWindowLayer client={client} />
+                </Suspense>
+              ) : null}
               <ToastHost message={shellNotice?.partialDeletion ? partialSessionDeletionNotice(shellNotice.partialDeletion.title, shellNotice.partialDeletion.details, resolvedLanguage === 'zh') : shellNotice?.text ?? null} icon={shellNotice?.icon ?? 'info'} sticky={shellNotice?.sticky === true} onDismiss={() => setShellNotice(null)} />
               {!mdi || mdi.active ? <CommandPalette
                 ref={paletteRef}

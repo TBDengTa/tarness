@@ -11,6 +11,7 @@ import { usePreviewMode } from "./preview/PreviewContext";
 export type NavRailRoute =
   | "workbench"
   | "canvas"
+  | "bots"
   | "home"
   | "history"
   | "capabilities"
@@ -19,14 +20,14 @@ export type NavRailRoute =
 
 type NavRailItem = { route: NavRailRoute; icon: IconName; labelKey: string; group?: "workbench" };
 const NAV_RAIL_ITEMS: ReadonlyArray<NavRailItem> = [
-  /* `workbench` is the prototype's `bench` mark (frame + left column + two right
-     rows), not `layout`: the latter is the "toggle the left region" glyph in the
-     titlebar and the View menu, and two identical marks in one window read as
-     the same command.
-     Chat and Canvas are the workbench's two modes, not two more pages: they share
-     one well at the top of the rail, and the pages follow below a divider. */
+  /* Chat, Canvas and Bots are the workbench's modes, not three more pages: they
+     share one well at the top of the rail, and the pages follow below a divider.
+     Chat uses the speech bubble (`workbench`) and Canvas the framed node graph
+     (`canvas`) so the two are told apart at 18px at a glance; Bots sits beside
+     them in the same well, the way Orca keeps its bots one click from chat. */
   { route: "workbench", icon: "workbench", labelKey: "nav.chat", group: "workbench" },
   { route: "canvas", icon: "canvas", labelKey: "nav.canvas", group: "workbench" },
+  { route: "bots", icon: "bot", labelKey: "nav.bots", group: "workbench" },
   { route: "home", icon: "home", labelKey: "nav.home" },
   { route: "history", icon: "history", labelKey: "nav.history" },
   { route: "capabilities", icon: "package", labelKey: "nav.capabilities" },
@@ -203,7 +204,10 @@ export function AppNavRail({
 
   const handleLabel = collapsed ? t("nav.expandRail") : t("nav.collapseRail");
   const railButton = (item: NavRailItem) => {
-    const label = item.group ? `${t("nav.workbench")} · ${t(item.labelKey)}` : t(item.labelKey);
+    /* Chat and Canvas are the two faces of 工作台, so their tooltip names the
+       mode; Bots shares the well but keeps its own name. */
+    const workbenchModeItem = item.route === "workbench" || item.route === "canvas";
+    const label = workbenchModeItem ? `${t("nav.workbench")} · ${t(item.labelKey)}` : t(item.labelKey);
     const active = activeRoute === item.route;
     return (
       <button

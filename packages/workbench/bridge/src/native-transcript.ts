@@ -5,6 +5,7 @@ import { promisify } from 'node:util'
 import { createZstdDecompress, zstdDecompress } from 'node:zlib'
 import type { ConversationItem, SessionId } from '@tarness/studio-protocol'
 import { SessionEventMapper } from './sdk-kernel-port.js'
+import type { KernelTurnTelemetry } from './kernel-port.js'
 import { sanitizeItems } from './session-hub.js'
 
 const decompress = promisify(zstdDecompress)
@@ -212,5 +213,13 @@ export async function readNativeTranscript(file: Awaited<ReturnType<typeof nativ
   }
   feed(decoder.end())
   consumePending()
-  return { title, route, items: sanitizeItems(items) }
+  const generationSpeed = mapper.telemetry.snapshot()
+  const lastCompletedTurn = mapper.telemetry.lastCompletedTurn
+  const telemetry: KernelTurnTelemetry | undefined = generationSpeed === undefined && lastCompletedTurn === undefined
+    ? undefined
+    : {
+        ...(generationSpeed === undefined ? {} : { generationSpeed }),
+        ...(lastCompletedTurn === undefined ? {} : { lastCompletedTurn }),
+      }
+  return { title, route, items: sanitizeItems(items), ...(telemetry === undefined ? {} : { telemetry }) }
 }

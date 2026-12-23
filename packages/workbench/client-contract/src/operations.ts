@@ -152,11 +152,46 @@ export interface BotSummaryView {
   readonly id: string;
   readonly name: string;
   readonly purpose: string;
+  /** Orca mascot id (one of Orca's 20 mascots) or a Tarness avatar id (`tarness:<name>`) picked as the bot's picture. */
+  readonly mascot?: string;
+  /** Workspace (project) this bot is bound to; absent = the active project when it runs. */
+  readonly projectId?: string;
+  /** Model selector (`provider/id`) the bot's sessions start with; absent = the chat default. */
+  readonly model?: string;
+  /** Thinking level the bot's sessions start with; absent = the model's default. */
+  readonly thinking?: string;
   readonly triggers: readonly string[];
   readonly labels: readonly string[];
   readonly agent: string;
   readonly baseBranch: string;
   readonly worktreeRoot: string;
+  /** Standing instructions, markdown body of `## Soul`. */
+  readonly soul: string;
+  /** Accumulated notes, markdown body of `## Memory`. */
+  readonly memory: string;
+}
+/** Create or update one bot definition (markdown on disk). */
+export interface BotUpsertInput {
+  readonly id: string;
+  readonly name: string;
+  readonly purpose: string;
+  readonly mascot?: string;
+  readonly projectId?: string;
+  readonly model?: string;
+  readonly thinking?: string;
+  readonly triggers: readonly string[];
+  readonly labels: readonly string[];
+  readonly agent: string;
+  readonly baseBranch: string;
+  readonly worktreeRoot: string;
+  readonly soul: string;
+  readonly memory: string;
+}
+/** Ask one bot to work on a task right now (manual dispatch, Orca-style). */
+export interface BotRunInput {
+  readonly id: string;
+  readonly title: string;
+  readonly body?: string;
 }
 /** One bot dispatch outcome. */
 export interface BotRunView {
@@ -164,6 +199,8 @@ export interface BotRunView {
   readonly botId: string;
   readonly eventKind: string;
   readonly eventId: string;
+  /** Human-readable title of the ask or event that started the run. */
+  readonly title?: string;
   readonly branch: string;
   readonly worktreePath: string;
   readonly sessionId?: string;
@@ -1020,6 +1057,12 @@ interface CoreCommandInputMap {
   "git.execute": GitExecuteInput;
   /** Execute one strictly typed GitHub CLI operation. */
   "github.execute": GitHubExecuteInput;
+  /** Create or replace one bot definition on disk. */
+  "bot.save": BotUpsertInput;
+  /** Delete the markdown file backing one bot. */
+  "bot.delete": { readonly id: string };
+  /** Dispatch a manual ask to one bot: one worktree, one session. */
+  "bot.run": BotRunInput;
   // Runtime control commands share the same accepted/receipt lifecycle. Their
   // terminal state is observed through events, so the result is the current
   // public Runtime snapshot.
@@ -1132,6 +1175,9 @@ interface CoreCommandResultMap {
   "usage.openDashboard": ConfigWriteResult;
   "git.execute": GitOperationResult;
   "github.execute": GitHubOperationResult;
+  "bot.save": { readonly bot: BotSummaryView };
+  "bot.delete": { readonly deleted: boolean; readonly id: string };
+  "bot.run": { readonly run: BotRunView };
 }
 
 /**

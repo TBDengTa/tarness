@@ -4,7 +4,7 @@ import { Icon, type IconName } from "./icons";
 import { pageDir, pagePhaseClass, useDeferredKey } from "./pageTransition";
 import { useI18n } from "./i18n";
 
-export type PageRoute = "home" | "workbench" | "canvas" | "history" | "agent-hub" | "capabilities" | "model-config" | "settings" | "diagnostics" | "evaluation" | "statistics";
+export type PageRoute = "home" | "workbench" | "canvas" | "bots" | "history" | "agent-hub" | "capabilities" | "model-config" | "settings" | "diagnostics" | "evaluation" | "statistics";
 
 /** The persistent AppNavRail is an additional entry point; the page header keeps
  *  the original full tab row so both surfaces stay in sync. Chat and Canvas are
@@ -14,6 +14,7 @@ export type WorkbenchMode = "workbench" | "canvas";
 const MODE_ICON: Record<WorkbenchMode, IconName> = { workbench: "workbench", canvas: "canvas" };
 const PAGE_NAV_DEFS: ReadonlyArray<{ id: PageRoute; icon: IconName; key: string }> = [
   { id: "workbench", icon: "workbench", key: "nav.workbench" },
+  { id: "bots", icon: "bot", key: "nav.bots" },
   { id: "home", icon: "home", key: "nav.home" },
   { id: "history", icon: "history", key: "nav.history" },
   { id: "capabilities", icon: "package", key: "nav.capabilities" },
@@ -48,14 +49,15 @@ const TABBED_PAGE_ROUTES: ReadonlySet<PageRoute> = new Set([
   "diagnostics",
 ]);
 
-/** Pages that bring their own chrome: the canvas is a workbench mode, so it
- *  owns the whole window below the title bar and draws its own bar. */
+/** Pages that bring their own chrome: the canvas and Bots are workbench modes, so they
+ *  own the whole window below the title bar and draw their own bar (Bots reuses the
+ *  conversation top bar's project › branch › bot breadcrumb). */
 export function isImmersiveRoute(route: PageRoute): boolean {
-  return route === "canvas";
+  return route === "canvas" || route === "bots";
 }
 
 function isAppRoute(id: string): id is Exclude<PageRoute, "agent-hub"> {
-  return id === "home" || id === "workbench" || id === "canvas" || id === "history" || id === "capabilities" || id === "model-config" || id === "settings" || id === "diagnostics" || id === "evaluation" || id === "statistics";
+  return id === "home" || id === "workbench" || id === "canvas" || id === "bots" || id === "history" || id === "capabilities" || id === "model-config" || id === "settings" || id === "diagnostics" || id === "evaluation" || id === "statistics";
 }
 
 export function SecondaryPage({

@@ -16,8 +16,7 @@
 
 import { createRoot } from "react-dom/client";
 import type { StudioClient } from "@tarness/client-contract";
-import { StudioClientImpl } from "@tarness/client";
-import { createDesktopTransport } from "@tarness/transport-desktop";
+import { desktopClient } from "./desktopClient";
 import { App, Unavailable } from "./App";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { getAppSettings } from "./settings/appSettings";
@@ -114,13 +113,7 @@ export function mountRenderer(element: Element, client: StudioClient): void {
 
 const host = document.getElementById("root");
 if (host !== null && !globalThis.OMP_STUDIO_WEB_ENTRY && !new URL(window.location.href).searchParams.has("dockHost")) {
-  let client: StudioClient | undefined = globalThis.OMP_STUDIO_CLIENT;
-  if (client === undefined) {
-    const bridge = globalThis.ompStudio;
-    if (bridge !== undefined) {
-      client = new StudioClientImpl(createDesktopTransport(bridge));
-    }
-  }
+  const client = globalThis.OMP_STUDIO_CLIENT ?? desktopClient;
   createRoot(host).render(
     <ErrorBoundary>
       {client === undefined ? <Unavailable /> : <App client={client} />}

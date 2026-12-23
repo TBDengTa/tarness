@@ -10,7 +10,7 @@ import {
   type AppUpdateInfo,
 } from "./chrome-app-update-shared.js";
 
-export const DEFAULT_GITHUB_REPO = "tangbo-tech/tarness";
+export const DEFAULT_GITHUB_REPO = "TBDengTa/tarness";
 
 export interface SemverVersion {
   readonly major: number;

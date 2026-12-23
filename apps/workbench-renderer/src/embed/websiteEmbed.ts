@@ -8,6 +8,7 @@ export type EmbedTheme = "light" | "dark";
 export const WEBSITE_EMBED_ROUTES: ReadonlySet<Route> = new Set<Route>([
   "home",
   "history",
+  "bots",
   "agent-hub",
   "model-config",
   "capabilities",

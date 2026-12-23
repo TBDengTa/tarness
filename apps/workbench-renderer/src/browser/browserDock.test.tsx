@@ -46,7 +46,7 @@ function fakeBrowser(initial: ManagedBrowserState) {
 
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); });
 
-function mount(browser: ReturnType<typeof fakeBrowser>) {
+function mount(browser: ReturnType<typeof fakeBrowser>, connected = false) {
   localStorage.setItem(PREVIEW_MODE_STORAGE_KEY, "0");
   vi.stubGlobal("ompStudioChrome", { managedBrowser: browser.api });
   const store = new DockStore(null);
@@ -54,7 +54,7 @@ function mount(browser: ReturnType<typeof fakeBrowser>) {
   store.dispatch({ type: "region", region: "right", visible: true });
   render(<I18nProvider forcedLanguage="zh"><PreviewModeProvider switchEnabled><DockProvider definitions={WORKBENCH_PANELS} store={store}>
     <DockGroupRegion region="right" visible />
-    <BrowserDockInstances sessionId="chat" available={false} capabilities={undefined} remote={false} onReferences={() => {}} />
+    <BrowserDockInstances sessionId="chat" available={connected} capabilities={undefined} remote={false} onReferences={() => {}} />
   </DockProvider></PreviewModeProvider></I18nProvider>);
   return store;
 }
@@ -81,7 +81,7 @@ it("shows each page as a dock tab and closes it through the Agent handoff", asyn
 
 it("opens local links from the chat as a new page tab when the user may open pages", async () => {
   const browser = fakeBrowser({ sessionId: "chat", pages: [], activePageId: null, spaces: [{ id: "shared", name: "Shared" }], control: "agent", connection: "connected", settings: { maxTabs: 16, downloadDirectory: "", askDownloadLocation: false }, downloads: [], permissions: [] });
-  const store = mount(browser);
+  const store = mount(browser, true);
   // The chat browser answers links once the desktop reports it is available.
   await waitFor(() => expect(routeBrowserLink("http://localhost:5173/")).toBe(true));
   await waitFor(() => expect(browser.commands.at(-1)).toMatchObject({ action: "create", url: "http://localhost:5173/" }));
