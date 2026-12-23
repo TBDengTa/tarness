@@ -55,7 +55,7 @@
   },
   "dependencies": {
     "@tarness/schemastery": "workspace:~",
-    "@modelcontextprotocol/client": "2.2.0",
+    "@modelcontextprotocol/client": "2.4.0",
     "@tarness/dsh-util-values": "workspace:*",
     "@tarness/dsh-brand": "workspace:*",
     "@modelcontextprotocol/core": "2.2.0",
