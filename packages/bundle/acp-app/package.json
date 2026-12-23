@@ -41,7 +41,7 @@
   "dependencies": {
     "@tarness/dsh-acp": "workspace:*",
     "@tarness/dsh-cmdline": "workspace:*",
-    "commander": "^15.0.0"
+    "commander": "^15.1.0"
   },
   "peerDependencies": {
     "@tarness/cordis": "workspace:~"
