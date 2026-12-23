@@ -40,7 +40,7 @@
   },
   "dependencies": {
     "@tarness/dsh-fs-env": "workspace:*",
-    "chokidar": "5.0.0",
+    "chokidar": "6.0.0",
     "@tarness/schemastery": "workspace:~",
     "yaml": "^2.4.2"
   },
